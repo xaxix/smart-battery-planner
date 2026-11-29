@@ -192,6 +192,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             value *= 1000
         elif unit == "Wh":
             value /= 1000
+        elif unit == "MWh":
+            value *= 1000
         return value
 
     def _sum_states(self, entity_ids: str | list[str] | None) -> float | None:

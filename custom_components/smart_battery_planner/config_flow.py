@@ -249,8 +249,61 @@ def validate_battery(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str
             float(state.state)
         except ValueError:
             errors[CONF_SOC_ENTITY] = "not_numeric"
+        if (err := _check_unit(hass, data[CONF_SOC_ENTITY], PERCENT_UNITS, "unit_percent")) and (
+            CONF_SOC_ENTITY not in errors
+        ):
+            errors[CONF_SOC_ENTITY] = err
     if data[CONF_MIN_SOC] >= data[CONF_MAX_SOC]:
         errors[CONF_MAX_SOC] = "soc_range"
+    return errors
+
+
+# Accepted units. Entities without a unit (e.g. helpers) are accepted.
+PERCENT_UNITS = frozenset({"%"})
+POWER_UNITS = frozenset({"W", "kW"})
+ENERGY_UNITS = frozenset({"Wh", "kWh", "MWh"})
+WATT_UNITS = frozenset({"W"})
+
+
+def _check_unit(
+    hass: HomeAssistant, entity_ids: str | list[str] | None, allowed: frozenset, error: str
+) -> str | None:
+    """Return the error key if an entity reports a unit that is not allowed."""
+    if not entity_ids:
+        return None
+    for entity_id in [entity_ids] if isinstance(entity_ids, str) else entity_ids:
+        state = hass.states.get(entity_id)
+        if state is None:
+            continue  # may be unavailable during setup
+        unit = state.attributes.get("unit_of_measurement")
+        if unit and unit not in allowed:
+            return error
+    return None
+
+
+def validate_control(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
+    """Validate the control step: power numbers must be in W."""
+    errors: dict[str, str] = {}
+    for key in (CONF_CHARGE_POWER_NUMBER, CONF_DISCHARGE_POWER_NUMBER):
+        if err := _check_unit(hass, data.get(key), WATT_UNITS, "unit_watt"):
+            errors[key] = err
+    return errors
+
+
+def validate_measurement(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
+    """Validate the measurement step units."""
+    errors: dict[str, str] = {}
+    for key in (
+        CONF_GRID_POWER,
+        CONF_GRID_EXPORT_POWER,
+        CONF_PV_POWER,
+        CONF_BATTERY_AC_CHARGE_POWER,
+    ):
+        if err := _check_unit(hass, data.get(key), POWER_UNITS, "unit_power"):
+            errors[key] = err
+    for key in (CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY, CONF_GRID_CHARGE_ENERGY):
+        if err := _check_unit(hass, data.get(key), ENERGY_UNITS, "unit_energy"):
+            errors[key] = err
     return errors
 
 
@@ -261,8 +314,14 @@ def validate_prices(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]
         return {CONF_PRICE_SOURCE: "tibber_missing"}
     if source == PriceSource.NORDPOOL and not hass.config_entries.async_entries("nordpool"):
         return {CONF_PRICE_SOURCE: "nordpool_missing"}
-    if source == PriceSource.SENSOR and not data.get(CONF_PRICE_ENTITY):
-        return {CONF_PRICE_ENTITY: "price_entity_required"}
+    if source == PriceSource.SENSOR:
+        entity_id = data.get(CONF_PRICE_ENTITY)
+        if not entity_id:
+            return {CONF_PRICE_ENTITY: "price_entity_required"}
+        state = hass.states.get(entity_id)
+        unit = str(state.attributes.get("unit_of_measurement", "")) if state else ""
+        if state is not None and unit and "/kwh" not in unit.lower() and "/mwh" not in unit.lower():
+            return {CONF_PRICE_ENTITY: "unit_price"}
     return {}
 
 
@@ -346,21 +405,27 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Control entities."""
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = validate_control(self.hass, user_input)
             self._merge(control_schema(), user_input)
-            return await self.async_step_measurement()
-        return self._form("control", control_schema())
+            if not errors:
+                return await self.async_step_measurement()
+        return self._form("control", control_schema(), errors)
 
     async def async_step_measurement(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Measurement and forecast entities."""
         schema = await measurement_schema(self.hass)
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = validate_measurement(self.hass, user_input)
             self._merge(schema, user_input)
-            name = self._data.pop(CONF_NAME, DEFAULT_NAME)
-            return self.async_create_entry(title=name, data={}, options=self._data)
-        return self._form("measurement", schema)
+            if not errors:
+                name = self._data.pop(CONF_NAME, DEFAULT_NAME)
+                return self.async_create_entry(title=name, data={}, options=self._data)
+        return self._form("measurement", schema, errors)
 
 
 class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
@@ -403,17 +468,23 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Control entities."""
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = validate_control(self.hass, user_input)
             self._merge(control_schema(), user_input)
-            return await self.async_step_measurement()
-        return self._form("control", control_schema())
+            if not errors:
+                return await self.async_step_measurement()
+        return self._form("control", control_schema(), errors)
 
     async def async_step_measurement(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Measurement and forecast entities."""
         schema = await measurement_schema(self.hass)
+        errors: dict[str, str] = {}
         if user_input is not None:
+            errors = validate_measurement(self.hass, user_input)
             self._merge(schema, user_input)
-            return self.async_create_entry(data=self._data)
-        return self._form("measurement", schema)
+            if not errors:
+                return self.async_create_entry(data=self._data)
+        return self._form("measurement", schema, errors)

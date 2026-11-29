@@ -172,3 +172,53 @@ async def test_config_flow_tibber_missing(hass: HomeAssistant) -> None:
         result["flow_id"], {CONF_PRICE_SOURCE: "tibber"}
     )
     assert result["errors"] == {"price_source": "tibber_missing"}
+
+
+async def test_config_flow_unit_validation(hass: HomeAssistant) -> None:
+    """Wrong units are reported with the expected unit."""
+    hass.states.async_set("sensor.battery_soc", "55", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.voltage", "230", {"unit_of_measurement": "V"})
+    hass.states.async_set("sensor.grid_energy", "1234", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.grid_power", "300", {"unit_of_measurement": "W"})
+    hass.states.async_set("number.output_kw", "0.3", {"unit_of_measurement": "kW"})
+    hass.states.async_set("sensor.price", "21", {"unit_of_measurement": "ct/kWh"})
+    battery = {
+        "name": "x",
+        CONF_CAPACITY_KWH: 2,
+        "min_soc": 10,
+        "max_soc": 100,
+        CONF_MAX_CHARGE_W: 800,
+        CONF_MAX_DISCHARGE_W: 800,
+        "round_trip_efficiency": 85,
+        "use_measured_efficiency": True,
+    }
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**battery, CONF_SOC_ENTITY: "sensor.voltage"}
+    )
+    assert result["errors"] == {CONF_SOC_ENTITY: "unit_percent"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**battery, CONF_SOC_ENTITY: "sensor.battery_soc"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PRICE_SOURCE: "sensor", "price_entity": "sensor.price"}
+    )
+    assert result["step_id"] == "control"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_DISCHARGE_POWER_NUMBER: "number.output_kw"}
+    )
+    assert result["errors"] == {CONF_DISCHARGE_POWER_NUMBER: "unit_watt"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "measurement"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"grid_power_entity": "sensor.grid_energy", "charge_energy_entity": ["sensor.grid_power"]},
+    )
+    assert result["errors"] == {
+        "grid_power_entity": "unit_power",
+        "charge_energy_entity": "unit_energy",
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"grid_power_entity": "sensor.grid_power"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
