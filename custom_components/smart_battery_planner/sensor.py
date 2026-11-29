@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import Action
+from .const import CONF_PV_POWER, CONF_PV_PRODUCTION, CONF_SOC_ENTITY, Action
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import SmartBatteryEntity
 
@@ -85,7 +85,19 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
     slots = c.data.plan.slots[:192]
     if not slots:
         return None
+    day_start = dt_util.start_of_local_day()
+    past = c.prices_between(day_start, slots[0].start)
+    pv_entities = c.options.get(CONF_PV_PRODUCTION) or c.options.get(CONF_PV_POWER) or []
+    if isinstance(pv_entities, str):
+        pv_entities = [pv_entities]
     return {
+        "day_start": int(day_start.timestamp()),
+        "past": {
+            "t": [int(start.timestamp()) for start, _end, _price in past],
+            "p": [round(price, 4) for _start, _end, price in past],
+        },
+        "soc_entity": c.options.get(CONF_SOC_ENTITY),
+        "pv_entities": list(pv_entities),
         "t": [int(s.start.timestamp()) for s in slots],
         "end": int(slots[-1].end.timestamp()),
         "a": "".join(_ACTION_CODES.get(s.action, "h") for s in slots),

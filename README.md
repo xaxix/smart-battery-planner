@@ -184,16 +184,23 @@ Neustart im Dashboard *Karte hinzufügen → „Smart Battery Planner“* wähle
 ```yaml
 type: custom:smart-battery-planner-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
-hours: 24                                     # optional, 6–48
 title: Balkonspeicher                         # optional
+hours: 24                                     # optional: nur die nächsten x Stunden
+show_history: true                            # optional: heutigen Verlauf (Ist-Werte) zeigen
+show_load: false                              # optional: Verbrauchsprognose einblenden
 ```
 
-<p align="center"><img src="assets/card-preview.png" alt="Smart Battery Planner Karte" width="640"></p>
+<p align="center"><img src="assets/card-preview.png" alt="Smart Battery Planner Karte" width="720"></p>
 
-- **Oben:** Strompreis (ct/kWh) als Stufenlinie, farbig hinterlegt mit der geplanten Aktion
-  (*Aus Netz laden*, *Halten*, *Entladen*, *PV einspeisen*).
-- **Unten:** geplanter Ladestand (%, rechts), PV-Prognose und erwarteter Verbrauch (kW, links).
-- Antippen/Überfahren zeigt Details je Zeitabschnitt; die gestrichelte Linie markiert *jetzt*.
+- **Strompreise** als Flächen vom heutigen Tag bis zum Ende der bekannten Preise. Vergangene Preise
+  sind blass; in der Zukunft zeigt die Farbe die **geplante Aktion** (*Aus Netz laden*, *Entladen*,
+  *PV einspeisen*).
+- **PV:** Prognose als orange Kurve, heutige **Ist-Erzeugung** als grüne Fläche.
+- **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt.
+- **Kennzahlen:** aktuelle Aktion, nächstes Netzladen (mit Ziel-Ladestand) und Ø Ladepreis.
+- Antippen/Überfahren zeigt Details je Viertelstunde; der Marker zeigt *Jetzt*.
+- Die Ist-Werte kommen aus der Home-Assistant-Historie der eingerichteten Sensoren
+  (Ladestand, PV-Erzeugung bzw. Wechselrichter-Ausgang).
 - Bei mehreren Batterien einfach eine Karte pro Instanz anlegen.
 
 Falls die Karte nach einem Update nicht erscheint: App/Browser neu laden (Frontend-Cache).

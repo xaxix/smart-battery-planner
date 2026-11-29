@@ -251,6 +251,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             total += value
         return total
 
+    def prices_between(self, start: datetime, end: datetime) -> PriceSeries:
+        """Known prices overlapping [start, end) - e.g. the past part of today."""
+        return [p for p in self._prices if p[1] > start and p[0] < end]
+
     @property
     def load_share(self) -> float:
         """Share (0..1) of the household load this battery is responsible for."""

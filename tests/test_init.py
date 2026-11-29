@@ -88,6 +88,10 @@ async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     assert len(fc["pv"]) == n and len(fc["l"]) == n and len(fc["s"]) == n + 1
     assert fc["a"][0] == "c" and set(fc["a"]) <= set("chdf")
     assert fc["t"] == sorted(fc["t"]) and fc["end"] > fc["t"][-1]
+    assert fc["soc_entity"] == "sensor.battery_soc"
+    assert fc["day_start"] <= fc["t"][0]
+    assert len(fc["past"]["t"]) == len(fc["past"]["p"])
+    assert all(t < fc["t"][0] for t in fc["past"]["t"])
     assert set_value[-1].data["value"] == 0
 
     # Switching to "recommend only" releases the battery (stops grid charging).

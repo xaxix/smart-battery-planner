@@ -1,50 +1,72 @@
 /*
- * Smart Battery Planner card - visualizes the battery plan.
+ * Smart Battery Planner card - prices, plan, PV and state of charge in one chart.
  * Shipped with the integration (no extra installation, no external libraries).
- * Data source: attribute "forecast" of the integration's "Action" sensor.
+ * Data: attribute "forecast" of the integration's "Action" sensor plus the
+ * recorder history of the state-of-charge and PV sensors (actual values).
  */
 const CARD_TYPE = "smart-battery-planner-card";
 
 const TEXT = {
   de: {
     name: "Smart Battery Planner",
-    description: "Zeigt den geplanten Ablauf: Strompreis, Aktionen, Ladestand, PV und Verbrauch.",
+    description: "Strompreise, geplante Aktionen, PV und Ladestand in einem Diagramm.",
     price: "Preis",
     soc: "Ladestand",
-    pv: "PV-Prognose",
+    socPlan: "Ladestand (Plan)",
+    pvForecast: "PV-Prognose",
+    pvActual: "PV (Ist)",
     load: "Verbrauch",
-    now: "jetzt",
+    now: "Jetzt",
     noPlan: "Noch kein Plan vorhanden (keine Preise oder kein Ladestand?).",
     noEntity: "Entität nicht gefunden",
+    current: "Aktuell",
     nextCharge: "Nächstes Netzladen",
+    chargingUntil: "Lädt aus dem Netz bis",
+    avgChargePrice: "Ø Ladepreis",
+    currentPrice: "Preis jetzt",
+    none: "–",
     actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen" },
     entity: "Aktions-Sensor",
     title: "Titel",
-    hours: "Stunden",
+    hours: "Stunden ab jetzt (leer = alle)",
+    show_history: "Heutigen Verlauf zeigen",
+    show_load: "Verbrauch zeigen",
   },
   en: {
     name: "Smart Battery Planner",
-    description: "Shows the plan: electricity price, actions, state of charge, PV and consumption.",
+    description: "Electricity prices, planned actions, PV and state of charge in one chart.",
     price: "Price",
     soc: "State of charge",
-    pv: "PV forecast",
+    socPlan: "State of charge (plan)",
+    pvForecast: "PV forecast",
+    pvActual: "PV (actual)",
     load: "Consumption",
-    now: "now",
+    now: "Now",
     noPlan: "No plan yet (no prices or no state of charge?).",
     noEntity: "Entity not found",
+    current: "Now",
     nextCharge: "Next grid charging",
+    chargingUntil: "Charging from grid until",
+    avgChargePrice: "Avg. charge price",
+    currentPrice: "Price now",
+    none: "–",
     actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV" },
     entity: "Action sensor",
     title: "Title",
-    hours: "Hours",
+    hours: "Hours from now (empty = all)",
+    show_history: "Show today's history",
+    show_load: "Show consumption",
   },
 };
 
-const ACTION_COLORS = { c: "#1e88e5", h: "#9e9e9e", d: "#ef6c00", f: "#00897b" };
-const ACTION_OPACITY = { c: 0.3, h: 0.1, d: 0.3, f: 0.3 };
-const SOC_COLOR = "#43a047";
-const PV_COLOR = "#fbc02d";
-const LOAD_COLOR = "#ab47bc";
+// Price area colors: neutral price = light blue; planned actions stand out.
+const PRICE_FILL = { h: "#90caf9", c: "#1e88e5", d: "#fb8c00", f: "#26a69a", past: "#b0bec5" };
+const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45 };
+const PV_FORECAST_COLOR = "#f57c00";
+const PV_ACTUAL_COLOR = "#43a047";
+const SOC_COLOR = "#7e57c2";
+const LOAD_COLOR = "#78909c";
+const HISTORY_REFRESH_MS = 5 * 60 * 1000;
 
 function lang(hass) {
   const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
@@ -57,9 +79,72 @@ function findPlannerEntity(hass) {
   );
 }
 
+function fmtNum(v, digits) {
+  return Number(v).toLocaleString(undefined, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+function niceTicks(min, max, count) {
+  const span = max - min;
+  if (span <= 0) return [min];
+  const raw = span / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => span / s <= count) || 10 * mag;
+  const ticks = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) {
+    ticks.push(Math.round(v * 1000) / 1000);
+  }
+  return ticks;
+}
+
+// Smooth path through points (Catmull-Rom -> cubic Bezier), y clamped to [yMin, yMax].
+function smoothPath(points, yMin, yMax) {
+  if (points.length < 2) return "";
+  const clamp = (y) => Math.min(yMax, Math.max(yMin, y));
+  let d = `M${points[0][0]},${points[0][1]}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] || points[i];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[i + 2] || p2;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = clamp(p1[1] + (p2[1] - p0[1]) / 6);
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = clamp(p2[1] - (p3[1] - p1[1]) / 6);
+    d += `C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+// Average a recorder history (step function) into buckets [start, start+size).
+function bucketAverage(history, start, end, size, factor) {
+  const result = [];
+  if (!history || !history.length) return result;
+  const points = history
+    .map((h) => [Number(h.lu !== undefined ? h.lu * 1000 : Date.parse(h.last_updated)), parseFloat(h.s !== undefined ? h.s : h.state)])
+    .filter((p) => !isNaN(p[0]))
+    .sort((a, b) => a[0] - b[0]);
+  for (let b = start; b < end; b += size) {
+    const bEnd = Math.min(end, b + size);
+    let sum = 0;
+    let covered = 0;
+    for (let i = 0; i < points.length; i++) {
+      const segStart = Math.max(points[i][0], b);
+      const segEnd = Math.min(i + 1 < points.length ? points[i + 1][0] : bEnd, bEnd);
+      if (segEnd <= segStart || isNaN(points[i][1])) continue;
+      sum += points[i][1] * (segEnd - segStart);
+      covered += segEnd - segStart;
+    }
+    result.push(covered > 0 ? (sum / covered) * factor : null);
+  }
+  return result;
+}
+
 class SmartBatteryPlannerCard extends HTMLElement {
   static getStubConfig(hass) {
-    return { entity: findPlannerEntity(hass) || "", hours: 24 };
+    return { entity: findPlannerEntity(hass) || "" };
   }
 
   static getConfigElement() {
@@ -70,7 +155,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (!config || !config.entity) {
       throw new Error("entity is required");
     }
-    this._config = { hours: 24, ...config };
+    this._config = { show_history: true, show_load: false, ...config };
+    this._history = null;
+    this._historyAt = 0;
     this._render();
   }
 
@@ -81,14 +168,15 @@ class SmartBatteryPlannerCard extends HTMLElement {
       this._state = state;
       this._render();
     }
+    this._maybeLoadHistory();
   }
 
   getCardSize() {
-    return 7;
+    return 6;
   }
 
   getGridOptions() {
-    return { columns: 12, min_columns: 6, rows: 7, min_rows: 5 };
+    return { columns: 12, min_columns: 6, rows: 6, min_rows: 4 };
   }
 
   connectedCallback() {
@@ -117,17 +205,41 @@ class SmartBatteryPlannerCard extends HTMLElement {
     return TEXT[lang(this._hass)];
   }
 
-  _timeFormat() {
+  _fmt(options) {
     const tz = this._hass && this._hass.config && this._hass.config.time_zone;
     try {
-      return new Intl.DateTimeFormat(lang(this._hass), {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: tz || undefined,
+      return new Intl.DateTimeFormat(lang(this._hass), { ...options, timeZone: tz || undefined });
+    } catch (e) {
+      return new Intl.DateTimeFormat(lang(this._hass), options);
+    }
+  }
+
+  async _maybeLoadHistory() {
+    if (!this._config.show_history || !this._hass || !this._state) return;
+    const fc = this._state.attributes.forecast;
+    if (!fc || !fc.day_start || this._historyLoading) return;
+    if (Date.now() - this._historyAt < HISTORY_REFRESH_MS) return;
+    const ids = [fc.soc_entity, ...(fc.pv_entities || [])].filter(
+      (id) => id && this._hass.states[id],
+    );
+    if (!ids.length || typeof this._hass.callWS !== "function") return;
+    this._historyLoading = true;
+    try {
+      this._history = await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(fc.day_start * 1000).toISOString(),
+        end_time: new Date().toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
       });
     } catch (e) {
-      return new Intl.DateTimeFormat(lang(this._hass), { hour: "2-digit", minute: "2-digit" });
+      this._history = null; // history is optional
     }
+    this._historyAt = Date.now();
+    this._historyLoading = false;
+    this._render();
   }
 
   _ensureDom() {
@@ -135,30 +247,37 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     root.innerHTML = `
       <style>
-        ha-card { padding: 16px; }
-        .header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-        .title { font-size: 1.2em; font-weight: 500; color: var(--primary-text-color); }
-        .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.95em; color: var(--primary-text-color); }
-        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-        .sub { color: var(--secondary-text-color); font-size: 0.85em; margin-top: 2px; }
-        .chart { position: relative; width: 100%; margin-top: 8px; }
-        svg { display: block; width: 100%; overflow: visible; }
+        ha-card { padding: 16px; container-type: inline-size; }
+        .title { font-size: 1.1em; font-weight: 500; color: var(--primary-text-color); margin-bottom: 10px; }
+        .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+        .kpi { min-width: 0; }
+        .kpi.right { text-align: right; }
+        @container (max-width: 480px) {
+          .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .kpi.wide { grid-column: 1 / -1; order: 3; }
+          .kpi .value { font-size: 1.1em; }
+        }
+        .kpi .label { color: var(--secondary-text-color); font-size: 0.8em; }
+        .kpi .value { font-size: 1.2em; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kpi .value.accent { color: #1e88e5; }
+        .kpi .extra { color: var(--secondary-text-color); font-size: 0.8em; }
+        .chart { position: relative; width: 100%; margin-top: 10px; }
+        svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
         svg text { fill: var(--secondary-text-color); font-size: 11px; font-family: inherit; }
-        .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 0.85em; color: var(--secondary-text-color); }
+        .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 0.8em; color: var(--secondary-text-color); }
         .legend span { display: inline-flex; align-items: center; gap: 5px; }
         .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-        .ln { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
+        .ln { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
         .tip { position: absolute; pointer-events: none; background: var(--card-background-color, #fff);
                color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 8px;
-               padding: 6px 8px; font-size: 0.85em; line-height: 1.4; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+               padding: 6px 8px; font-size: 0.82em; line-height: 1.45; box-shadow: 0 2px 6px rgba(0,0,0,.15);
                white-space: nowrap; display: none; z-index: 1; }
+        .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
         .empty { color: var(--secondary-text-color); padding: 24px 0; }
       </style>
       <ha-card>
-        <div class="header">
-          <div><div class="title"></div><div class="sub"></div></div>
-          <div class="chip"></div>
-        </div>
+        <div class="title"></div>
+        <div class="kpis"></div>
         <div class="chart"><div class="tip"></div></div>
         <div class="legend"></div>
       </ha-card>`;
@@ -170,26 +289,25 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const t = this._t();
     const root = this.shadowRoot;
     const state = this._hass.states[this._config.entity];
-    root.querySelector(".title").textContent = this._config.title || t.name;
+    const title = root.querySelector(".title");
+    title.textContent = this._config.title || "";
+    title.style.display = this._config.title ? "" : "none";
     const chart = root.querySelector(".chart");
     chart.querySelectorAll("svg, .empty").forEach((el) => el.remove());
+    root.querySelector(".kpis").innerHTML = "";
+    root.querySelector(".legend").innerHTML = "";
 
     if (!state) {
-      root.querySelector(".chip").textContent = "";
-      root.querySelector(".sub").textContent = "";
-      root.querySelector(".legend").innerHTML = "";
       this._empty(chart, `${t.noEntity}: ${this._config.entity}`);
       return;
     }
     const fc = state.attributes.forecast;
-    this._header(state, fc, t);
     if (!fc || !fc.t || !fc.t.length) {
-      root.querySelector(".legend").innerHTML = "";
       this._empty(chart, t.noPlan);
       return;
     }
+    this._kpis(fc, t);
     this._chart(chart, fc, t);
-    this._legend(t);
   }
 
   _empty(chart, text) {
@@ -199,237 +317,343 @@ class SmartBatteryPlannerCard extends HTMLElement {
     chart.appendChild(div);
   }
 
-  _header(state, fc, t) {
-    const root = this.shadowRoot;
-    const code = fc && fc.a ? fc.a[0] : null;
-    const chip = root.querySelector(".chip");
-    chip.innerHTML = "";
-    if (code) {
-      const dot = document.createElement("span");
-      dot.className = "dot";
-      dot.style.background = ACTION_COLORS[code];
-      const label = document.createElement("span");
-      const soc = fc.s && fc.s.length ? ` · ${Math.round(fc.s[0])} %` : "";
-      label.textContent = `${t.actions[code]}${soc}`;
-      chip.append(dot, label);
+  _kpi(label, value, extra, right, accent, wide) {
+    const box = document.createElement("div");
+    box.className = `kpi${right ? " right" : ""}${wide ? " wide" : ""}`;
+    const l = document.createElement("div");
+    l.className = "label";
+    l.textContent = label;
+    const v = document.createElement("div");
+    v.className = `value${accent ? " accent" : ""}`;
+    v.textContent = value;
+    box.append(l, v);
+    if (extra) {
+      const e = document.createElement("div");
+      e.className = "extra";
+      e.textContent = extra;
+      box.appendChild(e);
     }
-    const next = state.attributes.next_charge;
-    root.querySelector(".sub").textContent = next
-      ? `${t.nextCharge}: ${this._timeFormat().format(new Date(next))}`
-      : "";
+    return box;
   }
 
-  _legend(t) {
-    const legend = this.shadowRoot.querySelector(".legend");
-    const items = Object.keys(ACTION_COLORS).map(
-      (k) => `<span><i class="sw" style="background:${ACTION_COLORS[k]};opacity:${Math.min(1, ACTION_OPACITY[k] * 2)}"></i>${t.actions[k]}</span>`,
-    );
-    items.push(`<span><i class="ln" style="border-color:var(--primary-text-color)"></i>${t.price}</span>`);
-    items.push(`<span><i class="ln" style="border-color:${SOC_COLOR}"></i>${t.soc}</span>`);
-    items.push(`<span><i class="sw" style="background:${PV_COLOR};opacity:.5"></i>${t.pv}</span>`);
-    items.push(`<span><i class="ln" style="border-color:${LOAD_COLOR};border-top-style:dashed"></i>${t.load}</span>`);
-    legend.innerHTML = items.join("");
+  _kpis(fc, t) {
+    const kpis = this.shadowRoot.querySelector(".kpis");
+    const time = this._fmt({ hour: "2-digit", minute: "2-digit" });
+    const n = fc.t.length;
+    const ends = fc.t.slice(1).map((v) => v * 1000).concat([fc.end * 1000]);
+    // current
+    kpis.appendChild(this._kpi(t.current, t.actions[fc.a[0]], `${Math.round(fc.s[0])} %`, false, false));
+    // next (or running) grid charging block
+    const first = fc.a.indexOf("c");
+    if (first >= 0) {
+      let last = first;
+      while (last + 1 < n && fc.a[last + 1] === "c") last++;
+      const label = first === 0 ? t.chargingUntil : t.nextCharge;
+      const value = first === 0
+        ? time.format(new Date(ends[last]))
+        : `${time.format(new Date(fc.t[first] * 1000))}–${time.format(new Date(ends[last]))}`;
+      kpis.appendChild(this._kpi(label, value, `→ ${Math.round(fc.s[last + 1])} %`, false, true, true));
+      const prices = [];
+      for (let i = 0; i < n; i++) if (fc.a[i] === "c") prices.push(fc.p[i]);
+      const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+      kpis.appendChild(this._kpi(t.avgChargePrice, `${fmtNum(avg * 100, 1)} ct`, null, true, true));
+    } else {
+      kpis.appendChild(this._kpi(t.nextCharge, t.none, null, false, false, true));
+      kpis.appendChild(this._kpi(t.currentPrice, `${fmtNum(fc.p[0] * 100, 1)} ct`, null, true, false));
+    }
+  }
+
+  _legend(t, hasHistoryPv, hasHistorySoc) {
+    const items = [
+      `<span><i class="sw" style="background:${PRICE_FILL.h};opacity:.8"></i>${t.price}</span>`,
+      `<span><i class="sw" style="background:${PRICE_FILL.c}"></i>${t.actions.c}</span>`,
+      `<span><i class="sw" style="background:${PRICE_FILL.d}"></i>${t.actions.d}</span>`,
+      `<span><i class="sw" style="background:${PRICE_FILL.f}"></i>${t.actions.f}</span>`,
+      `<span><i class="ln" style="border-color:${PV_FORECAST_COLOR}"></i>${t.pvForecast}</span>`,
+    ];
+    if (hasHistoryPv) {
+      items.push(`<span><i class="sw" style="background:${PV_ACTUAL_COLOR};opacity:.6"></i>${t.pvActual}</span>`);
+    }
+    items.push(`<span><i class="ln" style="border-color:${SOC_COLOR};border-top-style:dashed"></i>${t.socPlan}</span>`);
+    if (hasHistorySoc) {
+      items.push(`<span><i class="ln" style="border-color:${SOC_COLOR}"></i>${t.soc}</span>`);
+    }
+    if (this._config.show_load) {
+      items.push(`<span><i class="ln" style="border-color:${LOAD_COLOR};border-top-style:dotted"></i>${t.load}</span>`);
+    }
+    this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
+  }
+
+  _historySeries(fc, start, end, size) {
+    const out = { pv: null, soc: null };
+    if (!this._history || !this._config.show_history) return out;
+    const pvIds = (fc.pv_entities || []).filter((id) => this._history[id]);
+    if (pvIds.length) {
+      let sum = null;
+      for (const id of pvIds) {
+        const unit = ((this._hass.states[id] || {}).attributes || {}).unit_of_measurement;
+        const factor = unit === "kW" ? 1 : 0.001;
+        const series = bucketAverage(this._history[id], start, end, size, factor);
+        sum = sum
+          ? sum.map((v, i) => (v === null && series[i] === null ? null : (v || 0) + (series[i] || 0)))
+          : series;
+      }
+      out.pv = sum;
+    }
+    if (fc.soc_entity && this._history[fc.soc_entity]) {
+      out.soc = bucketAverage(this._history[fc.soc_entity], start, end, size, 1);
+    }
+    return out;
   }
 
   _chart(container, fc, t) {
-    const width = Math.max(260, this._chartWidth() || 360);
-    const n = fc.t.length;
-    const starts = fc.t.map((v) => v * 1000);
-    const ends = starts.slice(1).concat([fc.end * 1000]);
+    const width = Math.max(280, this._chartWidth() || 360);
     const now = Date.now();
-    const t0 = Math.max(starts[0], now - (ends[0] - starts[0]));
-    const t1 = Math.min(ends[n - 1], t0 + Number(this._config.hours || 24) * 3600 * 1000);
-    const idx = [];
-    for (let i = 0; i < n; i++) if (ends[i] > t0 && starts[i] < t1) idx.push(i);
-    if (!idx.length) {
+    const slotMs = fc.t.length > 1 ? (fc.t[1] - fc.t[0]) * 1000 : 15 * 60 * 1000;
+
+    // Unified slot list: past prices (today) + planned slots.
+    const slots = [];
+    const past = (fc.past && fc.past.t) || [];
+    for (let i = 0; i < past.length; i++) {
+      const start = past[i] * 1000;
+      const end = i + 1 < past.length ? past[i + 1] * 1000 : fc.t[0] * 1000;
+      slots.push({ start, end, price: fc.past.p[i], code: "past" });
+    }
+    fc.t.forEach((v, i) => {
+      slots.push({
+        start: v * 1000,
+        end: i + 1 < fc.t.length ? fc.t[i + 1] * 1000 : fc.end * 1000,
+        price: fc.p[i],
+        code: fc.a[i],
+        plan: i,
+      });
+    });
+
+    const showHistory = this._config.show_history && fc.day_start;
+    const t0 = showHistory && slots.length ? Math.min(slots[0].start, fc.day_start * 1000) : fc.t[0] * 1000;
+    const hours = Number(this._config.hours);
+    const t1 = hours > 0 ? Math.min(fc.end * 1000, now + hours * 3600 * 1000) : fc.end * 1000;
+    const visible = slots.filter((s) => s.end > t0 && s.start < t1);
+    if (!visible.length) {
       this._empty(container, t.noPlan);
       return;
     }
 
-    const m = { l: 38, r: 38, t: 8, b: 22 };
-    const topH = 130;
-    const botH = 110;
-    const gap = 26;
-    const height = m.t + topH + gap + botH + m.b;
+    const hist = this._historySeries(fc, t0, Math.min(now, t1), slotMs);
+
+    const m = { l: 40, r: 40, t: 14, b: 34 };
+    const plotH = 190;
+    const height = m.t + plotH + m.b;
     const innerW = width - m.l - m.r;
     const x = (ms) => m.l + ((Math.min(Math.max(ms, t0), t1) - t0) / (t1 - t0)) * innerW;
+    const bottom = m.t + plotH;
 
-    // Price scale (ct/kWh)
-    const prices = idx.map((i) => fc.p[i] * 100);
+    // Price scale (ct/kWh, left)
+    const prices = visible.map((s) => s.price * 100);
     let pMin = Math.min(0, ...prices);
     let pMax = Math.max(...prices);
     if (pMax - pMin < 1) pMax = pMin + 1;
-    const pPad = (pMax - pMin) * 0.12;
-    pMax += pPad;
-    if (pMin < 0) pMin -= pPad;
-    const yP = (v) => m.t + topH - ((v - pMin) / (pMax - pMin)) * topH;
+    pMax += (pMax - pMin) * 0.08;
+    const yP = (v) => bottom - ((v - pMin) / (pMax - pMin)) * plotH;
 
-    // Power scale (kW) and SoC (%)
-    const bTop = m.t + topH + gap;
-    const kw = idx.map((i) => Math.max(fc.pv[i] || 0, fc.l[i] || 0));
-    const kMax = Math.max(0.2, ...kw) * 1.15;
-    const yK = (v) => bTop + botH - (v / kMax) * botH;
-    const yS = (v) => bTop + botH - (v / 100) * botH;
+    // Power scale (kW, right)
+    const planPv = visible.filter((s) => s.plan !== undefined).map((s) => fc.pv[s.plan] || 0);
+    const planLoad = this._config.show_load
+      ? visible.filter((s) => s.plan !== undefined).map((s) => fc.l[s.plan] || 0)
+      : [];
+    const histPv = (hist.pv || []).filter((v) => v !== null);
+    const kMax = Math.max(0.2, ...planPv, ...planLoad, ...histPv) * 1.12;
+    const yK = (v) => bottom - (Math.max(0, v) / kMax) * plotH;
+    const yS = (v) => bottom - (Math.min(100, Math.max(0, v)) / 100) * plotH;
 
     const parts = [];
-    // Action bands
-    let i0 = 0;
-    while (i0 < idx.length) {
-      let i1 = i0;
-      while (i1 + 1 < idx.length && fc.a[idx[i1 + 1]] === fc.a[idx[i0]]) i1++;
-      const code = fc.a[idx[i0]];
-      const xa = x(starts[idx[i0]]);
-      const xb = x(ends[idx[i1]]);
-      parts.push(
-        `<rect x="${xa}" y="${m.t}" width="${Math.max(0, xb - xa)}" height="${topH}" fill="${ACTION_COLORS[code] || "#999"}" opacity="${ACTION_OPACITY[code] || 0.2}"/>`,
-      );
-      i0 = i1 + 1;
-    }
-    // Grid lines + price axis
-    const ticks = niceTicks(pMin, pMax, 4);
-    for (const v of ticks) {
+    // Horizontal grid + left axis (ct)
+    for (const v of niceTicks(pMin, pMax, 4)) {
       const y = yP(v);
-      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)" stroke-width="1"/>`);
-      parts.push(`<text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`);
+      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)"/>`);
+      parts.push(`<text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${fmtNum(v, 0)}</text>`);
     }
-    parts.push(`<text x="${m.l - 6}" y="${m.t - 0}" text-anchor="end" dy="-1">ct</text>`);
-    if (pMin < 0) {
-      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${yP(0)}" y2="${yP(0)}" stroke="var(--secondary-text-color)" stroke-width="1"/>`);
-    }
-    // Price step line
-    let d = "";
-    idx.forEach((i, k) => {
-      const y = yP(fc.p[i] * 100);
-      d += `${k === 0 ? "M" : "L"}${x(starts[i])},${y}H${x(ends[i])}`;
-    });
-    parts.push(`<path d="${d}" fill="none" stroke="var(--primary-text-color)" stroke-width="2"/>`);
-
-    // Bottom panel: grid, PV area, load line, SoC line
-    for (const v of [0, 50, 100]) {
-      const y = yS(v);
-      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)" stroke-width="1"/>`);
-      parts.push(`<text x="${width - m.r + 6}" y="${y + 4}" fill="${SOC_COLOR}">${v}%</text>`);
-    }
-    for (const v of niceTicks(0, kMax, 3)) {
+    parts.push(`<text x="${m.l - 6}" y="${m.t - 4}" text-anchor="end">ct/kWh</text>`);
+    // Right axis (kW)
+    for (const v of niceTicks(0, kMax, 4)) {
       if (v <= 0) continue;
-      parts.push(`<text x="${m.l - 6}" y="${yK(v) + 4}" text-anchor="end">${fmt(v)}</text>`);
+      parts.push(`<text x="${width - m.r + 6}" y="${yK(v) + 4}">${fmtNum(v, v < 1 ? 1 : 0)}</text>`);
     }
-    parts.push(`<text x="${m.l - 6}" y="${bTop}" text-anchor="end" dy="-1">kW</text>`);
-    let pv = `M${x(starts[idx[0]])},${yK(0)}`;
-    idx.forEach((i) => {
-      pv += `L${x(starts[i])},${yK(fc.pv[i] || 0)}H${x(ends[i])}`;
-    });
-    pv += `V${yK(0)}Z`;
-    parts.push(`<path d="${pv}" fill="${PV_COLOR}" opacity="0.45"/>`);
-    let ld = "";
-    idx.forEach((i, k) => {
-      ld += `${k === 0 ? "M" : "L"}${x(starts[i])},${yK(fc.l[i] || 0)}H${x(ends[i])}`;
-    });
-    parts.push(`<path d="${ld}" fill="none" stroke="${LOAD_COLOR}" stroke-width="1.5" stroke-dasharray="4 3"/>`);
-    let sd = "";
-    idx.forEach((i, k) => {
-      sd += `${k === 0 ? "M" : "L"}${x(starts[i])},${yS(fc.s[i])}`;
-    });
-    const last = idx[idx.length - 1];
-    sd += `L${x(ends[last])},${yS(fc.s[last + 1] !== undefined ? fc.s[last + 1] : fc.s[last])}`;
-    parts.push(`<path d="${sd}" fill="none" stroke="${SOC_COLOR}" stroke-width="2.5" stroke-linejoin="round"/>`);
+    parts.push(`<text x="${width - m.r + 6}" y="${m.t - 4}">kW</text>`);
 
-    // Time axis
-    const fmtTime = this._timeFormat();
+    // Price areas (step), colored by planned action
+    const base = yP(Math.max(pMin, 0));
+    for (let i = 0; i < visible.length; ) {
+      let j = i;
+      while (j + 1 < visible.length && visible[j + 1].code === visible[i].code) j++;
+      let d = `M${x(visible[i].start)},${base}`;
+      for (let k = i; k <= j; k++) {
+        const y = yP(visible[k].price * 100);
+        d += `L${x(visible[k].start)},${y}L${x(visible[k].end)},${y}`;
+      }
+      d += `L${x(visible[j].end)},${base}Z`;
+      const code = visible[i].code;
+      parts.push(`<path d="${d}" fill="${PRICE_FILL[code]}" opacity="${PRICE_OPACITY[code]}"/>`);
+      i = j + 1;
+    }
+    if (pMin < 0) {
+      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${base}" y2="${base}" stroke="var(--secondary-text-color)"/>`);
+    }
+
+    // Actual PV (history) as green area
+    const bucketX = (i) => x(t0 + i * slotMs + slotMs / 2);
+    if (hist.pv) {
+      const pts = [];
+      hist.pv.forEach((v, i) => {
+        if (v !== null) pts.push([bucketX(i), yK(v)]);
+      });
+      if (pts.length > 1) {
+        const line = smoothPath(pts, m.t, bottom);
+        parts.push(`<path d="${line}L${pts[pts.length - 1][0]},${bottom}L${pts[0][0]},${bottom}Z" fill="${PV_ACTUAL_COLOR}" opacity="0.25"/>`);
+        parts.push(`<path d="${line}" fill="none" stroke="${PV_ACTUAL_COLOR}" stroke-width="2"/>`);
+      }
+    }
+
+    // PV forecast (plan) as orange curve
+    const planVisible = visible.filter((s) => s.plan !== undefined);
+    let run = [];
+    const flushRun = () => {
+      if (run.length > 1) {
+        parts.push(`<path d="${smoothPath(run, m.t, bottom)}" fill="none" stroke="${PV_FORECAST_COLOR}" stroke-width="2"/>`);
+      }
+      run = [];
+    };
+    planVisible.forEach((s, k) => {
+      const v = fc.pv[s.plan] || 0;
+      const prev = k > 0 ? fc.pv[planVisible[k - 1].plan] || 0 : 0;
+      const next = k + 1 < planVisible.length ? fc.pv[planVisible[k + 1].plan] || 0 : 0;
+      if (v > 0 || prev > 0 || next > 0) {
+        run.push([x((s.start + s.end) / 2), yK(v)]);
+      } else {
+        flushRun();
+      }
+    });
+    flushRun();
+
+    // Optional consumption forecast
+    if (this._config.show_load) {
+      const ldPts = planVisible.map((s) => [x((s.start + s.end) / 2), yK(fc.l[s.plan] || 0)]);
+      parts.push(`<path d="${smoothPath(ldPts, m.t, bottom)}" fill="none" stroke="${LOAD_COLOR}" stroke-width="1.5" stroke-dasharray="2 3"/>`);
+    }
+
+    // State of charge: actual (solid) + plan (dashed)
+    if (hist.soc) {
+      const pts = [];
+      hist.soc.forEach((v, i) => {
+        if (v !== null) pts.push([bucketX(i), yS(v)]);
+      });
+      if (pts.length > 1) {
+        parts.push(`<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${SOC_COLOR}" stroke-width="2"/>`);
+      }
+    }
+    const socPts = planVisible.map((s) => [x(s.start), yS(fc.s[s.plan])]);
+    const lastPlan = planVisible[planVisible.length - 1];
+    socPts.push([x(lastPlan.end), yS(fc.s[lastPlan.plan + 1])]);
+    parts.push(`<polyline points="${socPts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${SOC_COLOR}" stroke-width="2" stroke-dasharray="5 3"/>`);
+    const endSoc = Math.round(fc.s[lastPlan.plan + 1]);
+    const endX = socPts[socPts.length - 1][0];
+    parts.push(`<text x="${endX - 2}" y="${yS(endSoc) - 5}" text-anchor="end" fill="${SOC_COLOR}" style="fill:${SOC_COLOR}">${endSoc} %</text>`);
+
+    // Time axis: hours + date at midnight
+    const hourFmt = this._fmt({ hour: "2-digit", minute: "2-digit" });
+    const hourOnly = this._fmt({ hour: "numeric", hourCycle: "h23" });
+    const hourOf = (date) => {
+      const part = hourOnly.formatToParts(date).find((p) => p.type === "hour");
+      return part ? Number(part.value) % 24 : date.getHours();
+    };
+    const dateFmt = this._fmt({ day: "2-digit", month: "short" });
     const hourMs = 3600 * 1000;
     const span = (t1 - t0) / hourMs;
-    const maxLabels = Math.max(2, Math.floor(innerW / 64));
+    const maxLabels = Math.max(3, Math.floor(innerW / 58));
     const stepH = [1, 2, 3, 4, 6, 12].find((s) => span / s <= maxLabels) || 12;
-    let tick = Math.ceil(t0 / hourMs) * hourMs;
-    while (tick <= t1) {
+    for (let tick = Math.ceil(t0 / hourMs) * hourMs; tick <= t1; tick += hourMs) {
       const date = new Date(tick);
-      const hour = Number(fmtTime.formatToParts(date).find((p) => p.type === "hour").value);
-      if (hour % stepH === 0) {
-        const tx = x(tick);
-        parts.push(`<line x1="${tx}" x2="${tx}" y1="${height - m.b}" y2="${height - m.b + 4}" stroke="var(--divider-color)"/>`);
-        parts.push(`<text x="${tx}" y="${height - 4}" text-anchor="middle">${fmtTime.format(date)}</text>`);
+      const hour = hourOf(date);
+      const tx = x(tick);
+      if (hour === 0) {
+        parts.push(`<line x1="${tx}" x2="${tx}" y1="${m.t}" y2="${bottom}" stroke="var(--divider-color)" stroke-dasharray="2 3"/>`);
+        parts.push(`<text x="${tx}" y="${bottom + 16}" text-anchor="middle" style="font-weight:600">${dateFmt.format(date)}</text>`);
+      } else if (hour % stepH === 0) {
+        parts.push(`<text x="${tx}" y="${bottom + 16}" text-anchor="middle">${hourFmt.format(date)}</text>`);
       }
-      tick += hourMs;
     }
-    // Now marker
+
+    // "Now" marker with vertical tag
     if (now >= t0 && now <= t1) {
       const nx = x(now);
-      parts.push(`<line x1="${nx}" x2="${nx}" y1="${m.t}" y2="${height - m.b}" stroke="var(--primary-color, #03a9f4)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
-      parts.push(`<text x="${nx + 3}" y="${m.t + 11}" fill="var(--primary-color, #03a9f4)">${t.now}</text>`);
+      parts.push(`<line x1="${nx}" x2="${nx}" y1="${m.t}" y2="${bottom}" stroke="#1e88e5" stroke-width="1.5"/>`);
+      parts.push(`<rect x="${nx - 8}" y="${m.t}" width="16" height="40" rx="3" fill="#1e88e5"/>`);
+      parts.push(`<text transform="translate(${nx + 4},${m.t + 20}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${t.now}</text>`);
     }
-    parts.push(`<line class="hover" x1="0" x2="0" y1="${m.t}" y2="${height - m.b}" stroke="var(--secondary-text-color)" stroke-width="1" visibility="hidden"/>`);
-    parts.push(`<rect class="hit" x="${m.l}" y="${m.t}" width="${innerW}" height="${height - m.t - m.b}" fill="transparent"/>`);
 
-    const svgNs = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNs, "svg");
+    parts.push(`<line class="hover" x1="0" x2="0" y1="${m.t}" y2="${bottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`);
+    parts.push(`<rect class="hit" x="${m.l}" y="${m.t}" width="${innerW}" height="${plotH}" fill="transparent"/>`);
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("height", String(height));
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", this._config.title || t.name);
     svg.innerHTML = parts.join("");
     container.insertBefore(svg, container.firstChild);
-    this._interact(svg, container, {
-      idx, starts, ends, fc, x, t, width, height, m, innerW, t0, t1, fmtTime, topH, gap,
-    });
+    this._legend(t, Boolean(hist.pv), Boolean(hist.soc));
+    this._interact(svg, container, { visible, fc, hist, t0, t1, slotMs, width, m, innerW, t, hourFmt });
   }
 
   _interact(svg, container, ctx) {
     const tip = container.querySelector(".tip");
     const hover = svg.querySelector(".hover");
     const hit = svg.querySelector(".hit");
+    const hide = () => {
+      tip.style.display = "none";
+      hover.setAttribute("visibility", "hidden");
+    };
     const show = (evt) => {
       const rect = svg.getBoundingClientRect();
       const px = ((evt.clientX - rect.left) / rect.width) * ctx.width;
       const ms = ctx.t0 + ((px - ctx.m.l) / ctx.innerW) * (ctx.t1 - ctx.t0);
-      const i = ctx.idx.find((k) => ctx.starts[k] <= ms && ms < ctx.ends[k]);
-      if (i === undefined) return hide();
-      const fc = ctx.fc;
-      const t = ctx.t;
+      const s = ctx.visible.find((slot) => slot.start <= ms && ms < slot.end);
+      if (!s) return hide();
+      const { fc, t } = ctx;
       hover.setAttribute("x1", px);
       hover.setAttribute("x2", px);
       hover.setAttribute("visibility", "visible");
       const lines = [
-        `<b>${ctx.fmtTime.format(new Date(ctx.starts[i]))}–${ctx.fmtTime.format(new Date(ctx.ends[i]))}</b>`,
-        `${t.actions[fc.a[i]] || ""}`,
-        `${t.price}: ${fmt(fc.p[i] * 100)} ct/kWh`,
-        `${t.soc}: ${Math.round(fc.s[i])} → ${Math.round(fc.s[i + 1] !== undefined ? fc.s[i + 1] : fc.s[i])} %`,
-        `${t.pv}: ${fmt(fc.pv[i] || 0)} kW · ${t.load}: ${fmt(fc.l[i] || 0)} kW`,
+        `<b>${ctx.hourFmt.format(new Date(s.start))}–${ctx.hourFmt.format(new Date(s.end))}</b>`,
+        `<i style="background:${PRICE_FILL[s.code]}"></i>${t.price}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
       ];
+      if (s.plan !== undefined) {
+        lines.push(`<i style="background:${PRICE_FILL[s.code]}"></i>${t.actions[s.code]}`);
+        lines.push(`<i style="background:${SOC_COLOR}"></i>${t.socPlan}: ${Math.round(fc.s[s.plan])} → ${Math.round(fc.s[s.plan + 1])} %`);
+        lines.push(`<i style="background:${PV_FORECAST_COLOR}"></i>${t.pvForecast}: ${fmtNum(fc.pv[s.plan] || 0, 2)} kW`);
+        if (this._config.show_load) {
+          lines.push(`<i style="background:${LOAD_COLOR}"></i>${t.load}: ${fmtNum(fc.l[s.plan] || 0, 2)} kW`);
+        }
+      } else {
+        const idx = Math.floor((s.start - ctx.t0) / ctx.slotMs);
+        if (ctx.hist.soc && ctx.hist.soc[idx] !== null && ctx.hist.soc[idx] !== undefined) {
+          lines.push(`<i style="background:${SOC_COLOR}"></i>${t.soc}: ${Math.round(ctx.hist.soc[idx])} %`);
+        }
+        if (ctx.hist.pv && ctx.hist.pv[idx] !== null && ctx.hist.pv[idx] !== undefined) {
+          lines.push(`<i style="background:${PV_ACTUAL_COLOR}"></i>${t.pvActual}: ${fmtNum(ctx.hist.pv[idx], 2)} kW`);
+        }
+      }
       tip.innerHTML = lines.join("<br>");
       tip.style.display = "block";
       const cx = (px / ctx.width) * rect.width;
-      const left = Math.min(Math.max(0, cx + 12), rect.width - tip.offsetWidth);
-      tip.style.left = `${cx + 12 + tip.offsetWidth > rect.width ? Math.max(0, cx - tip.offsetWidth - 12) : left}px`;
-      // Keep the tooltip away from the finger: other panel than the pointer.
-      const py = ((evt.clientY - rect.top) / rect.height) * ctx.height;
-      const inTop = py < ctx.m.t + ctx.topH + ctx.gap / 2;
-      tip.style.top = inTop ? `${((ctx.m.t + ctx.topH + ctx.gap) / ctx.height) * rect.height}px` : "8px";
-    };
-    const hide = () => {
-      tip.style.display = "none";
-      hover.setAttribute("visibility", "hidden");
+      const left = cx + 12 + tip.offsetWidth > rect.width ? Math.max(0, cx - tip.offsetWidth - 12) : cx + 12;
+      tip.style.left = `${left}px`;
+      tip.style.top = "4px";
     };
     hit.addEventListener("pointermove", show);
     hit.addEventListener("pointerdown", show);
     hit.addEventListener("pointerleave", hide);
   }
-}
-
-function niceTicks(min, max, count) {
-  const span = max - min;
-  if (span <= 0) return [min];
-  const raw = span / count;
-  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => span / s <= count) || 10 * mag;
-  const ticks = [];
-  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(Math.round(v * 1000) / 1000);
-  return ticks;
-}
-
-function fmt(v) {
-  const abs = Math.abs(v);
-  const digits = abs >= 10 ? 0 : 1;
-  return (Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits)).toString();
 }
 
 class SmartBatteryPlannerCardEditor extends HTMLElement {
@@ -457,11 +681,13 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.data = this._config;
+    this._form.data = { show_history: true, show_load: false, ...this._config };
     this._form.schema = [
       { name: "entity", required: true, selector: { entity: { domain: "sensor", integration: "smart_battery_planner" } } },
       { name: "title", selector: { text: {} } },
       { name: "hours", selector: { number: { min: 6, max: 48, step: 1, mode: "box" } } },
+      { name: "show_history", selector: { boolean: {} } },
+      { name: "show_load", selector: { boolean: {} } },
     ];
   }
 }
