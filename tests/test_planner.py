@@ -88,3 +88,35 @@ def test_energy_in_window_and_build_slots():
     assert len(slots) == 7
     assert abs(slots[0].load_kwh - 0.1) < 1e-9
     assert abs(slots[0].pv_kwh - 0.25) < 1e-9
+
+
+def test_power_limits_spread_charging_over_cheapest_slots():
+    """0.8 kW can not fill 1.8 kWh in the single cheapest hour -> also use next cheapest."""
+    prices = [0.30] * 24
+    prices[1] = 0.25
+    prices[3] = 0.15  # cheapest, but only 0.8 kWh fit in one hour
+    prices[4] = 0.18
+    prices[5] = 0.20
+    prices[18:23] = [0.45] * 5  # 5 h x 0.3 kWh = 1.5 kWh needed in the evening
+    params = BatteryParams(2.0, 0.1, 1.0, 0.8, 0.8, 0.85, 0.01)
+    plan = optimize(_slots(prices), params, 0.1, NOW)
+    charge = {i for i, s in enumerate(plan.slots) if s.action is Action.CHARGE}
+    assert {3, 4} <= charge  # cheapest two hours used ...
+    assert 1 not in charge  # ... but not the more expensive one
+    assert all(s.battery_in_kwh <= 0.8 + 1e-9 for s in plan.slots)
+    assert all(s.battery_out_kwh <= 0.8 + 1e-9 for s in plan.slots)
+
+
+def test_discharge_power_limit_respected_in_peak():
+    """A 1.5 kWh peak load can only be covered at 0.4 kW -> rest comes from the grid."""
+    prices = [0.20] * 3 + [0.50]
+    slots = [
+        Slot(NOW + timedelta(hours=h), NOW + timedelta(hours=h + 1), p, 1.5 if h == 3 else 0.1, 0)
+        for h, p in enumerate(prices)
+    ]
+    params = BatteryParams(2.0, 0.1, 1.0, 0.8, 0.4, 0.85, 0.0)
+    plan = optimize(slots, params, 1.0, NOW)
+    peak = plan.slots[3]
+    assert peak.action is Action.DISCHARGE
+    assert abs(peak.battery_out_kwh - 0.4) < 1e-9
+    assert abs(peak.grid_import_kwh - 1.1) < 1e-9

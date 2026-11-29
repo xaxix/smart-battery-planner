@@ -112,6 +112,21 @@ cards:
   der Integration wird das Netzladen ausgeschaltet. Schreibzugriffe nur bei Änderungen und mit
   Mindestabstand. Nach 3 h ohne Preise erscheint eine Reparaturmeldung.
 
+### Lade- und Entladeleistung
+
+Die maximale Lade- und Entladeleistung sind harte Grenzen im Planer: Pro Slot passt nur
+`Leistung × Dauer` in bzw. aus der Batterie (15 min bei 800 W = 0,2 kWh). Reicht das günstigste
+Zeitfenster nicht, um die benötigte Energie zu laden, werden zusätzlich die *nächstgünstigen*
+Slots genutzt – und zwar nur so viele, wie sich nach Verlusten noch lohnen. Genauso verteilt sich
+das Entladen: Kann die Batterie eine teure Spitze nicht allein abdecken, kommt der Rest aus dem Netz,
+und der Plan berücksichtigt das.
+
+**Bekannte Grenzen (v0.1):**
+- Pro Slot wird mit voller Leistung geladen oder gar nicht. Wird mitten im Slot genug erreicht, stoppt
+  die Neuplanung (alle 5 min) das Laden.
+- Das Abflachen der Ladeleistung kurz vor voll (CC/CV, oft ab ca. 90 %) ist nicht modelliert. Ggf.
+  den maximalen Ladestand etwas niedriger oder die Ladeleistung realistischer ansetzen.
+
 ## Ressourcen (Raspberry Pi / Home Assistant Yellow)
 
 Keine Zusatzpakete (kein numpy/pandas/cvxpy). Eine Planung für 36 h in 15-min-Schritten dauert
