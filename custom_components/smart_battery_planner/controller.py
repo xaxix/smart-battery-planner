@@ -1,0 +1,190 @@
+"""Apply planned actions to the battery through generic entities.
+
+Works with any switch / input_boolean / number / input_number entities, so it
+is independent of the battery brand. Writes are only issued when the target
+differs from the current state and are rate limited, which protects cloud
+APIs (e.g. EcoFlow) from being flooded.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Any
+
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+
+from .const import (
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_CHARGE_SWITCH,
+    CONF_DISCHARGE_FIXED_W,
+    CONF_DISCHARGE_MODE,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_DISCHARGE_SWITCH,
+    CONF_MAX_CHARGE_W,
+    CONF_MAX_DISCHARGE_W,
+    CONF_REGULATION_INTERVAL,
+    DEFAULT_DISCHARGE_FIXED_W,
+    DEFAULT_REGULATION_INTERVAL,
+    Action,
+    DischargeMode,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+REGULATION_DEADBAND_W = 20
+REGULATION_IMPORT_BIAS_W = 10  # aim for a tiny grid import instead of export
+
+
+class BatteryController:
+    """Translate an action into entity states."""
+
+    def __init__(self, hass: HomeAssistant, options: dict[str, Any]) -> None:
+        """Initialize."""
+        self.hass = hass
+        self.charge_switch: str | None = options.get(CONF_CHARGE_SWITCH)
+        self.charge_number: str | None = options.get(CONF_CHARGE_POWER_NUMBER)
+        self.discharge_switch: str | None = options.get(CONF_DISCHARGE_SWITCH)
+        self.discharge_number: str | None = options.get(CONF_DISCHARGE_POWER_NUMBER)
+        self.discharge_mode = options.get(CONF_DISCHARGE_MODE, DischargeMode.FIXED)
+        self.fixed_w = float(options.get(CONF_DISCHARGE_FIXED_W, DEFAULT_DISCHARGE_FIXED_W))
+        self.max_charge_w = float(options.get(CONF_MAX_CHARGE_W, 0))
+        self.max_discharge_w = float(options.get(CONF_MAX_DISCHARGE_W, 0))
+        self.interval = float(options.get(CONF_REGULATION_INTERVAL, DEFAULT_REGULATION_INTERVAL))
+        self.last_action: Action | None = None
+        self._last_write: dict[str, float] = {}
+        self._failed: set[str] = set()
+
+    @property
+    def has_controls(self) -> bool:
+        """Return True if at least one control entity is configured."""
+        return any(
+            (self.charge_switch, self.charge_number, self.discharge_switch, self.discharge_number)
+        )
+
+    @property
+    def follows_grid(self) -> bool:
+        """Return True if discharge power follows the grid meter."""
+        return self.discharge_mode == DischargeMode.FOLLOW_GRID and bool(self.discharge_number)
+
+    @property
+    def controlled_entities(self) -> list[str]:
+        """All configured control entities."""
+        return [
+            e
+            for e in (
+                self.charge_switch,
+                self.charge_number,
+                self.discharge_switch,
+                self.discharge_number,
+            )
+            if e
+        ]
+
+    async def async_apply(self, action: Action, grid_power_w: float | None = None) -> None:
+        """Bring the battery into the state required for ``action``."""
+        changed = action != self.last_action
+        self.last_action = action
+        charging = action is Action.CHARGE
+        discharging = action is Action.DISCHARGE
+
+        await self._async_switch(self.charge_switch, charging, changed)
+        if self.charge_number:
+            await self._async_number(
+                self.charge_number, self.max_charge_w if charging else 0, changed
+            )
+        await self._async_switch(self.discharge_switch, discharging, changed)
+        if self.discharge_number:
+            if not discharging:
+                target = 0.0
+            elif self.follows_grid:
+                target = self._regulated_target(grid_power_w)
+            else:
+                target = self.fixed_w
+            await self._async_number(self.discharge_number, target, changed)
+
+    async def async_regulate(self, grid_power_w: float) -> None:
+        """Adjust the discharge power to the current grid exchange (zero export)."""
+        if self.last_action is not Action.DISCHARGE or not self.follows_grid:
+            return
+        assert self.discharge_number
+        await self._async_number(self.discharge_number, self._regulated_target(grid_power_w), False)
+
+    async def async_release(self) -> None:
+        """Leave the battery in a safe state (no grid charging) on unload."""
+        await self._async_switch(self.charge_switch, False, True)
+        if self.charge_number:
+            await self._async_number(self.charge_number, 0, True)
+        self.last_action = None
+
+    def _regulated_target(self, grid_power_w: float | None) -> float:
+        current = self._number_value(self.discharge_number) or 0.0
+        if grid_power_w is None:
+            return current or self.fixed_w
+        target = current + grid_power_w - REGULATION_IMPORT_BIAS_W
+        if abs(target - current) < REGULATION_DEADBAND_W:
+            target = current
+        return max(0.0, min(self.max_discharge_w or target, target))
+
+    def _number_value(self, entity_id: str | None) -> float | None:
+        if not entity_id or (state := self.hass.states.get(entity_id)) is None:
+            return None
+        try:
+            return float(state.state)
+        except ValueError:
+            return None
+
+    def _rate_limited(self, entity_id: str, force: bool) -> bool:
+        if force:
+            return False
+        last = self._last_write.get(entity_id)
+        return last is not None and time.monotonic() - last < self.interval
+
+    async def _async_switch(self, entity_id: str | None, on: bool, force: bool) -> None:
+        if not entity_id or (state := self.hass.states.get(entity_id)) is None:
+            return
+        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        if (state.state == STATE_ON) == on or self._rate_limited(entity_id, force):
+            return
+        domain = entity_id.split(".", 1)[0]
+        await self._async_call(
+            entity_id, domain, "turn_on" if on else "turn_off", {"entity_id": entity_id}
+        )
+
+    async def _async_number(self, entity_id: str, value: float, force: bool) -> None:
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        attrs = state.attributes
+        minimum = float(attrs.get("min", 0))
+        maximum = float(attrs.get("max", value if value > 0 else 0))
+        step = float(attrs.get("step", 1) or 1)
+        target = max(minimum, min(maximum, value))
+        target = round(round(target / step) * step, 6)
+        current = self._number_value(entity_id)
+        if current is not None and abs(current - target) < max(step / 2, 0.5):
+            return
+        if self._rate_limited(entity_id, force):
+            return
+        domain = entity_id.split(".", 1)[0]
+        await self._async_call(
+            entity_id, domain, "set_value", {"entity_id": entity_id, "value": target}
+        )
+
+    async def _async_call(
+        self, entity_id: str, domain: str, service: str, data: dict[str, Any]
+    ) -> None:
+        self._last_write[entity_id] = time.monotonic()
+        try:
+            await self.hass.services.async_call(domain, service, data, blocking=True)
+        except HomeAssistantError as err:
+            if entity_id not in self._failed:
+                _LOGGER.warning("Could not control %s: %s", entity_id, err)
+                self._failed.add(entity_id)
+            return
+        if entity_id in self._failed:
+            _LOGGER.info("Control of %s works again", entity_id)
+            self._failed.discard(entity_id)

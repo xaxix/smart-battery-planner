@@ -1,0 +1,344 @@
+"""Coordinator: gathers data, plans, tracks savings and controls the battery."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import logging
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_change,
+)
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_CAPACITY_KWH,
+    CONF_CHARGE_ENERGY,
+    CONF_CYCLE_COST,
+    CONF_DISCHARGE_ENERGY,
+    CONF_EFFICIENCY,
+    CONF_FEED_IN_PRICE,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_GRID_EXPORT_POWER,
+    CONF_GRID_POWER,
+    CONF_MAX_CHARGE_W,
+    CONF_MAX_DISCHARGE_W,
+    CONF_MAX_SOC,
+    CONF_MIN_SOC,
+    CONF_SOC_ENTITY,
+    CONF_USE_MEASURED_EFFICIENCY,
+    DEFAULT_CYCLE_COST,
+    DEFAULT_EFFICIENCY,
+    DEFAULT_FEED_IN_PRICE,
+    DEFAULT_MAX_SOC,
+    DEFAULT_MIN_SOC,
+    DOMAIN,
+    PRICE_REFRESH_INTERVAL,
+    PRICE_RETRY_INTERVAL,
+    PROFILE_REFRESH_INTERVAL,
+    PV_FORECAST_REFRESH_INTERVAL,
+    STORAGE_SAVE_DELAY,
+    STORAGE_VERSION,
+    UPDATE_INTERVAL,
+    Action,
+    Mode,
+)
+from .controller import BatteryController
+from .planner import BatteryParams, Plan, build_slots, energy_in_window, optimize
+from .sources import (
+    LoadProfile,
+    PriceSeries,
+    SourceError,
+    async_fetch_prices,
+    async_fetch_pv_forecast,
+    async_learn_load_profile,
+    current_price,
+)
+from .tracker import SavingsTracker
+
+_LOGGER = logging.getLogger(__name__)
+
+PRICE_ISSUE_AFTER = timedelta(hours=3)
+
+type SmartBatteryConfigEntry = ConfigEntry[SmartBatteryCoordinator]
+
+
+@dataclass(slots=True)
+class PlannerData:
+    """Snapshot exposed to entities."""
+
+    plan: Plan = field(default_factory=Plan)
+    action: Action = Action.HOLD
+    soc: float | None = None
+    price: float | None = None
+    efficiency: float = DEFAULT_EFFICIENCY / 100
+    load_next_24h: float | None = None
+    pv_next_24h: float | None = None
+    prices_until: datetime | None = None
+    status: str = "ok"
+
+
+class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
+    """Central update logic."""
+
+    config_entry: SmartBatteryConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> None:
+        """Initialize."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=UPDATE_INTERVAL,
+            always_update=False,
+        )
+        self.options: dict[str, Any] = {**entry.data, **entry.options}
+        self.controller = BatteryController(hass, self.options)
+        self.tracker = SavingsTracker()
+        self.mode: Mode = Mode.AUTO
+        self.profile = LoadProfile(0.3)
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
+        )
+        self._prices: PriceSeries = []
+        self._prices_fetched: datetime | None = None
+        self._prices_ok_since: datetime = dt_util.utcnow()
+        self._pv: PriceSeries = []
+        self._pv_fetched: datetime | None = None
+        self._profile_fetched: datetime | None = None
+        self._unsubs: list[CALLBACK_TYPE] = []
+
+    # --- lifecycle --------------------------------------------------------------
+
+    async def async_load(self) -> None:
+        """Restore persisted state and register listeners."""
+        stored = await self._store.async_load() or {}
+        self.tracker = SavingsTracker.from_dict(stored.get("tracker"))
+        try:
+            self.mode = Mode(stored.get("mode", Mode.AUTO))
+        except ValueError:
+            self.mode = Mode.AUTO
+
+        # Re-plan at every quarter hour (price slot boundaries).
+        self._unsubs.append(
+            async_track_time_change(
+                self.hass, self._async_on_slot, minute=(0, 15, 30, 45), second=5
+            )
+        )
+        if self.controller.follows_grid and self.options.get(CONF_GRID_POWER):
+            self._unsubs.append(
+                async_track_state_change_event(
+                    self.hass, [self.options[CONF_GRID_POWER]], self._async_on_grid
+                )
+            )
+
+    async def async_shutdown(self) -> None:
+        """Stop listeners, persist and release the battery."""
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+        if self.mode is not Mode.RECOMMEND:
+            await self.controller.async_release()
+        await self._store.async_save(self._serialize())
+        await super().async_shutdown()
+
+    def _serialize(self) -> dict[str, Any]:
+        return {"tracker": self.tracker.as_dict(), "mode": self.mode.value}
+
+    def _schedule_save(self) -> None:
+        self._store.async_delay_save(self._serialize, STORAGE_SAVE_DELAY)
+
+    async def async_set_mode(self, mode: Mode) -> None:
+        """Change the operating mode and apply immediately."""
+        if mode is Mode.RECOMMEND and self.mode is not Mode.RECOMMEND:
+            await self.controller.async_release()
+        self.mode = mode
+        self._schedule_save()
+        await self.async_refresh()
+
+    @callback
+    def _async_on_slot(self, _now: datetime) -> None:
+        self.hass.async_create_task(self.async_refresh(), eager_start=False)
+
+    async def _async_on_grid(self, event: Event[EventStateChangedData]) -> None:
+        if self.mode is Mode.RECOMMEND:
+            return
+        power = self._grid_power()
+        if power is not None:
+            await self.controller.async_regulate(power)
+
+    # --- helpers ------------------------------------------------------------------
+
+    def _float_state(self, entity_id: str | None) -> float | None:
+        if not entity_id or (state := self.hass.states.get(entity_id)) is None:
+            return None
+        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        try:
+            value = float(state.state)
+        except ValueError:
+            return None
+        unit = state.attributes.get("unit_of_measurement")
+        if unit == "kW":
+            value *= 1000
+        elif unit == "Wh":
+            value /= 1000
+        return value
+
+    def _grid_power(self) -> float | None:
+        grid = self._float_state(self.options.get(CONF_GRID_POWER))
+        if grid is None:
+            return None
+        export = self._float_state(self.options.get(CONF_GRID_EXPORT_POWER))
+        return grid - (export or 0.0)
+
+    def battery_params(self) -> BatteryParams:
+        """Current battery parameters (incl. measured efficiency if enabled)."""
+        opts = self.options
+        return BatteryParams(
+            capacity_kwh=float(opts[CONF_CAPACITY_KWH]),
+            min_soc=float(opts.get(CONF_MIN_SOC, DEFAULT_MIN_SOC)) / 100,
+            max_soc=float(opts.get(CONF_MAX_SOC, DEFAULT_MAX_SOC)) / 100,
+            max_charge_kw=float(opts.get(CONF_MAX_CHARGE_W, 0)) / 1000,
+            max_discharge_kw=float(opts.get(CONF_MAX_DISCHARGE_W, 0)) / 1000,
+            round_trip_efficiency=self.efficiency,
+            cycle_cost=float(opts.get(CONF_CYCLE_COST, DEFAULT_CYCLE_COST)) / 100,
+            feed_in_price=float(opts.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100,
+        )
+
+    @property
+    def efficiency(self) -> float:
+        """Round-trip efficiency used for planning (0..1)."""
+        configured = float(self.options.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100
+        measured = self.tracker.efficiency.value
+        if (
+            self.options.get(CONF_USE_MEASURED_EFFICIENCY, True)
+            and measured is not None
+            and len(self.tracker.efficiency.samples) >= 2
+        ):
+            return measured
+        return configured
+
+    # --- data refresh ---------------------------------------------------------------
+
+    async def _async_refresh_sources(self, now: datetime) -> None:
+        tomorrow_missing = not self._prices or self._prices[-1][1] <= dt_util.as_utc(
+            dt_util.start_of_local_day() + timedelta(days=1, hours=1)
+        )
+        interval = (
+            PRICE_RETRY_INTERVAL
+            if tomorrow_missing and dt_util.as_local(now).hour >= 13
+            else PRICE_REFRESH_INTERVAL
+        )
+        if (
+            self._prices_fetched is None
+            or now - self._prices_fetched >= interval
+            or not self._prices
+            or self._prices[-1][1] <= now
+        ):
+            try:
+                self._prices = await async_fetch_prices(self.hass, self.options)
+                self._prices_fetched = now
+                self._prices_ok_since = now
+                ir.async_delete_issue(self.hass, DOMAIN, f"prices_{self.config_entry.entry_id}")
+            except SourceError as err:
+                _LOGGER.debug("Price update failed: %s", err)
+                self._prices_fetched = now - interval + PRICE_RETRY_INTERVAL
+                if now - self._prices_ok_since > PRICE_ISSUE_AFTER:
+                    ir.async_create_issue(
+                        self.hass,
+                        DOMAIN,
+                        f"prices_{self.config_entry.entry_id}",
+                        is_fixable=False,
+                        severity=ir.IssueSeverity.WARNING,
+                        translation_key="prices_unavailable",
+                        translation_placeholders={"title": self.config_entry.title},
+                    )
+
+        if self._pv_fetched is None or now - self._pv_fetched >= PV_FORECAST_REFRESH_INTERVAL:
+            self._pv_fetched = now
+            try:
+                self._pv = await async_fetch_pv_forecast(self.hass, self.options)
+            except SourceError as err:
+                _LOGGER.debug("PV forecast update failed: %s", err)
+
+        if self._profile_fetched is None or now - self._profile_fetched >= PROFILE_REFRESH_INTERVAL:
+            self._profile_fetched = now
+            try:
+                self.profile = await async_learn_load_profile(self.hass, self.options)
+            except Exception:  # noqa: BLE001 - recorder may be unavailable
+                _LOGGER.exception("Learning the load profile failed")
+
+    async def _async_update_data(self) -> PlannerData:
+        now = dt_util.utcnow()
+        await self._async_refresh_sources(now)
+        params = self.battery_params()
+        data = PlannerData(efficiency=params.round_trip_efficiency)
+
+        soc_raw = self._float_state(self.options[CONF_SOC_ENTITY])
+        data.soc = None if soc_raw is None else max(0.0, min(1.0, soc_raw / 100))
+        data.price = current_price(self._prices, now)
+        data.prices_until = self._prices[-1][1] if self._prices else None
+        horizon_end = now + timedelta(hours=24)
+        data.pv_next_24h = (
+            round(energy_in_window(self._pv, now, horizon_end), 2) if self._pv else None
+        )
+        data.load_next_24h = round(
+            sum(self.profile.kwh_per_hour(now + timedelta(hours=h)) for h in range(24)), 2
+        )
+
+        if data.soc is not None and self._prices:
+            slots = build_slots(self._prices, now, self.profile.kwh_per_hour, self._pv)
+            if slots:
+                data.plan = await self.hass.async_add_executor_job(
+                    optimize, slots, params, data.soc, now
+                )
+
+        data.action, data.status = self._decide(data)
+
+        self.tracker.update(
+            today=dt_util.now().date(),
+            charged_total=self._float_state(self.options.get(CONF_CHARGE_ENERGY)),
+            discharged_total=self._float_state(self.options.get(CONF_DISCHARGE_ENERGY)),
+            grid_charged_total=self._float_state(self.options.get(CONF_GRID_CHARGE_ENERGY)),
+            grid_charging_active=self.controller.last_action is Action.CHARGE,
+            price=data.price,
+            feed_in_price=params.feed_in_price,
+            efficiency=params.round_trip_efficiency,
+            soc=data.soc,
+            capacity_kwh=params.capacity_kwh,
+            min_soc=params.min_soc,
+        )
+        self._schedule_save()
+
+        if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
+            await self.controller.async_apply(data.action, self._grid_power())
+        return data
+
+    def _decide(self, data: PlannerData) -> tuple[Action, str]:
+        """Pick the action for now based on mode and plan (with safety fallbacks)."""
+        max_soc = float(self.options.get(CONF_MAX_SOC, DEFAULT_MAX_SOC)) / 100
+        if self.mode is Mode.SELF_CONSUMPTION:
+            return Action.DISCHARGE, "ok"
+        if self.mode is Mode.HOLD:
+            return Action.HOLD, "ok"
+        if self.mode is Mode.FORCE_CHARGE:
+            if data.soc is not None and data.soc >= max_soc - 0.005:
+                return Action.HOLD, "ok"
+            return Action.CHARGE, "ok"
+        if data.soc is None:
+            return Action.DISCHARGE, "soc_unavailable"
+        current = data.plan.current
+        if current is None:
+            # No prices: never charge from grid, just use what is there.
+            return Action.DISCHARGE, "no_prices"
+        return current.action, "ok"

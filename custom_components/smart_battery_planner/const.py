@@ -1,0 +1,110 @@
+"""Constants for Smart Battery Planner."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from enum import StrEnum
+from typing import Final
+
+DOMAIN: Final = "smart_battery_planner"
+
+# --- Battery -----------------------------------------------------------------
+CONF_SOC_ENTITY: Final = "soc_entity"
+CONF_CAPACITY_KWH: Final = "capacity_kwh"
+CONF_MIN_SOC: Final = "min_soc"
+CONF_MAX_SOC: Final = "max_soc"
+CONF_MAX_CHARGE_W: Final = "max_charge_power"
+CONF_MAX_DISCHARGE_W: Final = "max_discharge_power"
+CONF_EFFICIENCY: Final = "round_trip_efficiency"
+CONF_USE_MEASURED_EFFICIENCY: Final = "use_measured_efficiency"
+CONF_CYCLE_COST: Final = "cycle_cost"
+
+# --- Prices ------------------------------------------------------------------
+CONF_PRICE_SOURCE: Final = "price_source"
+CONF_PRICE_ENTITY: Final = "price_entity"
+CONF_NORDPOOL_ENTRY: Final = "nordpool_entry"
+CONF_TIBBER_HOME: Final = "tibber_home"
+CONF_PRICE_MARKUP: Final = "price_markup"
+CONF_PRICE_VAT: Final = "price_vat"
+CONF_FEED_IN_PRICE: Final = "feed_in_price"
+
+
+class PriceSource(StrEnum):
+    """Supported price sources."""
+
+    TIBBER = "tibber"
+    NORDPOOL = "nordpool"
+    SENSOR = "sensor"
+
+
+# --- Control -----------------------------------------------------------------
+CONF_CHARGE_SWITCH: Final = "charge_switch"
+CONF_CHARGE_POWER_NUMBER: Final = "charge_power_number"
+CONF_DISCHARGE_SWITCH: Final = "discharge_switch"
+CONF_DISCHARGE_POWER_NUMBER: Final = "discharge_power_number"
+CONF_DISCHARGE_MODE: Final = "discharge_mode"
+CONF_DISCHARGE_FIXED_W: Final = "discharge_fixed_power"
+CONF_REGULATION_INTERVAL: Final = "regulation_interval"
+
+
+class DischargeMode(StrEnum):
+    """How the discharge power is set while discharging is allowed."""
+
+    FIXED = "fixed"
+    FOLLOW_GRID = "follow_grid"
+
+
+# --- Measurement ---------------------------------------------------------------
+CONF_GRID_POWER: Final = "grid_power_entity"
+CONF_GRID_EXPORT_POWER: Final = "grid_export_power_entity"
+CONF_PV_POWER: Final = "pv_power_entity"
+CONF_BATTERY_AC_CHARGE_POWER: Final = "battery_ac_charge_power_entity"
+CONF_CHARGE_ENERGY: Final = "charge_energy_entity"
+CONF_DISCHARGE_ENERGY: Final = "discharge_energy_entity"
+CONF_GRID_CHARGE_ENERGY: Final = "grid_charge_energy_entity"
+CONF_PV_FORECAST_ENTRY: Final = "pv_forecast_entry"
+CONF_PV_FORECAST_FACTOR: Final = "pv_forecast_factor"
+CONF_BASE_LOAD_W: Final = "base_load"
+CONF_LEARNING_DAYS: Final = "learning_days"
+
+# --- Defaults ------------------------------------------------------------------
+DEFAULT_NAME: Final = "Smart Battery Planner"
+DEFAULT_MIN_SOC: Final = 10
+DEFAULT_MAX_SOC: Final = 100
+DEFAULT_EFFICIENCY: Final = 85
+DEFAULT_CYCLE_COST: Final = 1.0  # ct/kWh discharged (wear + safety margin)
+DEFAULT_PRICE_MARKUP: Final = 0.0
+DEFAULT_PRICE_VAT: Final = 0.0
+DEFAULT_FEED_IN_PRICE: Final = 0.0
+DEFAULT_DISCHARGE_FIXED_W: Final = 200
+DEFAULT_REGULATION_INTERVAL: Final = 30
+DEFAULT_PV_FORECAST_FACTOR: Final = 1.0
+DEFAULT_BASE_LOAD_W: Final = 300
+DEFAULT_LEARNING_DAYS: Final = 28
+
+UPDATE_INTERVAL: Final = timedelta(minutes=5)
+PRICE_REFRESH_INTERVAL: Final = timedelta(hours=1)
+PRICE_RETRY_INTERVAL: Final = timedelta(minutes=15)
+PROFILE_REFRESH_INTERVAL: Final = timedelta(hours=24)
+PV_FORECAST_REFRESH_INTERVAL: Final = timedelta(minutes=30)
+
+STORAGE_VERSION: Final = 1
+STORAGE_SAVE_DELAY: Final = 120  # seconds - keep flash writes low
+
+
+class Mode(StrEnum):
+    """Operating mode selectable by the user."""
+
+    AUTO = "auto"
+    RECOMMEND = "recommend_only"
+    SELF_CONSUMPTION = "self_consumption"
+    FORCE_CHARGE = "force_charge"
+    HOLD = "hold"
+
+
+class Action(StrEnum):
+    """Planned battery action for a time slot."""
+
+    CHARGE = "charge"
+    HOLD = "hold"
+    DISCHARGE = "discharge"

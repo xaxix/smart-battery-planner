@@ -1,0 +1,359 @@
+"""Battery schedule optimizer.
+
+Pure Python (no numpy/pandas) dynamic programming over discretized state of
+charge. A typical horizon (36 h of 15 min slots, 101 SoC steps, 3 actions)
+needs ~45k cheap evaluations and well below 1 MB of memory, so it runs in a
+few milliseconds even on a Raspberry Pi.
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import math
+from statistics import median
+
+from .const import Action
+
+SOC_STEPS = 100
+_TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
+
+
+@dataclass(slots=True, frozen=True)
+class Slot:
+    """Forecast for one time slot."""
+
+    start: datetime
+    end: datetime
+    price: float  # currency / kWh imported
+    load_kwh: float  # household consumption in this slot
+    pv_kwh: float  # PV energy available in this slot
+
+    @property
+    def hours(self) -> float:
+        """Slot duration in hours."""
+        return (self.end - self.start).total_seconds() / 3600
+
+
+@dataclass(slots=True, frozen=True)
+class BatteryParams:
+    """Battery limits and economics."""
+
+    capacity_kwh: float
+    min_soc: float  # 0..1
+    max_soc: float  # 0..1
+    max_charge_kw: float
+    max_discharge_kw: float
+    round_trip_efficiency: float  # 0..1
+    cycle_cost: float = 0.0  # currency / kWh discharged
+    feed_in_price: float = 0.0  # currency / kWh exported
+
+    @property
+    def eta(self) -> float:
+        """One-way efficiency (charge == discharge)."""
+        return math.sqrt(max(0.01, min(1.0, self.round_trip_efficiency)))
+
+
+@dataclass(slots=True)
+class PlannedSlot:
+    """Result of the optimizer for one slot."""
+
+    start: datetime
+    end: datetime
+    action: Action
+    price: float
+    soc_start: float  # 0..1
+    soc_end: float  # 0..1
+    grid_import_kwh: float
+    grid_export_kwh: float
+    battery_in_kwh: float
+    battery_out_kwh: float
+    cost: float
+
+
+@dataclass(slots=True)
+class Plan:
+    """Complete optimized schedule."""
+
+    slots: list[PlannedSlot] = field(default_factory=list)
+    cost: float = 0.0
+    baseline_cost: float = 0.0
+    terminal_price: float = 0.0
+    marginal_value: float = 0.0  # value of one extra kWh stored right now
+
+    @property
+    def expected_savings(self) -> float:
+        """Savings vs. no battery, corrected for the change in stored energy."""
+        if not self.slots:
+            return 0.0
+        return self.baseline_cost - self.cost
+
+    @property
+    def current(self) -> PlannedSlot | None:
+        """Slot that is active now (first slot)."""
+        return self.slots[0] if self.slots else None
+
+    def blocks(self) -> list[dict]:
+        """Compress the slot list into contiguous action blocks."""
+        result: list[dict] = []
+        for slot in self.slots:
+            if result and result[-1]["action"] == slot.action:
+                block = result[-1]
+                block["end"] = slot.end
+                block["soc_end"] = slot.soc_end
+                block["min_price"] = min(block["min_price"], slot.price)
+                block["max_price"] = max(block["max_price"], slot.price)
+            else:
+                result.append(
+                    {
+                        "start": slot.start,
+                        "end": slot.end,
+                        "action": slot.action,
+                        "soc_start": slot.soc_start,
+                        "soc_end": slot.soc_end,
+                        "min_price": slot.price,
+                        "max_price": slot.price,
+                    }
+                )
+        return result
+
+    def next_start_of(self, action: Action) -> datetime | None:
+        """Start of the next block with the given action (excluding the current one)."""
+        for block in self.blocks()[1:]:
+            if block["action"] == action:
+                return block["start"]
+        return None
+
+
+@dataclass(slots=True)
+class _Step:
+    soc_next: float  # kWh
+    cost: float
+    grid_import: float
+    grid_export: float
+    batt_in: float
+    batt_out: float
+
+
+def _simulate(
+    action: Action,
+    stored: float,
+    slot: Slot,
+    fraction: float,
+    params: BatteryParams,
+    e_min: float,
+    e_max: float,
+) -> _Step:
+    """Simulate one slot for a given action. Energies in kWh, stored on the cell side."""
+    eta = params.eta
+    hours = slot.hours * fraction
+    load = slot.load_kwh * fraction
+    pv = slot.pv_kwh * fraction
+    net = load - pv
+    deficit = max(0.0, net)
+    surplus = max(0.0, -net)
+
+    max_in = params.max_charge_kw * hours
+    max_out = params.max_discharge_kw * hours
+    room = max(0.0, (e_max - stored) / eta)  # AC/DC-side energy that still fits
+    available = max(0.0, (stored - e_min) * eta)  # usable output energy
+
+    batt_in = 0.0
+    batt_out = 0.0
+    grid_import = deficit
+    grid_export = surplus
+
+    # PV surplus always charges the battery first (all actions).
+    pv_in = min(surplus, room)  # DC PV charging is not limited by AC charger
+    batt_in += pv_in
+    grid_export -= pv_in
+    room -= pv_in
+
+    if action is Action.CHARGE:
+        grid_in = max(0.0, min(max_in - pv_in, room))
+        batt_in += grid_in
+        grid_import += grid_in
+    elif action is Action.DISCHARGE and deficit > 0:
+        batt_out = min(deficit, max_out, available)
+        grid_import -= batt_out
+
+    soc_next = stored + batt_in * eta - batt_out / eta
+    soc_next = min(e_max, max(min(e_min, stored), soc_next))
+    cost = (
+        grid_import * slot.price - grid_export * params.feed_in_price + batt_out * params.cycle_cost
+    )
+    return _Step(soc_next, cost, grid_import, grid_export, batt_in, batt_out)
+
+
+def _interp(values: list[float], pos: float) -> float:
+    """Linear interpolation into a value table indexed 0..SOC_STEPS."""
+    if pos <= 0:
+        return values[0]
+    if pos >= SOC_STEPS:
+        return values[SOC_STEPS]
+    low = int(pos)
+    frac = pos - low
+    return values[low] + (values[low + 1] - values[low]) * frac
+
+
+def optimize(
+    slots: list[Slot],
+    params: BatteryParams,
+    soc_now: float,
+    now: datetime,
+    allowed_actions: tuple[Action, ...] = (Action.CHARGE, Action.HOLD, Action.DISCHARGE),
+) -> Plan:
+    """Find the cost minimal action per slot.
+
+    ``soc_now`` is 0..1. The first slot may already be partially over; it is
+    weighted by its remaining fraction.
+    """
+    if not slots or params.capacity_kwh <= 0:
+        return Plan()
+
+    cap = params.capacity_kwh
+    e_min = cap * params.min_soc
+    e_max = cap * params.max_soc
+    step = cap / SOC_STEPS
+    eta = params.eta
+    count = len(slots)
+
+    first = slots[0]
+    fraction0 = 1.0
+    if first.start < now < first.end:
+        fraction0 = (first.end - now).total_seconds() / (first.end - first.start).total_seconds()
+    fractions = [fraction0] + [1.0] * (count - 1)
+
+    # Remaining energy at the end of the horizon is valued at the median
+    # price (discharge side) so the optimizer neither dumps nor hoards it.
+    terminal_price = median(s.price for s in slots)
+    terminal_value = [
+        -max(0.0, i * step - e_min) * eta * terminal_price for i in range(SOC_STEPS + 1)
+    ]
+
+    # Backward pass: value[t] holds the cost-to-go from slot t for each SoC level.
+    values: list[list[float]] = [[] for _ in range(count + 1)]
+    values[count] = terminal_value
+    for t in range(count - 1, -1, -1):
+        nxt = values[t + 1]
+        row: list[float] = []
+        for i in range(SOC_STEPS + 1):
+            stored = i * step
+            best = math.inf
+            for action in allowed_actions:
+                sim = _simulate(action, stored, slots[t], fractions[t], params, e_min, e_max)
+                total = sim.cost + _interp(nxt, sim.soc_next / step)
+                if total < best - 1e-12:
+                    best = total
+            row.append(best)
+        values[t] = row
+
+    # Forward pass with the exact (continuous) state of charge.
+    plan = Plan(terminal_price=terminal_price)
+    stored = min(e_max, max(0.0, soc_now * cap))
+    for t, slot in enumerate(slots):
+        nxt = values[t + 1]
+        best_sim: _Step | None = None
+        best_action = Action.HOLD
+        best_total = math.inf
+        for action in sorted(allowed_actions, key=_TIE_ORDER.index):
+            sim = _simulate(action, stored, slot, fractions[t], params, e_min, e_max)
+            total = sim.cost + _interp(nxt, sim.soc_next / step)
+            # Strict improvement only: on ties HOLD beats DISCHARGE beats CHARGE.
+            if total < best_total - 1e-9:
+                best_total = total
+                best_sim = sim
+                best_action = action
+        assert best_sim is not None
+        baseline = _simulate(Action.HOLD, e_min, slot, fractions[t], params, e_min, e_min)
+        plan.baseline_cost += baseline.cost
+        plan.cost += best_sim.cost
+        plan.slots.append(
+            PlannedSlot(
+                start=slot.start,
+                end=slot.end,
+                action=best_action,
+                price=slot.price,
+                soc_start=stored / cap,
+                soc_end=best_sim.soc_next / cap,
+                grid_import_kwh=best_sim.grid_import,
+                grid_export_kwh=best_sim.grid_export,
+                battery_in_kwh=best_sim.batt_in,
+                battery_out_kwh=best_sim.batt_out,
+                cost=best_sim.cost,
+            )
+        )
+        stored = best_sim.soc_next
+
+    # Account for the change of stored energy so savings are not inflated by
+    # simply emptying the battery (or deflated by filling it).
+    start_energy = max(0.0, soc_now * cap - e_min)
+    end_energy = max(0.0, stored - e_min)
+    plan.cost -= (end_energy - start_energy) * eta * terminal_price
+
+    # Marginal value of stored energy now = slope of the cost-to-go function.
+    pos = min(SOC_STEPS - 1, max(0, int(soc_now * cap / step)))
+    plan.marginal_value = max(0.0, (values[0][pos] - values[0][pos + 1]) / step)
+    return plan
+
+
+def resample_prices(
+    prices: list[tuple[datetime, datetime, float]],
+) -> list[tuple[datetime, datetime, float]]:
+    """Sort prices, drop duplicates and overlapping entries."""
+    result: list[tuple[datetime, datetime, float]] = []
+    for start, end, price in sorted(prices, key=lambda item: item[0]):
+        if result and start < result[-1][1]:
+            continue
+        result.append((start, end, price))
+    return result
+
+
+def energy_in_window(
+    series: list[tuple[datetime, datetime, float]],
+    start: datetime,
+    end: datetime,
+) -> float:
+    """Sum energy of an interval series (kWh per interval) overlapping [start, end)."""
+    if not series:
+        return 0.0
+    starts = [item[0] for item in series]
+    index = max(0, bisect_right(starts, start) - 1)
+    total = 0.0
+    while index < len(series):
+        s_start, s_end, value = series[index]
+        if s_start >= end:
+            break
+        overlap = (min(end, s_end) - max(start, s_start)).total_seconds()
+        span = (s_end - s_start).total_seconds()
+        if overlap > 0 and span > 0:
+            total += value * overlap / span
+        index += 1
+    return total
+
+
+def build_slots(
+    prices: list[tuple[datetime, datetime, float]],
+    now: datetime,
+    load_kwh_per_hour: callable,
+    pv_series: list[tuple[datetime, datetime, float]],
+    max_horizon: timedelta = timedelta(hours=48),
+) -> list[Slot]:
+    """Combine prices, load profile and PV forecast to optimizer slots."""
+    slots: list[Slot] = []
+    limit = now + max_horizon
+    for start, end, price in resample_prices(prices):
+        if end <= now or start >= limit:
+            continue
+        hours = (end - start).total_seconds() / 3600
+        load = load_kwh_per_hour(start) * hours
+        pv = energy_in_window(pv_series, start, end)
+        slots.append(Slot(start, end, price, load, pv))
+    # Only keep a gapless sequence starting with the current slot.
+    gapless: list[Slot] = []
+    for slot in slots:
+        if gapless and slot.start != gapless[-1].end:
+            break
+        gapless.append(slot)
+    return gapless

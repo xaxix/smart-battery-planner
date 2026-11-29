@@ -1,0 +1,333 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Batterie",
+        "description": "Richte die Batterie ein. Alle weiteren Schritte lassen sich später in den Optionen ändern.",
+        "data": {
+          "name": "Name",
+          "soc_entity": "Batterie-Ladestand",
+          "capacity_kwh": "Nutzbare Kapazität",
+          "min_soc": "Minimaler Ladestand",
+          "max_soc": "Maximaler Ladestand",
+          "max_charge_power": "Max. Ladeleistung aus dem Netz",
+          "max_discharge_power": "Max. Entladeleistung",
+          "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
+          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden"
+        },
+        "data_description": {
+          "name": "Name dieses Planers (wird als Gerät angezeigt).",
+          "soc_entity": "Sensor mit dem Ladestand in %.",
+          "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh.",
+          "min_soc": "Unter diesen Wert wird nie entladen.",
+          "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen.",
+          "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz.",
+          "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz (z. B. 800 W bei Balkonkraftwerken).",
+          "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen.",
+          "use_measured_efficiency": "Automatisch gemessenen Wirkungsgrad verwenden, sobald zwei Messungen vorliegen."
+        }
+      },
+      "prices": {
+        "title": "Strompreis",
+        "description": "Mit den Preisen wird günstiges Laden und Entladen zu teuren Zeiten geplant.",
+        "data": {
+          "price_source": "Preisquelle",
+          "tibber_home": "Tibber-Zuhause (optional)",
+          "nordpool_entry": "Nord-Pool-Eintrag (optional)",
+          "price_entity": "Preis-Sensor",
+          "price_markup": "Zusatzkosten (netto)",
+          "price_vat": "Mehrwertsteuer",
+          "feed_in_price": "Einspeisevergütung",
+          "cycle_cost": "Batterie-Verschleißkosten"
+        },
+        "data_description": {
+          "price_source": "Woher die dynamischen Strompreise kommen.",
+          "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast.",
+          "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
+          "price_entity": "Sensor mit Preisprognose in den Attributen (z. B. Nord Pool (HACS), EPEX Spot, ENTSO-E).",
+          "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis. Bei Tibber 0 (schon enthalten).",
+          "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Bei Tibber 0.",
+          "feed_in_price": "Was eingespeister Strom bringt. Bei Balkonkraftwerken meist 0.",
+          "cycle_cost": "Kosten pro entladener kWh. Wirkt als Mindestgewinn und verhindert unnötige Zyklen."
+        }
+      },
+      "control": {
+        "title": "Batterie-Steuerung",
+        "description": "Entitäten, die der Planer schaltet. Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen).",
+        "data": {
+          "charge_switch": "Schalter Netzladen",
+          "charge_power_number": "Ladeleistung Netzladen",
+          "discharge_switch": "Schalter Entladen",
+          "discharge_power_number": "Entladeleistung",
+          "discharge_mode": "Art der Entladeleistung",
+          "discharge_fixed_power": "Feste Entladeleistung",
+          "regulation_interval": "Mindestabstand zwischen Änderungen"
+        },
+        "data_description": {
+          "charge_switch": "Wird beim Netzladen eingeschaltet (z. B. AC-Laden-Schalter).",
+          "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum.",
+          "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist.",
+          "discharge_power_number": "Einstellung der Ausgangsleistung (z. B. Einspeiselimit des Wechselrichters). Beim Zurückhalten 0.",
+          "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
+          "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung).",
+          "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen."
+        }
+      },
+      "measurement": {
+        "title": "Messung & Prognose",
+        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad.",
+        "data": {
+          "grid_power_entity": "Netzleistung",
+          "grid_export_power_entity": "Einspeiseleistung (optional)",
+          "pv_power_entity": "Wechselrichter-Ausgangsleistung",
+          "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+          "charge_energy_entity": "Batterie geladene Energie",
+          "discharge_energy_entity": "Batterie entladene Energie",
+          "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+          "pv_forecast_entry": "PV-Prognose",
+          "pv_forecast_factor": "Faktor PV-Prognose",
+          "base_load": "Grundlast (Rückfallwert)",
+          "learning_days": "Lernzeitraum"
+        },
+        "data_description": {
+          "grid_power_entity": "Leistung am Hauptzähler (z. B. Shelly 3EM, Tibber Pulse). Positiv = Bezug. Für das Lernen des Verbrauchs und die Nulleinspeisung.",
+          "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind (z. B. Tibber Pulse).",
+          "pv_power_entity": "AC-Leistung, die der PV-/Batterie-Wechselrichter ins Haus speist (wird zur Netzleistung addiert, um den Verbrauch zu erhalten).",
+          "battery_ac_charge_power_entity": "Leistung, die die Batterie aus der Steckdose zieht (wird vom Verbrauch abgezogen).",
+          "charge_energy_entity": "Energiezähler (kWh) der geladenen Energie. Nötig für Ersparnis und Wirkungsgrad.",
+          "discharge_energy_entity": "Energiezähler (kWh) der entladenen Energie.",
+          "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom.",
+          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration.",
+          "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt).",
+          "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde.",
+          "learning_days": "Tage an Verlauf für das Verbrauchsprofil."
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Entität nicht gefunden.",
+      "not_numeric": "Die Entität hat keinen numerischen Zustand.",
+      "soc_range": "Maximum muss größer als Minimum sein.",
+      "tibber_missing": "Die Tibber-Integration ist nicht eingerichtet.",
+      "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
+      "price_entity_required": "Bitte einen Preis-Sensor auswählen."
+    },
+    "abort": {
+      "already_configured": "Diese Batterie ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Batterie",
+        "description": "Richte die Batterie ein. Alle weiteren Schritte lassen sich später in den Optionen ändern.",
+        "data": {
+          "capacity_kwh": "Nutzbare Kapazität",
+          "min_soc": "Minimaler Ladestand",
+          "max_soc": "Maximaler Ladestand",
+          "max_charge_power": "Max. Ladeleistung aus dem Netz",
+          "max_discharge_power": "Max. Entladeleistung",
+          "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
+          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden"
+        },
+        "data_description": {
+          "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh.",
+          "min_soc": "Unter diesen Wert wird nie entladen.",
+          "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen.",
+          "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz.",
+          "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz (z. B. 800 W bei Balkonkraftwerken).",
+          "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen.",
+          "use_measured_efficiency": "Automatisch gemessenen Wirkungsgrad verwenden, sobald zwei Messungen vorliegen."
+        }
+      },
+      "prices": {
+        "title": "Strompreis",
+        "description": "Mit den Preisen wird günstiges Laden und Entladen zu teuren Zeiten geplant.",
+        "data": {
+          "price_source": "Preisquelle",
+          "tibber_home": "Tibber-Zuhause (optional)",
+          "nordpool_entry": "Nord-Pool-Eintrag (optional)",
+          "price_entity": "Preis-Sensor",
+          "price_markup": "Zusatzkosten (netto)",
+          "price_vat": "Mehrwertsteuer",
+          "feed_in_price": "Einspeisevergütung",
+          "cycle_cost": "Batterie-Verschleißkosten"
+        },
+        "data_description": {
+          "price_source": "Woher die dynamischen Strompreise kommen.",
+          "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast.",
+          "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
+          "price_entity": "Sensor mit Preisprognose in den Attributen (z. B. Nord Pool (HACS), EPEX Spot, ENTSO-E).",
+          "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis. Bei Tibber 0 (schon enthalten).",
+          "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Bei Tibber 0.",
+          "feed_in_price": "Was eingespeister Strom bringt. Bei Balkonkraftwerken meist 0.",
+          "cycle_cost": "Kosten pro entladener kWh. Wirkt als Mindestgewinn und verhindert unnötige Zyklen."
+        }
+      },
+      "control": {
+        "title": "Batterie-Steuerung",
+        "description": "Entitäten, die der Planer schaltet. Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen).",
+        "data": {
+          "charge_switch": "Schalter Netzladen",
+          "charge_power_number": "Ladeleistung Netzladen",
+          "discharge_switch": "Schalter Entladen",
+          "discharge_power_number": "Entladeleistung",
+          "discharge_mode": "Art der Entladeleistung",
+          "discharge_fixed_power": "Feste Entladeleistung",
+          "regulation_interval": "Mindestabstand zwischen Änderungen"
+        },
+        "data_description": {
+          "charge_switch": "Wird beim Netzladen eingeschaltet (z. B. AC-Laden-Schalter).",
+          "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum.",
+          "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist.",
+          "discharge_power_number": "Einstellung der Ausgangsleistung (z. B. Einspeiselimit des Wechselrichters). Beim Zurückhalten 0.",
+          "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
+          "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung).",
+          "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen."
+        }
+      },
+      "measurement": {
+        "title": "Messung & Prognose",
+        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad.",
+        "data": {
+          "grid_power_entity": "Netzleistung",
+          "grid_export_power_entity": "Einspeiseleistung (optional)",
+          "pv_power_entity": "Wechselrichter-Ausgangsleistung",
+          "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+          "charge_energy_entity": "Batterie geladene Energie",
+          "discharge_energy_entity": "Batterie entladene Energie",
+          "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+          "pv_forecast_entry": "PV-Prognose",
+          "pv_forecast_factor": "Faktor PV-Prognose",
+          "base_load": "Grundlast (Rückfallwert)",
+          "learning_days": "Lernzeitraum"
+        },
+        "data_description": {
+          "grid_power_entity": "Leistung am Hauptzähler (z. B. Shelly 3EM, Tibber Pulse). Positiv = Bezug. Für das Lernen des Verbrauchs und die Nulleinspeisung.",
+          "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind (z. B. Tibber Pulse).",
+          "pv_power_entity": "AC-Leistung, die der PV-/Batterie-Wechselrichter ins Haus speist (wird zur Netzleistung addiert, um den Verbrauch zu erhalten).",
+          "battery_ac_charge_power_entity": "Leistung, die die Batterie aus der Steckdose zieht (wird vom Verbrauch abgezogen).",
+          "charge_energy_entity": "Energiezähler (kWh) der geladenen Energie. Nötig für Ersparnis und Wirkungsgrad.",
+          "discharge_energy_entity": "Energiezähler (kWh) der entladenen Energie.",
+          "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom.",
+          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration.",
+          "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt).",
+          "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde.",
+          "learning_days": "Tage an Verlauf für das Verbrauchsprofil."
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Entität nicht gefunden.",
+      "not_numeric": "Die Entität hat keinen numerischen Zustand.",
+      "soc_range": "Maximum muss größer als Minimum sein.",
+      "tibber_missing": "Die Tibber-Integration ist nicht eingerichtet.",
+      "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
+      "price_entity_required": "Bitte einen Preis-Sensor auswählen."
+    }
+  },
+  "selector": {
+    "price_source": {
+      "options": {
+        "tibber": "Tibber",
+        "nordpool": "Nord Pool",
+        "sensor": "Sensor mit Preisprognose-Attributen"
+      }
+    },
+    "discharge_mode": {
+      "options": {
+        "fixed": "Feste Leistung",
+        "follow_grid": "Stromzähler folgen (Nulleinspeisung)"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "grid_charging": {
+        "name": "Aus Netz laden"
+      },
+      "discharge_allowed": {
+        "name": "Entladen erlaubt"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "auto": "Automatisch",
+          "recommend_only": "Nur empfehlen",
+          "self_consumption": "Eigenverbrauch (kein Netzladen)",
+          "force_charge": "Jetzt laden",
+          "hold": "Ladung halten"
+        }
+      }
+    },
+    "sensor": {
+      "action": {
+        "name": "Aktion",
+        "state": {
+          "charge": "Aus Netz laden",
+          "hold": "Halten",
+          "discharge": "Entladen"
+        }
+      },
+      "target_soc": {
+        "name": "Ziel-Ladestand"
+      },
+      "current_price": {
+        "name": "Aktueller Preis"
+      },
+      "break_even_price": {
+        "name": "Lade-Schwellenpreis"
+      },
+      "stored_energy_cost": {
+        "name": "Kosten gespeicherte Energie"
+      },
+      "expected_savings": {
+        "name": "Erwartete Ersparnis (Plan)"
+      },
+      "savings_total": {
+        "name": "Ersparnis gesamt"
+      },
+      "savings_grid": {
+        "name": "Ersparnis durch günstiges Laden"
+      },
+      "savings_pv": {
+        "name": "Ersparnis durch PV"
+      },
+      "savings_today": {
+        "name": "Ersparnis heute"
+      },
+      "measured_efficiency": {
+        "name": "Gemessener Wirkungsgrad"
+      },
+      "planning_efficiency": {
+        "name": "Wirkungsgrad für Planung"
+      },
+      "next_charge": {
+        "name": "Nächstes Netzladen"
+      },
+      "load_forecast": {
+        "name": "Verbrauchsprognose 24 h"
+      },
+      "pv_forecast": {
+        "name": "PV-Prognose 24 h"
+      },
+      "charged_grid": {
+        "name": "Aus Netz geladen"
+      },
+      "charged_pv": {
+        "name": "Aus PV geladen"
+      },
+      "discharged": {
+        "name": "Entladen"
+      }
+    }
+  },
+  "issues": {
+    "prices_unavailable": {
+      "title": "Keine Strompreise für {title}",
+      "description": "Smart Battery Planner bekommt seit über 3 Stunden keine Strompreise. Die Batterie wird nur für den Eigenverbrauch genutzt und nicht aus dem Netz geladen. Bitte die Preisquelle prüfen."
+    }
+  }
+}

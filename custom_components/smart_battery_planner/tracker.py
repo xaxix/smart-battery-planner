@@ -1,0 +1,256 @@
+"""Savings accounting and round-trip efficiency measurement.
+
+Pure Python, serializable to a small JSON dict (persisted via ``Store``).
+
+Savings model
+-------------
+Energy charged into the battery is put into two "pools" together with what it
+cost: grid energy at the import price of that moment, PV energy at the feed-in
+price (what it would have earned when exported). When energy is discharged,
+the house does not need to buy it at the current price. The saving is
+``discharged_kwh * current_price - cost of the pool energy that was used``.
+Pools are consumed proportionally and losses are taken into account through
+the (measured) round-trip efficiency.
+
+Efficiency model
+----------------
+Whenever the battery returns to a state of charge it already had, the stored
+energy is the same as at that earlier moment. If enough energy went through
+the battery in between, ``discharged / charged`` in that interval is a direct
+measurement of the round-trip efficiency. The last samples are kept and the
+median is used, which is robust against outliers.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from datetime import date
+from statistics import median
+from typing import Any
+
+MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
+MAX_SAMPLES = 10
+MIN_VALID_EFFICIENCY = 0.5
+MAX_VALID_EFFICIENCY = 1.0
+
+
+@dataclass(slots=True)
+class EfficiencyEstimator:
+    """Measure round-trip efficiency from energy counters and SoC."""
+
+    anchors: dict[str, list[float]] = field(default_factory=dict)
+    samples: list[float] = field(default_factory=list)
+
+    @property
+    def value(self) -> float | None:
+        """Median of the collected samples (0..1)."""
+        return median(self.samples) if self.samples else None
+
+    def update(
+        self,
+        soc_percent: float,
+        charged_total: float,
+        discharged_total: float,
+        usable_kwh: float,
+    ) -> float | None:
+        """Feed new readings; return a new sample if one was completed."""
+        key = str(round(soc_percent))
+        anchor = self.anchors.get(key)
+        if anchor is None:
+            self.anchors[key] = [charged_total, discharged_total]
+            return None
+        energy_in = charged_total - anchor[0]
+        energy_out = discharged_total - anchor[1]
+        if energy_in < 0 or energy_out < 0:
+            # Counter reset: start over.
+            self.anchors = {key: [charged_total, discharged_total]}
+            return None
+        threshold = max(0.05, usable_kwh * MIN_THROUGHPUT_FRACTION)
+        if energy_in < threshold or energy_out < threshold:
+            return None
+        sample = energy_out / energy_in
+        # Every anchor shares this interval; start fresh to keep samples independent.
+        self.anchors = {key: [charged_total, discharged_total]}
+        if not MIN_VALID_EFFICIENCY <= sample <= MAX_VALID_EFFICIENCY:
+            return None
+        self.samples.append(round(sample, 4))
+        del self.samples[:-MAX_SAMPLES]
+        return sample
+
+
+@dataclass(slots=True)
+class SavingsTracker:
+    """Track what the battery saved, split into grid arbitrage and PV."""
+
+    last_charged: float | None = None
+    last_discharged: float | None = None
+    last_grid_charged: float | None = None
+    grid_pool_kwh: float = 0.0
+    grid_pool_cost: float = 0.0
+    pv_pool_kwh: float = 0.0
+    pv_pool_cost: float = 0.0
+    savings_grid: float = 0.0
+    savings_pv: float = 0.0
+    savings_today: float = 0.0
+    today: str | None = None
+    charged_grid_kwh: float = 0.0
+    charged_pv_kwh: float = 0.0
+    discharged_kwh: float = 0.0
+    grid_charge_cost: float = 0.0
+    initialized: bool = False
+    efficiency: EfficiencyEstimator = field(default_factory=EfficiencyEstimator)
+
+    @property
+    def savings_total(self) -> float:
+        """Total savings."""
+        return self.savings_grid + self.savings_pv
+
+    @property
+    def stored_energy_cost(self) -> float | None:
+        """Average cost per kWh of the energy currently in the battery."""
+        total = self.grid_pool_kwh + self.pv_pool_kwh
+        if total <= 1e-6:
+            return None
+        return (self.grid_pool_cost + self.pv_pool_cost) / total
+
+    def update(
+        self,
+        *,
+        today: date,
+        charged_total: float | None,
+        discharged_total: float | None,
+        grid_charged_total: float | None,
+        grid_charging_active: bool,
+        price: float | None,
+        feed_in_price: float,
+        efficiency: float,
+        soc: float | None,
+        capacity_kwh: float,
+        min_soc: float,
+    ) -> None:
+        """Process new counter readings (kWh totals)."""
+        day = today.isoformat()
+        if self.today != day:
+            self.today = day
+            self.savings_today = 0.0
+        if charged_total is None or discharged_total is None:
+            return
+
+        if not self.initialized:
+            self._initialize(charged_total, discharged_total, grid_charged_total)
+            if soc is not None and price is not None:
+                # Unknown history: value the current content at today's price
+                # (neutral - neither inflates nor hides savings).
+                content = max(0.0, (soc - min_soc) * capacity_kwh)
+                self.grid_pool_kwh = content
+                self.grid_pool_cost = content * price
+            return
+
+        d_charge = self._delta(charged_total, self.last_charged, capacity_kwh)
+        d_discharge = self._delta(discharged_total, self.last_discharged, capacity_kwh)
+        d_grid: float | None = None
+        if grid_charged_total is not None:
+            d_grid = self._delta(grid_charged_total, self.last_grid_charged, capacity_kwh)
+        self.last_charged = charged_total
+        self.last_discharged = discharged_total
+        self.last_grid_charged = grid_charged_total
+
+        if soc is not None:
+            self.efficiency.update(
+                soc * 100,
+                charged_total,
+                discharged_total,
+                capacity_kwh,
+            )
+
+        if d_charge > 0:
+            if d_grid is not None:
+                grid_part = min(d_charge, d_grid)
+            else:
+                grid_part = d_charge if grid_charging_active else 0.0
+            pv_part = d_charge - grid_part
+            if price is not None and grid_part > 0:
+                self.grid_pool_kwh += grid_part
+                self.grid_pool_cost += grid_part * price
+                self.grid_charge_cost += grid_part * price
+            self.charged_grid_kwh += grid_part
+            self.pv_pool_kwh += pv_part
+            self.pv_pool_cost += pv_part * feed_in_price
+            self.charged_pv_kwh += pv_part
+
+        if d_discharge > 0 and price is not None:
+            self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
+
+        self._limit_pools(capacity_kwh, efficiency)
+        if soc is not None and soc <= min_soc + 0.01:
+            # Battery is empty: whatever is left in the pools is losses.
+            self.grid_pool_kwh = self.grid_pool_cost = 0.0
+            self.pv_pool_kwh = self.pv_pool_cost = 0.0
+
+    def _initialize(self, charged: float, discharged: float, grid_charged: float | None) -> None:
+        self.last_charged = charged
+        self.last_discharged = discharged
+        self.last_grid_charged = grid_charged
+        self.initialized = True
+
+    @staticmethod
+    def _delta(value: float, last: float | None, capacity_kwh: float) -> float:
+        if last is None:
+            return 0.0
+        delta = value - last
+        # Counter reset or implausible jump (sensor glitch): ignore.
+        if delta < 0 or delta > max(5.0, capacity_kwh * 3):
+            return 0.0
+        return delta
+
+    def _discharge(self, energy_out: float, price: float, efficiency: float) -> None:
+        self.discharged_kwh += energy_out
+        needed_in = energy_out / efficiency
+        pool_total = self.grid_pool_kwh + self.pv_pool_kwh
+        if pool_total <= 1e-9:
+            # No known origin (e.g. pools were reset): treat like PV energy.
+            saving = energy_out * price - needed_in * 0.0
+            self.savings_pv += saving
+            self.savings_today += saving
+            return
+        take = min(1.0, needed_in / pool_total)
+        grid_share = self.grid_pool_kwh / pool_total
+        cost_grid = self.grid_pool_cost * take
+        cost_pv = self.pv_pool_cost * take
+        self.grid_pool_kwh -= self.grid_pool_kwh * take
+        self.grid_pool_cost -= cost_grid
+        self.pv_pool_kwh -= self.pv_pool_kwh * take
+        self.pv_pool_cost -= cost_pv
+        value = energy_out * price
+        saving_grid = value * grid_share - cost_grid
+        saving_pv = value * (1 - grid_share) - cost_pv
+        self.savings_grid += saving_grid
+        self.savings_pv += saving_pv
+        self.savings_today += saving_grid + saving_pv
+
+    def _limit_pools(self, capacity_kwh: float, efficiency: float) -> None:
+        limit = capacity_kwh / max(0.5, efficiency) ** 0.5
+        total = self.grid_pool_kwh + self.pv_pool_kwh
+        if total > limit > 0:
+            factor = limit / total
+            self.grid_pool_kwh *= factor
+            self.grid_pool_cost *= factor
+            self.pv_pool_kwh *= factor
+            self.pv_pool_cost *= factor
+
+    def as_dict(self) -> dict[str, Any]:
+        """Serialize."""
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> SavingsTracker:
+        """Deserialize, tolerating missing or unknown keys."""
+        if not data:
+            return cls()
+        eff_data = data.get("efficiency") or {}
+        known = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        known["efficiency"] = EfficiencyEstimator(
+            anchors=dict(eff_data.get("anchors", {})),
+            samples=list(eff_data.get("samples", [])),
+        )
+        return cls(**known)

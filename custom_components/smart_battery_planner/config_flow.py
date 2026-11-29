@@ -1,0 +1,398 @@
+"""Config and options flow for Smart Battery Planner."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import CONF_NAME, PERCENTAGE, UnitOfPower
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    ConfigEntrySelector,
+    ConfigEntrySelectorConfig,
+    EntitySelector,
+    EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+)
+
+from .const import (
+    CONF_BASE_LOAD_W,
+    CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_CAPACITY_KWH,
+    CONF_CHARGE_ENERGY,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_CHARGE_SWITCH,
+    CONF_CYCLE_COST,
+    CONF_DISCHARGE_ENERGY,
+    CONF_DISCHARGE_FIXED_W,
+    CONF_DISCHARGE_MODE,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_DISCHARGE_SWITCH,
+    CONF_EFFICIENCY,
+    CONF_FEED_IN_PRICE,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_GRID_EXPORT_POWER,
+    CONF_GRID_POWER,
+    CONF_LEARNING_DAYS,
+    CONF_MAX_CHARGE_W,
+    CONF_MAX_DISCHARGE_W,
+    CONF_MAX_SOC,
+    CONF_MIN_SOC,
+    CONF_NORDPOOL_ENTRY,
+    CONF_PRICE_ENTITY,
+    CONF_PRICE_MARKUP,
+    CONF_PRICE_SOURCE,
+    CONF_PRICE_VAT,
+    CONF_PV_FORECAST_ENTRY,
+    CONF_PV_FORECAST_FACTOR,
+    CONF_PV_POWER,
+    CONF_REGULATION_INTERVAL,
+    CONF_SOC_ENTITY,
+    CONF_TIBBER_HOME,
+    CONF_USE_MEASURED_EFFICIENCY,
+    DEFAULT_BASE_LOAD_W,
+    DEFAULT_CYCLE_COST,
+    DEFAULT_DISCHARGE_FIXED_W,
+    DEFAULT_EFFICIENCY,
+    DEFAULT_FEED_IN_PRICE,
+    DEFAULT_LEARNING_DAYS,
+    DEFAULT_MAX_SOC,
+    DEFAULT_MIN_SOC,
+    DEFAULT_NAME,
+    DEFAULT_PRICE_MARKUP,
+    DEFAULT_PRICE_VAT,
+    DEFAULT_PV_FORECAST_FACTOR,
+    DEFAULT_REGULATION_INTERVAL,
+    DOMAIN,
+    DischargeMode,
+    PriceSource,
+)
+from .sources import async_solar_forecast_domains
+
+# Optional entity fields: they are stored only when set, so they can be cleared.
+OPTIONAL_ENTITY_KEYS = (
+    CONF_PRICE_ENTITY,
+    CONF_NORDPOOL_ENTRY,
+    CONF_TIBBER_HOME,
+    CONF_CHARGE_SWITCH,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_DISCHARGE_SWITCH,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_GRID_POWER,
+    CONF_GRID_EXPORT_POWER,
+    CONF_PV_POWER,
+    CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_CHARGE_ENERGY,
+    CONF_DISCHARGE_ENERGY,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_PV_FORECAST_ENTRY,
+)
+
+
+def _number(minimum: float, maximum: float, step: float, unit: str | None = None) -> NumberSelector:
+    config = NumberSelectorConfig(min=minimum, max=maximum, step=step, mode=NumberSelectorMode.BOX)
+    if unit:
+        config["unit_of_measurement"] = unit
+    return NumberSelector(config)
+
+
+def _entity(domains: list[str], device_class: str | list[str] | None = None) -> EntitySelector:
+    config: dict[str, Any] = {"domain": domains}
+    if device_class:
+        config["device_class"] = device_class
+    return EntitySelector(EntitySelectorConfig(**config))
+
+
+POWER_SENSOR = _entity(["sensor"], "power")
+ENERGY_SENSOR = _entity(["sensor"], "energy")
+
+
+def battery_schema() -> vol.Schema:
+    """Battery step."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_SOC_ENTITY): _entity(["sensor", "input_number", "number"]),
+            vol.Required(CONF_CAPACITY_KWH): _number(0.1, 1000, 0.01, "kWh"),
+            vol.Required(CONF_MIN_SOC, default=DEFAULT_MIN_SOC): _number(0, 90, 1, PERCENTAGE),
+            vol.Required(CONF_MAX_SOC, default=DEFAULT_MAX_SOC): _number(10, 100, 1, PERCENTAGE),
+            vol.Required(CONF_MAX_CHARGE_W): _number(0, 100000, 10, UnitOfPower.WATT),
+            vol.Required(CONF_MAX_DISCHARGE_W): _number(0, 100000, 10, UnitOfPower.WATT),
+            vol.Required(CONF_EFFICIENCY, default=DEFAULT_EFFICIENCY): _number(
+                50, 100, 1, PERCENTAGE
+            ),
+            vol.Required(CONF_USE_MEASURED_EFFICIENCY, default=True): BooleanSelector(),
+        }
+    )
+
+
+def prices_schema() -> vol.Schema:
+    """Price step."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_PRICE_SOURCE, default=PriceSource.TIBBER): SelectSelector(
+                SelectSelectorConfig(
+                    options=[s.value for s in PriceSource],
+                    translation_key="price_source",
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Optional(CONF_TIBBER_HOME): TextSelector(),
+            vol.Optional(CONF_NORDPOOL_ENTRY): ConfigEntrySelector(
+                ConfigEntrySelectorConfig(integration="nordpool")
+            ),
+            vol.Optional(CONF_PRICE_ENTITY): _entity(["sensor"]),
+            vol.Required(CONF_PRICE_MARKUP, default=DEFAULT_PRICE_MARKUP): _number(
+                -100, 200, 0.01, "ct/kWh"
+            ),
+            vol.Required(CONF_PRICE_VAT, default=DEFAULT_PRICE_VAT): _number(
+                0, 50, 0.1, PERCENTAGE
+            ),
+            vol.Required(CONF_FEED_IN_PRICE, default=DEFAULT_FEED_IN_PRICE): _number(
+                0, 100, 0.01, "ct/kWh"
+            ),
+            vol.Required(CONF_CYCLE_COST, default=DEFAULT_CYCLE_COST): _number(
+                0, 50, 0.1, "ct/kWh"
+            ),
+        }
+    )
+
+
+def control_schema() -> vol.Schema:
+    """Control step."""
+    switch = _entity(["switch", "input_boolean"])
+    number = _entity(["number", "input_number"])
+    return vol.Schema(
+        {
+            vol.Optional(CONF_CHARGE_SWITCH): switch,
+            vol.Optional(CONF_CHARGE_POWER_NUMBER): number,
+            vol.Optional(CONF_DISCHARGE_SWITCH): switch,
+            vol.Optional(CONF_DISCHARGE_POWER_NUMBER): number,
+            vol.Required(CONF_DISCHARGE_MODE, default=DischargeMode.FIXED): SelectSelector(
+                SelectSelectorConfig(
+                    options=[m.value for m in DischargeMode],
+                    translation_key="discharge_mode",
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Required(CONF_DISCHARGE_FIXED_W, default=DEFAULT_DISCHARGE_FIXED_W): _number(
+                0, 100000, 10, UnitOfPower.WATT
+            ),
+            vol.Required(CONF_REGULATION_INTERVAL, default=DEFAULT_REGULATION_INTERVAL): _number(
+                5, 600, 1, "s"
+            ),
+        }
+    )
+
+
+async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
+    """Measurement / forecast step."""
+    domains = await async_solar_forecast_domains(hass)
+    forecast_options = [
+        SelectOptionDict(value=entry.entry_id, label=f"{entry.title} ({entry.domain})")
+        for domain in domains
+        for entry in hass.config_entries.async_entries(domain)
+    ]
+    schema: dict[Any, Any] = {
+        vol.Optional(CONF_GRID_POWER): POWER_SENSOR,
+        vol.Optional(CONF_GRID_EXPORT_POWER): POWER_SENSOR,
+        vol.Optional(CONF_PV_POWER): POWER_SENSOR,
+        vol.Optional(CONF_BATTERY_AC_CHARGE_POWER): POWER_SENSOR,
+        vol.Optional(CONF_CHARGE_ENERGY): ENERGY_SENSOR,
+        vol.Optional(CONF_DISCHARGE_ENERGY): ENERGY_SENSOR,
+        vol.Optional(CONF_GRID_CHARGE_ENERGY): ENERGY_SENSOR,
+    }
+    if forecast_options:
+        schema[vol.Optional(CONF_PV_FORECAST_ENTRY)] = SelectSelector(
+            SelectSelectorConfig(options=forecast_options, mode=SelectSelectorMode.DROPDOWN)
+        )
+    schema.update(
+        {
+            vol.Required(CONF_PV_FORECAST_FACTOR, default=DEFAULT_PV_FORECAST_FACTOR): _number(
+                0, 5, 0.01
+            ),
+            vol.Required(CONF_BASE_LOAD_W, default=DEFAULT_BASE_LOAD_W): _number(
+                0, 20000, 10, UnitOfPower.WATT
+            ),
+            vol.Required(CONF_LEARNING_DAYS, default=DEFAULT_LEARNING_DAYS): _number(3, 90, 1, "d"),
+        }
+    )
+    return vol.Schema(schema)
+
+
+def validate_battery(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
+    """Validate the battery step."""
+    errors: dict[str, str] = {}
+    state = hass.states.get(data[CONF_SOC_ENTITY])
+    if state is None:
+        errors[CONF_SOC_ENTITY] = "entity_not_found"
+    else:
+        try:
+            float(state.state)
+        except ValueError:
+            errors[CONF_SOC_ENTITY] = "not_numeric"
+    if data[CONF_MIN_SOC] >= data[CONF_MAX_SOC]:
+        errors[CONF_MAX_SOC] = "soc_range"
+    return errors
+
+
+def validate_prices(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
+    """Validate the price step."""
+    source = data[CONF_PRICE_SOURCE]
+    if source == PriceSource.TIBBER and not hass.config_entries.async_entries("tibber"):
+        return {CONF_PRICE_SOURCE: "tibber_missing"}
+    if source == PriceSource.NORDPOOL and not hass.config_entries.async_entries("nordpool"):
+        return {CONF_PRICE_SOURCE: "nordpool_missing"}
+    if source == PriceSource.SENSOR and not data.get(CONF_PRICE_ENTITY):
+        return {CONF_PRICE_ENTITY: "price_entity_required"}
+    return {}
+
+
+class _FlowMixin:
+    """Shared step logic of config and options flow."""
+
+    hass: HomeAssistant
+    _data: dict[str, Any]
+
+    def _merge(self, keys: vol.Schema, user_input: dict[str, Any]) -> None:
+        for marker in keys.schema:
+            key = str(marker)
+            if key in user_input and user_input[key] not in (None, ""):
+                self._data[key] = user_input[key]
+            elif key in OPTIONAL_ENTITY_KEYS:
+                self._data.pop(key, None)
+
+    def _form(self, step_id: str, schema: vol.Schema, errors: dict[str, str] | None = None):
+        return self.async_show_form(  # type: ignore[attr-defined]
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, self._data),  # type: ignore[attr-defined]
+            errors=errors or {},
+        )
+
+
+class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
+    """Initial setup."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self._data: dict[str, Any] = {}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> SmartBatteryOptionsFlow:
+        """Return the options flow."""
+        return SmartBatteryOptionsFlow()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Battery settings."""
+        schema = vol.Schema({vol.Required(CONF_NAME, default=DEFAULT_NAME): TextSelector()}).extend(
+            battery_schema().schema
+        )
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_battery(self.hass, user_input)
+            if not errors:
+                await self.async_set_unique_id(user_input[CONF_SOC_ENTITY])
+                self._abort_if_unique_id_configured()
+                self._merge(schema, user_input)
+                return await self.async_step_prices()
+            self._data.update(user_input)
+        return self._form("user", schema, errors)
+
+    async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Price source."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_prices(self.hass, user_input)
+            self._merge(prices_schema(), user_input)
+            if not errors:
+                return await self.async_step_control()
+        return self._form("prices", prices_schema(), errors)
+
+    async def async_step_control(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Control entities."""
+        if user_input is not None:
+            self._merge(control_schema(), user_input)
+            return await self.async_step_measurement()
+        return self._form("control", control_schema())
+
+    async def async_step_measurement(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Measurement and forecast entities."""
+        schema = await measurement_schema(self.hass)
+        if user_input is not None:
+            self._merge(schema, user_input)
+            name = self._data.pop(CONF_NAME, DEFAULT_NAME)
+            return self.async_create_entry(title=name, data={}, options=self._data)
+        return self._form("measurement", schema)
+
+
+class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
+    """Change any setting later (reloads the entry)."""
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self._data: dict[str, Any] = {}
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Battery settings."""
+        if not self._data:
+            self._data = dict(self.config_entry.options)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input = {CONF_SOC_ENTITY: self._data[CONF_SOC_ENTITY], **user_input}
+            errors = validate_battery(self.hass, user_input)
+            if not errors:
+                self._merge(battery_schema(), user_input)
+                return await self.async_step_prices()
+        schema = battery_schema().extend({})
+        schema = vol.Schema({k: v for k, v in schema.schema.items() if str(k) != CONF_SOC_ENTITY})
+        return self._form("init", schema, errors)
+
+    async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Price source."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_prices(self.hass, user_input)
+            self._merge(prices_schema(), user_input)
+            if not errors:
+                return await self.async_step_control()
+        return self._form("prices", prices_schema(), errors)
+
+    async def async_step_control(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Control entities."""
+        if user_input is not None:
+            self._merge(control_schema(), user_input)
+            return await self.async_step_measurement()
+        return self._form("control", control_schema())
+
+    async def async_step_measurement(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Measurement and forecast entities."""
+        schema = await measurement_schema(self.hass)
+        if user_input is not None:
+            self._merge(schema, user_input)
+            return self.async_create_entry(data=self._data)
+        return self._form("measurement", schema)

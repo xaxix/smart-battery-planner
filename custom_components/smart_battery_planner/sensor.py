@@ -1,0 +1,277 @@
+"""Sensors: plan, prices, savings and efficiency."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .const import Action
+from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
+from .entity import SmartBatteryEntity
+
+PARALLEL_UPDATES = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class SmartBatterySensorDescription(SensorEntityDescription):
+    """Sensor description with value getter."""
+
+    value_fn: Callable[[SmartBatteryCoordinator], Any]
+    attr_fn: Callable[[SmartBatteryCoordinator], dict[str, Any]] | None = None
+    unit_fn: Callable[[str], str] | None = None
+
+
+def _money(value: float | None) -> float | None:
+    return None if value is None else round(value, 4)
+
+
+def _target_soc(c: SmartBatteryCoordinator) -> float | None:
+    """Planned SoC at the end of the current or next charge block."""
+    for block in c.data.plan.blocks():
+        if block["action"] is Action.CHARGE:
+            return round(block["soc_end"] * 100, 1)
+    return None
+
+
+def _break_even(c: SmartBatteryCoordinator) -> float | None:
+    plan = c.data.plan
+    if not plan.slots:
+        return None
+    return round(plan.marginal_value * c.battery_params().eta, 4)
+
+
+def _plan_attributes(c: SmartBatteryCoordinator) -> dict[str, Any]:
+    plan = c.data.plan
+    blocks = [
+        {
+            "start": dt_util.as_local(b["start"]).isoformat(timespec="minutes"),
+            "end": dt_util.as_local(b["end"]).isoformat(timespec="minutes"),
+            "action": b["action"].value,
+            "soc_end": round(b["soc_end"] * 100),
+            "min_price": round(b["min_price"], 4),
+            "max_price": round(b["max_price"], 4),
+        }
+        for b in plan.blocks()[:24]
+    ]
+    return {
+        "mode": c.mode.value,
+        "status": c.data.status,
+        "next_charge": _iso(plan.next_start_of(Action.CHARGE)),
+        "next_discharge": _iso(plan.next_start_of(Action.DISCHARGE)),
+        "prices_until": _iso(c.data.prices_until),
+        "plan": blocks,
+    }
+
+
+def _iso(value: datetime | None) -> str | None:
+    return dt_util.as_local(value).isoformat(timespec="minutes") if value else None
+
+
+def _price_unit(currency: str) -> str:
+    return f"{currency}/{UnitOfEnergy.KILO_WATT_HOUR}"
+
+
+SENSORS: tuple[SmartBatterySensorDescription, ...] = (
+    SmartBatterySensorDescription(
+        key="action",
+        device_class=SensorDeviceClass.ENUM,
+        options=[a.value for a in Action],
+        value_fn=lambda c: c.data.action.value,
+        attr_fn=_plan_attributes,
+    ),
+    SmartBatterySensorDescription(
+        key="target_soc",
+        native_unit_of_measurement=PERCENTAGE,
+        value_fn=_target_soc,
+    ),
+    SmartBatterySensorDescription(
+        key="current_price",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=3,
+        unit_fn=_price_unit,
+        value_fn=lambda c: _money(c.data.price),
+    ),
+    SmartBatterySensorDescription(
+        key="break_even_price",
+        suggested_display_precision=3,
+        unit_fn=_price_unit,
+        value_fn=_break_even,
+    ),
+    SmartBatterySensorDescription(
+        key="stored_energy_cost",
+        suggested_display_precision=3,
+        unit_fn=_price_unit,
+        value_fn=lambda c: _money(c.tracker.stored_energy_cost),
+    ),
+    SmartBatterySensorDescription(
+        key="expected_savings",
+        device_class=SensorDeviceClass.MONETARY,
+        suggested_display_precision=2,
+        unit_fn=lambda cur: cur,
+        value_fn=lambda c: _money(c.data.plan.expected_savings) if c.data.plan.slots else None,
+    ),
+    SmartBatterySensorDescription(
+        key="savings_total",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        unit_fn=lambda cur: cur,
+        value_fn=lambda c: _money(c.tracker.savings_total),
+    ),
+    SmartBatterySensorDescription(
+        key="savings_grid",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        unit_fn=lambda cur: cur,
+        value_fn=lambda c: _money(c.tracker.savings_grid),
+    ),
+    SmartBatterySensorDescription(
+        key="savings_pv",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        unit_fn=lambda cur: cur,
+        value_fn=lambda c: _money(c.tracker.savings_pv),
+    ),
+    SmartBatterySensorDescription(
+        key="savings_today",
+        device_class=SensorDeviceClass.MONETARY,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        unit_fn=lambda cur: cur,
+        value_fn=lambda c: _money(c.tracker.savings_today),
+    ),
+    SmartBatterySensorDescription(
+        key="measured_efficiency",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda c: (
+            None
+            if c.tracker.efficiency.value is None
+            else round(c.tracker.efficiency.value * 100, 1)
+        ),
+        attr_fn=lambda c: {"samples": [round(s * 100, 1) for s in c.tracker.efficiency.samples]},
+    ),
+    SmartBatterySensorDescription(
+        key="planning_efficiency",
+        native_unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        value_fn=lambda c: round(c.data.efficiency * 100, 1),
+    ),
+    SmartBatterySensorDescription(
+        key="next_charge",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: (
+            dt_util.utcnow()
+            if c.data.action is Action.CHARGE
+            else c.data.plan.next_start_of(Action.CHARGE)
+        ),
+    ),
+    SmartBatterySensorDescription(
+        key="load_forecast",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: c.data.load_next_24h,
+        attr_fn=lambda c: {"hours_learned": c.profile.hours_learned},
+    ),
+    SmartBatterySensorDescription(
+        key="pv_forecast",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: c.data.pv_next_24h,
+    ),
+    SmartBatterySensorDescription(
+        key="charged_grid",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.tracker.charged_grid_kwh, 3),
+    ),
+    SmartBatterySensorDescription(
+        key="charged_pv",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.tracker.charged_pv_kwh, 3),
+    ),
+    SmartBatterySensorDescription(
+        key="discharged",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value_fn=lambda c: round(c.tracker.discharged_kwh, 3),
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: SmartBatteryConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up sensors."""
+    coordinator = entry.runtime_data
+    async_add_entities(SmartBatterySensor(coordinator, d) for d in SENSORS)
+
+
+class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
+    """Sensor driven by a description."""
+
+    entity_description: SmartBatterySensorDescription
+    # The plan changes often; keep it out of the recorder database.
+    _unrecorded_attributes = frozenset(
+        {"plan", "samples", "next_charge", "next_discharge", "prices_until"}
+    )
+
+    def __init__(
+        self,
+        coordinator: SmartBatteryCoordinator,
+        description: SmartBatterySensorDescription,
+    ) -> None:
+        """Initialize."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        if description.unit_fn is not None:
+            self._attr_native_unit_of_measurement = description.unit_fn(
+                coordinator.hass.config.currency
+            )
+
+    @property
+    def native_value(self) -> Any:
+        """Return the sensor value."""
+        return self.entity_description.value_fn(self.coordinator)
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Daily savings reset at local midnight."""
+        if self.entity_description.key == "savings_today":
+            return dt_util.start_of_local_day()
+        return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return extra attributes."""
+        if self.entity_description.attr_fn is None:
+            return None
+        return self.entity_description.attr_fn(self.coordinator)

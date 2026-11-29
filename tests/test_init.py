@@ -1,0 +1,173 @@
+"""Integration tests: setup, planning, control, flow."""
+
+from datetime import timedelta
+
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_mock_service,
+)
+
+from custom_components.smart_battery_planner.const import (
+    CONF_CAPACITY_KWH,
+    CONF_CHARGE_SWITCH,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_MAX_CHARGE_W,
+    CONF_MAX_DISCHARGE_W,
+    CONF_PRICE_SOURCE,
+    CONF_SOC_ENTITY,
+    DOMAIN,
+)
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, SupportsResponse
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
+
+OPTIONS = {
+    CONF_SOC_ENTITY: "sensor.battery_soc",
+    CONF_CAPACITY_KWH: 2.0,
+    CONF_MAX_CHARGE_W: 800,
+    CONF_MAX_DISCHARGE_W: 800,
+    CONF_PRICE_SOURCE: "tibber",
+    CONF_CHARGE_SWITCH: "switch.ac_charging",
+    CONF_DISCHARGE_POWER_NUMBER: "number.output_power",
+}
+
+
+@pytest.fixture
+async def tibber(hass: HomeAssistant):
+    """Fake Tibber get_prices action: cheap now, expensive in 3 hours."""
+    MockConfigEntry(domain="tibber").add_to_hass(hass)
+    calls = []
+
+    async def get_prices(call):
+        calls.append(call.data)
+        start = dt_util.start_of_local_day()
+        now = dt_util.now()
+        prices = []
+        for i in range(48 * 4):
+            ts = start + timedelta(minutes=15 * i)
+            hours_from_now = (ts - now).total_seconds() / 3600
+            price = 0.15 if -0.5 < hours_from_now < 1 else 0.45 if 3 < hours_from_now < 6 else 0.30
+            prices.append({"start_time": ts, "price": price})
+        return {"prices": {"Home": prices}}
+
+    hass.services.async_register(
+        "tibber", "get_prices", get_prices, supports_response=SupportsResponse.ONLY
+    )
+    return calls
+
+
+async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
+    """Cheap now + expensive later -> charge from grid, battery output 0."""
+    hass.states.async_set("sensor.battery_soc", "20", {"unit_of_measurement": "%"})
+    hass.states.async_set("switch.ac_charging", "off")
+    hass.states.async_set("number.output_power", "300", {"min": 0, "max": 800, "step": 1})
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    set_value = async_mock_service(hass, "number", "set_value")
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTIONS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert tibber
+
+    assert hass.states.get("sensor.battery_action").state == "charge"
+    assert hass.states.get("binary_sensor.battery_charge_from_grid").state == "on"
+    assert hass.states.get("select.battery_mode").state == "auto"
+    assert float(hass.states.get("sensor.battery_current_price").state) == 0.15
+    assert float(hass.states.get("sensor.battery_target_state_of_charge").state) > 20
+    assert len(turn_on) == 1 and turn_on[0].data["entity_id"] == "switch.ac_charging"
+    assert set_value[-1].data["value"] == 0
+
+    # Switching to "recommend only" releases the battery (stops grid charging).
+    hass.states.async_set("switch.ac_charging", "on")
+    turn_off = async_mock_service(hass, "switch", "turn_off")
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.battery_mode", "option": "recommend_only"},
+        blocking=True,
+    )
+    assert len(turn_off) == 1
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_no_prices_never_charges(hass: HomeAssistant) -> None:
+    """Without a price source the battery is only used for self consumption."""
+    MockConfigEntry(domain="tibber").add_to_hass(hass)  # but action not available
+    hass.states.async_set("sensor.battery_soc", "50")
+    hass.states.async_set("switch.ac_charging", "off")
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTIONS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.battery_action")
+    assert state.state == "discharge"
+    assert state.attributes["status"] == "no_prices"
+    assert not turn_on
+
+
+async def test_config_flow(hass: HomeAssistant) -> None:
+    """Full config flow with a price sensor."""
+    hass.states.async_set("sensor.battery_soc", "55")
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "Balkon",
+            CONF_SOC_ENTITY: "sensor.battery_soc",
+            CONF_CAPACITY_KWH: 2.0,
+            "min_soc": 10,
+            "max_soc": 100,
+            CONF_MAX_CHARGE_W: 800,
+            CONF_MAX_DISCHARGE_W: 800,
+            "round_trip_efficiency": 85,
+            "use_measured_efficiency": True,
+        },
+    )
+    assert result["step_id"] == "prices"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PRICE_SOURCE: "sensor"}
+    )
+    assert result["errors"] == {"price_entity": "price_entity_required"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PRICE_SOURCE: "sensor", "price_entity": "sensor.price"}
+    )
+    assert result["step_id"] == "control"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "measurement"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Balkon"
+    assert result["options"]["price_entity"] == "sensor.price"
+    assert "name" not in result["options"]
+
+
+async def test_config_flow_tibber_missing(hass: HomeAssistant) -> None:
+    """Tibber selected but not installed."""
+    hass.states.async_set("sensor.battery_soc", "55")
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            "name": "x",
+            CONF_SOC_ENTITY: "sensor.battery_soc",
+            CONF_CAPACITY_KWH: 2,
+            "min_soc": 10,
+            "max_soc": 100,
+            CONF_MAX_CHARGE_W: 800,
+            CONF_MAX_DISCHARGE_W: 800,
+            "round_trip_efficiency": 85,
+            "use_measured_efficiency": True,
+        },
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PRICE_SOURCE: "tibber"}
+    )
+    assert result["errors"] == {"price_source": "tibber_missing"}

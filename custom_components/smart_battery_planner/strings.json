@@ -1,0 +1,333 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Battery",
+        "description": "Set up the battery. All further steps can be changed later in the options.",
+        "data": {
+          "name": "Name",
+          "soc_entity": "Battery state of charge",
+          "capacity_kwh": "Usable capacity",
+          "min_soc": "Minimum state of charge",
+          "max_soc": "Maximum state of charge",
+          "max_charge_power": "Max. grid charging power",
+          "max_discharge_power": "Max. discharging power",
+          "round_trip_efficiency": "Round-trip efficiency",
+          "use_measured_efficiency": "Use measured efficiency"
+        },
+        "data_description": {
+          "name": "Name of this planner (shown as device).",
+          "soc_entity": "Sensor with the state of charge in %.",
+          "capacity_kwh": "Usable battery capacity in kWh.",
+          "min_soc": "The planner never discharges below this value.",
+          "max_soc": "Grid charging stops at this value.",
+          "max_charge_power": "AC charging power when charging from the grid.",
+          "max_discharge_power": "Maximum output power to the house (e.g. 800 W for balcony systems).",
+          "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist.",
+          "use_measured_efficiency": "Use the automatically measured efficiency as soon as two measurements exist."
+        }
+      },
+      "prices": {
+        "title": "Electricity price",
+        "description": "Prices are used to plan cheap charging and expensive discharging.",
+        "data": {
+          "price_source": "Price source",
+          "tibber_home": "Tibber home (optional)",
+          "nordpool_entry": "Nord Pool entry (optional)",
+          "price_entity": "Price sensor",
+          "price_markup": "Additional costs (net)",
+          "price_vat": "VAT",
+          "feed_in_price": "Feed-in compensation",
+          "cycle_cost": "Battery wear cost"
+        },
+        "data_description": {
+          "price_source": "Where to get the dynamic electricity prices from.",
+          "tibber_home": "Name of the Tibber home if you have more than one.",
+          "nordpool_entry": "Defaults to the first Nord Pool entry.",
+          "price_entity": "Sensor with price forecast attributes (e.g. Nord Pool custom, EPEX Spot, ENTSO-E).",
+          "price_markup": "Grid fees, taxes etc. added to raw spot prices. 0 for Tibber (already included).",
+          "price_vat": "Applied to spot price + additional costs. 0 for Tibber.",
+          "feed_in_price": "What exported energy earns. Usually 0 for balcony systems.",
+          "cycle_cost": "Cost per discharged kWh. Acts as minimum profit margin and avoids pointless cycles."
+        }
+      },
+      "control": {
+        "title": "Battery control",
+        "description": "Entities the planner switches. Leave empty for recommendations only (use the binary sensors in your own automations).",
+        "data": {
+          "charge_switch": "Grid charging switch",
+          "charge_power_number": "Grid charging power",
+          "discharge_switch": "Discharge switch",
+          "discharge_power_number": "Discharge power",
+          "discharge_mode": "Discharge power mode",
+          "discharge_fixed_power": "Fixed discharge power",
+          "regulation_interval": "Minimum time between changes"
+        },
+        "data_description": {
+          "charge_switch": "Turned on while charging from the grid (e.g. AC charging switch).",
+          "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise.",
+          "discharge_switch": "Turned on while discharging is allowed.",
+          "discharge_power_number": "Output power setting (e.g. inverter output limit). Set to 0 while the battery is held.",
+          "discharge_mode": "Fixed power or follow the grid meter (zero export).",
+          "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid).",
+          "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests."
+        }
+      },
+      "measurement": {
+        "title": "Measurement & forecast",
+        "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency.",
+        "data": {
+          "grid_power_entity": "Grid power",
+          "grid_export_power_entity": "Grid export power (optional)",
+          "pv_power_entity": "Inverter output power",
+          "battery_ac_charge_power_entity": "Battery AC charging power",
+          "charge_energy_entity": "Battery charged energy",
+          "discharge_energy_entity": "Battery discharged energy",
+          "grid_charge_energy_entity": "Grid charged energy (optional)",
+          "pv_forecast_entry": "PV forecast",
+          "pv_forecast_factor": "PV forecast factor",
+          "base_load": "Fallback base load",
+          "learning_days": "Learning period"
+        },
+        "data_description": {
+          "grid_power_entity": "Power at the main meter (e.g. Shelly 3EM, Tibber Pulse). Positive = import. Used to learn consumption and for zero export.",
+          "grid_export_power_entity": "Only if import and export are separate sensors (e.g. Tibber Pulse).",
+          "pv_power_entity": "AC power the PV/battery inverter feeds into the house (added to grid power to get consumption).",
+          "battery_ac_charge_power_entity": "Power the battery draws from a socket (subtracted from consumption).",
+          "charge_energy_entity": "Total energy counter (kWh) of energy charged. Needed for savings and efficiency.",
+          "discharge_energy_entity": "Total energy counter (kWh) of energy discharged.",
+          "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy.",
+          "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration.",
+          "pv_forecast_factor": "Scale the forecast (e.g. 0.5 if only half of the forecasted plant charges this battery).",
+          "base_load": "Used until consumption has been learned.",
+          "learning_days": "Days of history used for the consumption profile."
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Entity not found.",
+      "not_numeric": "The entity has no numeric state.",
+      "soc_range": "Maximum must be greater than minimum.",
+      "tibber_missing": "The Tibber integration is not set up.",
+      "nordpool_missing": "The Nord Pool integration is not set up.",
+      "price_entity_required": "Please select a price sensor."
+    },
+    "abort": {
+      "already_configured": "This battery is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Battery",
+        "description": "Set up the battery. All further steps can be changed later in the options.",
+        "data": {
+          "capacity_kwh": "Usable capacity",
+          "min_soc": "Minimum state of charge",
+          "max_soc": "Maximum state of charge",
+          "max_charge_power": "Max. grid charging power",
+          "max_discharge_power": "Max. discharging power",
+          "round_trip_efficiency": "Round-trip efficiency",
+          "use_measured_efficiency": "Use measured efficiency"
+        },
+        "data_description": {
+          "capacity_kwh": "Usable battery capacity in kWh.",
+          "min_soc": "The planner never discharges below this value.",
+          "max_soc": "Grid charging stops at this value.",
+          "max_charge_power": "AC charging power when charging from the grid.",
+          "max_discharge_power": "Maximum output power to the house (e.g. 800 W for balcony systems).",
+          "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist.",
+          "use_measured_efficiency": "Use the automatically measured efficiency as soon as two measurements exist."
+        }
+      },
+      "prices": {
+        "title": "Electricity price",
+        "description": "Prices are used to plan cheap charging and expensive discharging.",
+        "data": {
+          "price_source": "Price source",
+          "tibber_home": "Tibber home (optional)",
+          "nordpool_entry": "Nord Pool entry (optional)",
+          "price_entity": "Price sensor",
+          "price_markup": "Additional costs (net)",
+          "price_vat": "VAT",
+          "feed_in_price": "Feed-in compensation",
+          "cycle_cost": "Battery wear cost"
+        },
+        "data_description": {
+          "price_source": "Where to get the dynamic electricity prices from.",
+          "tibber_home": "Name of the Tibber home if you have more than one.",
+          "nordpool_entry": "Defaults to the first Nord Pool entry.",
+          "price_entity": "Sensor with price forecast attributes (e.g. Nord Pool custom, EPEX Spot, ENTSO-E).",
+          "price_markup": "Grid fees, taxes etc. added to raw spot prices. 0 for Tibber (already included).",
+          "price_vat": "Applied to spot price + additional costs. 0 for Tibber.",
+          "feed_in_price": "What exported energy earns. Usually 0 for balcony systems.",
+          "cycle_cost": "Cost per discharged kWh. Acts as minimum profit margin and avoids pointless cycles."
+        }
+      },
+      "control": {
+        "title": "Battery control",
+        "description": "Entities the planner switches. Leave empty for recommendations only (use the binary sensors in your own automations).",
+        "data": {
+          "charge_switch": "Grid charging switch",
+          "charge_power_number": "Grid charging power",
+          "discharge_switch": "Discharge switch",
+          "discharge_power_number": "Discharge power",
+          "discharge_mode": "Discharge power mode",
+          "discharge_fixed_power": "Fixed discharge power",
+          "regulation_interval": "Minimum time between changes"
+        },
+        "data_description": {
+          "charge_switch": "Turned on while charging from the grid (e.g. AC charging switch).",
+          "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise.",
+          "discharge_switch": "Turned on while discharging is allowed.",
+          "discharge_power_number": "Output power setting (e.g. inverter output limit). Set to 0 while the battery is held.",
+          "discharge_mode": "Fixed power or follow the grid meter (zero export).",
+          "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid).",
+          "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests."
+        }
+      },
+      "measurement": {
+        "title": "Measurement & forecast",
+        "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency.",
+        "data": {
+          "grid_power_entity": "Grid power",
+          "grid_export_power_entity": "Grid export power (optional)",
+          "pv_power_entity": "Inverter output power",
+          "battery_ac_charge_power_entity": "Battery AC charging power",
+          "charge_energy_entity": "Battery charged energy",
+          "discharge_energy_entity": "Battery discharged energy",
+          "grid_charge_energy_entity": "Grid charged energy (optional)",
+          "pv_forecast_entry": "PV forecast",
+          "pv_forecast_factor": "PV forecast factor",
+          "base_load": "Fallback base load",
+          "learning_days": "Learning period"
+        },
+        "data_description": {
+          "grid_power_entity": "Power at the main meter (e.g. Shelly 3EM, Tibber Pulse). Positive = import. Used to learn consumption and for zero export.",
+          "grid_export_power_entity": "Only if import and export are separate sensors (e.g. Tibber Pulse).",
+          "pv_power_entity": "AC power the PV/battery inverter feeds into the house (added to grid power to get consumption).",
+          "battery_ac_charge_power_entity": "Power the battery draws from a socket (subtracted from consumption).",
+          "charge_energy_entity": "Total energy counter (kWh) of energy charged. Needed for savings and efficiency.",
+          "discharge_energy_entity": "Total energy counter (kWh) of energy discharged.",
+          "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy.",
+          "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration.",
+          "pv_forecast_factor": "Scale the forecast (e.g. 0.5 if only half of the forecasted plant charges this battery).",
+          "base_load": "Used until consumption has been learned.",
+          "learning_days": "Days of history used for the consumption profile."
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Entity not found.",
+      "not_numeric": "The entity has no numeric state.",
+      "soc_range": "Maximum must be greater than minimum.",
+      "tibber_missing": "The Tibber integration is not set up.",
+      "nordpool_missing": "The Nord Pool integration is not set up.",
+      "price_entity_required": "Please select a price sensor."
+    }
+  },
+  "selector": {
+    "price_source": {
+      "options": {
+        "tibber": "Tibber",
+        "nordpool": "Nord Pool",
+        "sensor": "Sensor with price forecast attributes"
+      }
+    },
+    "discharge_mode": {
+      "options": {
+        "fixed": "Fixed power",
+        "follow_grid": "Follow grid meter (zero export)"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "grid_charging": {
+        "name": "Charge from grid"
+      },
+      "discharge_allowed": {
+        "name": "Discharge allowed"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "auto": "Automatic",
+          "recommend_only": "Recommend only",
+          "self_consumption": "Self-consumption (no grid charging)",
+          "force_charge": "Charge now",
+          "hold": "Hold charge"
+        }
+      }
+    },
+    "sensor": {
+      "action": {
+        "name": "Action",
+        "state": {
+          "charge": "Charge from grid",
+          "hold": "Hold",
+          "discharge": "Discharge"
+        }
+      },
+      "target_soc": {
+        "name": "Target state of charge"
+      },
+      "current_price": {
+        "name": "Current price"
+      },
+      "break_even_price": {
+        "name": "Break-even charging price"
+      },
+      "stored_energy_cost": {
+        "name": "Cost of stored energy"
+      },
+      "expected_savings": {
+        "name": "Expected savings (plan)"
+      },
+      "savings_total": {
+        "name": "Savings total"
+      },
+      "savings_grid": {
+        "name": "Savings from cheap charging"
+      },
+      "savings_pv": {
+        "name": "Savings from PV"
+      },
+      "savings_today": {
+        "name": "Savings today"
+      },
+      "measured_efficiency": {
+        "name": "Measured efficiency"
+      },
+      "planning_efficiency": {
+        "name": "Efficiency used for planning"
+      },
+      "next_charge": {
+        "name": "Next grid charging"
+      },
+      "load_forecast": {
+        "name": "Consumption forecast 24 h"
+      },
+      "pv_forecast": {
+        "name": "PV forecast 24 h"
+      },
+      "charged_grid": {
+        "name": "Charged from grid"
+      },
+      "charged_pv": {
+        "name": "Charged from PV"
+      },
+      "discharged": {
+        "name": "Discharged"
+      }
+    }
+  },
+  "issues": {
+    "prices_unavailable": {
+      "title": "No electricity prices for {title}",
+      "description": "Smart Battery Planner could not get prices for more than 3 hours. The battery is used for self-consumption only and is not charged from the grid. Check the configured price source."
+    }
+  }
+}
