@@ -110,13 +110,14 @@
           "pv_forecast_entry": "PV forecast",
           "pv_forecast_factor": "PV forecast factor",
           "base_load": "Fallback base load",
+          "load_share": "Share of household consumption",
           "learning_days": "Learning period"
         },
         "data_description": {
           "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
           "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
-          "pv_power_entity": "AC power the PV/battery inverter feeds into the house (added to grid power to get consumption). Unit: W or kW. Example: EcoFlow PowerStream „Inverter Output Watts“.",
-          "battery_ac_charge_power_entity": "Power the battery draws from a socket (subtracted from consumption). Unit: W or kW. Example: AC input power of the battery.",
+          "pv_power_entity": "AC power the PV/battery inverter(s) feed into the house, added to the grid power to get the consumption. With several systems select all inverters. Unit: W or kW. Example: EcoFlow PowerStream „Inverter Output Watts“ (one per inverter).",
+          "battery_ac_charge_power_entity": "Power the battery/batteries draw from a socket (subtracted from consumption). With several systems select all. Unit: W or kW. Example: AC input power of the battery.",
           "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
@@ -124,6 +125,7 @@
           "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery.",
           "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
           "base_load": "Used until consumption has been learned. Example: 150–400 W.",
+          "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
           "learning_days": "Days of history used for the consumption profile. Example: 28 days."
         }
       }
@@ -136,6 +138,7 @@
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
+      "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
       "signal_entity_required": "Please select the signal sensor.",
       "required_for_grid_friendly": "Required for grid friendly PV charging.",
       "grid_friendly_needs_discharge_number": "Grid friendly PV charging needs a discharge power entity (step 'Battery control').",
@@ -256,13 +259,14 @@
           "pv_forecast_entry": "PV forecast",
           "pv_forecast_factor": "PV forecast factor",
           "base_load": "Fallback base load",
+          "load_share": "Share of household consumption",
           "learning_days": "Learning period"
         },
         "data_description": {
           "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
           "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
-          "pv_power_entity": "AC power the PV/battery inverter feeds into the house (added to grid power to get consumption). Unit: W or kW. Example: EcoFlow PowerStream „Inverter Output Watts“.",
-          "battery_ac_charge_power_entity": "Power the battery draws from a socket (subtracted from consumption). Unit: W or kW. Example: AC input power of the battery.",
+          "pv_power_entity": "AC power the PV/battery inverter(s) feed into the house, added to the grid power to get the consumption. With several systems select all inverters. Unit: W or kW. Example: EcoFlow PowerStream „Inverter Output Watts“ (one per inverter).",
+          "battery_ac_charge_power_entity": "Power the battery/batteries draw from a socket (subtracted from consumption). With several systems select all. Unit: W or kW. Example: AC input power of the battery.",
           "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
@@ -270,6 +274,7 @@
           "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery.",
           "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
           "base_load": "Used until consumption has been learned. Example: 150–400 W.",
+          "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
           "learning_days": "Days of history used for the consumption profile. Example: 28 days."
         }
       }
@@ -282,6 +287,7 @@
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
+      "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
       "signal_entity_required": "Please select the signal sensor.",
       "required_for_grid_friendly": "Required for grid friendly PV charging.",
       "grid_friendly_needs_discharge_number": "Grid friendly PV charging needs a discharge power entity (step 'Battery control').",

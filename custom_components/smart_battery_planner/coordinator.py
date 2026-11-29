@@ -37,6 +37,7 @@ from .const import (
     CONF_GRID_SIGNAL,
     CONF_GRID_SIGNAL_ENTITY,
     CONF_GRID_SIGNAL_HIGH_MEANS,
+    CONF_LOAD_SHARE,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
     CONF_MAX_SOC,
@@ -49,6 +50,7 @@ from .const import (
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
     DEFAULT_GRID_FRIENDLY_RESERVE,
+    DEFAULT_LOAD_SHARE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
     DOMAIN,
@@ -248,7 +250,22 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             total += value
         return total
 
+    @property
+    def load_share(self) -> float:
+        """Share (0..1) of the household load this battery is responsible for."""
+        return (
+            max(0.0, min(100.0, float(self.options.get(CONF_LOAD_SHARE, DEFAULT_LOAD_SHARE)))) / 100
+        )
+
+    def _load_kwh_per_hour(self, when: datetime) -> float:
+        return self.profile.kwh_per_hour(when) * self.load_share
+
     def _grid_power(self) -> float | None:
+        """Grid exchange this instance regulates (its share when several batteries exist)."""
+        raw = self._grid_power_raw()
+        return None if raw is None else raw * self.load_share
+
+    def _grid_power_raw(self) -> float | None:
         grid = self._float_state(self.options.get(CONF_GRID_POWER))
         if grid is None:
             return None
@@ -347,11 +364,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             round(energy_in_window(self._pv, now, horizon_end), 2) if self._pv else None
         )
         data.load_next_24h = round(
-            sum(self.profile.kwh_per_hour(now + timedelta(hours=h)) for h in range(24)), 2
+            sum(self._load_kwh_per_hour(now + timedelta(hours=h)) for h in range(24)), 2
         )
 
         if data.soc is not None and self._prices:
-            slots = build_slots(self._prices, now, self.profile.kwh_per_hour, self._pv)
+            slots = build_slots(self._prices, now, self._load_kwh_per_hour, self._pv)
             if slots:
                 data.plan = await self.hass.async_add_executor_job(
                     partial(

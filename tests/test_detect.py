@@ -179,7 +179,7 @@ async def test_detect_ecoflow_tibber_shelly(hass: HomeAssistant) -> None:
     assert s["charge_power_number"] == ac_chg
     assert "charge_switch" not in s  # "AC Enabled" is AC output, not charging
     assert s["discharge_power_number"] == load
-    assert s["pv_power_entity"] == inv
+    assert s["pv_power_entity"] == [inv]
     assert sorted(s["pv_production_entity"]) == sorted([pv1, pv2])
     assert s["grid_power_entity"] == grid
     assert s["grid_export_power_entity"] == export

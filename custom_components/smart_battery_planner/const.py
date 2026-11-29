@@ -93,6 +93,7 @@ CONF_PV_FORECAST_FACTOR: Final = "pv_forecast_factor"
 CONF_PV_PRODUCTION: Final = "pv_production_entity"
 CONF_BASE_LOAD_W: Final = "base_load"
 CONF_LEARNING_DAYS: Final = "learning_days"
+CONF_LOAD_SHARE: Final = "load_share"  # % of household load this battery covers
 
 # --- Defaults ------------------------------------------------------------------
 DEFAULT_NAME: Final = "Smart Battery Planner"
@@ -108,6 +109,7 @@ DEFAULT_REGULATION_INTERVAL: Final = 30
 DEFAULT_PV_FORECAST_FACTOR: Final = 1.0
 DEFAULT_BASE_LOAD_W: Final = 300
 DEFAULT_LEARNING_DAYS: Final = 28
+DEFAULT_LOAD_SHARE: Final = 100
 
 UPDATE_INTERVAL: Final = timedelta(minutes=5)
 PRICE_REFRESH_INTERVAL: Final = timedelta(hours=1)

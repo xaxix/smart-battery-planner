@@ -55,6 +55,7 @@ from .const import (
     CONF_GRID_SIGNAL_ENTITY,
     CONF_GRID_SIGNAL_HIGH_MEANS,
     CONF_LEARNING_DAYS,
+    CONF_LOAD_SHARE,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
     CONF_MAX_SOC,
@@ -80,6 +81,7 @@ from .const import (
     DEFAULT_FEED_IN_PRICE,
     DEFAULT_GRID_FRIENDLY_RESERVE,
     DEFAULT_LEARNING_DAYS,
+    DEFAULT_LOAD_SHARE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
     DEFAULT_NAME,
@@ -262,9 +264,9 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
     schema: dict[Any, Any] = {
         vol.Optional(CONF_GRID_POWER): POWER_SENSOR,
         vol.Optional(CONF_GRID_EXPORT_POWER): POWER_SENSOR,
-        vol.Optional(CONF_PV_POWER): POWER_SENSOR,
+        vol.Optional(CONF_PV_POWER): POWER_SENSORS,
         vol.Optional(CONF_PV_PRODUCTION): POWER_SENSORS,
-        vol.Optional(CONF_BATTERY_AC_CHARGE_POWER): POWER_SENSOR,
+        vol.Optional(CONF_BATTERY_AC_CHARGE_POWER): POWER_SENSORS,
         vol.Optional(CONF_CHARGE_ENERGY): ENERGY_SENSORS,
         vol.Optional(CONF_DISCHARGE_ENERGY): ENERGY_SENSORS,
         vol.Optional(CONF_GRID_CHARGE_ENERGY): ENERGY_SENSOR,
@@ -282,6 +284,9 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
                 0, 20000, 10, UnitOfPower.WATT
             ),
             vol.Required(CONF_LEARNING_DAYS, default=DEFAULT_LEARNING_DAYS): _number(3, 90, 1, "d"),
+            vol.Required(CONF_LOAD_SHARE, default=DEFAULT_LOAD_SHARE): _number(
+                1, 100, 1, PERCENTAGE
+            ),
         }
     )
     return vol.Schema(schema)
@@ -330,11 +335,51 @@ def _check_unit(
     return None
 
 
-def validate_control(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
-    """Validate the control step: power numbers must be in W."""
+CONTROL_KEYS = (
+    CONF_CHARGE_SWITCH,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_DISCHARGE_SWITCH,
+    CONF_DISCHARGE_POWER_NUMBER,
+)
+# Entities that belong to exactly one battery (never shared between instances).
+EXCLUSIVE_KEYS = (
+    CONF_SOC_ENTITY,
+    *CONTROL_KEYS,
+    CONF_CHARGE_ENERGY,
+    CONF_DISCHARGE_ENERGY,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_PV_PRODUCTION,
+)
+
+
+def entities_of_other_entries(
+    hass: HomeAssistant, keys: tuple[str, ...], own_entry_id: str | None
+) -> set[str]:
+    """Entities used by other Smart Battery Planner instances for the given keys."""
+    used: set[str] = set()
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.entry_id == own_entry_id:
+            continue
+        for key in keys:
+            value = entry.options.get(key)
+            if isinstance(value, str):
+                used.add(value)
+            elif isinstance(value, list):
+                used.update(value)
+    return used
+
+
+def validate_control(
+    hass: HomeAssistant, data: dict[str, Any], own_entry_id: str | None = None
+) -> dict[str, str]:
+    """Power numbers must be in W; a control entity may only belong to one instance."""
     errors: dict[str, str] = {}
+    in_use = entities_of_other_entries(hass, CONTROL_KEYS, own_entry_id)
+    for key in CONTROL_KEYS:
+        if data.get(key) and data[key] in in_use:
+            errors[key] = "entity_in_use"
     for key in (CONF_CHARGE_POWER_NUMBER, CONF_DISCHARGE_POWER_NUMBER):
-        if err := _check_unit(hass, data.get(key), WATT_UNITS, "unit_watt"):
+        if key not in errors and (err := _check_unit(hass, data.get(key), WATT_UNITS, "unit_watt")):
             errors[key] = err
     return errors
 
@@ -424,6 +469,8 @@ class _FlowMixin:
             description_placeholders=placeholders,
         )
 
+    _own_entry_id: str | None = None
+
     async def _async_finish(self) -> ConfigFlowResult:
         raise NotImplementedError
 
@@ -455,7 +502,7 @@ class _FlowMixin:
         """Control entities."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = validate_control(self.hass, user_input)
+            errors = validate_control(self.hass, user_input, self._own_entry_id)
             self._merge(control_schema(), user_input)
             if not errors:
                 return await self.async_step_measurement()
@@ -493,12 +540,17 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Battery settings."""
-        schema = vol.Schema({vol.Required(CONF_NAME, default=DEFAULT_NAME): TextSelector()}).extend(
+        existing = len(self.hass.config_entries.async_entries(DOMAIN))
+        default_name = f"{DEFAULT_NAME} {existing + 1}" if existing else DEFAULT_NAME
+        schema = vol.Schema({vol.Required(CONF_NAME, default=default_name): TextSelector()}).extend(
             battery_schema().schema
         )
         if self._detected is None:
             # Pre-fill every step with entities found in this installation.
-            detection = await async_detect(self.hass)
+            # Skip entities that already belong to another battery instance.
+            detection = await async_detect(
+                self.hass, exclude=entities_of_other_entries(self.hass, EXCLUSIVE_KEYS, None)
+            )
             self._data.update(detection.suggestions)
             self._detected = detection.summary("–")
         errors: dict[str, str] = {}
@@ -527,9 +579,15 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Battery settings."""
         if not self._data:
+            self._own_entry_id = self.config_entry.entry_id
             self._data = dict(self.config_entry.options)
             # v0.1 stored single counters; the selector now takes a list.
-            for key in (CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY):
+            for key in (
+                CONF_CHARGE_ENERGY,
+                CONF_DISCHARGE_ENERGY,
+                CONF_PV_POWER,
+                CONF_BATTERY_AC_CHARGE_POWER,
+            ):
                 if isinstance(self._data.get(key), str):
                     self._data[key] = [self._data[key]]
         errors: dict[str, str] = {}

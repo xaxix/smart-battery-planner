@@ -387,10 +387,13 @@ def _number_max(hass: HomeAssistant, entity_id: str | None) -> float | None:
     return value if 0 < value <= 100000 else None
 
 
-async def async_detect(hass: HomeAssistant) -> Detection:
-    """Suggest values for the setup wizard."""
+async def async_detect(hass: HomeAssistant, exclude: set[str] | None = None) -> Detection:
+    """Suggest values for the setup wizard.
+
+    ``exclude`` holds entities that already belong to another battery instance.
+    """
     detection = Detection()
-    cands = _candidates(hass)
+    cands = [c for c in _candidates(hass) if c.entity_id not in (exclude or set())]
     used: set[str] = set()
     platforms: set[str] = set()
 
@@ -427,6 +430,10 @@ async def async_detect(hass: HomeAssistant) -> Detection:
         used.add(best.entity_id)
         if best.platform:
             platforms.add(best.platform)
+
+    # The inverter output field takes a list (several inverters may feed the house).
+    if isinstance(detection.suggestions.get(CONF_PV_POWER), str):
+        detection.suggestions[CONF_PV_POWER] = [detection.suggestions[CONF_PV_POWER]]
 
     # Export sensor only makes sense together with a grid sensor.
     if CONF_GRID_POWER not in detection.suggestions:

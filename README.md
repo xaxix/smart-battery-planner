@@ -137,6 +137,27 @@ entladen.
 > Ehrlich gesagt: Bei 800 W ist die Wirkung einer einzelnen Anlage klein und für dich meist
 > kostenneutral. Netzdienlich wird es, wenn viele so steuern – deshalb ist die Option standardmäßig aus.
 
+## Mehrere Batterien / Systeme
+
+Für jedes System eine eigene Instanz anlegen (*Integration hinzufügen → Smart Battery Planner*).
+Jede Instanz hat ihr eigenes Gerät, eigene Entitäten, eigenen Plan und eigene Ersparnis-Auswertung.
+
+Teilen sich mehrere Systeme **einen Stromzähler**:
+
+- **Anteil am Hausverbrauch** (Schritt *Messung & Prognose*) aufteilen, z. B. je 50 %. Damit plant
+  jede Batterie nur ihren Teil des Verbrauchs ein, und die **Nulleinspeisung** wird ebenfalls
+  aufgeteilt – die Regler arbeiten nicht gegeneinander.
+- Bei **Wechselrichter-Ausgangsleistung** in jeder Instanz **alle** Wechselrichter auswählen, damit
+  der Hausverbrauch richtig gelernt wird.
+- Die **PV-Prognose** pro Instanz ggf. über den *Faktor PV-Prognose* auf die Module dieses Systems
+  begrenzen.
+- Steuer-Entitäten (Schalter, Lade-/Entladeleistung) können nur zu **einer** Instanz gehören; der
+  Assistent verhindert Doppelbelegungen. Beim Anlegen einer weiteren Instanz schlägt die Erkennung
+  nur Batterien vor, die noch keiner Instanz zugeordnet sind.
+
+Eine Gesamt-Ersparnis über alle Systeme lässt sich mit dem Helfer *Sensoren kombinieren* (Summe)
+aus den einzelnen *Ersparnis gesamt*-Sensoren bilden.
+
 ## Entitäten
 
 | Entität | Bedeutung |

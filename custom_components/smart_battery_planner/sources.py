@@ -324,7 +324,8 @@ async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any])
         (CONF_PV_POWER, 1.0),
         (CONF_BATTERY_AC_CHARGE_POWER, -1.0),
     ):
-        if entity := options.get(key):
+        entities = options.get(key) or []
+        for entity in [entities] if isinstance(entities, str) else entities:
             signs[entity] = sign
 
     days = int(options.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS))

@@ -110,13 +110,14 @@
           "pv_forecast_entry": "PV-Prognose",
           "pv_forecast_factor": "Faktor PV-Prognose",
           "base_load": "Grundlast (Rückfallwert)",
+          "load_share": "Anteil am Hausverbrauch",
           "learning_days": "Lernzeitraum"
         },
         "data_description": {
           "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
           "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
-          "pv_power_entity": "AC-Leistung, die der PV-/Batterie-Wechselrichter ins Haus speist (wird zur Netzleistung addiert, um den Verbrauch zu erhalten). Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Inverter Output Watts“.",
-          "battery_ac_charge_power_entity": "Leistung, die die Batterie aus der Steckdose zieht (wird vom Verbrauch abgezogen). Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
+          "pv_power_entity": "AC-Leistung, die die PV-/Batterie-Wechselrichter ins Haus speisen; wird zur Netzleistung addiert, um den Verbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Inverter Output Watts“ (je Wechselrichter einer).",
+          "battery_ac_charge_power_entity": "Leistung, die die Batterie(n) aus der Steckdose ziehen (wird vom Verbrauch abgezogen). Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
           "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
@@ -124,6 +125,7 @@
           "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden.",
           "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
           "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
+          "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
           "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
         }
       }
@@ -136,6 +138,7 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
+      "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
       "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht eine Entladeleistungs-Entität (Schritt „Batterie-Steuerung“).",
@@ -256,13 +259,14 @@
           "pv_forecast_entry": "PV-Prognose",
           "pv_forecast_factor": "Faktor PV-Prognose",
           "base_load": "Grundlast (Rückfallwert)",
+          "load_share": "Anteil am Hausverbrauch",
           "learning_days": "Lernzeitraum"
         },
         "data_description": {
           "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
           "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
-          "pv_power_entity": "AC-Leistung, die der PV-/Batterie-Wechselrichter ins Haus speist (wird zur Netzleistung addiert, um den Verbrauch zu erhalten). Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Inverter Output Watts“.",
-          "battery_ac_charge_power_entity": "Leistung, die die Batterie aus der Steckdose zieht (wird vom Verbrauch abgezogen). Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
+          "pv_power_entity": "AC-Leistung, die die PV-/Batterie-Wechselrichter ins Haus speisen; wird zur Netzleistung addiert, um den Verbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Inverter Output Watts“ (je Wechselrichter einer).",
+          "battery_ac_charge_power_entity": "Leistung, die die Batterie(n) aus der Steckdose ziehen (wird vom Verbrauch abgezogen). Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
           "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
@@ -270,6 +274,7 @@
           "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden.",
           "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
           "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
+          "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
           "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
         }
       }
@@ -282,6 +287,7 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
+      "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
       "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht eine Entladeleistungs-Entität (Schritt „Batterie-Steuerung“).",
