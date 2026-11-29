@@ -80,6 +80,14 @@ async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     assert float(hass.states.get("sensor.battery_current_price").state) == 0.15
     assert float(hass.states.get("sensor.battery_target_state_of_charge").state) > 20
     assert len(turn_on) == 1 and turn_on[0].data["entity_id"] == "switch.ac_charging"
+
+    # Compact per-slot plan for the dashboard card
+    fc = hass.states.get("sensor.battery_action").attributes["forecast"]
+    n = len(fc["t"])
+    assert n > 0 and len(fc["a"]) == n and len(fc["p"]) == n
+    assert len(fc["pv"]) == n and len(fc["l"]) == n and len(fc["s"]) == n + 1
+    assert fc["a"][0] == "c" and set(fc["a"]) <= set("chdf")
+    assert fc["t"] == sorted(fc["t"]) and fc["end"] > fc["t"][-1]
     assert set_value[-1].data["value"] == 0
 
     # Switching to "recommend only" releases the battery (stops grid charging).

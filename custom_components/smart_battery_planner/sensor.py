@@ -73,7 +73,33 @@ def _plan_attributes(c: SmartBatteryCoordinator) -> dict[str, Any]:
         "next_discharge": _iso(plan.next_start_of(Action.DISCHARGE)),
         "prices_until": _iso(c.data.prices_until),
         "plan": blocks,
+        "forecast": _forecast(c),
     }
+
+
+_ACTION_CODES = {Action.CHARGE: "c", Action.HOLD: "h", Action.DISCHARGE: "d", Action.FEED_IN: "f"}
+
+
+def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
+    """Compact per-slot plan for the dashboard card (columnar, a few kB)."""
+    slots = c.data.plan.slots[:192]
+    if not slots:
+        return None
+    return {
+        "t": [int(s.start.timestamp()) for s in slots],
+        "end": int(slots[-1].end.timestamp()),
+        "a": "".join(_ACTION_CODES.get(s.action, "h") for s in slots),
+        "p": [round(s.price, 4) for s in slots],
+        "s": [round(s.soc_start * 100, 1) for s in slots] + [round(slots[-1].soc_end * 100, 1)],
+        "pv": [round(s.pv_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
+        "l": [round(s.load_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
+        "cur": c.hass.config.currency,
+    }
+
+
+def _slot_hours(slot: Any) -> float:
+    """Slot duration in hours."""
+    return (slot.end - slot.start).total_seconds() / 3600
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -241,7 +267,7 @@ class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
     entity_description: SmartBatterySensorDescription
     # The plan changes often; keep it out of the recorder database.
     _unrecorded_attributes = frozenset(
-        {"plan", "samples", "next_charge", "next_discharge", "prices_until"}
+        {"plan", "forecast", "samples", "next_charge", "next_discharge", "prices_until"}
     )
 
     def __init__(

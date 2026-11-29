@@ -1,14 +1,25 @@
 {
   "domain": "smart_battery_planner",
   "name": "Smart Battery Planner",
-  "after_dependencies": ["energy", "nordpool", "recorder", "tibber"],
-  "codeowners": ["@xaxix"],
+  "after_dependencies": [
+    "energy",
+    "frontend",
+    "http",
+    "nordpool",
+    "recorder",
+    "tibber"
+  ],
+  "codeowners": [
+    "@xaxix"
+  ],
   "config_flow": true,
-  "dependencies": ["recorder"],
+  "dependencies": [
+    "recorder"
+  ],
   "documentation": "https://github.com/xaxix/smart-battery-planner",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/xaxix/smart-battery-planner/issues",
   "requirements": [],
-  "version": "0.2.1"
+  "version": "0.3.0"
 }

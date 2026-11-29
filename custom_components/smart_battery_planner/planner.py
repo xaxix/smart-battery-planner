@@ -72,6 +72,8 @@ class PlannedSlot:
     battery_in_kwh: float
     battery_out_kwh: float
     cost: float
+    load_kwh: float = 0.0
+    pv_kwh: float = 0.0
 
 
 @dataclass(slots=True)
@@ -301,6 +303,8 @@ def optimize(
                 battery_in_kwh=best_sim.batt_in,
                 battery_out_kwh=best_sim.batt_out,
                 cost=best_sim.cost,
+                load_kwh=slot.load_kwh,
+                pv_kwh=slot.pv_kwh,
             )
         )
         stored = best_sim.soc_next

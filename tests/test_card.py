@@ -1,0 +1,36 @@
+"""The dashboard card is served by Home Assistant's web server."""
+
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.smart_battery_planner import CARD_URL
+from custom_components.smart_battery_planner.const import DOMAIN
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+
+
+async def test_card_is_served(hass: HomeAssistant, hass_client) -> None:
+    """After setup the card JS is available at its URL."""
+    assert await async_setup_component(hass, "http", {})
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="sensor.soc",
+        options={
+            "soc_entity": "sensor.soc",
+            "capacity_kwh": 2.0,
+            "max_charge_power": 800,
+            "max_discharge_power": 800,
+            "price_source": "sensor",
+            "price_entity": "sensor.price",
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    client = await hass_client()
+    response = await client.get(CARD_URL)
+    assert response.status == 200
+    body = await response.text()
+    assert "customElements.define" in body
+    assert "smart-battery-planner-card" in body

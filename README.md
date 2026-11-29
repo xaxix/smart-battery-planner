@@ -176,7 +176,29 @@ aus den einzelnen *Ersparnis gesamt*-Sensoren bilden.
 | `sensor.*_gemessener_wirkungsgrad` | Automatisch gemessen (Attribut `samples`) |
 | `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung |
 
-### Dashboard-Beispiel
+### Dashboard-Karte (Planung als Diagramm)
+
+Die Integration bringt eine eigene Karte mit – **keine zusätzliche Installation nötig**. Nach dem
+Neustart im Dashboard *Karte hinzufügen → „Smart Battery Planner“* wählen (oder YAML):
+
+```yaml
+type: custom:smart-battery-planner-card
+entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
+hours: 24                                     # optional, 6–48
+title: Balkonspeicher                         # optional
+```
+
+<p align="center"><img src="assets/card-preview.png" alt="Smart Battery Planner Karte" width="640"></p>
+
+- **Oben:** Strompreis (ct/kWh) als Stufenlinie, farbig hinterlegt mit der geplanten Aktion
+  (*Aus Netz laden*, *Halten*, *Entladen*, *PV einspeisen*).
+- **Unten:** geplanter Ladestand (%, rechts), PV-Prognose und erwarteter Verbrauch (kW, links).
+- Antippen/Überfahren zeigt Details je Zeitabschnitt; die gestrichelte Linie markiert *jetzt*.
+- Bei mehreren Batterien einfach eine Karte pro Instanz anlegen.
+
+Falls die Karte nach einem Update nicht erscheint: App/Browser neu laden (Frontend-Cache).
+
+### Weitere Dashboard-Elemente
 
 ```yaml
 type: vertical-stack
@@ -184,9 +206,7 @@ cards:
   - type: entities
     entities:
       - select.smart_battery_planner_modus
-      - sensor.smart_battery_planner_aktion
       - sensor.smart_battery_planner_ziel_ladestand
-      - sensor.smart_battery_planner_aktueller_preis
       - sensor.smart_battery_planner_lade_schwellenpreis
       - sensor.smart_battery_planner_gemessener_wirkungsgrad
   - type: statistic
