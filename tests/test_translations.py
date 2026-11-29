@@ -8,11 +8,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner import config_flow as cf
-from custom_components.smart_battery_planner.const import (
-    CONF_SOC_ENTITY,
-    Action,
-    Mode,
-)
+from custom_components.smart_battery_planner.const import Action, Mode
 from custom_components.smart_battery_planner.sensor import SENSORS
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
@@ -31,14 +27,13 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
     measurement = await cf.measurement_schema(hass)
     battery = cf.battery_schema()
     user = battery.extend({cf.vol.Required(CONF_NAME): str})
-    init = cf.vol.Schema({k: v for k, v in battery.schema.items() if str(k) != CONF_SOC_ENTITY})
     shared = {
         "prices": cf.prices_schema(),
         "strategy": cf.strategy_schema(),
         "control": cf.control_schema(),
         "measurement": measurement,
     }
-    return {"config": {"user": user, **shared}, "options": {"init": init, **shared}}
+    return {"config": {"user": user, **shared}, "options": {"battery": battery, **shared}}
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -69,6 +64,10 @@ async def test_flow_fields_translated(hass: HomeAssistant, lang: str) -> None:
                         value = option if isinstance(option, str) else option["value"]
                         if not options.get(value):
                             missing.append(f"selector.{tkey}.options.{value}")
+    menu = tr["options"]["step"].get("init", {})
+    for option in ("battery", "prices", "strategy", "control", "measurement", "save"):
+        if not menu.get("menu_options", {}).get(option):
+            missing.append(f"options.step.init.menu_options.{option}")
     assert not missing, missing
 
 

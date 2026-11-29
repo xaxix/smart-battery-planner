@@ -154,10 +154,11 @@
   },
   "options": {
     "step": {
-      "init": {
+      "battery": {
         "title": "Batterie",
-        "description": "Grenzen und Wirkungsgrad der Batterie.",
+        "description": "Batterie, Ladestand-Sensor, Grenzen und Wirkungsgrad.",
         "data": {
+          "soc_entity": "Batterie-Ladestand",
           "capacity_kwh": "Nutzbare Kapazität",
           "min_soc": "Minimaler Ladestand",
           "max_soc": "Maximaler Ladestand",
@@ -167,6 +168,7 @@
           "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden"
         },
         "data_description": {
+          "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
           "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh. Nutzbare, nicht Nenn-Kapazität. Beispiel: 1,0 bei einem 1-kWh-Balkonspeicher, 5,1 bei einem Hausspeicher.",
           "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
           "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
@@ -276,6 +278,18 @@
           "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
           "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
           "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+        }
+      },
+      "init": {
+        "title": "Einstellungen ändern",
+        "description": "Wähle einen Bereich. Änderungen werden übernommen, sobald du **Speichern** wählst.",
+        "menu_options": {
+          "battery": "Batterie",
+          "prices": "Strompreis",
+          "strategy": "Strategie",
+          "control": "Batterie-Steuerung",
+          "measurement": "Messung & Prognose",
+          "save": "Speichern"
         }
       }
     },

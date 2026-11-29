@@ -12,7 +12,13 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlowWithReload,
 )
-from homeassistant.const import CONF_NAME, PERCENTAGE, UnitOfPower
+from homeassistant.const import (
+    CONF_NAME,
+    PERCENTAGE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    UnitOfPower,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -292,17 +298,26 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
     return vol.Schema(schema)
 
 
-def validate_battery(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
-    """Validate the battery step."""
+def validate_battery(
+    hass: HomeAssistant, data: dict[str, Any], own_entry_id: str | None = None
+) -> dict[str, str]:
+    """Validate the battery step.
+
+    A temporarily unavailable state of charge (e.g. cloud device offline) is
+    accepted - it must not block changing the configuration.
+    """
     errors: dict[str, str] = {}
     state = hass.states.get(data[CONF_SOC_ENTITY])
     if state is None:
         errors[CONF_SOC_ENTITY] = "entity_not_found"
+    elif data[CONF_SOC_ENTITY] in entities_of_other_entries(hass, (CONF_SOC_ENTITY,), own_entry_id):
+        errors[CONF_SOC_ENTITY] = "entity_in_use"
     else:
-        try:
-            float(state.state)
-        except ValueError:
-            errors[CONF_SOC_ENTITY] = "not_numeric"
+        if state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            try:
+                float(state.state)
+            except ValueError:
+                errors[CONF_SOC_ENTITY] = "not_numeric"
         if (err := _check_unit(hass, data[CONF_SOC_ENTITY], PERCENT_UNITS, "unit_percent")) and (
             CONF_SOC_ENTITY not in errors
         ):
@@ -462,16 +477,22 @@ class _FlowMixin:
         errors: dict[str, str] | None = None,
         placeholders: dict[str, str] | None = None,
     ):
+        errors = dict(errors or {})
+        visible = {str(marker) for marker in schema.schema}
+        for key in [k for k in errors if k != "base" and k not in visible]:
+            # Never attach an error to a field the user can not see.
+            errors["base"] = errors.pop(key)
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, self._data),  # type: ignore[attr-defined]
-            errors=errors or {},
+            errors=errors,
             description_placeholders=placeholders,
         )
 
     _own_entry_id: str | None = None
 
-    async def _async_finish(self) -> ConfigFlowResult:
+    async def _async_next(self, done_step: str) -> ConfigFlowResult:
+        """What follows a completed step (linear in setup, menu in options)."""
         raise NotImplementedError
 
     async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -481,7 +502,7 @@ class _FlowMixin:
             errors = validate_prices(self.hass, user_input)
             self._merge(prices_schema(), user_input)
             if not errors:
-                return await self.async_step_strategy()
+                return await self._async_next("prices")
         return self._form("prices", prices_schema(), errors)
 
     async def async_step_strategy(
@@ -493,7 +514,7 @@ class _FlowMixin:
             errors = validate_strategy(self.hass, user_input)
             self._merge(strategy_schema(), user_input)
             if not errors:
-                return await self.async_step_control()
+                return await self._async_next("strategy")
         return self._form("strategy", strategy_schema(), errors)
 
     async def async_step_control(
@@ -505,7 +526,7 @@ class _FlowMixin:
             errors = validate_control(self.hass, user_input, self._own_entry_id)
             self._merge(control_schema(), user_input)
             if not errors:
-                return await self.async_step_measurement()
+                return await self._async_next("control")
         return self._form("control", control_schema(), errors)
 
     async def async_step_measurement(
@@ -518,7 +539,7 @@ class _FlowMixin:
             errors = validate_measurement(self.hass, user_input, self._data)
             self._merge(schema, user_input)
             if not errors:
-                return await self._async_finish()
+                return await self._async_next("measurement")
         return self._form("measurement", schema, errors)
 
 
@@ -564,24 +585,30 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
             self._data.update(user_input)
         return self._form("user", schema, errors, {"detected": self._detected})
 
-    async def _async_finish(self) -> ConfigFlowResult:
+    async def _async_next(self, done_step: str) -> ConfigFlowResult:
+        if done_step == "prices":
+            return await self.async_step_strategy()
+        if done_step == "strategy":
+            return await self.async_step_control()
+        if done_step == "control":
+            return await self.async_step_measurement()
         name = self._data.pop(CONF_NAME, DEFAULT_NAME)
         return self.async_create_entry(title=name, data={}, options=self._data)
 
 
 class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
-    """Change any setting later (reloads the entry)."""
+    """Change any setting later: pick a section in the menu, then save."""
 
     def __init__(self) -> None:
         """Initialize."""
         self._data: dict[str, Any] = {}
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Battery settings."""
+        """Menu of all sections."""
         if not self._data:
             self._own_entry_id = self.config_entry.entry_id
             self._data = dict(self.config_entry.options)
-            # v0.1 stored single counters; the selector now takes a list.
+            # v0.1 stored single entities; these selectors now take a list.
             for key in (
                 CONF_CHARGE_ENERGY,
                 CONF_DISCHARGE_ENERGY,
@@ -590,16 +617,29 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
             ):
                 if isinstance(self._data.get(key), str):
                     self._data[key] = [self._data[key]]
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["battery", "prices", "strategy", "control", "measurement", "save"],
+        )
+
+    async def async_step_battery(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Battery settings (including the state of charge sensor)."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = {CONF_SOC_ENTITY: self._data[CONF_SOC_ENTITY], **user_input}
-            errors = validate_battery(self.hass, user_input)
+            errors = validate_battery(self.hass, user_input, self._own_entry_id)
             if not errors:
                 self._merge(battery_schema(), user_input)
-                return await self.async_step_prices()
-        schema = battery_schema().extend({})
-        schema = vol.Schema({k: v for k, v in schema.schema.items() if str(k) != CONF_SOC_ENTITY})
-        return self._form("init", schema, errors)
+                return await self.async_step_init()
+        return self._form("battery", battery_schema(), errors)
 
-    async def _async_finish(self) -> ConfigFlowResult:
+    async def async_step_save(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Store the options (the entry reloads automatically)."""
+        new_soc = self._data.get(CONF_SOC_ENTITY)
+        if new_soc and new_soc != self.config_entry.unique_id:
+            self.hass.config_entries.async_update_entry(self.config_entry, unique_id=new_soc)
         return self.async_create_entry(data=self._data)
+
+    async def _async_next(self, done_step: str) -> ConfigFlowResult:
+        return await self.async_step_init()

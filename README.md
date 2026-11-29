@@ -48,7 +48,10 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
 ## Einrichtung
 
-Alles läuft über die Oberfläche, jeder Schritt lässt sich später in den Optionen ändern.
+Alles läuft über die Oberfläche. **Später ändern:** *Geräte & Dienste → Smart Battery Planner →
+Konfigurieren* öffnet ein Menü mit allen Bereichen (Batterie, Strompreis, Strategie, Steuerung,
+Messung & Prognose). Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. Auch der
+Ladestand-Sensor lässt sich dort tauschen.
 
 **Automatische Erkennung:** Beim Start des Assistenten durchsucht die Integration deine Installation
 nach passenden Entitäten – anhand von Gerätetyp (Batterie, Leistung, Energie), Einheit und Namen.

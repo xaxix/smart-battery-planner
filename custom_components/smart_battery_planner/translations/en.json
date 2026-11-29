@@ -154,10 +154,11 @@
   },
   "options": {
     "step": {
-      "init": {
+      "battery": {
         "title": "Battery",
-        "description": "Battery limits and efficiency.",
+        "description": "Battery, state of charge sensor, limits and efficiency.",
         "data": {
+          "soc_entity": "Battery state of charge",
           "capacity_kwh": "Usable capacity",
           "min_soc": "Minimum state of charge",
           "max_soc": "Maximum state of charge",
@@ -167,6 +168,7 @@
           "use_measured_efficiency": "Use measured efficiency"
         },
         "data_description": {
+          "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
           "capacity_kwh": "Usable battery capacity in kWh. Usable, not nominal capacity. Example: 1.0 for a 1 kWh balcony storage, 5.1 for a home storage.",
           "min_soc": "The planner never discharges below this value. Example: 10 %.",
           "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
@@ -276,6 +278,18 @@
           "base_load": "Used until consumption has been learned. Example: 150–400 W.",
           "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
           "learning_days": "Days of history used for the consumption profile. Example: 28 days."
+        }
+      },
+      "init": {
+        "title": "Change settings",
+        "description": "Choose a section. Changes are applied when you select **Save**.",
+        "menu_options": {
+          "battery": "Battery",
+          "prices": "Electricity price",
+          "strategy": "Strategy",
+          "control": "Battery control",
+          "measurement": "Measurement & forecast",
+          "save": "Save"
         }
       }
     },
