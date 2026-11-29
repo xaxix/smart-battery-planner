@@ -203,11 +203,13 @@ def optimize(
     soc_now: float,
     now: datetime,
     allowed_actions: tuple[Action, ...] = (Action.CHARGE, Action.HOLD, Action.DISCHARGE),
+    force_charge: list[bool] | None = None,
 ) -> Plan:
     """Find the cost minimal action per slot.
 
     ``soc_now`` is 0..1. The first slot may already be partially over; it is
-    weighted by its remaining fraction.
+    weighted by its remaining fraction. Slots flagged in ``force_charge`` (e.g.
+    price below the user's "always charge" threshold) only allow charging.
     """
     if not slots or params.capacity_kwh <= 0:
         return Plan()
@@ -224,6 +226,10 @@ def optimize(
     if first.start < now < first.end:
         fraction0 = (first.end - now).total_seconds() / (first.end - first.start).total_seconds()
     fractions = [fraction0] + [1.0] * (count - 1)
+    forced = force_charge or [False] * count
+
+    def _actions(index: int) -> tuple[Action, ...]:
+        return (Action.CHARGE,) if forced[index] else allowed_actions
 
     # Remaining energy at the end of the horizon is valued at the median
     # price (discharge side) so the optimizer neither dumps nor hoards it.
@@ -241,7 +247,7 @@ def optimize(
         for i in range(SOC_STEPS + 1):
             stored = i * step
             best = math.inf
-            for action in allowed_actions:
+            for action in _actions(t):
                 sim = _simulate(action, stored, slots[t], fractions[t], params, e_min, e_max)
                 total = sim.cost + _interp(nxt, sim.soc_next / step)
                 if total < best - 1e-12:
@@ -257,7 +263,7 @@ def optimize(
         best_sim: _Step | None = None
         best_action = Action.HOLD
         best_total = math.inf
-        for action in sorted(allowed_actions, key=_TIE_ORDER.index):
+        for action in sorted(_actions(t), key=_TIE_ORDER.index):
             sim = _simulate(action, stored, slot, fractions[t], params, e_min, e_max)
             total = sim.cost + _interp(nxt, sim.soc_next / step)
             # Strict improvement only: on ties HOLD beats DISCHARGE beats CHARGE.
@@ -357,3 +363,48 @@ def build_slots(
             break
         gapless.append(slot)
     return gapless
+
+
+def grid_friendly_feed_in(
+    slots: list[Slot],
+    plan: Plan,
+    need_kwh: float,
+    reserve: float,
+    max_out_kw: float,
+    day_end: datetime,
+) -> set[datetime]:
+    """Slots (start times) in which PV should go to the grid instead of the battery.
+
+    The battery only absorbs PV in the slots with the *highest* surplus (midday
+    peak), which lowers the feed-in peak for the grid. Slots are chosen until
+    ``need_kwh * (1 + reserve)`` is covered; if the forecast surplus until
+    ``day_end`` can not cover that, nothing is fed in early (safety first).
+    The result is recomputed every few minutes with the actual state of charge.
+    """
+    if need_kwh <= 0.01:
+        return set()
+    by_start = {p.start: p for p in plan.slots}
+    candidates: list[tuple[float, float, Slot]] = []
+    for slot in slots:
+        if slot.start >= day_end:
+            break
+        surplus = slot.pv_kwh - slot.load_kwh
+        if surplus <= 0:
+            continue
+        planned = by_start.get(slot.start)
+        if planned is not None and planned.action is Action.CHARGE:
+            continue  # grid charging / forced slots stay untouched
+        # Even when feeding in, PV above the inverter limit still reaches the battery.
+        overflow = max(0.0, slot.pv_kwh - max_out_kw * slot.hours)
+        candidates.append((surplus, overflow, slot))
+    target = need_kwh * (1 + reserve)
+    absorbed = sum(overflow for _, overflow, _ in candidates)
+    if sum(surplus for surplus, _, _ in candidates) < target:
+        return set()
+    charge: set[datetime] = set()
+    for surplus, overflow, slot in sorted(candidates, key=lambda item: -item[0]):
+        if absorbed >= target:
+            break
+        absorbed += surplus - overflow
+        charge.add(slot.start)
+    return {slot.start for _, _, slot in candidates if slot.start not in charge}

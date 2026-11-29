@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 import logging
 from typing import Any
 
@@ -20,6 +21,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ALWAYS_CHARGE_PRICE,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
     CONF_CYCLE_COST,
@@ -28,16 +30,21 @@ from .const import (
     CONF_FEED_IN_PRICE,
     CONF_GRID_CHARGE_ENERGY,
     CONF_GRID_EXPORT_POWER,
+    CONF_GRID_FRIENDLY,
+    CONF_GRID_FRIENDLY_RESERVE,
     CONF_GRID_POWER,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
     CONF_MAX_SOC,
     CONF_MIN_SOC,
+    CONF_NEGATIVE_PRICE_CHARGE,
+    CONF_PV_PRODUCTION,
     CONF_SOC_ENTITY,
     CONF_USE_MEASURED_EFFICIENCY,
     DEFAULT_CYCLE_COST,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
+    DEFAULT_GRID_FRIENDLY_RESERVE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
     DOMAIN,
@@ -52,7 +59,15 @@ from .const import (
     Mode,
 )
 from .controller import BatteryController
-from .planner import BatteryParams, Plan, build_slots, energy_in_window, optimize
+from .planner import (
+    BatteryParams,
+    Plan,
+    Slot,
+    build_slots,
+    energy_in_window,
+    grid_friendly_feed_in,
+    optimize,
+)
 from .sources import (
     LoadProfile,
     PriceSeries,
@@ -140,6 +155,22 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                     self.hass, [self.options[CONF_GRID_POWER]], self._async_on_grid
                 )
             )
+        self._register_feed_in_listener()
+
+    def _register_feed_in_listener(self) -> None:
+        if not self.grid_friendly_active:
+            return
+        entities = self.options[CONF_PV_PRODUCTION]
+        if isinstance(entities, str):
+            entities = [entities]
+        self._unsubs.append(async_track_state_change_event(self.hass, entities, self._async_on_pv))
+
+    async def _async_on_pv(self, event: Event[EventStateChangedData]) -> None:
+        if self.mode is Mode.RECOMMEND:
+            return
+        power = self._pv_production()
+        if power is not None:
+            await self.controller.async_regulate_feed_in(power)
 
     async def async_shutdown(self) -> None:
         """Stop listeners, persist and release the battery."""
@@ -316,8 +347,16 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             slots = build_slots(self._prices, now, self.profile.kwh_per_hour, self._pv)
             if slots:
                 data.plan = await self.hass.async_add_executor_job(
-                    optimize, slots, params, data.soc, now
+                    partial(
+                        optimize,
+                        slots,
+                        params,
+                        data.soc,
+                        now,
+                        force_charge=[self._force_charge(s.price) for s in slots],
+                    )
                 )
+                self._apply_grid_friendly(data, slots, params)
 
         data.action, data.status = self._decide(data)
 
@@ -337,8 +376,47 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._schedule_save()
 
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
-            await self.controller.async_apply(data.action, self._grid_power())
+            await self.controller.async_apply(
+                data.action, self._grid_power(), self._pv_production()
+            )
         return data
+
+    def _force_charge(self, price: float) -> bool:
+        """Price at or below the 'always charge' threshold, or negative."""
+        threshold = self.options.get(CONF_ALWAYS_CHARGE_PRICE)
+        if threshold not in (None, "") and price <= float(threshold) / 100:
+            return True
+        return bool(self.options.get(CONF_NEGATIVE_PRICE_CHARGE, True)) and price < 0
+
+    @property
+    def grid_friendly_active(self) -> bool:
+        """Grid friendly PV charging is enabled and has the data it needs."""
+        return bool(
+            self.options.get(CONF_GRID_FRIENDLY)
+            and self.options.get(CONF_PV_PRODUCTION)
+            and self.controller.discharge_number
+        )
+
+    def _apply_grid_friendly(
+        self, data: PlannerData, slots: list[Slot], params: BatteryParams
+    ) -> None:
+        """Mark slots where PV goes to the grid first and the battery charges later."""
+        if not self.grid_friendly_active or not self._pv or data.soc is None:
+            return
+        need = max(0.0, params.max_soc - data.soc) * params.capacity_kwh / params.eta
+        reserve = (
+            float(self.options.get(CONF_GRID_FRIENDLY_RESERVE, DEFAULT_GRID_FRIENDLY_RESERVE)) / 100
+        )
+        day_end = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
+        feed_in = grid_friendly_feed_in(
+            slots, data.plan, need, reserve, params.max_discharge_kw, day_end
+        )
+        for planned in data.plan.slots:
+            if planned.start in feed_in and planned.action is not Action.CHARGE:
+                planned.action = Action.FEED_IN
+
+    def _pv_production(self) -> float | None:
+        return self._sum_states(self.options.get(CONF_PV_PRODUCTION))
 
     def _decide(self, data: PlannerData) -> tuple[Action, str]:
         """Pick the action for now based on mode and plan (with safety fallbacks)."""

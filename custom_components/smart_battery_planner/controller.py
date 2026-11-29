@@ -83,12 +83,18 @@ class BatteryController:
             if e
         ]
 
-    async def async_apply(self, action: Action, grid_power_w: float | None = None) -> None:
+    async def async_apply(
+        self,
+        action: Action,
+        grid_power_w: float | None = None,
+        pv_production_w: float | None = None,
+    ) -> None:
         """Bring the battery into the state required for ``action``."""
         changed = action != self.last_action
         self.last_action = action
         charging = action is Action.CHARGE
-        discharging = action is Action.DISCHARGE
+        feed_in = action is Action.FEED_IN
+        discharging = action is Action.DISCHARGE or feed_in
 
         await self._async_switch(self.charge_switch, charging, changed)
         if self.charge_number:
@@ -97,7 +103,9 @@ class BatteryController:
             )
         await self._async_switch(self.discharge_switch, discharging, changed)
         if self.discharge_number:
-            if not discharging:
+            if feed_in:
+                target = self._feed_in_target(pv_production_w)
+            elif not discharging:
                 target = 0.0
             elif self.follows_grid:
                 target = self._regulated_target(grid_power_w)
@@ -111,6 +119,21 @@ class BatteryController:
             return
         assert self.discharge_number
         await self._async_number(self.discharge_number, self._regulated_target(grid_power_w), False)
+
+    async def async_regulate_feed_in(self, pv_production_w: float) -> None:
+        """Follow the PV production while feeding in (battery stays neutral)."""
+        if self.last_action is not Action.FEED_IN or not self.discharge_number:
+            return
+        await self._async_number(
+            self.discharge_number, self._feed_in_target(pv_production_w), False
+        )
+
+    def _feed_in_target(self, pv_production_w: float | None) -> float:
+        """Output = PV production (capped), so PV passes through and the battery is not drained."""
+        if pv_production_w is None:
+            return 0.0
+        target = max(0.0, pv_production_w)
+        return min(self.max_discharge_w, target) if self.max_discharge_w else target
 
     async def async_release(self) -> None:
         """Leave the battery in a safe state (no grid charging) on unload."""
