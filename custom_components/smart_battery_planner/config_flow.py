@@ -82,6 +82,7 @@ from .const import (
     DischargeMode,
     PriceSource,
 )
+from .detect import async_detect
 from .sources import async_solar_forecast_domains
 
 # Optional entity fields: they are stored only when set, so they can be cleared.
@@ -120,6 +121,9 @@ def _entity(domains: list[str], device_class: str | list[str] | None = None) -> 
 
 POWER_SENSOR = _entity(["sensor"], "power")
 ENERGY_SENSOR = _entity(["sensor"], "energy")
+ENERGY_SENSORS = EntitySelector(
+    EntitySelectorConfig(domain=["sensor"], device_class="energy", multiple=True)
+)
 
 
 def battery_schema() -> vol.Schema:
@@ -212,8 +216,8 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
         vol.Optional(CONF_GRID_EXPORT_POWER): POWER_SENSOR,
         vol.Optional(CONF_PV_POWER): POWER_SENSOR,
         vol.Optional(CONF_BATTERY_AC_CHARGE_POWER): POWER_SENSOR,
-        vol.Optional(CONF_CHARGE_ENERGY): ENERGY_SENSOR,
-        vol.Optional(CONF_DISCHARGE_ENERGY): ENERGY_SENSOR,
+        vol.Optional(CONF_CHARGE_ENERGY): ENERGY_SENSORS,
+        vol.Optional(CONF_DISCHARGE_ENERGY): ENERGY_SENSORS,
         vol.Optional(CONF_GRID_CHARGE_ENERGY): ENERGY_SENSOR,
     }
     if forecast_options:
@@ -271,16 +275,23 @@ class _FlowMixin:
     def _merge(self, keys: vol.Schema, user_input: dict[str, Any]) -> None:
         for marker in keys.schema:
             key = str(marker)
-            if key in user_input and user_input[key] not in (None, ""):
+            if key in user_input and user_input[key] not in (None, "", []):
                 self._data[key] = user_input[key]
             elif key in OPTIONAL_ENTITY_KEYS:
                 self._data.pop(key, None)
 
-    def _form(self, step_id: str, schema: vol.Schema, errors: dict[str, str] | None = None):
+    def _form(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        errors: dict[str, str] | None = None,
+        placeholders: dict[str, str] | None = None,
+    ):
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(schema, self._data),  # type: ignore[attr-defined]
             errors=errors or {},
+            description_placeholders=placeholders,
         )
 
 
@@ -292,6 +303,7 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize."""
         self._data: dict[str, Any] = {}
+        self._detected: str | None = None
 
     @staticmethod
     @callback
@@ -304,6 +316,11 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         schema = vol.Schema({vol.Required(CONF_NAME, default=DEFAULT_NAME): TextSelector()}).extend(
             battery_schema().schema
         )
+        if self._detected is None:
+            # Pre-fill every step with entities found in this installation.
+            detection = await async_detect(self.hass)
+            self._data.update(detection.suggestions)
+            self._detected = detection.summary("–")
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = validate_battery(self.hass, user_input)
@@ -313,7 +330,7 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
                 self._merge(schema, user_input)
                 return await self.async_step_prices()
             self._data.update(user_input)
-        return self._form("user", schema, errors)
+        return self._form("user", schema, errors, {"detected": self._detected})
 
     async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Price source."""
@@ -357,6 +374,10 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
         """Battery settings."""
         if not self._data:
             self._data = dict(self.config_entry.options)
+            # v0.1 stored single counters; the selector now takes a list.
+            for key in (CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY):
+                if isinstance(self._data.get(key), str):
+                    self._data[key] = [self._data[key]]
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input = {CONF_SOC_ENTITY: self._data[CONF_SOC_ENTITY], **user_input}

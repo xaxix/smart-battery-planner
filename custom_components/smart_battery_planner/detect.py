@@ -1,0 +1,469 @@
+"""Auto-detection of suitable entities for the setup wizard.
+
+Brand neutral: candidates are found by domain, device class and unit, then
+ranked by keywords in entity id / name. Known integrations (EcoFlow, Zendure,
+Anker SOLIX, Tibber, Shelly, ...) only add extra keywords or a bonus - any
+other brand with sensible entity names is detected the same way. Results are
+only *suggestions*: the user confirms every field in the wizard.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.loader import async_get_integration
+
+from .const import (
+    CONF_CHARGE_ENERGY,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_CHARGE_SWITCH,
+    CONF_DISCHARGE_ENERGY,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_GRID_EXPORT_POWER,
+    CONF_GRID_POWER,
+    CONF_MAX_CHARGE_W,
+    CONF_MAX_DISCHARGE_W,
+    CONF_PRICE_ENTITY,
+    CONF_PRICE_SOURCE,
+    CONF_PV_FORECAST_ENTRY,
+    CONF_PV_POWER,
+    CONF_SOC_ENTITY,
+    PriceSource,
+)
+from .sources import async_solar_forecast_domains
+
+# Integrations that typically provide home batteries / hybrid inverters.
+BATTERY_PLATFORMS = frozenset(
+    {
+        "ecoflow_cloud",
+        "ecoflow",
+        "zendure_ha",
+        "zendure",
+        "anker_solix",
+        "huawei_solar",
+        "solaredge",
+        "sma",
+        "fronius",
+        "victron",
+        "goodwe",
+        "solax",
+        "foxess",
+        "sungrow",
+        "growatt_server",
+        "e3dc_rscp",
+        "sonnenbatterie",
+        "sonnen",
+        "hoymiles_wifi",
+        "opendtu",
+        "marstek",
+        "solarman",
+    }
+)
+METER_PLATFORMS = frozenset({"shelly", "tibber", "homewizard", "powerfox", "discovergy", "iometer"})
+IGNORED_PLATFORMS = frozenset({"mobile_app", "smart_battery_planner", "template_battery"})
+MIN_SCORE = 3
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    """How to recognise the entity for one config field."""
+
+    domains: tuple[str, ...]
+    device_classes: tuple[str, ...] = ()
+    keywords: dict[str, int] = field(default_factory=dict)
+    negative: tuple[str, ...] = ()
+    platform_bonus: dict[str, int] = field(default_factory=dict)
+
+
+_BATTERY_BONUS = dict.fromkeys(BATTERY_PLATFORMS, 2)
+
+RULES: dict[str, Rule] = {
+    CONF_SOC_ENTITY: Rule(
+        domains=("sensor",),
+        device_classes=("battery",),
+        keywords={
+            "main battery level": 4,
+            "battery level": 2,
+            "battery charge": 2,
+            "state of charge": 3,
+            "soc": 2,
+            "ladestand": 3,
+            "electric level": 2,
+        },
+        negative=("phone", "iphone", "ipad", "tablet", "watch", "remote", "slave", "extra battery"),
+        platform_bonus={k: 3 for k in BATTERY_PLATFORMS},
+    ),
+    CONF_CHARGE_POWER_NUMBER: Rule(
+        domains=("number", "input_number"),
+        keywords={
+            "ac charging power": 5,
+            "charging power": 3,
+            "charge power": 3,
+            "grid charge": 3,
+            "ladeleistung": 3,
+            "input limit": 2,
+        },
+        negative=("discharge", "entlade", "solar", "pv"),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+    CONF_CHARGE_SWITCH: Rule(
+        domains=("switch", "input_boolean"),
+        keywords={
+            "ac charging": 4,
+            "grid charging": 4,
+            "charge from grid": 4,
+            "netzladen": 4,
+            "ac charge": 3,
+        },
+        negative=("discharge", "ac enabled", "output", "usb", "dc "),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+    CONF_DISCHARGE_POWER_NUMBER: Rule(
+        domains=("number", "input_number"),
+        keywords={
+            "custom load power": 5,
+            "permanent watts": 4,
+            "discharge power": 4,
+            "output limit": 3,
+            "output power": 3,
+            "feed in": 3,
+            "einspeis": 3,
+            "load power": 2,
+            "entladeleistung": 4,
+        },
+        negative=("charging", "ac charge"),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+    CONF_PV_POWER: Rule(
+        domains=("sensor",),
+        device_classes=("power",),
+        keywords={
+            "inverter output watts": 5,
+            "inverter output": 4,
+            "inv output": 4,
+            "ac output power": 3,
+            "output power": 2,
+            "wechselrichter": 3,
+        },
+        negative=(
+            "potential",
+            "current",
+            "temperature",
+            "limit",
+            "solar 1",
+            "solar 2",
+            "usb",
+            "type-c",
+        ),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+    CONF_GRID_POWER: Rule(
+        domains=("sensor",),
+        device_classes=("power",),
+        keywords={
+            "grid power": 4,
+            "netzleistung": 4,
+            "total active power": 4,
+            "total power": 3,
+            "smart meter": 2,
+            "net power": 3,
+            "3em": 2,
+            "em3": 2,
+            "hauptzahler": 3,
+            "zahler": 2,
+            "meter": 1,
+        },
+        negative=(
+            "production",
+            "solar",
+            "pv",
+            "battery",
+            "inverter",
+            "output",
+            "input",
+            "charging",
+            "channel",
+            "phase",
+            " l1",
+            " l2",
+            " l3",
+            "max",
+            "min",
+            "average",
+        ),
+        platform_bonus=dict.fromkeys(METER_PLATFORMS, 2),
+    ),
+    CONF_GRID_EXPORT_POWER: Rule(
+        domains=("sensor",),
+        device_classes=("power",),
+        keywords={
+            "power production": 4,
+            "grid export": 4,
+            "export power": 4,
+            "einspeiseleistung": 4,
+            "returned": 2,
+        },
+        negative=("solar", "pv", "max", "min", "average", "inverter", "phase", " l1", " l2", " l3"),
+        platform_bonus=dict.fromkeys(METER_PLATFORMS, 2),
+    ),
+    CONF_GRID_CHARGE_ENERGY: Rule(
+        domains=("sensor",),
+        device_classes=("energy",),
+        keywords={"charge energy from ac": 5, "grid charge energy": 5, "ac charge energy": 4},
+        negative=("discharge",),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+    CONF_CHARGE_ENERGY: Rule(
+        domains=("sensor",),
+        device_classes=("energy",),
+        keywords={
+            "battery charge energy": 4,
+            "charge energy": 3,
+            "charged energy": 3,
+            "battery in": 2,
+            "energy in": 1,
+            "geladen": 3,
+        },
+        negative=("discharge", "entlad", "solar", "today", "daily", "month", "year"),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+    CONF_DISCHARGE_ENERGY: Rule(
+        domains=("sensor",),
+        device_classes=("energy",),
+        keywords={
+            "battery discharge energy": 4,
+            "discharge energy": 3,
+            "discharged energy": 3,
+            "battery out": 2,
+            "entladen": 3,
+        },
+        negative=("today", "daily", "month", "year"),
+        platform_bonus=_BATTERY_BONUS,
+    ),
+}
+
+# Energy counters may consist of several sensors of one device (e.g. "from AC" +
+# "from DC"); they are summed.
+MULTI_FIELDS = frozenset({CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY})
+
+# Fields are assigned in this order; an entity is used for one field only.
+FIELD_ORDER = (
+    CONF_SOC_ENTITY,
+    CONF_CHARGE_ENERGY,
+    CONF_DISCHARGE_ENERGY,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_CHARGE_SWITCH,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_PV_POWER,
+    CONF_GRID_EXPORT_POWER,
+    CONF_GRID_POWER,
+)
+
+
+@dataclass(slots=True)
+class Detection:
+    """Suggested configuration values and what they were found in."""
+
+    suggestions: dict[str, Any] = field(default_factory=dict)
+    integrations: list[str] = field(default_factory=list)
+
+    def summary(self, nothing: str) -> str:
+        """Human readable list of detected integrations."""
+        return ", ".join(self.integrations) if self.integrations else nothing
+
+
+@dataclass(frozen=True, slots=True)
+class _Candidate:
+    entity_id: str
+    platform: str
+    text: str
+    device_class: str | None
+    device_id: str | None = None
+
+
+def _normalize(text: str) -> str:
+    text = text.lower().replace("_", " ").replace(".", " ")
+    for src, dst in (("ä", "a"), ("ö", "o"), ("ü", "u"), ("ß", "ss")):
+        text = text.replace(src, dst)
+    return f" {' '.join(text.split())} "
+
+
+def _candidates(hass: HomeAssistant) -> list[_Candidate]:
+    registry = er.async_get(hass)
+    result: list[_Candidate] = []
+    seen: set[str] = set()
+    for entry in registry.entities.values():
+        if entry.disabled or entry.platform in IGNORED_PLATFORMS:
+            continue
+        state = hass.states.get(entry.entity_id)
+        device_class = (
+            entry.device_class
+            or entry.original_device_class
+            or (state.attributes.get("device_class") if state else None)
+        )
+        names = " ".join(filter(None, (entry.entity_id, entry.original_name, entry.name)))
+        result.append(
+            _Candidate(
+                entry.entity_id, entry.platform, _normalize(names), device_class, entry.device_id
+            )
+        )
+        seen.add(entry.entity_id)
+    # Entities without unique id (e.g. YAML template sensors) only exist as states.
+    for state in hass.states.async_all():
+        if state.entity_id in seen:
+            continue
+        names = f"{state.entity_id} {state.attributes.get('friendly_name', '')}"
+        result.append(
+            _Candidate(state.entity_id, "", _normalize(names), state.attributes.get("device_class"))
+        )
+    return result
+
+
+def _score(rule: Rule, cand: _Candidate) -> int:
+    if cand.entity_id.split(".", 1)[0] not in rule.domains:
+        return 0
+    if rule.device_classes and cand.device_class not in rule.device_classes:
+        return 0
+    if any(_normalize(neg).strip() in cand.text for neg in rule.negative):
+        return 0
+    keyword_score = sum(
+        weight
+        for word, weight in rule.keywords.items()
+        if (word in cand.text if len(word) > 4 else f" {word} " in cand.text)
+    )
+    if keyword_score == 0 and not rule.device_classes:
+        return 0
+    return keyword_score + rule.platform_bonus.get(cand.platform, 0)
+
+
+def _tibber_power(cands: list[_Candidate]) -> tuple[str | None, str | None]:
+    """Tibber Pulse: 'power' (import) and 'power production' (export)."""
+    imp = exp = None
+    for cand in cands:
+        if cand.platform != "tibber" or cand.device_class != "power":
+            continue
+        if " production" in cand.text:
+            exp = exp or cand.entity_id
+        elif cand.text.rstrip().endswith(" power"):
+            imp = imp or cand.entity_id
+    return imp, exp
+
+
+def _number_max(hass: HomeAssistant, entity_id: str | None) -> float | None:
+    if not entity_id or (state := hass.states.get(entity_id)) is None:
+        return None
+    try:
+        value = float(state.attributes.get("max"))
+    except (TypeError, ValueError):
+        return None
+    unit = state.attributes.get("unit_of_measurement")
+    if unit == "kW":
+        value *= 1000
+    return value if 0 < value <= 100000 else None
+
+
+async def async_detect(hass: HomeAssistant) -> Detection:
+    """Suggest values for the setup wizard."""
+    detection = Detection()
+    cands = _candidates(hass)
+    used: set[str] = set()
+    platforms: set[str] = set()
+
+    tibber_import, tibber_export = _tibber_power(cands)
+    for key in FIELD_ORDER:
+        if key == CONF_GRID_POWER and tibber_import and tibber_import not in used:
+            best: _Candidate | None = next(c for c in cands if c.entity_id == tibber_import)
+        elif key == CONF_GRID_EXPORT_POWER and tibber_export and tibber_export not in used:
+            best = next(c for c in cands if c.entity_id == tibber_export)
+        else:
+            rule = RULES[key]
+            # The grid charge counter is usually also part of the charge sum.
+            pool = (
+                cands
+                if key == CONF_GRID_CHARGE_ENERGY
+                else [c for c in cands if c.entity_id not in used]
+            )
+            scored = [(_score(rule, c), c) for c in pool]
+            scored = [item for item in scored if item[0] >= MIN_SCORE]
+            best = max(scored, key=lambda item: item[0])[1] if scored else None
+            if best is not None and key in MULTI_FIELDS:
+                group = [
+                    c.entity_id
+                    for _, c in sorted(scored, key=lambda item: -item[0])
+                    if c.device_id is not None and c.device_id == best.device_id
+                ] or [best.entity_id]
+                detection.suggestions[key] = group
+                used.update(group)
+                platforms.add(best.platform)
+                continue
+        if best is None:
+            continue
+        detection.suggestions[key] = best.entity_id
+        used.add(best.entity_id)
+        if best.platform:
+            platforms.add(best.platform)
+
+    # Export sensor only makes sense together with a grid sensor.
+    if CONF_GRID_POWER not in detection.suggestions:
+        detection.suggestions.pop(CONF_GRID_EXPORT_POWER, None)
+
+    if (
+        value := _number_max(hass, detection.suggestions.get(CONF_CHARGE_POWER_NUMBER))
+    ) is not None:
+        detection.suggestions[CONF_MAX_CHARGE_W] = value
+    if (
+        value := _number_max(hass, detection.suggestions.get(CONF_DISCHARGE_POWER_NUMBER))
+    ) is not None:
+        detection.suggestions[CONF_MAX_DISCHARGE_W] = value
+
+    # Price source
+    if hass.config_entries.async_entries("tibber"):
+        detection.suggestions[CONF_PRICE_SOURCE] = PriceSource.TIBBER.value
+        platforms.add("tibber")
+    elif hass.config_entries.async_entries("nordpool"):
+        detection.suggestions[CONF_PRICE_SOURCE] = PriceSource.NORDPOOL.value
+        platforms.add("nordpool")
+    elif price_entity := _price_sensor(hass):
+        detection.suggestions[CONF_PRICE_SOURCE] = PriceSource.SENSOR.value
+        detection.suggestions[CONF_PRICE_ENTITY] = price_entity
+        if (entry := er.async_get(hass).async_get(price_entity)) is not None:
+            platforms.add(entry.platform)
+
+    # PV forecast
+    for domain in await async_solar_forecast_domains(hass):
+        entries = hass.config_entries.async_entries(domain)
+        if entries:
+            detection.suggestions[CONF_PV_FORECAST_ENTRY] = entries[0].entry_id
+            platforms.add(domain)
+            break
+
+    detection.integrations = sorted(
+        [await _integration_name(hass, p) for p in platforms if p], key=str.lower
+    )
+    return detection
+
+
+def _price_sensor(hass: HomeAssistant) -> str | None:
+    """A sensor exposing a price forecast list (Nord Pool HACS, EPEX Spot, ENTSO-E, ...)."""
+    for state in hass.states.async_all("sensor"):
+        attrs = state.attributes
+        unit = str(attrs.get("unit_of_measurement", ""))
+        if "/kwh" not in unit.lower() and "/mwh" not in unit.lower():
+            continue
+        for key in ("raw_today", "data", "prices", "prices_today"):
+            value = attrs.get(key)
+            if isinstance(value, list) and value and isinstance(value[0], dict):
+                return state.entity_id
+    return None
+
+
+async def _integration_name(hass: HomeAssistant, domain: str) -> str:
+    try:
+        return (await async_get_integration(hass, domain)).name
+    except Exception:  # noqa: BLE001 - unknown/custom domain, show raw name
+        return domain

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Battery",
-        "description": "Set up the battery. All further steps can be changed later in the options.",
+        "description": "Works with any battery, meter and price provider. Detected in your installation: **{detected}**. Matching entities are pre-filled in all steps – please check them. Everything can be changed later in the options.",
         "data": {
           "name": "Name",
           "soc_entity": "Battery state of charge",
@@ -53,7 +53,7 @@
       },
       "control": {
         "title": "Battery control",
-        "description": "Entities the planner switches. Leave empty for recommendations only (use the binary sensors in your own automations).",
+        "description": "Entities the planner switches – any brand (switch, number, input_boolean, input_number). Leave empty for recommendations only (use the binary sensors in your own automations). Pre-filled values were detected automatically – please check them.",
         "data": {
           "charge_switch": "Grid charging switch",
           "charge_power_number": "Grid charging power",
@@ -75,7 +75,7 @@
       },
       "measurement": {
         "title": "Measurement & forecast",
-        "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency.",
+        "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency. Pre-filled values were detected automatically – please check them.",
         "data": {
           "grid_power_entity": "Grid power",
           "grid_export_power_entity": "Grid export power (optional)",
@@ -94,8 +94,8 @@
           "grid_export_power_entity": "Only if import and export are separate sensors (e.g. Tibber Pulse).",
           "pv_power_entity": "AC power the PV/battery inverter feeds into the house (added to grid power to get consumption).",
           "battery_ac_charge_power_entity": "Power the battery draws from a socket (subtracted from consumption).",
-          "charge_energy_entity": "Total energy counter (kWh) of energy charged. Needed for savings and efficiency.",
-          "discharge_energy_entity": "Total energy counter (kWh) of energy discharged.",
+          "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency.",
+          "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up.",
           "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy.",
           "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration.",
           "pv_forecast_factor": "Scale the forecast (e.g. 0.5 if only half of the forecasted plant charges this battery).",
@@ -120,7 +120,7 @@
     "step": {
       "init": {
         "title": "Battery",
-        "description": "Set up the battery. All further steps can be changed later in the options.",
+        "description": "Battery limits and efficiency.",
         "data": {
           "capacity_kwh": "Usable capacity",
           "min_soc": "Minimum state of charge",
@@ -166,7 +166,7 @@
       },
       "control": {
         "title": "Battery control",
-        "description": "Entities the planner switches. Leave empty for recommendations only (use the binary sensors in your own automations).",
+        "description": "Entities the planner switches – any brand (switch, number, input_boolean, input_number). Leave empty for recommendations only (use the binary sensors in your own automations). Pre-filled values were detected automatically – please check them.",
         "data": {
           "charge_switch": "Grid charging switch",
           "charge_power_number": "Grid charging power",
@@ -188,7 +188,7 @@
       },
       "measurement": {
         "title": "Measurement & forecast",
-        "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency.",
+        "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency. Pre-filled values were detected automatically – please check them.",
         "data": {
           "grid_power_entity": "Grid power",
           "grid_export_power_entity": "Grid export power (optional)",
@@ -207,8 +207,8 @@
           "grid_export_power_entity": "Only if import and export are separate sensors (e.g. Tibber Pulse).",
           "pv_power_entity": "AC power the PV/battery inverter feeds into the house (added to grid power to get consumption).",
           "battery_ac_charge_power_entity": "Power the battery draws from a socket (subtracted from consumption).",
-          "charge_energy_entity": "Total energy counter (kWh) of energy charged. Needed for savings and efficiency.",
-          "discharge_energy_entity": "Total energy counter (kWh) of energy discharged.",
+          "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency.",
+          "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up.",
           "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy.",
           "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration.",
           "pv_forecast_factor": "Scale the forecast (e.g. 0.5 if only half of the forecasted plant charges this battery).",

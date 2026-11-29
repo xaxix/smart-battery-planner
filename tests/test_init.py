@@ -117,6 +117,7 @@ async def test_config_flow(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.battery_soc", "55")
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] is FlowResultType.FORM
+    assert result["description_placeholders"] == {"detected": "–"}
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {

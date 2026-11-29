@@ -7,6 +7,11 @@ Home-Assistant-Integration, die einen Heimspeicher (z. B. am Balkonkraftwerk) **
 Strompreisen, PV-Prognose und gelerntem Verbrauch** plant und steuert – und zeigt, **wie viel du
 dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
+> **Herstellerneutral:** Die Integration arbeitet ausschließlich mit Entitäten, die bereits in deinem
+> Home Assistant vorhanden sind – egal von welchem Hersteller Batterie, Wechselrichter, Stromzähler
+> oder Stromtarif stammen. Sie braucht keine Cloud-Zugänge und keinen herstellerspezifischen Code.
+> EcoFlow, Tibber, Shelly & Co. werden in dieser Anleitung **nur als Beispiele** genannt.
+
 *English summary below.*
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
@@ -20,10 +25,13 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 - **Hält die Batterie zurück** für teure Stunden (z. B. Abendspitze), statt sie mittags leer zu fahren.
 - **Berücksichtigt die PV-Prognose** (Forecast.Solar, Solcast, Open-Meteo …): Wenn die Sonne die
   Batterie ohnehin füllt, wird nicht teuer aus dem Netz geladen.
-- **Lernt deinen Verbrauch** pro Wochentag und Stunde aus der Home-Assistant-Langzeitstatistik deines
-  Stromzählers (Shelly 3EM, Tibber Pulse …).
-- **Steuert selbst** – herstellerunabhängig über beliebige `switch`/`number`-Entitäten (EcoFlow,
-  Zendure, Anker, Growatt …), optional mit **Nulleinspeisung** (Entladeleistung folgt dem Zähler).
+- **Lernt deinen Verbrauch** pro Wochentag und Stunde aus der Home-Assistant-Langzeitstatistik
+  deines Stromzählers (jeder Leistungssensor, z. B. Shelly 3EM, Tibber Pulse, HomeWizard, IR-Lesekopf).
+- **Steuert selbst** – über beliebige `switch`-/`number`-Entitäten oder Helfer jeder Batterie
+  (z. B. EcoFlow, Zendure, Anker SOLIX, Growatt, Victron …), optional mit **Nulleinspeisung**
+  (Entladeleistung folgt dem Zähler).
+- **Erkennt passende Entitäten automatisch** und füllt den Einrichtungsassistenten damit vor – du
+  prüfst und bestätigst nur noch.
 - **Misst den Wirkungsgrad automatisch**: Immer wenn die Batterie wieder den gleichen Ladestand
   erreicht und dazwischen genug Energie geflossen ist, ergibt `entladen ÷ geladen` den echten
   Gesamtwirkungsgrad. Der Median der letzten Messungen fließt (optional) in die Planung ein.
@@ -42,20 +50,46 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
 Alles läuft über die Oberfläche, jeder Schritt lässt sich später in den Optionen ändern.
 
+**Automatische Erkennung:** Beim Start des Assistenten durchsucht die Integration deine Installation
+nach passenden Entitäten – anhand von Gerätetyp (Batterie, Leistung, Energie), Einheit und Namen.
+Für verbreitete Integrationen (u. a. EcoFlow Cloud, Zendure, Anker SOLIX, Tibber, Shelly, HomeWizard,
+Nord Pool, Forecast.Solar, Solcast) gibt es zusätzliche Erkennungsregeln; Geräte anderer Hersteller
+werden genauso gefunden, sofern ihre Entitäten sinnvoll benannt sind. Der Assistent zeigt, was erkannt
+wurde, und füllt alle Schritte vor – **bitte jeden Vorschlag prüfen**, nichts wird ungefragt übernommen.
+
 | Schritt | Was du angibst |
 |---|---|
 | **Batterie** | Ladestand-Sensor (%), nutzbare Kapazität, min./max. Ladestand, max. Lade-/Entladeleistung, Wirkungsgrad (Startwert, z. B. 85 %) |
 | **Strompreis** | Tibber (offizielle Integration), Nord Pool (Core) oder ein Sensor mit Preisprognose-Attributen (Nord Pool HACS, EPEX Spot, ENTSO-E …). Für reine Börsenpreise: Zusatzkosten + MwSt. Einspeisevergütung, Verschleißkosten |
 | **Steuerung** | Schalter fürs Netzladen und/oder Ladeleistung, Schalter fürs Entladen und/oder Entladeleistung. Feste Leistung oder Nulleinspeisung. Leer lassen = nur Empfehlungen |
-| **Messung & Prognose** | Netzleistung (Zähler), Wechselrichter-Ausgangsleistung, Energiezähler geladen/entladen (für Ersparnis & Wirkungsgrad), PV-Prognose |
+| **Messung & Prognose** | Netzleistung (Zähler), Wechselrichter-Ausgangsleistung, Energiezähler geladen/entladen (für Ersparnis & Wirkungsgrad; mehrere Zähler werden addiert), PV-Prognose |
 
-### Beispiel: EcoFlow mit PowerStream (ecoflow_cloud)
+### Beispiel-Konfigurationen
 
-- Ladestand: `sensor.<delta/river>_main_battery_level`
-- Netzladen: AC-Laden-Schalter bzw. `number.<…>_ac_charging_power`
-- Entladeleistung: `number.<powerstream>_custom_load_power` (Modus *Nulleinspeisung* + Shelly 3EM)
-- Energiezähler: *Charge/Discharge Energy*-Sensoren der Batterie
-- Mindestabstand zwischen Änderungen: 30 s oder mehr (schont die EcoFlow-Cloud)
+Die folgenden Beispiele zeigen nur, *welche Art* von Entität in welches Feld gehört – andere
+Hersteller funktionieren analog.
+
+**Beispiel A – EcoFlow Delta/River + PowerStream (Integration `ecoflow_cloud`), Tibber, Shelly 3EM**
+
+- Ladestand: *Main Battery Level*
+- Ladeleistung Netzladen: *AC Charging Power* (Netzladen ein/aus ggf. über eine smarte Steckdose vor
+  dem AC-Eingang als „Schalter Netzladen“)
+- Entladeleistung: *Custom Load Power* des PowerStream, Modus *Nulleinspeisung*
+- Energiezähler geladen: *Battery Charge Energy from AC* + *from DC*; entladen: *… to AC* + *… to DC*;
+  aus dem Netz geladen: *Battery Charge Energy from AC*
+- Mindestabstand zwischen Änderungen: 30 s oder mehr (schont die Hersteller-Cloud)
+
+**Beispiel B – beliebiger Hybrid-Wechselrichter mit Batterie, Börsenpreis über Nord Pool**
+
+- Ladestand: Batterie-SoC-Sensor des Wechselrichters
+- Netzladen: Schalter/Modus „Grid charge“ bzw. Ladeleistungs-Zahl des Wechselrichters
+- Entladeleistung: Entlade-/Einspeiselimit des Wechselrichters
+- Preis: Nord Pool + Zusatzkosten (Netzentgelte, Abgaben) + MwSt.
+
+**Beispiel C – nur Empfehlungen**
+
+- Steuerungs-Schritt leer lassen, Modus *Nur empfehlen*, und die Binärsensoren *Aus Netz laden* /
+  *Entladen erlaubt* in eigenen Automationen verwenden.
 
 > **Tipp Wirkungsgrad:** Wähle für geladen/entladen möglichst die **AC-seitigen** Zähler, dann
 > enthält der gemessene Wirkungsgrad auch die Wechselrichterverluste.
@@ -140,11 +174,13 @@ nicht in die Datenbank geschrieben.
 
 ## English summary
 
-Smart Battery Planner plans and controls a home battery from dynamic prices (Tibber, Nord Pool,
-any sensor with price forecast attributes), PV forecast (energy forecast integrations) and a
-consumption profile learned from long-term statistics. It controls any brand through generic
-`switch`/`number` entities (optional zero-export regulation), measures the real round-trip efficiency
-automatically and tracks savings split into grid arbitrage and PV. Install as a HACS custom
+Smart Battery Planner plans and controls a home battery from dynamic prices (e.g. Tibber, Nord Pool
+or any sensor with price forecast attributes), PV forecast (energy forecast integrations) and a
+consumption profile learned from long-term statistics. It is **brand neutral**: it only uses entities
+that already exist in Home Assistant and controls any battery through generic `switch`/`number`
+entities (optional zero-export regulation). Brands mentioned in this README are examples only.
+A setup wizard auto-detects suitable entities and pre-fills all steps for you to confirm. It measures
+the real round-trip efficiency automatically and tracks savings split into grid arbitrage and PV. Install as a HACS custom
 repository, configure everything in the UI. No external dependencies – runs fine on a Raspberry Pi.
 
 ## Development

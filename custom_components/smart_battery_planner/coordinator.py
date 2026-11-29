@@ -194,6 +194,20 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             value /= 1000
         return value
 
+    def _sum_states(self, entity_ids: str | list[str] | None) -> float | None:
+        """Sum of several counters (all must be available)."""
+        if not entity_ids:
+            return None
+        if isinstance(entity_ids, str):
+            entity_ids = [entity_ids]
+        total = 0.0
+        for entity_id in entity_ids:
+            value = self._float_state(entity_id)
+            if value is None:
+                return None
+            total += value
+        return total
+
     def _grid_power(self) -> float | None:
         grid = self._float_state(self.options.get(CONF_GRID_POWER))
         if grid is None:
@@ -307,8 +321,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
         self.tracker.update(
             today=dt_util.now().date(),
-            charged_total=self._float_state(self.options.get(CONF_CHARGE_ENERGY)),
-            discharged_total=self._float_state(self.options.get(CONF_DISCHARGE_ENERGY)),
+            charged_total=self._sum_states(self.options.get(CONF_CHARGE_ENERGY)),
+            discharged_total=self._sum_states(self.options.get(CONF_DISCHARGE_ENERGY)),
             grid_charged_total=self._float_state(self.options.get(CONF_GRID_CHARGE_ENERGY)),
             grid_charging_active=self.controller.last_action is Action.CHARGE,
             price=data.price,

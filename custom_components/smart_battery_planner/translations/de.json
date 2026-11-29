@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Batterie",
-        "description": "Richte die Batterie ein. Alle weiteren Schritte lassen sich später in den Optionen ändern.",
+        "description": "Funktioniert mit jeder Batterie, jedem Zähler und jedem Preisanbieter. In deiner Installation erkannt: **{detected}**. Passende Entitäten sind in allen Schritten vorausgefüllt – bitte prüfen. Alles lässt sich später in den Optionen ändern.",
         "data": {
           "name": "Name",
           "soc_entity": "Batterie-Ladestand",
@@ -53,7 +53,7 @@
       },
       "control": {
         "title": "Batterie-Steuerung",
-        "description": "Entitäten, die der Planer schaltet. Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen).",
+        "description": "Entitäten, die der Planer schaltet – herstellerunabhängig (Schalter, Zahlenwerte, Helfer). Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen). Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
         "data": {
           "charge_switch": "Schalter Netzladen",
           "charge_power_number": "Ladeleistung Netzladen",
@@ -75,7 +75,7 @@
       },
       "measurement": {
         "title": "Messung & Prognose",
-        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad.",
+        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad. Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
         "data": {
           "grid_power_entity": "Netzleistung",
           "grid_export_power_entity": "Einspeiseleistung (optional)",
@@ -94,8 +94,8 @@
           "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind (z. B. Tibber Pulse).",
           "pv_power_entity": "AC-Leistung, die der PV-/Batterie-Wechselrichter ins Haus speist (wird zur Netzleistung addiert, um den Verbrauch zu erhalten).",
           "battery_ac_charge_power_entity": "Leistung, die die Batterie aus der Steckdose zieht (wird vom Verbrauch abgezogen).",
-          "charge_energy_entity": "Energiezähler (kWh) der geladenen Energie. Nötig für Ersparnis und Wirkungsgrad.",
-          "discharge_energy_entity": "Energiezähler (kWh) der entladenen Energie.",
+          "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad.",
+          "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert.",
           "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom.",
           "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration.",
           "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt).",
@@ -120,7 +120,7 @@
     "step": {
       "init": {
         "title": "Batterie",
-        "description": "Richte die Batterie ein. Alle weiteren Schritte lassen sich später in den Optionen ändern.",
+        "description": "Grenzen und Wirkungsgrad der Batterie.",
         "data": {
           "capacity_kwh": "Nutzbare Kapazität",
           "min_soc": "Minimaler Ladestand",
@@ -166,7 +166,7 @@
       },
       "control": {
         "title": "Batterie-Steuerung",
-        "description": "Entitäten, die der Planer schaltet. Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen).",
+        "description": "Entitäten, die der Planer schaltet – herstellerunabhängig (Schalter, Zahlenwerte, Helfer). Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen). Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
         "data": {
           "charge_switch": "Schalter Netzladen",
           "charge_power_number": "Ladeleistung Netzladen",
@@ -188,7 +188,7 @@
       },
       "measurement": {
         "title": "Messung & Prognose",
-        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad.",
+        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad. Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
         "data": {
           "grid_power_entity": "Netzleistung",
           "grid_export_power_entity": "Einspeiseleistung (optional)",
@@ -207,8 +207,8 @@
           "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind (z. B. Tibber Pulse).",
           "pv_power_entity": "AC-Leistung, die der PV-/Batterie-Wechselrichter ins Haus speist (wird zur Netzleistung addiert, um den Verbrauch zu erhalten).",
           "battery_ac_charge_power_entity": "Leistung, die die Batterie aus der Steckdose zieht (wird vom Verbrauch abgezogen).",
-          "charge_energy_entity": "Energiezähler (kWh) der geladenen Energie. Nötig für Ersparnis und Wirkungsgrad.",
-          "discharge_energy_entity": "Energiezähler (kWh) der entladenen Energie.",
+          "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad.",
+          "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert.",
           "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom.",
           "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration.",
           "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt).",

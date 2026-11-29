@@ -239,14 +239,16 @@ def current_price(series: PriceSeries, now: datetime) -> float | None:
 
 async def async_solar_forecast_domains(hass: HomeAssistant) -> list[str]:
     """Return domains that provide a solar forecast through the energy platform."""
+    domains = set(KNOWN_SOLAR_FORECAST_DOMAINS)
     try:
         from homeassistant.components.energy.websocket_api import (  # noqa: PLC0415
             async_get_energy_platforms,
         )
 
-        return sorted(await async_get_energy_platforms(hass))
+        domains.update(await async_get_energy_platforms(hass))
     except (ImportError, HomeAssistantError, AttributeError):
-        return list(KNOWN_SOLAR_FORECAST_DOMAINS)
+        pass
+    return sorted(domains)
 
 
 async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) -> PriceSeries:
