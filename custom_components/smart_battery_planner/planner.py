@@ -18,6 +18,7 @@ from statistics import median
 from .const import Action
 
 SOC_STEPS = 100
+FILL_PENALTY = 10.0  # currency per kWh missing at a 'must be full' boundary
 _TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
 
 
@@ -205,12 +206,16 @@ def optimize(
     now: datetime,
     allowed_actions: tuple[Action, ...] = (Action.CHARGE, Action.HOLD, Action.DISCHARGE),
     force_charge: list[bool] | None = None,
+    fill_by: set[int] | None = None,
 ) -> Plan:
     """Find the cost minimal action per slot.
 
     ``soc_now`` is 0..1. The first slot may already be partially over; it is
-    weighted by its remaining fraction. Slots flagged in ``force_charge`` (e.g.
-    price below the user's "always charge" threshold) only allow charging.
+    weighted by its remaining fraction. Slots flagged in ``force_charge`` only
+    allow charging. ``fill_by`` holds slot boundaries (index of the slot that
+    starts there) at which the battery must be full, e.g. the end of a phase of
+    negative prices: the optimizer then fills it in the cheapest way - usually
+    in the most negative slots - and as far as physically possible.
     """
     if not slots or params.capacity_kwh <= 0:
         return Plan()
@@ -240,8 +245,15 @@ def optimize(
     ]
 
     # Backward pass: value[t] holds the cost-to-go from slot t for each SoC level.
+    targets = fill_by or set()
+
+    def _with_target(boundary: int, row: list[float]) -> list[float]:
+        if boundary not in targets:
+            return row
+        return [value + FILL_PENALTY * max(0.0, e_max - i * step) for i, value in enumerate(row)]
+
     values: list[list[float]] = [[] for _ in range(count + 1)]
-    values[count] = terminal_value
+    values[count] = _with_target(count, terminal_value)
     for t in range(count - 1, -1, -1):
         nxt = values[t + 1]
         row: list[float] = []
@@ -254,7 +266,7 @@ def optimize(
                 if total < best - 1e-12:
                     best = total
             row.append(best)
-        values[t] = row
+        values[t] = _with_target(t, row)
 
     # Forward pass with the exact (continuous) state of charge.
     plan = Plan(terminal_price=terminal_price)
@@ -300,8 +312,14 @@ def optimize(
     plan.cost -= (end_energy - start_energy) * eta * terminal_price
 
     # Marginal value of stored energy now = slope of the cost-to-go function.
-    pos = min(SOC_STEPS - 1, max(0, int(soc_now * cap / step)))
-    plan.marginal_value = max(0.0, (values[0][pos] - values[0][pos + 1]) / step)
+    if targets:
+        # The fill penalty is a rule, not a price: report the economic value.
+        plan.marginal_value = optimize(
+            slots, params, soc_now, now, allowed_actions, force_charge
+        ).marginal_value
+    else:
+        pos = min(SOC_STEPS - 1, max(0, int(soc_now * cap / step)))
+        plan.marginal_value = max(0.0, (values[0][pos] - values[0][pos + 1]) / step)
     return plan
 
 
@@ -417,3 +435,12 @@ def grid_friendly_feed_in(
         absorbed += surplus - overflow
         charge.add(slot.start)
     return {slot.start for _, _, slot in candidates if slot.start not in charge}
+
+
+def phase_ends(eligible: list[bool]) -> set[int]:
+    """Boundary indices at which a phase of eligible slots ends."""
+    ends: set[int] = set()
+    for index, flag in enumerate(eligible):
+        if flag and (index + 1 == len(eligible) or not eligible[index + 1]):
+            ends.add(index + 1)
+    return ends

@@ -75,6 +75,7 @@ from .planner import (
     energy_in_window,
     grid_friendly_feed_in,
     optimize,
+    phase_ends,
 )
 from .sources import (
     LoadProfile,
@@ -370,15 +371,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if data.soc is not None and self._prices:
             slots = build_slots(self._prices, now, self._load_kwh_per_hour, self._pv)
             if slots:
+                fill_by = phase_ends([self._force_charge(s.price) for s in slots])
                 data.plan = await self.hass.async_add_executor_job(
-                    partial(
-                        optimize,
-                        slots,
-                        params,
-                        data.soc,
-                        now,
-                        force_charge=[self._force_charge(s.price) for s in slots],
-                    )
+                    partial(optimize, slots, params, data.soc, now, fill_by=fill_by)
                 )
                 self._apply_grid_friendly(data, slots, params)
 
@@ -406,7 +401,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         return data
 
     def _force_charge(self, price: float) -> bool:
-        """Price at or below the 'always charge' threshold, or negative."""
+        """Slot belongs to a phase that must end with a full battery.
+
+        (price at/below the 'always charge' threshold, or negative). The
+        optimizer decides *when* within the phase to charge - cheapest first.
+        """
         threshold = self.options.get(CONF_ALWAYS_CHARGE_PRICE)
         if threshold not in (None, "") and price <= float(threshold) / 100:
             return True

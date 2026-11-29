@@ -103,8 +103,8 @@ festlegen:
 | Option | Wirkung | Typischer Wert |
 |---|---|---|
 | **Mindest-Preisvorteil** | So viel günstiger (nach Lade-/Entladeverlusten) muss das Laden als die spätere Nutzung sein, pro entladener kWh. Deckt Batterieverschleiß ab und verhindert Zyklen für ein paar Zehntel Cent. | 2 ct/kWh |
-| **Immer laden unter** | Bei diesem Preis oder darunter wird immer bis zum max. Ladestand geladen – auch wenn der Plan keinen späteren Vorteil sieht. Leer = aus. | 5 ct/kWh |
-| **Bei negativen Preisen voll laden** | Unter 0 ct/kWh immer laden. Hinweis: Endkundenpreise inkl. Netzentgelten (z. B. Tibber) werden selten negativ, auch wenn der Börsenpreis es ist. | an |
+| **Immer laden unter** | In jeder Phase mit Preisen bis zu dieser Schwelle wird die Batterie bis zum max. Ladestand gefüllt – auch wenn der Plan keinen späteren Vorteil sieht. Geladen wird in den **günstigsten Abschnitten** der Phase, nicht unbedingt sofort. Leer = aus. | 5 ct/kWh |
+| **Bei negativen Preisen voll laden** | Wie oben für Preise unter 0 ct/kWh: Die Batterie ist am Ende jeder negativen Phase voll, geladen wird bevorzugt in den negativsten Abschnitten. Hinweis: Endkundenpreise inkl. Netzentgelten (z. B. Tibber) werden selten negativ, auch wenn der Börsenpreis es ist. | an |
 | **Gemessenen Wirkungsgrad verwenden** (Schritt Batterie) | Aus: Es gilt immer dein vorgegebener Wirkungsgrad, der gemessene wird nur angezeigt. | an |
 
 ### Netzdienliches PV-Laden (optional)
@@ -201,6 +201,10 @@ cards:
 
 ## Wie gerechnet wird
 
+- **Günstige Phasen** (Schwelle / negative Preise) sind eine Zielvorgabe: Am Ende der Phase muss die
+  Batterie voll sein. Der Optimierer wählt selbst die günstigsten Abschnitte dafür. Weil pro Abschnitt
+  mit voller Leistung oder gar nicht geladen wird, kann ein kleiner Rest in einem etwas teureren
+  Abschnitt landen – mit 15-min-Preisen ist das vernachlässigbar.
 - **Planung:** Dynamische Programmierung über alle Preis-Slots (15 min oder 60 min) und den Ladestand
   in 1-%-Schritten. Je Slot wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt; PV-Überschuss
   lädt immer. Energie, die am Ende des Horizonts noch im Akku ist, wird mit dem Median-Preis bewertet.

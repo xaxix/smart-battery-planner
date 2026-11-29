@@ -64,8 +64,8 @@
         },
         "data_description": {
           "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh.",
-          "always_charge_price": "Bei diesem Preis oder darunter wird immer aus dem Netz geladen (bis zum maximalen Ladestand). Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
-          "negative_price_charge": "Bei Preisen unter 0 immer bis zum maximalen Ladestand laden. Hinweis: Bei Endkundenpreisen inkl. Abgaben (z. B. Tibber) selten.",
+          "always_charge_price": "In jeder Phase mit Preisen bis zu diesem Wert wird die Batterie bis zum maximalen Ladestand gefüllt – in den günstigsten Zeitabschnitten dieser Phase, nicht unbedingt sofort. Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
+          "negative_price_charge": "In jeder Phase mit negativen Preisen wird die Batterie bis zum maximalen Ladestand gefüllt, bevorzugt in den negativsten Zeitabschnitten. Hinweis: Endkundenpreise inkl. Entgelten und Steuern (z. B. Tibber) sind selten negativ.",
           "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
           "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
           "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
@@ -213,8 +213,8 @@
         },
         "data_description": {
           "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh.",
-          "always_charge_price": "Bei diesem Preis oder darunter wird immer aus dem Netz geladen (bis zum maximalen Ladestand). Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
-          "negative_price_charge": "Bei Preisen unter 0 immer bis zum maximalen Ladestand laden. Hinweis: Bei Endkundenpreisen inkl. Abgaben (z. B. Tibber) selten.",
+          "always_charge_price": "In jeder Phase mit Preisen bis zu diesem Wert wird die Batterie bis zum maximalen Ladestand gefüllt – in den günstigsten Zeitabschnitten dieser Phase, nicht unbedingt sofort. Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
+          "negative_price_charge": "In jeder Phase mit negativen Preisen wird die Batterie bis zum maximalen Ladestand gefüllt, bevorzugt in den negativsten Zeitabschnitten. Hinweis: Endkundenpreise inkl. Entgelten und Steuern (z. B. Tibber) sind selten negativ.",
           "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
           "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
           "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",

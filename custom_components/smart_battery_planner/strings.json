@@ -64,8 +64,8 @@
         },
         "data_description": {
           "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh.",
-          "always_charge_price": "At or below this price the battery is always charged from the grid (up to the maximum state of charge). Leave empty to disable. Example: 5 ct/kWh.",
-          "negative_price_charge": "Always charge to the maximum state of charge while the price is below 0. Note: with end-customer prices incl. taxes (e.g. Tibber) this is rare.",
+          "always_charge_price": "In every phase with prices at or below this value the battery is filled up to the maximum state of charge – in the cheapest slots of that phase, not necessarily right away. Leave empty to disable. Example: 5 ct/kWh.",
+          "negative_price_charge": "In every phase of negative prices the battery is filled to the maximum state of charge, using the most negative slots first. Note: end-customer prices incl. fees and taxes (e.g. Tibber) are rarely negative.",
           "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
           "grid_signal": "What decides when feeding in helps most.",
           "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
@@ -213,8 +213,8 @@
         },
         "data_description": {
           "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh.",
-          "always_charge_price": "At or below this price the battery is always charged from the grid (up to the maximum state of charge). Leave empty to disable. Example: 5 ct/kWh.",
-          "negative_price_charge": "Always charge to the maximum state of charge while the price is below 0. Note: with end-customer prices incl. taxes (e.g. Tibber) this is rare.",
+          "always_charge_price": "In every phase with prices at or below this value the battery is filled up to the maximum state of charge – in the cheapest slots of that phase, not necessarily right away. Leave empty to disable. Example: 5 ct/kWh.",
+          "negative_price_charge": "In every phase of negative prices the battery is filled to the maximum state of charge, using the most negative slots first. Note: end-customer prices incl. fees and taxes (e.g. Tibber) are rarely negative.",
           "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
           "grid_signal": "What decides when feeding in helps most.",
           "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",

@@ -10,6 +10,7 @@ from custom_components.smart_battery_planner.planner import (
     energy_in_window,
     grid_friendly_feed_in,
     optimize,
+    phase_ends,
 )
 
 NOW = datetime(2026, 11, 29, 0, 0, tzinfo=UTC)
@@ -177,3 +178,46 @@ def test_grid_friendly_needs_enough_pv():
     params = BatteryParams(2.0, 0.1, 1.0, 0.8, 0.8, 0.85, 0.01)
     plan = optimize(slots, params, 0.1, NOW)
     assert grid_friendly_feed_in(slots, plan, 1.9, 0.3, 0.8, NOW + timedelta(hours=5)) == set()
+
+
+def _quarters(prices_per_hour, load=0.0):
+    return [
+        Slot(
+            NOW + timedelta(minutes=15 * q),
+            NOW + timedelta(minutes=15 * (q + 1)),
+            prices_per_hour[q // 4],
+            load / 4,
+            0.0,
+        )
+        for q in range(len(prices_per_hour) * 4)
+    ]
+
+
+def test_fill_by_uses_cheapest_slots_of_negative_phase():
+    """-1 ct then -6 ct: battery full at the end of the phase, mostly from the -6 ct hours."""
+    slots = _quarters([0.30, -0.01, -0.06, -0.06, 0.30, 0.30])
+    eligible = [s.price < 0 for s in slots]
+    plan = optimize(slots, PARAMS, 0.1, NOW, fill_by=phase_ends(eligible))
+    early = sum(s.battery_in_kwh for s in plan.slots[4:8])  # -1 ct hour
+    cheap = sum(s.battery_in_kwh for s in plan.slots[8:16])  # -6 ct hours
+    assert cheap > 1.5  # both cheapest hours (almost) at full power; 1 % SoC grid
+    assert early < 0.5  # only the remainder at -1 ct
+    assert plan.slots[15].soc_end >= PARAMS.max_soc - 0.01
+    assert plan.marginal_value < 1.0  # break-even not distorted by the rule
+
+
+def test_fill_by_threshold_fills_even_without_benefit():
+    """'Always charge below 10 ct' fills the battery although 0.12 later is not worth it."""
+    # 0.10 / 0.85 + 0.01 = 0.128 > 0.12 -> economically not worth it
+    prices = [0.12, 0.11, 0.10, 0.105, 0.12, 0.12]
+    slots = _slots(prices)
+    assert not any(s.action is Action.CHARGE for s in optimize(slots, PARAMS, 0.1, NOW).slots)
+    plan = optimize(slots, PARAMS, 0.1, NOW, fill_by=phase_ends([p <= 0.11 for p in prices]))
+    assert plan.slots[3].soc_end >= PARAMS.max_soc - 0.01
+    assert plan.slots[2].action is Action.CHARGE  # cheapest slot used
+    assert not any(s.action is Action.CHARGE for s in plan.slots[4:])
+
+
+def test_phase_ends():
+    assert phase_ends([False, True, True, False, True]) == {3, 5}
+    assert phase_ends([False, False]) == set()
