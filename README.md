@@ -9,6 +9,8 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
 *English summary below.*
 
+<p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
+
 ## Was sie macht
 
 - **Plant Laden und Entladen** für die nächsten bis zu 48 h (so weit Preise bekannt sind).
