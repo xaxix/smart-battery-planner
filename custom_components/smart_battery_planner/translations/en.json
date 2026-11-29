@@ -24,7 +24,7 @@
           "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
           "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
           "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-          "use_measured_efficiency": "Use the automatically measured efficiency as soon as two measurements exist."
+          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown."
         }
       },
       "prices": {
@@ -37,8 +37,7 @@
           "price_entity": "Price sensor",
           "price_markup": "Additional costs (net)",
           "price_vat": "VAT",
-          "feed_in_price": "Feed-in compensation",
-          "cycle_cost": "Battery wear cost"
+          "feed_in_price": "Feed-in compensation"
         },
         "data_description": {
           "price_source": "Where to get the dynamic electricity prices from.",
@@ -47,8 +46,31 @@
           "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor.",
           "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
           "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
-          "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG).",
-          "cycle_cost": "Cost per discharged kWh. Acts as minimum profit margin and avoids pointless cycles. Example: 1–3 ct/kWh."
+          "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
+        }
+      },
+      "strategy": {
+        "title": "Strategy",
+        "description": "Thresholds and grid friendly operation. The planner always optimizes costs; these settings add rules on top.",
+        "data": {
+          "cycle_cost": "Minimum price advantage",
+          "always_charge_price": "Always charge below (optional)",
+          "negative_price_charge": "Charge fully at negative prices",
+          "grid_friendly": "Grid friendly PV charging",
+          "grid_signal": "Grid signal",
+          "grid_signal_entity": "Signal sensor (optional)",
+          "grid_signal_high_means": "A high signal value means",
+          "grid_friendly_reserve": "Reserve"
+        },
+        "data_description": {
+          "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh.",
+          "always_charge_price": "At or below this price the battery is always charged from the grid (up to the maximum state of charge). Leave empty to disable. Example: 5 ct/kWh.",
+          "negative_price_charge": "Always charge to the maximum state of charge while the price is below 0. Note: with end-customer prices incl. taxes (e.g. Tibber) this is rare.",
+          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
+          "grid_signal": "What decides when feeding in helps most.",
+          "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
+          "grid_signal_high_means": "Only for 'own sensor'.",
+          "grid_friendly_reserve": "How much more PV must be forecast than needed to fill the battery before feeding in first. Example: 30 %."
         }
       },
       "control": {
@@ -84,6 +106,7 @@
           "charge_energy_entity": "Battery charged energy",
           "discharge_energy_entity": "Battery discharged energy",
           "grid_charge_energy_entity": "Grid charged energy (optional)",
+          "pv_production_entity": "PV production",
           "pv_forecast_entry": "PV forecast",
           "pv_forecast_factor": "PV forecast factor",
           "base_load": "Fallback base load",
@@ -97,6 +120,7 @@
           "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
+          "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
           "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery.",
           "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
           "base_load": "Used until consumption has been learned. Example: 150–400 W.",
@@ -112,6 +136,10 @@
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
+      "signal_entity_required": "Please select the signal sensor.",
+      "required_for_grid_friendly": "Required for grid friendly PV charging.",
+      "grid_friendly_needs_discharge_number": "Grid friendly PV charging needs a discharge power entity (step 'Battery control').",
+      "grid_friendly_needs_forecast": "Grid friendly PV charging needs a PV forecast.",
       "unit_power": "Expected unit: W or kW.",
       "unit_energy": "Expected unit: kWh or Wh (energy counter).",
       "unit_watt": "Expected unit: W.",
@@ -142,7 +170,7 @@
           "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
           "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
           "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-          "use_measured_efficiency": "Use the automatically measured efficiency as soon as two measurements exist."
+          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown."
         }
       },
       "prices": {
@@ -155,8 +183,7 @@
           "price_entity": "Price sensor",
           "price_markup": "Additional costs (net)",
           "price_vat": "VAT",
-          "feed_in_price": "Feed-in compensation",
-          "cycle_cost": "Battery wear cost"
+          "feed_in_price": "Feed-in compensation"
         },
         "data_description": {
           "price_source": "Where to get the dynamic electricity prices from.",
@@ -165,8 +192,31 @@
           "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor.",
           "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
           "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
-          "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG).",
-          "cycle_cost": "Cost per discharged kWh. Acts as minimum profit margin and avoids pointless cycles. Example: 1–3 ct/kWh."
+          "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
+        }
+      },
+      "strategy": {
+        "title": "Strategy",
+        "description": "Thresholds and grid friendly operation. The planner always optimizes costs; these settings add rules on top.",
+        "data": {
+          "cycle_cost": "Minimum price advantage",
+          "always_charge_price": "Always charge below (optional)",
+          "negative_price_charge": "Charge fully at negative prices",
+          "grid_friendly": "Grid friendly PV charging",
+          "grid_signal": "Grid signal",
+          "grid_signal_entity": "Signal sensor (optional)",
+          "grid_signal_high_means": "A high signal value means",
+          "grid_friendly_reserve": "Reserve"
+        },
+        "data_description": {
+          "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh.",
+          "always_charge_price": "At or below this price the battery is always charged from the grid (up to the maximum state of charge). Leave empty to disable. Example: 5 ct/kWh.",
+          "negative_price_charge": "Always charge to the maximum state of charge while the price is below 0. Note: with end-customer prices incl. taxes (e.g. Tibber) this is rare.",
+          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
+          "grid_signal": "What decides when feeding in helps most.",
+          "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
+          "grid_signal_high_means": "Only for 'own sensor'.",
+          "grid_friendly_reserve": "How much more PV must be forecast than needed to fill the battery before feeding in first. Example: 30 %."
         }
       },
       "control": {
@@ -202,6 +252,7 @@
           "charge_energy_entity": "Battery charged energy",
           "discharge_energy_entity": "Battery discharged energy",
           "grid_charge_energy_entity": "Grid charged energy (optional)",
+          "pv_production_entity": "PV production",
           "pv_forecast_entry": "PV forecast",
           "pv_forecast_factor": "PV forecast factor",
           "base_load": "Fallback base load",
@@ -215,6 +266,7 @@
           "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
+          "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
           "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery.",
           "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
           "base_load": "Used until consumption has been learned. Example: 150–400 W.",
@@ -230,6 +282,10 @@
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
+      "signal_entity_required": "Please select the signal sensor.",
+      "required_for_grid_friendly": "Required for grid friendly PV charging.",
+      "grid_friendly_needs_discharge_number": "Grid friendly PV charging needs a discharge power entity (step 'Battery control').",
+      "grid_friendly_needs_forecast": "Grid friendly PV charging needs a PV forecast.",
       "unit_power": "Expected unit: W or kW.",
       "unit_energy": "Expected unit: kWh or Wh (energy counter).",
       "unit_watt": "Expected unit: W.",
@@ -242,6 +298,19 @@
         "tibber": "Tibber",
         "nordpool": "Nord Pool",
         "sensor": "Sensor with price forecast attributes"
+      }
+    },
+    "grid_signal": {
+      "options": {
+        "price": "Day-ahead price (recommended)",
+        "pv_peak": "Own PV peak",
+        "sensor": "Own sensor with forecast"
+      }
+    },
+    "grid_signal_high_means": {
+      "options": {
+        "surplus": "Much (green) power in the grid – feeding in helps less",
+        "shortage": "Grid needs power – feeding in helps"
       }
     },
     "discharge_mode": {
@@ -278,7 +347,8 @@
         "state": {
           "charge": "Charge from grid",
           "hold": "Hold",
-          "discharge": "Discharge"
+          "discharge": "Discharge",
+          "feed_in": "Feed in PV (grid friendly)"
         }
       },
       "target_soc": {

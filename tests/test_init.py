@@ -1,6 +1,7 @@
 """Integration tests: setup, planning, control, flow."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -140,6 +141,8 @@ async def test_config_flow(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PRICE_SOURCE: "sensor", "price_entity": "sensor.price"}
     )
+    assert result["step_id"] == "strategy"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "control"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "measurement"
@@ -203,6 +206,8 @@ async def test_config_flow_unit_validation(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PRICE_SOURCE: "sensor", "price_entity": "sensor.price"}
     )
+    assert result["step_id"] == "strategy"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "control"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_DISCHARGE_POWER_NUMBER: "number.output_kw"}
@@ -222,3 +227,82 @@ async def test_config_flow_unit_validation(hass: HomeAssistant) -> None:
         result["flow_id"], {"grid_power_entity": "sensor.grid_power"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+def _flat_tibber(hass: HomeAssistant, price_fn) -> None:
+    MockConfigEntry(domain="tibber").add_to_hass(hass)
+
+    async def get_prices(call):
+        start = dt_util.start_of_local_day()
+        return {
+            "prices": {
+                "Home": [
+                    {"start_time": start + timedelta(minutes=15 * i), "price": price_fn(i)}
+                    for i in range(48 * 4)
+                ]
+            }
+        }
+
+    hass.services.async_register(
+        "tibber", "get_prices", get_prices, supports_response=SupportsResponse.ONLY
+    )
+
+
+async def test_negative_price_forces_charging(hass: HomeAssistant) -> None:
+    """Flat prices, but negative right now -> charge although no later benefit."""
+    now_index = int((dt_util.now() - dt_util.start_of_local_day()).total_seconds() // 900)
+    _flat_tibber(hass, lambda i: -0.02 if i == now_index else 0.30)
+    hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
+    hass.states.async_set("switch.ac_charging", "off")
+    turn_on = async_mock_service(hass, "switch", "turn_on")
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTIONS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.battery_action").state == "charge"
+    assert turn_on
+
+
+async def test_grid_friendly_feed_in_morning(hass: HomeAssistant, freezer) -> None:
+    """Little morning sun: PV is fed in (output follows PV), battery charges at the peak."""
+    freezer.move_to("2026-06-15T16:02:00+00:00")  # 09:02 local (US/Pacific in tests)
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "20", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.pv1", "600", {"unit_of_measurement": "W"})
+    hass.states.async_set("number.output_power", "0", {"min": 0, "max": 800, "step": 1})
+    set_value = async_mock_service(hass, "number", "set_value")
+
+    day = dt_util.start_of_local_day()
+    forecast = [
+        (
+            dt_util.as_utc(day + timedelta(hours=h)),
+            dt_util.as_utc(day + timedelta(hours=h + 1)),
+            kwh,
+        )
+        for h, kwh in ((9, 0.6), (10, 1.0), (11, 1.0), (12, 1.0), (13, 1.0))
+    ]
+    options = {
+        **OPTIONS,
+        "grid_friendly": True,
+        "pv_production_entity": ["sensor.pv1"],
+        "pv_forecast_entry": "dummy",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=options, unique_id="x")
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.smart_battery_planner.coordinator.async_fetch_pv_forecast",
+        return_value=forecast,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    state = hass.states.get("sensor.battery_action")
+    assert state.state == "feed_in"
+    assert any(b["action"] in ("hold", "discharge") for b in state.attributes["plan"])
+    assert set_value[-1].data == {"entity_id": "number.output_power", "value": 600}
+
+    # PV rises -> output follows (rate limit applies, so allow the interval to pass)
+    hass.states.async_set("number.output_power", "600", {"min": 0, "max": 800, "step": 1})
+    freezer.tick(60)
+    hass.states.async_set("sensor.pv1", "700", {"unit_of_measurement": "W"})
+    await hass.async_block_till_done()
+    assert set_value[-1].data["value"] == 700

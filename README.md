@@ -60,7 +60,8 @@ wurde, und füllt alle Schritte vor – **bitte jeden Vorschlag prüfen**, nicht
 | Schritt | Was du angibst |
 |---|---|
 | **Batterie** | Ladestand-Sensor (%), nutzbare Kapazität, min./max. Ladestand, max. Lade-/Entladeleistung, Wirkungsgrad (Startwert, z. B. 85 %) |
-| **Strompreis** | Tibber (offizielle Integration), Nord Pool (Core) oder ein Sensor mit Preisprognose-Attributen (Nord Pool HACS, EPEX Spot, ENTSO-E …). Für reine Börsenpreise: Zusatzkosten + MwSt. Einspeisevergütung, Verschleißkosten |
+| **Strompreis** | Tibber (offizielle Integration), Nord Pool (Core) oder ein Sensor mit Preisprognose-Attributen (z. B. Nord Pool HACS, EPEX Spot, ENTSO-E). Für reine Börsenpreise: Zusatzkosten + MwSt. Einspeisevergütung |
+| **Strategie** | Mindest-Preisvorteil, „Immer laden unter“-Schwelle, Laden bei negativen Preisen, netzdienliches PV-Laden (siehe unten) |
 | **Steuerung** | Schalter fürs Netzladen und/oder Ladeleistung, Schalter fürs Entladen und/oder Entladeleistung. Feste Leistung oder Nulleinspeisung. Leer lassen = nur Empfehlungen |
 | **Messung & Prognose** | Netzleistung (Zähler), Wechselrichter-Ausgangsleistung, Energiezähler geladen/entladen (für Ersparnis & Wirkungsgrad; mehrere Zähler werden addiert), PV-Prognose |
 
@@ -94,12 +95,54 @@ Hersteller funktionieren analog.
 > **Tipp Wirkungsgrad:** Wähle für geladen/entladen möglichst die **AC-seitigen** Zähler, dann
 > enthält der gemessene Wirkungsgrad auch die Wechselrichterverluste.
 
+## Strategie-Optionen
+
+Der Planer optimiert immer die Gesamtkosten. Im Schritt **Strategie** lassen sich zusätzliche Regeln
+festlegen:
+
+| Option | Wirkung | Typischer Wert |
+|---|---|---|
+| **Mindest-Preisvorteil** | So viel günstiger (nach Lade-/Entladeverlusten) muss das Laden als die spätere Nutzung sein, pro entladener kWh. Deckt Batterieverschleiß ab und verhindert Zyklen für ein paar Zehntel Cent. | 2 ct/kWh |
+| **Immer laden unter** | Bei diesem Preis oder darunter wird immer bis zum max. Ladestand geladen – auch wenn der Plan keinen späteren Vorteil sieht. Leer = aus. | 5 ct/kWh |
+| **Bei negativen Preisen voll laden** | Unter 0 ct/kWh immer laden. Hinweis: Endkundenpreise inkl. Netzentgelten (z. B. Tibber) werden selten negativ, auch wenn der Börsenpreis es ist. | an |
+| **Gemessenen Wirkungsgrad verwenden** (Schritt Batterie) | Aus: Es gilt immer dein vorgegebener Wirkungsgrad, der gemessene wird nur angezeigt. | an |
+
+### Netzdienliches PV-Laden (optional)
+
+Wenn die Sonne die Batterie ohnehin füllt, ist es egal, *wann* sie geladen wird – für das Stromnetz
+aber nicht. Mit dieser Option wird PV-Strom **zuerst eingespeist, wenn das dem Netz hilft**, und die
+Batterie erst in den Stunden geladen, in denen Einspeisen am wenigsten nützt. So speist die Anlage
+nicht genau zur Mittagsspitze ein, wenn ohnehin zu viel Strom im Netz ist.
+
+Was „hilft dem Netz“ bedeutet, legt das **Netzsignal** fest:
+
+- **Börsenpreis (Standard):** Niedrige oder negative Preise zeigen ein Überangebot (viel Sonne/Wind),
+  hohe Preise Knappheit. Die Batterie lädt in den günstigsten PV-Stunden; in den teureren wird
+  eingespeist. Berücksichtigt auch Wind und die überregionale Lage.
+- **Eigene PV-Spitze:** Die Batterie nimmt die Stunden mit dem größten eigenen Überschuss auf –
+  entlastet vor allem das Ortsnetz.
+- **Eigener Sensor:** Ein beliebiger Sensor mit Prognose in den Attributen (z. B. Netzampel oder
+  Grünstromindex), mit Angabe, ob ein hoher Wert Überschuss oder Mangel bedeutet. Ohne Prognose wird
+  die eigene PV-Spitze verwendet.
+
+**Sicherheit:** Früh eingespeist wird nur, wenn der prognostizierte PV-Überschuss bis Tagesende die
+zum Füllen nötige Energie **plus Reserve** (Standard 30 %) abdeckt. Alle 5 Minuten wird mit dem
+tatsächlichen Ladestand neu gerechnet – liefert die Sonne weniger als vorhergesagt, wird sofort
+geladen. Beim Einspeisen folgt die Ausgangsleistung der PV-Erzeugung, die Batterie wird dabei nicht
+entladen.
+
+**Benötigt:** PV-Prognose, Sensor(en) für die aktuelle PV-Erzeugung (z. B. EcoFlow PowerStream
+„Solar 1 Watts“ + „Solar 2 Watts“) und eine steuerbare Entladeleistung (Schritt Steuerung).
+
+> Ehrlich gesagt: Bei 800 W ist die Wirkung einer einzelnen Anlage klein und für dich meist
+> kostenneutral. Netzdienlich wird es, wenn viele so steuern – deshalb ist die Option standardmäßig aus.
+
 ## Entitäten
 
 | Entität | Bedeutung |
 |---|---|
 | `select.*_modus` | **Automatisch**, Nur empfehlen, Eigenverbrauch (kein Netzladen), Jetzt laden, Ladung halten |
-| `sensor.*_aktion` | Aktuelle Aktion (Laden/Halten/Entladen); Attribut `plan` mit den nächsten Blöcken |
+| `sensor.*_aktion` | Aktuelle Aktion (Laden/Halten/Entladen/PV einspeisen); Attribut `plan` mit den nächsten Blöcken |
 | `binary_sensor.*_aus_netz_laden` / `*_entladen_erlaubt` | Für eigene Automationen |
 | `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
 | `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade |

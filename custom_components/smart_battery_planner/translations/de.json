@@ -24,7 +24,7 @@
           "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
           "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
           "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-          "use_measured_efficiency": "Automatisch gemessenen Wirkungsgrad verwenden, sobald zwei Messungen vorliegen."
+          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt."
         }
       },
       "prices": {
@@ -37,8 +37,7 @@
           "price_entity": "Preis-Sensor",
           "price_markup": "Zusatzkosten (netto)",
           "price_vat": "Mehrwertsteuer",
-          "feed_in_price": "Einspeisevergütung",
-          "cycle_cost": "Batterie-Verschleißkosten"
+          "feed_in_price": "Einspeisevergütung"
         },
         "data_description": {
           "price_source": "Woher die dynamischen Strompreise kommen.",
@@ -47,8 +46,31 @@
           "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
           "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
           "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
-          "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG).",
-          "cycle_cost": "Kosten pro entladener kWh. Wirkt als Mindestgewinn und verhindert unnötige Zyklen. Beispiel: 1–3 ct/kWh."
+          "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+        }
+      },
+      "strategy": {
+        "title": "Strategie",
+        "description": "Schwellen und netzdienlicher Betrieb. Der Planer optimiert immer die Kosten; diese Einstellungen ergänzen feste Regeln.",
+        "data": {
+          "cycle_cost": "Mindest-Preisvorteil",
+          "always_charge_price": "Immer laden unter (optional)",
+          "negative_price_charge": "Bei negativen Preisen voll laden",
+          "grid_friendly": "Netzdienliches PV-Laden",
+          "grid_signal": "Netzsignal",
+          "grid_signal_entity": "Signal-Sensor (optional)",
+          "grid_signal_high_means": "Ein hoher Signalwert bedeutet",
+          "grid_friendly_reserve": "Reserve"
+        },
+        "data_description": {
+          "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh.",
+          "always_charge_price": "Bei diesem Preis oder darunter wird immer aus dem Netz geladen (bis zum maximalen Ladestand). Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
+          "negative_price_charge": "Bei Preisen unter 0 immer bis zum maximalen Ladestand laden. Hinweis: Bei Endkundenpreisen inkl. Abgaben (z. B. Tibber) selten.",
+          "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
+          "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
+          "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
+          "grid_signal_high_means": "Nur bei „eigener Sensor“.",
+          "grid_friendly_reserve": "Wie viel mehr PV als zum Füllen nötig prognostiziert sein muss, bevor zuerst eingespeist wird. Beispiel: 30 %."
         }
       },
       "control": {
@@ -84,6 +106,7 @@
           "charge_energy_entity": "Batterie geladene Energie",
           "discharge_energy_entity": "Batterie entladene Energie",
           "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+          "pv_production_entity": "PV-Erzeugung",
           "pv_forecast_entry": "PV-Prognose",
           "pv_forecast_factor": "Faktor PV-Prognose",
           "base_load": "Grundlast (Rückfallwert)",
@@ -97,6 +120,7 @@
           "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
+          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
           "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden.",
           "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
           "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
@@ -112,6 +136,10 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
+      "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
+      "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
+      "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht eine Entladeleistungs-Entität (Schritt „Batterie-Steuerung“).",
+      "grid_friendly_needs_forecast": "Netzdienliches PV-Laden braucht eine PV-Prognose.",
       "unit_power": "Erwartete Einheit: W oder kW.",
       "unit_energy": "Erwartete Einheit: kWh oder Wh (Energiezähler).",
       "unit_watt": "Erwartete Einheit: W.",
@@ -142,7 +170,7 @@
           "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
           "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
           "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-          "use_measured_efficiency": "Automatisch gemessenen Wirkungsgrad verwenden, sobald zwei Messungen vorliegen."
+          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt."
         }
       },
       "prices": {
@@ -155,8 +183,7 @@
           "price_entity": "Preis-Sensor",
           "price_markup": "Zusatzkosten (netto)",
           "price_vat": "Mehrwertsteuer",
-          "feed_in_price": "Einspeisevergütung",
-          "cycle_cost": "Batterie-Verschleißkosten"
+          "feed_in_price": "Einspeisevergütung"
         },
         "data_description": {
           "price_source": "Woher die dynamischen Strompreise kommen.",
@@ -165,8 +192,31 @@
           "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
           "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
           "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
-          "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG).",
-          "cycle_cost": "Kosten pro entladener kWh. Wirkt als Mindestgewinn und verhindert unnötige Zyklen. Beispiel: 1–3 ct/kWh."
+          "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+        }
+      },
+      "strategy": {
+        "title": "Strategie",
+        "description": "Schwellen und netzdienlicher Betrieb. Der Planer optimiert immer die Kosten; diese Einstellungen ergänzen feste Regeln.",
+        "data": {
+          "cycle_cost": "Mindest-Preisvorteil",
+          "always_charge_price": "Immer laden unter (optional)",
+          "negative_price_charge": "Bei negativen Preisen voll laden",
+          "grid_friendly": "Netzdienliches PV-Laden",
+          "grid_signal": "Netzsignal",
+          "grid_signal_entity": "Signal-Sensor (optional)",
+          "grid_signal_high_means": "Ein hoher Signalwert bedeutet",
+          "grid_friendly_reserve": "Reserve"
+        },
+        "data_description": {
+          "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh.",
+          "always_charge_price": "Bei diesem Preis oder darunter wird immer aus dem Netz geladen (bis zum maximalen Ladestand). Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
+          "negative_price_charge": "Bei Preisen unter 0 immer bis zum maximalen Ladestand laden. Hinweis: Bei Endkundenpreisen inkl. Abgaben (z. B. Tibber) selten.",
+          "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
+          "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
+          "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
+          "grid_signal_high_means": "Nur bei „eigener Sensor“.",
+          "grid_friendly_reserve": "Wie viel mehr PV als zum Füllen nötig prognostiziert sein muss, bevor zuerst eingespeist wird. Beispiel: 30 %."
         }
       },
       "control": {
@@ -202,6 +252,7 @@
           "charge_energy_entity": "Batterie geladene Energie",
           "discharge_energy_entity": "Batterie entladene Energie",
           "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+          "pv_production_entity": "PV-Erzeugung",
           "pv_forecast_entry": "PV-Prognose",
           "pv_forecast_factor": "Faktor PV-Prognose",
           "base_load": "Grundlast (Rückfallwert)",
@@ -215,6 +266,7 @@
           "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
           "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
+          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
           "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden.",
           "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
           "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
@@ -230,6 +282,10 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
+      "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
+      "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
+      "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht eine Entladeleistungs-Entität (Schritt „Batterie-Steuerung“).",
+      "grid_friendly_needs_forecast": "Netzdienliches PV-Laden braucht eine PV-Prognose.",
       "unit_power": "Erwartete Einheit: W oder kW.",
       "unit_energy": "Erwartete Einheit: kWh oder Wh (Energiezähler).",
       "unit_watt": "Erwartete Einheit: W.",
@@ -242,6 +298,19 @@
         "tibber": "Tibber",
         "nordpool": "Nord Pool",
         "sensor": "Sensor mit Preisprognose-Attributen"
+      }
+    },
+    "grid_signal": {
+      "options": {
+        "price": "Börsenpreis (empfohlen)",
+        "pv_peak": "Eigene PV-Spitze",
+        "sensor": "Eigener Sensor mit Prognose"
+      }
+    },
+    "grid_signal_high_means": {
+      "options": {
+        "surplus": "Viel (Grün-)Strom im Netz – Einspeisen hilft weniger",
+        "shortage": "Netz braucht Strom – Einspeisen hilft"
       }
     },
     "discharge_mode": {
@@ -278,7 +347,8 @@
         "state": {
           "charge": "Aus Netz laden",
           "hold": "Halten",
-          "discharge": "Entladen"
+          "discharge": "Entladen",
+          "feed_in": "PV einspeisen (netzdienlich)"
         }
       },
       "target_soc": {

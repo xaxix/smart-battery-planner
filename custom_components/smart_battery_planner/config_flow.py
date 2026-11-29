@@ -31,6 +31,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_ALWAYS_CHARGE_PRICE,
     CONF_BASE_LOAD_W,
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CAPACITY_KWH,
@@ -47,12 +48,18 @@ from .const import (
     CONF_FEED_IN_PRICE,
     CONF_GRID_CHARGE_ENERGY,
     CONF_GRID_EXPORT_POWER,
+    CONF_GRID_FRIENDLY,
+    CONF_GRID_FRIENDLY_RESERVE,
     CONF_GRID_POWER,
+    CONF_GRID_SIGNAL,
+    CONF_GRID_SIGNAL_ENTITY,
+    CONF_GRID_SIGNAL_HIGH_MEANS,
     CONF_LEARNING_DAYS,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
     CONF_MAX_SOC,
     CONF_MIN_SOC,
+    CONF_NEGATIVE_PRICE_CHARGE,
     CONF_NORDPOOL_ENTRY,
     CONF_PRICE_ENTITY,
     CONF_PRICE_MARKUP,
@@ -61,6 +68,7 @@ from .const import (
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_FORECAST_FACTOR,
     CONF_PV_POWER,
+    CONF_PV_PRODUCTION,
     CONF_REGULATION_INTERVAL,
     CONF_SOC_ENTITY,
     CONF_TIBBER_HOME,
@@ -70,6 +78,7 @@ from .const import (
     DEFAULT_DISCHARGE_FIXED_W,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
+    DEFAULT_GRID_FRIENDLY_RESERVE,
     DEFAULT_LEARNING_DAYS,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
@@ -80,7 +89,9 @@ from .const import (
     DEFAULT_REGULATION_INTERVAL,
     DOMAIN,
     DischargeMode,
+    GridSignal,
     PriceSource,
+    SignalMeaning,
 )
 from .detect import async_detect
 from .sources import async_solar_forecast_domains
@@ -102,6 +113,9 @@ OPTIONAL_ENTITY_KEYS = (
     CONF_DISCHARGE_ENERGY,
     CONF_GRID_CHARGE_ENERGY,
     CONF_PV_FORECAST_ENTRY,
+    CONF_PV_PRODUCTION,
+    CONF_ALWAYS_CHARGE_PRICE,
+    CONF_GRID_SIGNAL_ENTITY,
 )
 
 
@@ -120,6 +134,9 @@ def _entity(domains: list[str], device_class: str | list[str] | None = None) -> 
 
 
 POWER_SENSOR = _entity(["sensor"], "power")
+POWER_SENSORS = EntitySelector(
+    EntitySelectorConfig(domain=["sensor"], device_class="power", multiple=True)
+)
 ENERGY_SENSOR = _entity(["sensor"], "energy")
 ENERGY_SENSORS = EntitySelector(
     EntitySelectorConfig(domain=["sensor"], device_class="energy", multiple=True)
@@ -169,9 +186,40 @@ def prices_schema() -> vol.Schema:
             vol.Required(CONF_FEED_IN_PRICE, default=DEFAULT_FEED_IN_PRICE): _number(
                 0, 100, 0.01, "ct/kWh"
             ),
+        }
+    )
+
+
+def strategy_schema() -> vol.Schema:
+    """Strategy step: thresholds and grid friendly PV charging."""
+    return vol.Schema(
+        {
             vol.Required(CONF_CYCLE_COST, default=DEFAULT_CYCLE_COST): _number(
                 0, 50, 0.1, "ct/kWh"
             ),
+            vol.Optional(CONF_ALWAYS_CHARGE_PRICE): _number(-100, 100, 0.1, "ct/kWh"),
+            vol.Required(CONF_NEGATIVE_PRICE_CHARGE, default=True): BooleanSelector(),
+            vol.Required(CONF_GRID_FRIENDLY, default=False): BooleanSelector(),
+            vol.Required(CONF_GRID_SIGNAL, default=GridSignal.PRICE): SelectSelector(
+                SelectSelectorConfig(
+                    options=[g.value for g in GridSignal],
+                    translation_key="grid_signal",
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Optional(CONF_GRID_SIGNAL_ENTITY): _entity(["sensor"]),
+            vol.Required(
+                CONF_GRID_SIGNAL_HIGH_MEANS, default=SignalMeaning.SURPLUS
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[m.value for m in SignalMeaning],
+                    translation_key="grid_signal_high_means",
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            vol.Required(
+                CONF_GRID_FRIENDLY_RESERVE, default=DEFAULT_GRID_FRIENDLY_RESERVE
+            ): _number(0, 200, 5, PERCENTAGE),
         }
     )
 
@@ -215,6 +263,7 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
         vol.Optional(CONF_GRID_POWER): POWER_SENSOR,
         vol.Optional(CONF_GRID_EXPORT_POWER): POWER_SENSOR,
         vol.Optional(CONF_PV_POWER): POWER_SENSOR,
+        vol.Optional(CONF_PV_PRODUCTION): POWER_SENSORS,
         vol.Optional(CONF_BATTERY_AC_CHARGE_POWER): POWER_SENSOR,
         vol.Optional(CONF_CHARGE_ENERGY): ENERGY_SENSORS,
         vol.Optional(CONF_DISCHARGE_ENERGY): ENERGY_SENSORS,
@@ -290,14 +339,36 @@ def validate_control(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str
     return errors
 
 
-def validate_measurement(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
-    """Validate the measurement step units."""
+def validate_strategy(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
+    """A custom grid signal needs a sensor."""
+    if (
+        data.get(CONF_GRID_FRIENDLY)
+        and data.get(CONF_GRID_SIGNAL) == GridSignal.SENSOR
+        and not data.get(CONF_GRID_SIGNAL_ENTITY)
+    ):
+        return {CONF_GRID_SIGNAL_ENTITY: "signal_entity_required"}
+    return {}
+
+
+def validate_measurement(
+    hass: HomeAssistant, data: dict[str, Any], config: dict[str, Any] | None = None
+) -> dict[str, str]:
+    """Validate the measurement step units (and grid friendly requirements)."""
     errors: dict[str, str] = {}
+    config = config or {}
+    if config.get(CONF_GRID_FRIENDLY):
+        if not data.get(CONF_PV_PRODUCTION):
+            errors[CONF_PV_PRODUCTION] = "required_for_grid_friendly"
+        if not config.get(CONF_DISCHARGE_POWER_NUMBER):
+            errors["base"] = "grid_friendly_needs_discharge_number"
+        elif not data.get(CONF_PV_FORECAST_ENTRY):
+            errors["base"] = "grid_friendly_needs_forecast"
     for key in (
         CONF_GRID_POWER,
         CONF_GRID_EXPORT_POWER,
         CONF_PV_POWER,
         CONF_BATTERY_AC_CHARGE_POWER,
+        CONF_PV_PRODUCTION,
     ):
         if err := _check_unit(hass, data.get(key), POWER_UNITS, "unit_power"):
             errors[key] = err
@@ -353,6 +424,56 @@ class _FlowMixin:
             description_placeholders=placeholders,
         )
 
+    async def _async_finish(self) -> ConfigFlowResult:
+        raise NotImplementedError
+
+    async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Price source."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_prices(self.hass, user_input)
+            self._merge(prices_schema(), user_input)
+            if not errors:
+                return await self.async_step_strategy()
+        return self._form("prices", prices_schema(), errors)
+
+    async def async_step_strategy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Charging strategy and grid friendly operation."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_strategy(self.hass, user_input)
+            self._merge(strategy_schema(), user_input)
+            if not errors:
+                return await self.async_step_control()
+        return self._form("strategy", strategy_schema(), errors)
+
+    async def async_step_control(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Control entities."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_control(self.hass, user_input)
+            self._merge(control_schema(), user_input)
+            if not errors:
+                return await self.async_step_measurement()
+        return self._form("control", control_schema(), errors)
+
+    async def async_step_measurement(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Measurement and forecast entities."""
+        schema = await measurement_schema(self.hass)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_measurement(self.hass, user_input, self._data)
+            self._merge(schema, user_input)
+            if not errors:
+                return await self._async_finish()
+        return self._form("measurement", schema, errors)
+
 
 class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
     """Initial setup."""
@@ -391,41 +512,9 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
             self._data.update(user_input)
         return self._form("user", schema, errors, {"detected": self._detected})
 
-    async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Price source."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = validate_prices(self.hass, user_input)
-            self._merge(prices_schema(), user_input)
-            if not errors:
-                return await self.async_step_control()
-        return self._form("prices", prices_schema(), errors)
-
-    async def async_step_control(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Control entities."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = validate_control(self.hass, user_input)
-            self._merge(control_schema(), user_input)
-            if not errors:
-                return await self.async_step_measurement()
-        return self._form("control", control_schema(), errors)
-
-    async def async_step_measurement(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Measurement and forecast entities."""
-        schema = await measurement_schema(self.hass)
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = validate_measurement(self.hass, user_input)
-            self._merge(schema, user_input)
-            if not errors:
-                name = self._data.pop(CONF_NAME, DEFAULT_NAME)
-                return self.async_create_entry(title=name, data={}, options=self._data)
-        return self._form("measurement", schema, errors)
+    async def _async_finish(self) -> ConfigFlowResult:
+        name = self._data.pop(CONF_NAME, DEFAULT_NAME)
+        return self.async_create_entry(title=name, data={}, options=self._data)
 
 
 class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
@@ -454,37 +543,5 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
         schema = vol.Schema({k: v for k, v in schema.schema.items() if str(k) != CONF_SOC_ENTITY})
         return self._form("init", schema, errors)
 
-    async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Price source."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = validate_prices(self.hass, user_input)
-            self._merge(prices_schema(), user_input)
-            if not errors:
-                return await self.async_step_control()
-        return self._form("prices", prices_schema(), errors)
-
-    async def async_step_control(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Control entities."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = validate_control(self.hass, user_input)
-            self._merge(control_schema(), user_input)
-            if not errors:
-                return await self.async_step_measurement()
-        return self._form("control", control_schema(), errors)
-
-    async def async_step_measurement(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Measurement and forecast entities."""
-        schema = await measurement_schema(self.hass)
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = validate_measurement(self.hass, user_input)
-            self._merge(schema, user_input)
-            if not errors:
-                return self.async_create_entry(data=self._data)
-        return self._form("measurement", schema, errors)
+    async def _async_finish(self) -> ConfigFlowResult:
+        return self.async_create_entry(data=self._data)

@@ -43,6 +43,25 @@ CONF_NEGATIVE_PRICE_CHARGE: Final = "negative_price_charge"
 CONF_GRID_FRIENDLY: Final = "grid_friendly"
 CONF_GRID_FRIENDLY_RESERVE: Final = "grid_friendly_reserve"
 DEFAULT_GRID_FRIENDLY_RESERVE: Final = 30  # % extra PV energy required
+CONF_GRID_SIGNAL: Final = "grid_signal"
+CONF_GRID_SIGNAL_ENTITY: Final = "grid_signal_entity"
+CONF_GRID_SIGNAL_HIGH_MEANS: Final = "grid_signal_high_means"
+
+
+class GridSignal(StrEnum):
+    """What decides when feeding in PV helps the grid most."""
+
+    PRICE = "price"  # day-ahead price: high = scarcity, feeding in helps
+    PV_PEAK = "pv_peak"  # own PV surplus: absorb the midday peak locally
+    SENSOR = "sensor"  # any sensor with a forecast in its attributes
+
+
+class SignalMeaning(StrEnum):
+    """Interpretation of a custom grid signal sensor."""
+
+    SURPLUS = "surplus"  # high value = much (green) power in the grid
+    SHORTAGE = "shortage"  # high value = grid needs power
+
 
 # --- Control -----------------------------------------------------------------
 CONF_CHARGE_SWITCH: Final = "charge_switch"

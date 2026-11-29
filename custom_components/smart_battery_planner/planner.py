@@ -9,6 +9,7 @@ few milliseconds even on a Raspberry Pi.
 from __future__ import annotations
 
 from bisect import bisect_right
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import math
@@ -342,7 +343,7 @@ def energy_in_window(
 def build_slots(
     prices: list[tuple[datetime, datetime, float]],
     now: datetime,
-    load_kwh_per_hour: callable,
+    load_kwh_per_hour: Callable[[datetime], float],
     pv_series: list[tuple[datetime, datetime, float]],
     max_horizon: timedelta = timedelta(hours=48),
 ) -> list[Slot]:
@@ -372,11 +373,14 @@ def grid_friendly_feed_in(
     reserve: float,
     max_out_kw: float,
     day_end: datetime,
+    usefulness: Callable[[Slot], float] | None = None,
 ) -> set[datetime]:
     """Slots (start times) in which PV should go to the grid instead of the battery.
 
-    The battery only absorbs PV in the slots with the *highest* surplus (midday
-    peak), which lowers the feed-in peak for the grid. Slots are chosen until
+    ``usefulness`` rates how helpful feeding in is in a slot (higher = more
+    helpful, e.g. the day-ahead price). The battery absorbs PV in the slots
+    where feeding in helps *least*; ties (and the default) prefer the largest
+    PV surplus, i.e. the midday peak. Slots are chosen until
     ``need_kwh * (1 + reserve)`` is covered; if the forecast surplus until
     ``day_end`` can not cover that, nothing is fed in early (safety first).
     The result is recomputed every few minutes with the actual state of charge.
@@ -398,11 +402,16 @@ def grid_friendly_feed_in(
         overflow = max(0.0, slot.pv_kwh - max_out_kw * slot.hours)
         candidates.append((surplus, overflow, slot))
     target = need_kwh * (1 + reserve)
-    absorbed = sum(overflow for _, overflow, _ in candidates)
     if sum(surplus for surplus, _, _ in candidates) < target:
         return set()
+
+    def order(item: tuple[float, float, Slot]) -> tuple[float, float]:
+        surplus, _, slot = item
+        return (usefulness(slot) if usefulness else 0.0, -surplus)
+
+    absorbed = sum(overflow for _, overflow, _ in candidates)
     charge: set[datetime] = set()
-    for surplus, overflow, slot in sorted(candidates, key=lambda item: -item[0]):
+    for surplus, overflow, slot in sorted(candidates, key=order):
         if absorbed >= target:
             break
         absorbed += surplus - overflow

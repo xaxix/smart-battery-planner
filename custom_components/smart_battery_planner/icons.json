@@ -1,32 +1,79 @@
 {
   "entity": {
     "binary_sensor": {
-      "grid_charging": {"default": "mdi:transmission-tower-import"},
-      "discharge_allowed": {"default": "mdi:home-battery"}
+      "grid_charging": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "discharge_allowed": {
+        "default": "mdi:home-battery"
+      }
     },
-    "select": {"mode": {"default": "mdi:cog"}},
+    "select": {
+      "mode": {
+        "default": "mdi:cog"
+      }
+    },
     "sensor": {
       "action": {
         "default": "mdi:battery-sync",
-        "state": {"charge": "mdi:battery-charging", "hold": "mdi:battery-lock", "discharge": "mdi:battery-arrow-down"}
+        "state": {
+          "charge": "mdi:battery-charging",
+          "hold": "mdi:battery-lock",
+          "discharge": "mdi:battery-arrow-down",
+          "feed_in": "mdi:transmission-tower-export"
+        }
       },
-      "target_soc": {"default": "mdi:battery-arrow-up"},
-      "current_price": {"default": "mdi:cash-clock"},
-      "break_even_price": {"default": "mdi:scale-balance"},
-      "stored_energy_cost": {"default": "mdi:cash-check"},
-      "expected_savings": {"default": "mdi:piggy-bank-outline"},
-      "savings_total": {"default": "mdi:piggy-bank"},
-      "savings_grid": {"default": "mdi:transmission-tower"},
-      "savings_pv": {"default": "mdi:solar-power"},
-      "savings_today": {"default": "mdi:piggy-bank"},
-      "measured_efficiency": {"default": "mdi:percent-circle"},
-      "planning_efficiency": {"default": "mdi:percent-circle-outline"},
-      "next_charge": {"default": "mdi:clock-start"},
-      "load_forecast": {"default": "mdi:home-lightning-bolt"},
-      "pv_forecast": {"default": "mdi:solar-power-variant"},
-      "charged_grid": {"default": "mdi:battery-plus"},
-      "charged_pv": {"default": "mdi:solar-panel"},
-      "discharged": {"default": "mdi:battery-minus"}
+      "target_soc": {
+        "default": "mdi:battery-arrow-up"
+      },
+      "current_price": {
+        "default": "mdi:cash-clock"
+      },
+      "break_even_price": {
+        "default": "mdi:scale-balance"
+      },
+      "stored_energy_cost": {
+        "default": "mdi:cash-check"
+      },
+      "expected_savings": {
+        "default": "mdi:piggy-bank-outline"
+      },
+      "savings_total": {
+        "default": "mdi:piggy-bank"
+      },
+      "savings_grid": {
+        "default": "mdi:transmission-tower"
+      },
+      "savings_pv": {
+        "default": "mdi:solar-power"
+      },
+      "savings_today": {
+        "default": "mdi:piggy-bank"
+      },
+      "measured_efficiency": {
+        "default": "mdi:percent-circle"
+      },
+      "planning_efficiency": {
+        "default": "mdi:percent-circle-outline"
+      },
+      "next_charge": {
+        "default": "mdi:clock-start"
+      },
+      "load_forecast": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "pv_forecast": {
+        "default": "mdi:solar-power-variant"
+      },
+      "charged_grid": {
+        "default": "mdi:battery-plus"
+      },
+      "charged_pv": {
+        "default": "mdi:solar-panel"
+      },
+      "discharged": {
+        "default": "mdi:battery-minus"
+      }
     }
   }
 }

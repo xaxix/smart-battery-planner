@@ -31,6 +31,7 @@ from .const import (
     CONF_PRICE_SOURCE,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_POWER,
+    CONF_PV_PRODUCTION,
     CONF_SOC_ENTITY,
     PriceSource,
 )
@@ -161,6 +162,24 @@ RULES: dict[str, Rule] = {
         ),
         platform_bonus=_BATTERY_BONUS,
     ),
+    CONF_PV_PRODUCTION: Rule(
+        domains=("sensor",),
+        device_classes=("power",),
+        keywords={
+            "solar 1 watts": 4,
+            "solar 2 watts": 4,
+            "solar in power": 4,
+            "pv1 input": 4,
+            "pv2 input": 4,
+            "pv input power": 4,
+            "pv power": 3,
+            "solar power": 3,
+            "pv leistung": 3,
+            "pv erzeugung": 3,
+        },
+        negative=("forecast", "estimate", "prognose", "inverter output", "limit", "max", "today"),
+        platform_bonus=_BATTERY_BONUS,
+    ),
     CONF_GRID_POWER: Rule(
         domains=("sensor",),
         device_classes=("power",),
@@ -248,7 +267,7 @@ RULES: dict[str, Rule] = {
 
 # Energy counters may consist of several sensors of one device (e.g. "from AC" +
 # "from DC"); they are summed.
-MULTI_FIELDS = frozenset({CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY})
+MULTI_FIELDS = frozenset({CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY, CONF_PV_PRODUCTION})
 
 # Fields are assigned in this order; an entity is used for one field only.
 FIELD_ORDER = (
@@ -260,6 +279,7 @@ FIELD_ORDER = (
     CONF_CHARGE_SWITCH,
     CONF_DISCHARGE_POWER_NUMBER,
     CONF_PV_POWER,
+    CONF_PV_PRODUCTION,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
 )

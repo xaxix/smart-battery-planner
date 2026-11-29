@@ -8,6 +8,7 @@ from custom_components.smart_battery_planner.planner import (
     Slot,
     build_slots,
     energy_in_window,
+    grid_friendly_feed_in,
     optimize,
 )
 
@@ -120,3 +121,59 @@ def test_discharge_power_limit_respected_in_peak():
     assert peak.action is Action.DISCHARGE
     assert abs(peak.battery_out_kwh - 0.4) < 1e-9
     assert abs(peak.grid_import_kwh - 1.1) < 1e-9
+
+
+def test_force_charge_slots():
+    """Slots below the 'always charge' threshold charge even without later benefit."""
+    prices = [0.30] * 6
+    prices[1] = 0.05
+    force = [p <= 0.05 for p in prices]
+    plan = optimize(_slots(prices), PARAMS, 0.1, NOW, force_charge=force)
+    assert plan.slots[1].action is Action.CHARGE
+    plain = optimize(_slots(prices), PARAMS, 0.1, NOW)
+    # without forcing it would still charge (0.05/0.85 < 0.30); check a no-benefit case
+    flat = [0.30] * 6
+    forced_flat = optimize(_slots(flat), PARAMS, 0.1, NOW, force_charge=[True] + [False] * 5)
+    assert forced_flat.slots[0].action is Action.CHARGE
+    assert optimize(_slots(flat), PARAMS, 0.1, NOW).slots[0].action is not Action.CHARGE
+    assert plain.slots[1].action is Action.CHARGE
+
+
+def _pv_day(prices, pv, load=0.1):
+    return [
+        Slot(NOW + timedelta(hours=h), NOW + timedelta(hours=h + 1), prices[h], load, pv[h])
+        for h in range(len(prices))
+    ]
+
+
+def test_grid_friendly_pv_peak_and_price():
+    """Morning/afternoon PV goes to the grid, battery absorbs the chosen hours."""
+    pv = [0, 0, 0, 0, 0, 0, 0.3, 0.5, 0.8, 1.0, 1.2, 1.2, 1.0, 0.8, 0.5, 0.3, 0, 0]
+    prices = [0.30] * 18
+    prices[9] = 0.10  # cheapest (oversupply) hour
+    prices[12] = 0.12
+    slots = _pv_day(prices, pv)
+    params = BatteryParams(2.0, 0.1, 1.0, 0.8, 0.8, 0.85, 0.01)
+    plan = optimize(slots, params, 0.1, NOW)
+    need = (1.0 - 0.1) * 2.0 / params.eta
+    day_end = NOW + timedelta(hours=18)
+    starts = [s.start for s in slots]
+
+    peak = grid_friendly_feed_in(slots, plan, need, 0.3, 0.8, day_end)
+    assert starts[6] in peak and starts[7] in peak  # morning fed in
+    assert starts[10] not in peak and starts[11] not in peak  # peak charges
+
+    by_price = grid_friendly_feed_in(
+        slots, plan, need, 0.3, 0.8, day_end, usefulness=lambda s: s.price
+    )
+    assert starts[9] not in by_price and starts[12] not in by_price  # cheapest absorbed
+    assert starts[6] in by_price
+
+
+def test_grid_friendly_needs_enough_pv():
+    """Not enough forecast PV for need + reserve -> never feed in early."""
+    pv = [0, 0.3, 0.4, 0.3, 0]
+    slots = _pv_day([0.3] * 5, pv)
+    params = BatteryParams(2.0, 0.1, 1.0, 0.8, 0.8, 0.85, 0.01)
+    plan = optimize(slots, params, 0.1, NOW)
+    assert grid_friendly_feed_in(slots, plan, 1.9, 0.3, 0.8, NOW + timedelta(hours=5)) == set()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
@@ -33,6 +34,9 @@ from .const import (
     CONF_GRID_FRIENDLY,
     CONF_GRID_FRIENDLY_RESERVE,
     CONF_GRID_POWER,
+    CONF_GRID_SIGNAL,
+    CONF_GRID_SIGNAL_ENTITY,
+    CONF_GRID_SIGNAL_HIGH_MEANS,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
     CONF_MAX_SOC,
@@ -56,7 +60,9 @@ from .const import (
     STORAGE_VERSION,
     UPDATE_INTERVAL,
     Action,
+    GridSignal,
     Mode,
+    SignalMeaning,
 )
 from .controller import BatteryController
 from .planner import (
@@ -76,6 +82,7 @@ from .sources import (
     async_fetch_pv_forecast,
     async_learn_load_profile,
     current_price,
+    parse_price_attributes,
 )
 from .tracker import SavingsTracker
 
@@ -409,11 +416,44 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
         day_end = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(days=1))
         feed_in = grid_friendly_feed_in(
-            slots, data.plan, need, reserve, params.max_discharge_kw, day_end
+            slots,
+            data.plan,
+            need,
+            reserve,
+            params.max_discharge_kw,
+            day_end,
+            self._grid_usefulness(),
         )
         for planned in data.plan.slots:
             if planned.start in feed_in and planned.action is not Action.CHARGE:
                 planned.action = Action.FEED_IN
+
+    def _grid_usefulness(self) -> Callable[[Slot], float] | None:
+        """How helpful feeding in is per slot (higher = more helpful); None = PV peak."""
+        signal = self.options.get(CONF_GRID_SIGNAL, GridSignal.PRICE)
+        if signal == GridSignal.PRICE:
+            return lambda slot: slot.price
+        if signal != GridSignal.SENSOR:
+            return None
+        entity_id = self.options.get(CONF_GRID_SIGNAL_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None:
+            return None
+        series = parse_price_attributes(dict(state.attributes), 1.0)
+        if not series:
+            return None  # no forecast in the attributes -> fall back to PV peak
+        sign = (
+            1.0
+            if self.options.get(CONF_GRID_SIGNAL_HIGH_MEANS, SignalMeaning.SURPLUS)
+            == SignalMeaning.SHORTAGE
+            else -1.0
+        )
+
+        def usefulness(slot: Slot) -> float:
+            value = current_price(series, slot.start)
+            return 0.0 if value is None else sign * value
+
+        return usefulness
 
     def _pv_production(self) -> float | None:
         return self._sum_states(self.options.get(CONF_PV_PRODUCTION))
