@@ -23,7 +23,7 @@ median is used, which is robust against outliers.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import date
 from statistics import median
 from typing import Any
@@ -254,7 +254,7 @@ class SavingsTracker:
         if not data:
             return cls()
         eff_data = data.get("efficiency") or {}
-        known = {k: v for k, v in data.items() if k in cls.__dataclass_fields__}
+        known = {k: v for k, v in data.items() if k in {f.name for f in fields(cls)}}
         known["efficiency"] = EfficiencyEstimator(
             anchors=dict(eff_data.get("anchors", {})),
             samples=list(eff_data.get("samples", [])),

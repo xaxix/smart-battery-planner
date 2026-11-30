@@ -225,9 +225,11 @@ class _Ctx:
     targets: set[int]
 
     def actions(self, t: int) -> tuple[Action, ...]:
+        """Actions allowed in slot ``t``."""
         return (Action.CHARGE,) if self.forced[t] else self.allowed
 
     def simulate(self, action: Action, stored: float, t: int) -> _Step:
+        """Simulate ``action`` in slot ``t`` starting from ``stored`` kWh."""
         return _simulate(
             action, stored, self.slots[t], self.fractions[t], self.params, self.e_min, self.e_max
         )

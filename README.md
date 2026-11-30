@@ -291,6 +291,8 @@ Plan-Attribute bleiben außerhalb der Datenbank.
 
 ## English summary
 
+<p align="center"><img src="assets/overview-en.svg" alt="Overview: electricity prices, PV forecast, grid meter, battery and inverter feed the planner; it learns consumption, computes the plan, applies rules and secures the state of charge; the results are automatic control, sensors, savings, efficiency and a dashboard card" width="900"></p>
+
 Smart Battery Planner plans and controls a home battery from dynamic prices (e.g. Tibber, Nord Pool
 or any sensor with price forecast attributes), PV forecast (energy forecast integrations) and a
 consumption profile learned from long-term statistics. It is **brand neutral**: it only uses entities
