@@ -158,7 +158,6 @@ def _price_unit(currency: str) -> str:
 
 
 SENSORS: tuple[SmartBatterySensorDescription, ...] = (
-    # First: the "action" sensor links to it in its forecast attribute.
     SmartBatterySensorDescription(
         key="soc",
         device_class=SensorDeviceClass.BATTERY,
@@ -167,13 +166,6 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
         suggested_display_precision=0,
         value_fn=lambda c: None if c.data.soc is None else round(c.data.soc * 100, 1),
         attr_fn=lambda c: {"source": c.data.soc_source},
-    ),
-    SmartBatterySensorDescription(
-        key="action",
-        device_class=SensorDeviceClass.ENUM,
-        options=[a.value for a in Action],
-        value_fn=lambda c: c.data.action.value,
-        attr_fn=_plan_attributes,
     ),
     SmartBatterySensorDescription(
         key="target_soc",
@@ -304,6 +296,14 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=2,
         value_fn=lambda c: round(c.tracker.discharged_kwh, 3),
+    ),
+    # Last: its forecast attribute links to the entity ids of the sensors above.
+    SmartBatterySensorDescription(
+        key="action",
+        device_class=SensorDeviceClass.ENUM,
+        options=[a.value for a in Action],
+        value_fn=lambda c: c.data.action.value,
+        attr_fn=_plan_attributes,
     ),
 )
 
