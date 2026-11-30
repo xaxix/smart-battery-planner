@@ -300,11 +300,13 @@ def project_stored_cost(
         grid_part = slot.battery_in_kwh - pv_part
         kwh += slot.battery_in_kwh
         cost += grid_part * slot.price + pv_part * feed_in_price
-        if slot.battery_out_kwh > 0 and kwh > 1e-9:
-            keep = 1.0 - min(1.0, slot.battery_out_kwh / efficiency / kwh)
-            kwh *= keep
-            cost *= keep
         if slot.soc_end <= min_soc + 0.01:
             kwh = cost = 0.0  # empty battery: the rest were losses
+        elif slot.battery_out_kwh > 0 and kwh > 1e-9:
+            # Energy of unknown origin (e.g. missed counter readings) can outlast
+            # the tracked pool; keep its average until the battery is empty.
+            average = cost / kwh
+            kwh = max(1e-3, kwh - slot.battery_out_kwh / efficiency)
+            cost = average * kwh
         values.append(_average(kwh, cost))
     return values

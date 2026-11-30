@@ -96,3 +96,16 @@ def test_project_stored_cost_follows_charging_pv_and_discharge() -> None:
     assert round(values[2], 4) == 0.175  # 0.70 / 4 kWh
     assert round(values[3], 4) == 0.175  # proportional discharge keeps the average
     assert values[4] is None  # battery empty
+
+
+def test_project_stored_cost_continues_while_battery_not_empty() -> None:
+    """A tracked pool smaller than the content does not end the line early."""
+    from custom_components.smart_battery_planner.tracker import (  # noqa: PLC0415
+        SavingsTracker,
+        project_stored_cost,
+    )
+
+    tracker = SavingsTracker(grid_pool_kwh=0.5, grid_pool_cost=0.15)
+    slots = [_slot(0.50, 0.5, battery_out=1.0), _slot(0.50, 0.3, battery_out=0.5)]
+    values = project_stored_cost(tracker, slots, feed_in_price=0.0, efficiency=0.85, min_soc=0.1)
+    assert [round(v, 4) for v in values] == [0.30, 0.30, 0.30]
