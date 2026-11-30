@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.11.0] – 2026-11-30
+
+### Neu
+- **Einrichtungs-Assistent „Deine Anlage“:** Die Einrichtung fragt zuerst, wie die Batterie
+  angeschlossen ist (Powerstation mit Mikro-Wechselrichter, Hybrid-Wechselrichter, Batterie mit eigenem
+  Wechselrichter, nur Empfehlungen), welche Integrationen Batterie, Wechselrichter und Stromzähler
+  liefern und welche Mess-Steckdosen Batterie und Wechselrichter messen. Danach kommen die Vorschläge
+  nur von diesen Geräten; aus den Mess-Steckdosen werden Schalter Netzladen, AC-Ladeleistung, aus dem
+  Netz geladene Energie und Wechselrichter-Ausgang direkt übernommen. Bei einer Powerstation werden
+  zusätzlich Nulleinspeisung und der zweite Ladestand-Sensor des Wechselrichters vorgeschlagen.
+- **Optionen → „Anlage & Assistent“:** die Fragen erneut beantworten und die Entitäten neu erkennen.
+
+### Geändert
+- „Voll laden, wenn günstig → Wenn laden, dann voll“ nutzt die ganze günstige Phase um einen geplanten
+  Ladeblock, nicht nur dessen Viertelstunden.
+
 ## [0.10.0] – 2026-11-30
 
 ### Neu
@@ -205,6 +221,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.11.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.11.0
 [0.10.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.10.0
 [0.9.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.2
 [0.9.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.1

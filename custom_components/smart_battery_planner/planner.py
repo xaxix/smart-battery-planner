@@ -527,3 +527,30 @@ def below_average_flags(slots: list[Slot], percent: float) -> list[bool]:
         average = sum(window) / len(window)
         flags.append(slot.price <= average - abs(average) * percent / 100)
     return flags
+
+
+def extend_blocks(flags: list[bool], prices: list[float]) -> list[bool]:
+    """Grow every block of flagged slots by neighbours that are not more expensive.
+
+    A planned charging block may cover only part of a cheap period; "fill up when
+    charging" should use the whole period, so the block may end full.
+    """
+    result = list(flags)
+    index = 0
+    while index < len(flags):
+        if not flags[index]:
+            index += 1
+            continue
+        end = index
+        while end + 1 < len(flags) and flags[end + 1]:
+            end += 1
+        limit = max(prices[index : end + 1]) + 1e-9
+        start = index
+        while start > 0 and prices[start - 1] <= limit:
+            start -= 1
+        stop = end
+        while stop + 1 < len(prices) and prices[stop + 1] <= limit:
+            stop += 1
+        result[start : stop + 1] = [True] * (stop - start + 1)
+        index = end + 1
+    return result

@@ -38,6 +38,7 @@ async def _open(hass: HomeAssistant, entry: MockConfigEntry):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.MENU
     assert result["menu_options"] == [
+        "installation",
         "battery",
         "prices",
         "strategy",

@@ -1,6 +1,26 @@
 {
   "config": {
     "step": {
+      "installation": {
+        "title": "Your installation",
+        "description": "A few questions about your installation – the following steps are then pre-filled accordingly. Everything is optional; leave unknown answers empty.",
+        "data": {
+          "layout": "How is the battery connected?",
+          "installation_battery": "Integration of the battery",
+          "installation_inverter": "Integration of the inverter",
+          "installation_meter": "Integration of the grid meter",
+          "battery_plug_device": "Smart plug in front of the battery",
+          "inverter_plug_device": "Smart plug at the inverter"
+        },
+        "data_description": {
+          "layout": "Sets sensible defaults, e.g. zero export for a power station with a micro inverter.",
+          "installation_battery": "Only entities of this integration are suggested for state of charge, energy counters and battery control. Example: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+          "installation_inverter": "Only needed if the inverter comes from a different integration than the battery. Example: OpenDTU, Hoymiles.",
+          "installation_meter": "Provides the grid power at the main meter. Example: Shelly, Tibber, HomeWizard.",
+          "battery_plug_device": "Smart plug with power metering that the battery charges from. Grid charging switch, battery AC charging power and grid charged energy are taken from it. Example: Shelly Plug.",
+          "inverter_plug_device": "Smart plug with power metering through which the inverter feeds the house. The inverter output power is taken from it. Example: Shelly Plug."
+        }
+      },
       "user": {
         "title": "Battery",
         "description": "Works with any battery, meter and price provider. Detected in your installation: **{detected}**. Matching entities are pre-filled in all steps – please check them. Rarely needed settings are under „Advanced“; the strategy (price thresholds, grid friendly charging) is set later in the options menu.",
@@ -419,12 +439,33 @@
         "title": "Change settings",
         "description": "Choose a section. Changes are applied when you select **Save**.",
         "menu_options": {
+          "installation": "Installation & assistant",
           "battery": "Battery",
           "prices": "Electricity price",
           "strategy": "Strategy",
           "control": "Battery control",
           "measurement": "Measurement & forecast",
           "save": "Save"
+        }
+      },
+      "installation": {
+        "title": "Your installation",
+        "description": "Answer the questions and the integration detects the entities again. Detected values replace the current ones – review the sections afterwards and choose **Save**.",
+        "data": {
+          "layout": "How is the battery connected?",
+          "installation_battery": "Integration of the battery",
+          "installation_inverter": "Integration of the inverter",
+          "installation_meter": "Integration of the grid meter",
+          "battery_plug_device": "Smart plug in front of the battery",
+          "inverter_plug_device": "Smart plug at the inverter"
+        },
+        "data_description": {
+          "layout": "Sets sensible defaults, e.g. zero export for a power station with a micro inverter.",
+          "installation_battery": "Only entities of this integration are suggested for state of charge, energy counters and battery control. Example: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+          "installation_inverter": "Only needed if the inverter comes from a different integration than the battery. Example: OpenDTU, Hoymiles.",
+          "installation_meter": "Provides the grid power at the main meter. Example: Shelly, Tibber, HomeWizard.",
+          "battery_plug_device": "Smart plug with power metering that the battery charges from. Grid charging switch, battery AC charging power and grid charged energy are taken from it. Example: Shelly Plug.",
+          "inverter_plug_device": "Smart plug with power metering through which the inverter feeds the house. The inverter output power is taken from it. Example: Shelly Plug."
         }
       }
     },
@@ -481,6 +522,15 @@
         "when_charging": "When charging, fill up",
         "cheapest_hours": "Cheapest hours of the day",
         "below_average": "Well below average"
+      }
+    },
+    "layout": {
+      "options": {
+        "portable": "Power station or battery with a micro inverter (balcony solar)",
+        "hybrid": "Hybrid inverter with battery",
+        "ac_battery": "Battery with its own inverter on the house grid",
+        "recommend_only": "Recommendations only, no control",
+        "other": "Other / not sure"
       }
     }
   },

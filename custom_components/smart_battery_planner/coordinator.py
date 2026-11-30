@@ -91,6 +91,7 @@ from .planner import (
     build_slots,
     cheapest_hours_flags,
     energy_in_window,
+    extend_blocks,
     grid_friendly_feed_in,
     optimize,
     phase_ends,
@@ -541,15 +542,19 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags))
         )
         if self.options.get(CONF_CHEAP_FILL) == CheapFill.WHEN_CHARGING:
-            # Every planned grid charging block becomes a phase that ends full.
-            charging = [
-                f or p.action is Action.CHARGE for f, p in zip(flags, data.plan.slots, strict=True)
-            ]
+            charging = self._charging_phases(flags, data.plan, slots)
             if charging != flags:
                 data.plan = await self.hass.async_add_executor_job(
                     partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(charging))
                 )
         self._apply_grid_friendly(data, slots, params)
+
+    @staticmethod
+    def _charging_phases(flags: list[bool], plan: Plan, slots: list) -> list[bool]:
+        """'When charging, fill up': planned charging blocks, grown to the whole cheap period."""
+        planned = [p.action is Action.CHARGE for p in plan.slots]
+        blocks = extend_blocks(planned, [slot.price for slot in slots])
+        return [f or b for f, b in zip(flags, blocks, strict=True)]
 
     def _fill_flags(self, slots: list) -> list[bool]:
         """Slots of phases that must end with a full battery (rules of the strategy)."""

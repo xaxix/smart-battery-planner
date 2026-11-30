@@ -28,6 +28,7 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
     battery = cf.battery_schema()
     user = battery.extend({cf.vol.Required(CONF_NAME): str})
     shared = {
+        "installation": await cf.installation_schema(hass),
         "prices": cf.prices_schema(),
         "control": cf.control_schema(),
         "control_select": cf.control_select_schema(["Mode A", "Mode B"]),
@@ -93,7 +94,15 @@ async def test_flow_fields_translated(hass: HomeAssistant, lang: str) -> None:
         for step_id, schema in steps.items():
             _check_step(tr, flow, step_id, schema, missing)
     menu = tr["options"]["step"].get("init", {}).get("menu_options", {})
-    for option in ("battery", "prices", "strategy", "control", "measurement", "save"):
+    for option in (
+        "installation",
+        "battery",
+        "prices",
+        "strategy",
+        "control",
+        "measurement",
+        "save",
+    ):
         if not menu.get(option):
             missing.append(f"options.step.init.menu_options.{option}")
     assert not missing, missing

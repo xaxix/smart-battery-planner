@@ -18,6 +18,7 @@ async def test_setup_with_visible_fields_only(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
     hass.states.async_set("sensor.price", "0.3", {"unit_of_measurement": "EUR/kWh"})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # assistant
     assert _visible(result) == [
         "name",
         "soc_entity",

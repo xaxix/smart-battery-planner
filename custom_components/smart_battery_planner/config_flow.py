@@ -22,10 +22,14 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     BooleanSelector,
     ConfigEntrySelector,
     ConfigEntrySelectorConfig,
+    DeviceSelector,
+    DeviceSelectorConfig,
+    EntityFilterSelectorConfig,
     EntitySelector,
     EntitySelectorConfig,
     NumberSelector,
@@ -42,6 +46,7 @@ from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
     CONF_BASE_LOAD_W,
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_PLUG,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
@@ -65,6 +70,11 @@ from .const import (
     CONF_GRID_SIGNAL,
     CONF_GRID_SIGNAL_ENTITY,
     CONF_GRID_SIGNAL_HIGH_MEANS,
+    CONF_INSTALL_BATTERY,
+    CONF_INSTALL_INVERTER,
+    CONF_INSTALL_METER,
+    CONF_INVERTER_PLUG,
+    CONF_LAYOUT,
     CONF_LEARNING_DAYS,
     CONF_LOAD_MARGIN,
     CONF_LOAD_SHARE,
@@ -115,10 +125,11 @@ from .const import (
     CheapFill,
     DischargeMode,
     GridSignal,
+    Layout,
     PriceSource,
     SignalMeaning,
 )
-from .detect import async_detect
+from .detect import IGNORED_PLATFORMS, Installation, async_detect, async_integration_name
 from .sources import async_solar_forecast_domains
 
 SELECT_OPTION_KEYS = (
@@ -272,6 +283,73 @@ ENERGY_SENSOR = _entity(["sensor"], "energy")
 ENERGY_SENSORS = EntitySelector(
     EntitySelectorConfig(domain=["sensor"], device_class="energy", multiple=True)
 )
+
+
+INSTALLATION_KEYS = (
+    CONF_LAYOUT,
+    CONF_INSTALL_BATTERY,
+    CONF_INSTALL_INVERTER,
+    CONF_INSTALL_METER,
+    CONF_BATTERY_PLUG,
+    CONF_INVERTER_PLUG,
+)
+
+
+async def _integration_options(hass: HomeAssistant) -> list[SelectOptionDict]:
+    """Integrations that provide entities in this installation (for the assistant)."""
+    domains = {
+        entry.platform
+        for entry in er.async_get(hass).entities.values()
+        if not entry.disabled and entry.platform not in IGNORED_PLATFORMS
+    }
+    options = [
+        SelectOptionDict(value=domain, label=await async_integration_name(hass, domain))
+        for domain in domains
+    ]
+    return sorted(options, key=lambda option: option["label"].lower())
+
+
+async def installation_schema(hass: HomeAssistant) -> vol.Schema:
+    """Setup assistant: kind of installation, integrations and smart plugs."""
+    integrations = SelectSelector(
+        SelectSelectorConfig(
+            options=await _integration_options(hass), mode=SelectSelectorMode.DROPDOWN
+        )
+    )
+    return vol.Schema(
+        {
+            vol.Required(CONF_LAYOUT, default=Layout.OTHER): SelectSelector(
+                SelectSelectorConfig(
+                    options=[layout.value for layout in Layout],
+                    translation_key="layout",
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Optional(CONF_INSTALL_BATTERY): integrations,
+            vol.Optional(CONF_INSTALL_INVERTER): integrations,
+            vol.Optional(CONF_INSTALL_METER): integrations,
+            vol.Optional(CONF_BATTERY_PLUG): DeviceSelector(
+                DeviceSelectorConfig(entity=[EntityFilterSelectorConfig(domain="switch")])
+            ),
+            vol.Optional(CONF_INVERTER_PLUG): DeviceSelector(
+                DeviceSelectorConfig(
+                    entity=[EntityFilterSelectorConfig(domain="sensor", device_class="power")]
+                )
+            ),
+        }
+    )
+
+
+def installation_from(data: dict[str, Any]) -> Installation:
+    """Assistant answers (as stored in the options) for the detection."""
+    return Installation(
+        layout=data.get(CONF_LAYOUT, Layout.OTHER),
+        battery=data.get(CONF_INSTALL_BATTERY) or None,
+        inverter=data.get(CONF_INSTALL_INVERTER) or None,
+        meter=data.get(CONF_INSTALL_METER) or None,
+        battery_plug=data.get(CONF_BATTERY_PLUG) or None,
+        inverter_plug=data.get(CONF_INVERTER_PLUG) or None,
+    )
 
 
 def battery_schema() -> vol.Schema:
@@ -689,6 +767,23 @@ class _FlowMixin:
         """What follows a completed step (linear in setup, menu in options)."""
         raise NotImplementedError
 
+    async def async_step_installation(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Assistant: kind of installation, integrations and smart plugs."""
+        schema = await installation_schema(self.hass)
+        if user_input is None:
+            return self._form("installation", schema)
+        for key in INSTALLATION_KEYS:
+            if user_input.get(key):
+                self._data[key] = user_input[key]
+            else:
+                self._data.pop(key, None)
+        return await self._async_installation_done(installation_from(self._data))
+
+    async def _async_installation_done(self, installation: Installation) -> ConfigFlowResult:
+        raise NotImplementedError
+
     async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Price source."""
         errors: dict[str, str] = {}
@@ -780,6 +875,7 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         """Initialize."""
         self._data: dict[str, Any] = {}
         self._detected: str | None = None
+        self._installation: Installation | None = None
 
     @staticmethod
     @callback
@@ -788,7 +884,9 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         return SmartBatteryOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Battery settings."""
+        """Battery settings (after the assistant's questions about the installation)."""
+        if self._installation is None:
+            return await self.async_step_installation()
         existing = len(self.hass.config_entries.async_entries(DOMAIN))
         default_name = f"{DEFAULT_NAME} {existing + 1}" if existing else DEFAULT_NAME
         schema = vol.Schema({vol.Required(CONF_NAME, default=default_name): TextSelector()}).extend(
@@ -798,7 +896,9 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
             # Pre-fill every step with entities found in this installation.
             # Skip entities that already belong to another battery instance.
             detection = await async_detect(
-                self.hass, exclude=entities_of_other_entries(self.hass, EXCLUSIVE_KEYS, None)
+                self.hass,
+                exclude=entities_of_other_entries(self.hass, EXCLUSIVE_KEYS, None),
+                installation=self._installation,
             )
             self._data.update(detection.suggestions)
             self._detected = detection.summary("–")
@@ -813,6 +913,10 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
                 return await self.async_step_prices()
             self._data.update(user_input)
         return self._form("user", schema, errors, {"detected": self._detected})
+
+    async def _async_installation_done(self, installation: Installation) -> ConfigFlowResult:
+        self._installation = installation
+        return await self.async_step_user()
 
     async def _async_next(self, done_step: str) -> ConfigFlowResult:
         # The strategy starts with defaults; it is changed later in the options menu.
@@ -847,7 +951,15 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
                     self._data[key] = [self._data[key]]
         return self.async_show_menu(
             step_id="init",
-            menu_options=["battery", "prices", "strategy", "control", "measurement", "save"],
+            menu_options=[
+                "installation",
+                "battery",
+                "prices",
+                "strategy",
+                "control",
+                "measurement",
+                "save",
+            ],
         )
 
     async def async_step_battery(
@@ -869,6 +981,16 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
         if new_soc and new_soc != self.config_entry.unique_id:
             self.hass.config_entries.async_update_entry(self.config_entry, unique_id=new_soc)
         return self.async_create_entry(data=self._data)
+
+    async def _async_installation_done(self, installation: Installation) -> ConfigFlowResult:
+        """Re-run the detection with the answers; the user reviews the sections, then saves."""
+        detection = await async_detect(
+            self.hass,
+            exclude=entities_of_other_entries(self.hass, EXCLUSIVE_KEYS, self._own_entry_id),
+            installation=installation,
+        )
+        self._data.update(detection.suggestions)
+        return await self.async_step_init()
 
     async def _async_next(self, done_step: str) -> ConfigFlowResult:
         return await self.async_step_init()

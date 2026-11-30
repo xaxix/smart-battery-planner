@@ -96,8 +96,9 @@ Preise, PV-Prognose oder Batterie eine Cloud nutzen, hängt von den jeweiligen I
 
 ### Wie finde ich die richtige Entität für ein Feld?
 
-Der Assistent schlägt passende Entitäten vor. Zum Prüfen: *Einstellungen → Geräte & Dienste →
-Entitäten* öffnen und nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
+Der Assistent schlägt passende Entitäten vor – am treffsichersten, wenn du im ersten Schritt
+**Deine Anlage** die Integrationen und Mess-Steckdosen angibst. Zum Prüfen: *Einstellungen → Geräte &
+Dienste → Entitäten* öffnen und nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
 
 | Feld | Einheit | Woran du sie erkennst |
 |---|---|---|
@@ -169,7 +170,8 @@ Die Integration stellt den Modus dann passend zur geplanten Aktion um.
 ### Wie ändere ich Einstellungen später?
 
 *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
-Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. Selten benötigte Felder
+Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. **Anlage & Assistent**
+stellt die Fragen zur Anlage erneut und erkennt die Entitäten neu. Selten benötigte Felder
 stehen im eingeklappten Abschnitt **„Erweitert“**, die Netzsignal-Einstellungen im Bereich *Strategie*
 unter **„Netzdienliches Laden“**.
 
@@ -183,6 +185,10 @@ Hersteller richtest du nach demselben Muster ein.
 ### EcoFlow PowerStream mit Delta/River (Integration `ecoflow_cloud`)
 
 Diese Installation zeigt auch das [Schaubild in der README](README.md#typische-installation--wo-trage-ich-was-ein).
+
+**Antworten im Assistenten:** *Powerstation oder Akku mit Mikro-Wechselrichter*, Integration der
+Batterie *EcoFlow Cloud*, Integration des Stromzählers z. B. *Shelly*, Mess-Steckdose vor der
+Batterie und Mess-Steckdose am Wechselrichter auswählen. Danach sind die Felder unten vorbelegt.
 
 **Batterie**
 

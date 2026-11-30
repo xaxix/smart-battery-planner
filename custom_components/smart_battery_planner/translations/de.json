@@ -1,6 +1,26 @@
 {
   "config": {
     "step": {
+      "installation": {
+        "title": "Deine Anlage",
+        "description": "Ein paar Fragen zu deiner Anlage – danach sind die folgenden Schritte passend vorbelegt. Alles ist optional; unbekannte Angaben einfach leer lassen.",
+        "data": {
+          "layout": "Wie ist die Batterie angeschlossen?",
+          "installation_battery": "Integration der Batterie",
+          "installation_inverter": "Integration des Wechselrichters",
+          "installation_meter": "Integration des Stromzählers",
+          "battery_plug_device": "Mess-Steckdose vor der Batterie",
+          "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
+        },
+        "data_description": {
+          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter.",
+          "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+          "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
+          "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
+          "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
+          "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+        }
+      },
       "user": {
         "title": "Batterie",
         "description": "Funktioniert mit jeder Batterie, jedem Zähler und jedem Preisanbieter. In deiner Installation erkannt: **{detected}**. Passende Entitäten sind in allen Schritten vorausgefüllt – bitte prüfen. Selten benötigte Einstellungen findest du unter „Erweitert“, die Strategie (Preisschwellen, netzdienliches Laden) später im Menü der Optionen.",
@@ -419,12 +439,33 @@
         "title": "Einstellungen ändern",
         "description": "Wähle einen Bereich. Änderungen werden übernommen, sobald du **Speichern** wählst.",
         "menu_options": {
+          "installation": "Anlage & Assistent",
           "battery": "Batterie",
           "prices": "Strompreis",
           "strategy": "Strategie",
           "control": "Batterie-Steuerung",
           "measurement": "Messung & Prognose",
           "save": "Speichern"
+        }
+      },
+      "installation": {
+        "title": "Deine Anlage",
+        "description": "Beantworte die Fragen und die Integration erkennt die Entitäten erneut. Erkannte Werte ersetzen die bisherigen – prüfe danach die Bereiche und wähle **Speichern**.",
+        "data": {
+          "layout": "Wie ist die Batterie angeschlossen?",
+          "installation_battery": "Integration der Batterie",
+          "installation_inverter": "Integration des Wechselrichters",
+          "installation_meter": "Integration des Stromzählers",
+          "battery_plug_device": "Mess-Steckdose vor der Batterie",
+          "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
+        },
+        "data_description": {
+          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter.",
+          "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+          "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
+          "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
+          "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
+          "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
         }
       }
     },
@@ -481,6 +522,15 @@
         "when_charging": "Wenn laden, dann voll",
         "cheapest_hours": "Günstigste Stunden des Tages",
         "below_average": "Deutlich unter Durchschnitt"
+      }
+    },
+    "layout": {
+      "options": {
+        "portable": "Powerstation oder Akku mit Mikro-Wechselrichter (Balkonkraftwerk)",
+        "hybrid": "Hybrid-Wechselrichter mit Batterie",
+        "ac_battery": "Batterie mit eigenem Wechselrichter am Hausnetz",
+        "recommend_only": "Nur Empfehlungen, keine Steuerung",
+        "other": "Anders / weiß nicht"
       }
     }
   },

@@ -135,6 +135,7 @@ async def test_config_flow(hass: HomeAssistant) -> None:
     """Full config flow with a price sensor."""
     hass.states.async_set("sensor.battery_soc", "55")
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # assistant
     assert result["type"] is FlowResultType.FORM
     assert result["description_placeholders"] == {"detected": "–"}
     result = await hass.config_entries.flow.async_configure(
@@ -173,6 +174,7 @@ async def test_config_flow_tibber_missing(hass: HomeAssistant) -> None:
     """Tibber selected but not installed."""
     hass.states.async_set("sensor.battery_soc", "55")
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # assistant
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
@@ -212,6 +214,7 @@ async def test_config_flow_unit_validation(hass: HomeAssistant) -> None:
         "use_measured_efficiency": True,
     }
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # assistant
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**battery, CONF_SOC_ENTITY: "sensor.voltage"}
     )

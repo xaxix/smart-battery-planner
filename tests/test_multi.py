@@ -95,6 +95,8 @@ async def test_second_instance_flow(hass: HomeAssistant) -> None:
     hass.states.async_set("switch.plug_a", "off")
 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # assistant
     assert result["type"] is FlowResultType.FORM
     schema_defaults = {
         str(k): k.default()

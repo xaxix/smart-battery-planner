@@ -17,11 +17,14 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 
 from .const import (
+    CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
     CONF_CHARGE_SWITCH,
     CONF_DISCHARGE_ENERGY,
+    CONF_DISCHARGE_MODE,
     CONF_DISCHARGE_POWER_NUMBER,
+    CONF_DISCHARGE_SWITCH,
     CONF_GRID_CHARGE_ENERGY,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
@@ -34,6 +37,9 @@ from .const import (
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_SOC_ENTITY,
+    CONF_SOC_FALLBACK,
+    DischargeMode,
+    Layout,
     PriceSource,
 )
 from .sources import async_solar_forecast_domains
@@ -303,6 +309,52 @@ FIELD_ORDER = (
 )
 
 
+# Fields that come from the battery / inverter integrations resp. the grid meter.
+BATTERY_FIELDS = frozenset(
+    {
+        CONF_SOC_ENTITY,
+        CONF_CHARGE_ENERGY,
+        CONF_DISCHARGE_ENERGY,
+        CONF_GRID_CHARGE_ENERGY,
+        CONF_CHARGE_POWER_NUMBER,
+        CONF_CHARGE_SWITCH,
+        CONF_DISCHARGE_POWER_NUMBER,
+        CONF_MODE_SELECT,
+        CONF_PV_POWER,
+        CONF_PV_PRODUCTION,
+    }
+)
+METER_FIELDS = frozenset({CONF_GRID_POWER, CONF_GRID_EXPORT_POWER})
+CONTROL_FIELDS = (
+    CONF_CHARGE_SWITCH,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_DISCHARGE_SWITCH,
+    CONF_DISCHARGE_POWER_NUMBER,
+    CONF_MODE_SELECT,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Installation:
+    """Answers of the setup assistant: what the installation consists of."""
+
+    layout: str = Layout.OTHER
+    battery: str | None = None  # integration (domain) of the battery
+    inverter: str | None = None  # integration of the inverter, if separate
+    meter: str | None = None  # integration of the grid meter
+    battery_plug: str | None = None  # device id of a smart plug in front of the battery
+    inverter_plug: str | None = None  # device id of a smart plug at the inverter
+
+    def allows(self, key: str, platform: str) -> bool:
+        """Whether an entity of ``platform`` may be suggested for ``key``."""
+        if key in METER_FIELDS and self.meter:
+            return platform == self.meter
+        devices = {d for d in (self.battery, self.inverter) if d}
+        if key in BATTERY_FIELDS and devices:
+            return platform in devices
+        return True
+
+
 @dataclass(slots=True)
 class Detection:
     """Suggested configuration values and what they were found in."""
@@ -405,22 +457,42 @@ def _number_max(hass: HomeAssistant, entity_id: str | None) -> float | None:
     return value if 0 < value <= 100000 else None
 
 
-async def async_detect(hass: HomeAssistant, exclude: set[str] | None = None) -> Detection:
+async def async_detect(
+    hass: HomeAssistant,
+    exclude: set[str] | None = None,
+    installation: Installation | None = None,
+) -> Detection:
     """Suggest values for the setup wizard.
 
     ``exclude`` holds entities that already belong to another battery instance.
+    ``installation`` (answers of the assistant) narrows the candidates.
     """
+    inst = installation or Installation()
     detection = Detection()
     platforms: set[str] = set()
     cands = [c for c in _candidates(hass) if c.entity_id not in (exclude or set())]
-    _assign_entities(cands, detection.suggestions, platforms)
+    used = _assign_plugs(cands, inst, detection.suggestions, platforms)
+    _assign_entities(cands, detection.suggestions, platforms, inst, used)
+    _apply_layout(cands, inst, detection.suggestions)
     _derive_limits(hass, detection.suggestions)
     _detect_price_source(hass, detection.suggestions, platforms)
     await _detect_forecast(hass, detection.suggestions, platforms)
     detection.integrations = sorted(
-        [await _integration_name(hass, p) for p in platforms if p], key=str.lower
+        [await async_integration_name(hass, p) for p in platforms if p], key=str.lower
     )
     return detection
+
+
+def _pool(
+    key: str, cands: list[_Candidate], used: set[str], inst: Installation
+) -> list[_Candidate]:
+    """Candidates for one field: unused (the grid charge counter may be shared) and allowed."""
+    return [
+        c
+        for c in cands
+        if (key == CONF_GRID_CHARGE_ENERGY or c.entity_id not in used)
+        and inst.allows(key, c.platform)
+    ]
 
 
 def _pick(
@@ -428,15 +500,14 @@ def _pick(
     cands: list[_Candidate],
     used: set[str],
     fixed: dict[str, str | None],
+    inst: Installation,
 ) -> tuple[_Candidate, list[str]] | None:
     """Best candidate for a field and the entity ids to suggest (several for sums)."""
     if (entity_id := fixed.get(key)) and entity_id not in used:
         best = next(c for c in cands if c.entity_id == entity_id)
         return best, [best.entity_id]
     # The grid charge counter is usually also part of the charge sum.
-    pool = (
-        cands if key == CONF_GRID_CHARGE_ENERGY else [c for c in cands if c.entity_id not in used]
-    )
+    pool = _pool(key, cands, used, inst)
     scored = sorted(
         ((score, c) for c in pool if (score := _score(RULES[key], c)) >= MIN_SCORE),
         key=lambda item: -item[0],
@@ -451,14 +522,18 @@ def _pick(
 
 
 def _assign_entities(
-    cands: list[_Candidate], suggestions: dict[str, Any], platforms: set[str]
+    cands: list[_Candidate],
+    suggestions: dict[str, Any],
+    platforms: set[str],
+    inst: Installation,
+    used: set[str],
 ) -> None:
     """Assign entities field by field; an entity is used for one field only."""
     tibber_import, tibber_export = _tibber_power(cands)
     fixed = {CONF_GRID_POWER: tibber_import, CONF_GRID_EXPORT_POWER: tibber_export}
-    used: set[str] = set()
+    fixed = {k: v for k, v in fixed.items() if v and inst.allows(k, "tibber")}
     for key in FIELD_ORDER:
-        if (picked := _pick(key, cands, used, fixed)) is None:
+        if key in suggestions or (picked := _pick(key, cands, used, fixed, inst)) is None:
             continue
         best, entity_ids = picked
         suggestions[key] = entity_ids if key in MULTI_FIELDS else entity_ids[0]
@@ -522,8 +597,84 @@ def _price_sensor(hass: HomeAssistant) -> str | None:
     return None
 
 
-async def _integration_name(hass: HomeAssistant, domain: str) -> str:
+async def async_integration_name(hass: HomeAssistant, domain: str) -> str:
+    """Display name of an integration (raw domain if unknown)."""
     try:
         return (await async_get_integration(hass, domain)).name
     except Exception:  # noqa: BLE001 - unknown/custom domain, show raw name
         return domain
+
+
+def _plug_entities(cands: list[_Candidate], device_id: str) -> dict[str, str]:
+    """Switch, power and energy entity of a smart plug device."""
+    found: dict[str, str] = {}
+    for cand in cands:
+        if cand.device_id != device_id:
+            continue
+        domain = cand.entity_id.split(".", 1)[0]
+        if domain == "switch":
+            found.setdefault("switch", cand.entity_id)
+        elif cand.device_class in ("power", "energy") and " returned" not in cand.text:
+            found.setdefault(cand.device_class, cand.entity_id)
+    return found
+
+
+def _assign_plugs(
+    cands: list[_Candidate], inst: Installation, suggestions: dict[str, Any], platforms: set[str]
+) -> set[str]:
+    """Fields that come directly from the smart plugs named in the assistant."""
+    used: set[str] = set()
+    targets = (
+        (
+            inst.battery_plug,
+            {
+                "switch": CONF_CHARGE_SWITCH,
+                "power": CONF_BATTERY_AC_CHARGE_POWER,
+                "energy": CONF_GRID_CHARGE_ENERGY,
+            },
+        ),
+        (inst.inverter_plug, {"power": CONF_PV_POWER}),
+    )
+    for device_id, fields in targets:
+        if not device_id:
+            continue
+        entities = _plug_entities(cands, device_id)
+        for kind, key in fields.items():
+            if entity_id := entities.get(kind):
+                listed = key in (CONF_BATTERY_AC_CHARGE_POWER, CONF_PV_POWER)
+                suggestions[key] = [entity_id] if listed else entity_id
+                used.add(entity_id)
+        platforms.update(c.platform for c in cands if c.device_id == device_id and c.platform)
+    return used
+
+
+def _apply_layout(cands: list[_Candidate], inst: Installation, suggestions: dict[str, Any]) -> None:
+    """Defaults that follow from the kind of installation."""
+    if inst.layout == Layout.RECOMMEND_ONLY:
+        for key in CONTROL_FIELDS:
+            suggestions.pop(key, None)
+        return
+    if inst.layout == Layout.PORTABLE and suggestions.get(CONF_DISCHARGE_POWER_NUMBER):
+        # Micro inverters are usually regulated to the grid meter (zero export).
+        suggestions.setdefault(CONF_DISCHARGE_MODE, DischargeMode.FOLLOW_GRID.value)
+    if inst.layout == Layout.PORTABLE:
+        if fallback := _second_soc(cands, inst, suggestions.get(CONF_SOC_ENTITY)):
+            suggestions.setdefault(CONF_SOC_FALLBACK, fallback)
+
+
+def _second_soc(cands: list[_Candidate], inst: Installation, primary: str | None) -> str | None:
+    """State of charge as seen by another device (e.g. the micro inverter)."""
+    first = next((c for c in cands if c.entity_id == primary), None)
+    if first is None:
+        return None
+    scored = sorted(
+        (
+            (score, c)
+            for c in cands
+            if c.device_id != first.device_id
+            and inst.allows(CONF_SOC_ENTITY, c.platform)
+            and (score := _score(RULES[CONF_SOC_ENTITY], c)) >= MIN_SCORE
+        ),
+        key=lambda item: -item[0],
+    )
+    return scored[0][1].entity_id if scored else None

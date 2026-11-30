@@ -44,6 +44,13 @@ CONF_ALWAYS_CHARGE_PRICE: Final = "always_charge_price"
 CONF_NEGATIVE_PRICE_CHARGE: Final = "negative_price_charge"
 CONF_GRID_FRIENDLY: Final = "grid_friendly"
 CONF_GRID_FRIENDLY_RESERVE: Final = "grid_friendly_reserve"
+# Setup assistant (stored so it can be run again with the same answers)
+CONF_LAYOUT: Final = "layout"
+CONF_INSTALL_BATTERY: Final = "installation_battery"
+CONF_INSTALL_INVERTER: Final = "installation_inverter"
+CONF_INSTALL_METER: Final = "installation_meter"
+CONF_BATTERY_PLUG: Final = "battery_plug_device"
+CONF_INVERTER_PLUG: Final = "inverter_plug_device"
 CONF_LOAD_MARGIN: Final = "load_margin"  # % added to the consumption forecast for planning
 DEFAULT_LOAD_MARGIN: Final = 0
 CONF_CHEAP_FILL: Final = "cheap_fill"
@@ -55,6 +62,16 @@ DEFAULT_GRID_FRIENDLY_RESERVE: Final = 30  # % extra PV energy required
 CONF_GRID_SIGNAL: Final = "grid_signal"
 CONF_GRID_SIGNAL_ENTITY: Final = "grid_signal_entity"
 CONF_GRID_SIGNAL_HIGH_MEANS: Final = "grid_signal_high_means"
+
+
+class Layout(StrEnum):
+    """How the battery is connected to the house (answer of the setup assistant)."""
+
+    PORTABLE = "portable"  # power station / battery with a micro inverter (balcony solar)
+    HYBRID = "hybrid"  # hybrid inverter with battery
+    AC_BATTERY = "ac_battery"  # AC coupled battery with its own inverter
+    RECOMMEND_ONLY = "recommend_only"  # no control, recommendations only
+    OTHER = "other"
 
 
 class CheapFill(StrEnum):

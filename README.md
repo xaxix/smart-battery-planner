@@ -54,7 +54,8 @@ genannt.
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
   Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter.
-- **Einrichtung per Assistent**, der passende Entitäten in deinem Home Assistant selbst findet.
+- **Einrichtung per Assistent:** Er fragt, wie deine Anlage aufgebaut ist und welche Geräte du nutzt,
+  und füllt danach alle Felder passend vor.
 
 ## Was du brauchst
 
@@ -91,7 +92,16 @@ Auch nach jedem Update Home Assistant neu starten.
 
 ## Einrichtung
 
-Der Assistent sucht zuerst in deinem Home Assistant nach passenden Entitäten – anhand von Gerätetyp,
+**0. Deine Anlage** – Der Assistent fragt zuerst, wie deine Anlage aufgebaut ist:
+
+| Frage | Wofür |
+|---|---|
+| **Wie ist die Batterie angeschlossen?** – Powerstation mit Mikro-Wechselrichter, Hybrid-Wechselrichter, Batterie mit eigenem Wechselrichter, nur Empfehlungen | passende Voreinstellungen, z. B. Nulleinspeisung und zweiter Ladestand-Sensor bei einer Powerstation; bei „nur Empfehlungen“ bleibt die Steuerung leer |
+| **Integration der Batterie / des Wechselrichters / des Stromzählers** – zur Auswahl stehen die Integrationen deines Home Assistant | Vorschläge kommen nur von diesen Geräten |
+| **Mess-Steckdose vor der Batterie** | daraus Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie |
+| **Mess-Steckdose am Wechselrichter** | daraus die Wechselrichter-Ausgangsleistung |
+
+Alle Fragen sind optional. Danach sucht die Integration passende Entitäten – anhand von Gerätetyp,
 Einheit und Namen – und füllt alle Felder vor. Du prüfst die Vorschläge und ergänzt, was fehlt. Jedes
 Feld zeigt die erwartete Einheit und ein Beispiel. Selten benötigte Einstellungen liegen im
 eingeklappten Abschnitt **„Erweitert“** und starten mit sinnvollen Werten.
@@ -132,7 +142,9 @@ einfach ein, was vorhanden ist.
 <p align="center"><img src="assets/setup.svg" alt="Typische Installation: 1 Hauptzähler liefert die Netzleistung; 2 Mess-Steckdose vor der Batterie liefert Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie; 3 Mess-Steckdose am Wechselrichter liefert die Wechselrichter-Ausgangsleistung; 4 Batterie liefert Ladestand, Energiezähler und Ladeleistung; 5 Wechselrichter liefert PV-Erzeugung, Entladeleistung, Modus-Auswahl und zweiten Ladestand; 6 Stromtarif liefert die Preisquelle; 7 PV-Prognose" width="900"></p>
 
 **Später ändern:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet
-ein Menü mit allen Bereichen. Bereich wählen, anpassen, im Menü **Speichern** wählen.
+ein Menü mit allen Bereichen. Bereich wählen, anpassen, im Menü **Speichern** wählen. Unter
+**Anlage & Assistent** lassen sich die Fragen zur Anlage erneut beantworten; die neu erkannten Werte
+prüfst du in den Bereichen und speicherst sie dann.
 
 <details>
 <summary>Alle Felder im Überblick</summary>
@@ -426,7 +438,9 @@ Control entities are optional; without them the integration gives recommendation
 
 **Getting started:** install via HACS (custom repository
 `https://github.com/xaxix/smart-battery-planner`, type *Integration*), restart, add the integration.
-The setup wizard detects matching entities. Start in mode *Recommend only*, watch the plan on the
+The setup assistant first asks how the installation is built (power station with micro
+inverter, hybrid inverter, AC battery), which integrations provide battery, inverter and meter, and
+which smart plugs measure the battery and the inverter – then it pre-fills every field. Start in mode *Recommend only*, watch the plan on the
 bundled dashboard card for a day, then switch to *Automatic*.
 
 **Features:** cost-optimal schedule including losses, always-charge threshold, negative-price

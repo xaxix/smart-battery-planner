@@ -74,6 +74,7 @@ async def test_flow_mode_select_step(hass: HomeAssistant) -> None:
         {"options": ECOFLOW, "friendly_name": "Power supply mode"},
     )
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # assistant
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
         {
