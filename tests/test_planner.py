@@ -72,8 +72,8 @@ def test_never_below_min_soc():
 
 def test_partial_first_slot_and_marginal_value():
     prices = [0.2, 0.4]
-    plan = optimize(_slots(prices), PARAMS, 0.5, NOW + timedelta(minutes=30))
-    # Charging at 0.20 for use at 0.40 pays off; only half a slot remains.
+    # Empty battery: charging at 0.20 for the load at 0.40 pays off; half a slot remains.
+    plan = optimize(_slots(prices), PARAMS, 0.1, NOW + timedelta(minutes=30))
     assert plan.slots[0].action is Action.CHARGE
     assert abs(plan.slots[0].battery_in_kwh - 0.4) < 1e-9
     assert plan.marginal_value > 0
@@ -221,3 +221,11 @@ def test_fill_by_threshold_fills_even_without_benefit():
 def test_phase_ends():
     assert phase_ends([False, True, True, False, True]) == {3, 5}
     assert phase_ends([False, False]) == set()
+
+
+def test_no_speculative_charging_at_end_of_horizon():
+    """Expensive day, slightly cheaper last half hour, tomorrow unknown: do not buy at the end."""
+    prices = [0.45] * 22 + [0.393, 0.393]
+    params = BatteryParams(4.0, 0.1, 1.0, 2.4, 0.8, 0.95, 0.01)
+    plan = optimize(_slots(prices, load=0.2), params, 0.7, NOW)
+    assert not any(s.action is Action.CHARGE for s in plan.slots[-2:])

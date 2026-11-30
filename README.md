@@ -249,7 +249,9 @@ cards:
   Abschnitt landen – mit 15-min-Preisen ist das vernachlässigbar.
 - **Planung:** Dynamische Programmierung über alle Preis-Slots (15 min oder 60 min) und den Ladestand
   in 1-%-Schritten. Je Slot wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt; PV-Überschuss
-  lädt immer. Energie, die am Ende des Horizonts noch im Akku ist, wird mit dem Median-Preis bewertet.
+  lädt immer. Energie, die am Ende des bekannten Zeitraums noch im Akku ist, wird vorsichtig mit dem niedrigsten
+  bekannten Preis bewertet – so wird am Planende nicht spekulativ geladen, solange die Preise für den
+  Folgetag noch fehlen.
   Alle 5 Minuten und zu jedem Viertelstundenwechsel wird neu geplant.
 - **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden,
   PV: Einspeisevergütung). Beim Entladen wird gespart: `entladene kWh × aktueller Preis − Kosten der

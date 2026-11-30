@@ -54,6 +54,9 @@ _START_KEYS = ("start", "start_time", "startsAt", "starts_at", "from", "time", "
 _END_KEYS = ("end", "end_time", "endsAt", "ends_at", "till", "to")
 _PRICE_KEYS = ("value", "price", "total", "price_per_kwh", "price_eur_kwh")
 
+# Providers whose energy platform keys each value by the END of its period.
+END_KEYED_FORECAST_DOMAINS = frozenset({"forecast_solar", "open_meteo_solar_forecast"})
+
 KNOWN_SOLAR_FORECAST_DOMAINS = ("forecast_solar", "solcast_solar", "open_meteo_solar_forecast")
 
 
@@ -271,12 +274,48 @@ async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) 
     if not data or not data.get("wh_hours"):
         return []
     factor = float(options.get(CONF_PV_FORECAST_FACTOR, DEFAULT_PV_FORECAST_FACTOR))
-    points: list[tuple[datetime, datetime | None, float]] = []
+    points: list[tuple[datetime, float]] = []
     for timestamp, wh in data["wh_hours"].items():
-        start = _to_datetime(timestamp)
-        if start is not None:
-            points.append((start, None, max(0.0, float(wh)) / 1000 * factor))
-    return _close_series(points)
+        when = _to_datetime(timestamp)
+        if when is not None:
+            points.append((when, max(0.0, float(wh)) / 1000 * factor))
+    return energy_series(points, end_keyed=entry.domain in END_KEYED_FORECAST_DOMAINS)
+
+
+def energy_series(points: list[tuple[datetime, float]], end_keyed: bool) -> PriceSeries:
+    """Turn timestamped energy values into gapless (start, end, kWh) intervals.
+
+    Providers key values differently: Forecast.Solar (and its Open-Meteo
+    sibling) by the *end* of the period, Solcast by its start. Timestamps are
+    irregular (sunrise/sunset), so each interval reaches to the neighbouring
+    timestamp; only large gaps (night, missing data) fall back to the typical
+    spacing.
+    """
+    points = sorted(points, key=lambda item: item[0])
+    if not points:
+        return []
+    gaps = sorted(b[0] - a[0] for a, b in zip(points, points[1:], strict=False) if b[0] > a[0])
+    typical = gaps[len(gaps) // 2] if gaps else timedelta(hours=1)
+    max_gap = max(typical * 3, timedelta(hours=1))
+    result: PriceSeries = []
+    for index, (when, kwh) in enumerate(points):
+        if end_keyed:
+            prev = points[index - 1][0] if index > 0 else None
+            start = (
+                prev
+                if prev is not None and timedelta(0) < when - prev <= max_gap
+                else when - typical
+            )
+            end = when
+        else:
+            nxt = points[index + 1][0] if index + 1 < len(points) else None
+            start = when
+            end = (
+                nxt if nxt is not None and timedelta(0) < nxt - when <= max_gap else when + typical
+            )
+        if end > start:
+            result.append((start, end, kwh))
+    return result
 
 
 # --- Load profile ---------------------------------------------------------------

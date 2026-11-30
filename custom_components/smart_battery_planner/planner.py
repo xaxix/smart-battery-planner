@@ -13,11 +13,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import math
-from statistics import median
 
 from .const import Action
 
 SOC_STEPS = 100
+TERMINAL_QUANTILE = 0.0  # lowest known price
 FILL_PENALTY = 10.0  # currency per kWh missing at a 'must be full' boundary
 _TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
 
@@ -190,6 +190,15 @@ def _simulate(
     return _Step(soc_next, cost, grid_import, grid_export, batt_in, batt_out)
 
 
+def _quantile(values: list[float], q: float) -> float:
+    """Simple quantile (linear interpolation), values need not be sorted."""
+    ordered = sorted(values)
+    pos = (len(ordered) - 1) * q
+    low = int(pos)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (pos - low)
+
+
 def _interp(values: list[float], pos: float) -> float:
     """Linear interpolation into a value table indexed 0..SOC_STEPS."""
     if pos <= 0:
@@ -239,9 +248,11 @@ def optimize(
     def _actions(index: int) -> tuple[Action, ...]:
         return (Action.CHARGE,) if forced[index] else allowed_actions
 
-    # Remaining energy at the end of the horizon is valued at the median
-    # price (discharge side) so the optimizer neither dumps nor hoards it.
-    terminal_price = median(s.price for s in slots)
+    # Energy left at the end of the horizon is valued conservatively (lowest
+    # known price): prices after the horizon are unknown, so the optimizer must
+    # not buy energy at the end just because the day was expensive. The plan is
+    # recomputed as soon as new prices are published.
+    terminal_price = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
     terminal_value = [
         -max(0.0, i * step - e_min) * eta * terminal_price for i in range(SOC_STEPS + 1)
     ]

@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.3.2] – 2026-11-30
+
+### Behoben
+- **PV-Prognose von Forecast.Solar** (und Open-Meteo Solar Forecast) war zerstückelt und um eine
+  Stunde nach hinten verschoben: Diese Anbieter ordnen jeden Wert dem *Ende* seines Zeitraums zu und
+  liefern unregelmäßige Zeitpunkte (z. B. Sonnenaufgang). Die Prognose wird jetzt lückenlos und
+  zeitrichtig verteilt; Solcast (Beginn des Zeitraums) wird weiterhin korrekt behandelt.
+- **Kein spekulatives Laden mehr am Ende des Planungszeitraums:** Restenergie wird mit dem
+  niedrigsten bekannten Preis bewertet statt mit dem Mittelwert. Vorher konnte der Plan kurz vor dem
+  Ende der bekannten Preise teuer laden, nur weil der Tag insgesamt teuer war.
+
 ## [0.3.1] – 2026-11-30
 
 ### Behoben
@@ -52,6 +63,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.3.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.2
 [0.3.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.1
 [0.3.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.0
 [0.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.2.1
