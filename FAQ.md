@@ -128,7 +128,8 @@ für alle Leistungssensoren mit Messwert-Statistik – das sind fast alle Zähle
 ### Meine Batterie hängt an einer Mess-Steckdose – wo trage ich sie ein?
 
 Eine smarte Steckdose vor dem Ladeeingang der Batterie (z. B. Shelly Plug) ist sehr nützlich und
-liefert gleich mehrere Werte:
+liefert gleich mehrere Werte (im
+[Schaubild der README](README.md#typische-installation--wo-trage-ich-was-ein) die Nummer 2):
 
 | Wert der Steckdose | Feld | Bereich |
 |---|---|---|
@@ -176,6 +177,8 @@ Die folgenden Beispiele zeigen, welche Art von Entität in welches Feld gehört.
 Hersteller richtest du nach demselben Muster ein.
 
 ### EcoFlow PowerStream mit Delta/River (Integration `ecoflow_cloud`)
+
+Diese Installation zeigt auch das [Schaubild in der README](README.md#typische-installation--wo-trage-ich-was-ein).
 
 **Batterie**
 

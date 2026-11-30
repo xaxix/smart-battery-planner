@@ -4,6 +4,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 ## [0.7.1] – 2026-11-30
 
+### Neu
+- **Schaubild „Typische Installation – wo trage ich was ein?“** in der README (deutsch und englisch):
+  welches Gerät welche Felder füllt, am Beispiel Batterie und Wechselrichter an Mess-Steckdosen.
+
 ### Behoben
 - **Leere Felder unter „Erweitert“:** Einstellungen, die eine ältere Version noch nicht gespeichert
   hatte (z. B. Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Faktor PV-Prognose), erscheinen in

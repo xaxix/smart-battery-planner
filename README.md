@@ -119,6 +119,15 @@ Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler der Batterie und PV-Prognos
 
 Die Regeln unter **Strategie** starten mit Standardwerten und lassen sich später einstellen.
 
+### Typische Installation – wo trage ich was ein?
+
+Das Schaubild zeigt eine verbreitete Installation: Batterie und Wechselrichter hängen an
+Mess-Steckdosen, am Hauptzähler misst ein Leistungsmesser. Jede Nummer steht für ein Gerät; rechts
+steht, welche Werte es liefert und in welches Feld sie gehören. Hast du nicht alle Geräte, trägst du
+einfach ein, was vorhanden ist.
+
+<p align="center"><img src="assets/setup.svg" alt="Typische Installation: 1 Hauptzähler liefert die Netzleistung; 2 Mess-Steckdose vor der Batterie liefert Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie; 3 Mess-Steckdose am Wechselrichter liefert die Wechselrichter-Ausgangsleistung; 4 Batterie liefert Ladestand, Energiezähler und Ladeleistung; 5 Wechselrichter liefert PV-Erzeugung, Entladeleistung, Modus-Auswahl und zweiten Ladestand; 6 Stromtarif liefert die Preisquelle; 7 PV-Prognose" width="900"></p>
+
 **Später ändern:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet
 ein Menü mit allen Bereichen. Bereich wählen, anpassen, im Menü **Speichern** wählen.
 
@@ -382,6 +391,8 @@ Eine Gesamt-Ersparnis bildest du mit dem Helfer *Sensoren kombinieren* (Summe) a
 ## English summary
 
 <p align="center"><img src="assets/overview-en.svg" alt="Overview: electricity prices, PV forecast, grid meter, battery and inverter feed the planner; it learns consumption, computes the plan, applies rules and secures the state of charge; the results are automatic control, sensors, savings, efficiency and a dashboard card" width="900"></p>
+
+<p align="center"><img src="assets/setup-en.svg" alt="Typical installation: which device fills which field of the integration" width="900"></p>
 
 **Your home battery charges when electricity is cheap and powers the house when it is expensive.**
 Smart Battery Planner is a Home Assistant integration that looks at the electricity prices of the
