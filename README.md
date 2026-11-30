@@ -208,8 +208,8 @@ Der Plan besteht aus **Aktionen** je Viertelstunde (Sensor `sensor.*_aktion`):
 Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintrag **Battery Planner**
 (für Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
 
-- **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Ersparnis
-  heute und gesamt, gemessener Wirkungsgrad – darunter die Dashboard-Karte mit Plan und Verlauf.
+- **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
+  gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad – darunter die Dashboard-Karte mit Plan und Verlauf.
 - **Einstellungen:** alle Bereiche der Konfiguration – Batterie, Strompreis, Strategie, Steuerung,
   Modus-Optionen und Messung & Prognose – untereinander auf einer Seite, mit denselben Feldern,
   Erklärungen und Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die
@@ -218,7 +218,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   neu eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen →
   Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
 
-<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
+<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
 
 ## Dashboard-Karte
 

@@ -30,6 +30,7 @@ async def test_entries_and_settings(hass: HomeAssistant, hass_ws_client) -> None
     assert result[0]["title"] == "Balkon"
     assert result[0]["action"] == "sensor.balkon_action"
     assert hass.states.get(result[0]["soc"]) is not None
+    assert hass.states.get(result[0]["stored_cost"]) is not None
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id})
     sections = {s["name"]: s for s in (await client.receive_json())["result"]["sections"]}

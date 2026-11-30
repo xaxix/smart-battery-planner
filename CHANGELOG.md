@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.0.3] – 2026-11-30
+
+### Neu
+- **Seitenleiste:** Kachel „Kosten gespeicherte Energie“ – was eine kWh in der Batterie im Schnitt
+  gekostet hat, direkt neben dem aktuellen Strompreis. Liegt der Preis darüber, spart Entladen.
+
 ## [1.0.2] – 2026-11-30
 
 ### Geändert
@@ -246,6 +252,7 @@ jetzt eine eigene Seite in der Seitenleiste.
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.0.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.3
 [1.0.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.2
 [1.0.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.1
 [1.0.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.0
