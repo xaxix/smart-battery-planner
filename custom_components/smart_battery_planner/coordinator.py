@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
+    CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
     CONF_CYCLE_COST,
@@ -43,8 +44,11 @@ from .const import (
     CONF_MAX_SOC,
     CONF_MIN_SOC,
     CONF_NEGATIVE_PRICE_CHARGE,
+    CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_SOC_ENTITY,
+    CONF_SOC_ESTIMATE,
+    CONF_SOC_FALLBACK,
     CONF_USE_MEASURED_EFFICIENCY,
     DEFAULT_CYCLE_COST,
     DEFAULT_EFFICIENCY,
@@ -58,6 +62,9 @@ from .const import (
     PRICE_RETRY_INTERVAL,
     PROFILE_REFRESH_INTERVAL,
     PV_FORECAST_REFRESH_INTERVAL,
+    SOC_ESTIMATE_MAX,
+    SOC_SENSOR_STALE,
+    SOC_STALE_DEVIATION,
     SOC_STALE_MAX,
     STORAGE_SAVE_DELAY,
     STORAGE_VERSION,
@@ -78,6 +85,7 @@ from .planner import (
     optimize,
     phase_ends,
 )
+from .soc_estimator import SocEstimator
 from .sources import (
     LoadProfile,
     PriceSeries,
@@ -111,6 +119,13 @@ class PlannerData:
     prices_until: datetime | None = None
     status: str = "ok"
     soc_stale: bool = False  # last known SoC used (sensor briefly unavailable)
+    soc_source: str = "sensor"  # sensor | fallback | estimated | stale
+
+
+def _as_list(value: Any) -> list[str]:
+    if not value:
+        return []
+    return [value] if isinstance(value, str) else list(value)
 
 
 def _numeric(state: Any) -> bool:
@@ -155,6 +170,16 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._profile_fetched: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._last_soc: tuple[float, datetime] | None = None
+        self._estimator: SocEstimator | None = None
+        self._soc_anchor: tuple[str, datetime] | None = None
+        if self.options.get(CONF_SOC_ESTIMATE, True) and (
+            self.options.get(CONF_BATTERY_AC_CHARGE_POWER) or self.options.get(CONF_PV_POWER)
+        ):
+            self._estimator = SocEstimator(
+                float(self.options.get(CONF_CAPACITY_KWH, 0) or 0),
+                float(self.options.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100,
+                SOC_ESTIMATE_MAX,
+            )
 
     # --- lifecycle --------------------------------------------------------------
 
@@ -167,6 +192,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             when := dt_util.parse_datetime(str(last_soc.get("t", "")))
         ):
             self._last_soc = (float(value), when)
+            if self._estimator is not None and dt_util.utcnow() - when <= SOC_STALE_MAX:
+                self._estimator.reset(float(value), when)
         try:
             self.mode = Mode(stored.get("mode", Mode.AUTO))
         except ValueError:
@@ -186,18 +213,81 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             )
         self._register_feed_in_listener()
         # Re-plan right away when the state of charge becomes available again.
+        soc_entities = [self.options[CONF_SOC_ENTITY]]
+        if self.options.get(CONF_SOC_FALLBACK):
+            soc_entities.append(self.options[CONF_SOC_FALLBACK])
         self._unsubs.append(
-            async_track_state_change_event(
-                self.hass, [self.options[CONF_SOC_ENTITY]], self._async_on_soc
-            )
+            async_track_state_change_event(self.hass, soc_entities, self._async_on_soc)
         )
+        # Feed the energy balance estimator with every change of the power sensors.
+        if self._estimator is not None:
+            power_entities = [
+                e
+                for key in (CONF_BATTERY_AC_CHARGE_POWER, CONF_PV_POWER, CONF_PV_PRODUCTION)
+                for e in _as_list(self.options.get(key))
+            ]
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, power_entities, self._async_on_power)
+            )
+
+    @callback
+    def _async_on_power(self, event: Event[EventStateChangedData]) -> None:
+        self._sample_powers(dt_util.utcnow())
+
+    def _sample_powers(self, now: datetime) -> None:
+        if self._estimator is None:
+            return
+
+        def total(key: str) -> float:
+            return sum(
+                value
+                for e in _as_list(self.options.get(key))
+                if (value := self._float_state(e)) is not None
+            )
+
+        self._estimator.sample(
+            now,
+            total(CONF_BATTERY_AC_CHARGE_POWER),
+            total(CONF_PV_POWER),
+            total(CONF_PV_PRODUCTION),
+        )
+
+    def _soc_reading(self, entity_id: str | None, fallback: bool) -> tuple[float, datetime] | None:
+        """Value (0..1) and time of the last report; a 0 from a fallback counts as offline."""
+        value = self._float_state(entity_id)
+        if value is None or (fallback and value <= 0):
+            return None
+        state = self.hass.states.get(entity_id) if entity_id else None
+        reported = getattr(state, "last_reported", None) or getattr(state, "last_updated", None)
+        return max(0.0, min(1.0, value / 100)), reported or dt_util.utcnow()
+
+    def _read_soc(self, now: datetime) -> tuple[float | None, str, datetime | None]:
+        """Pick the freshest valid reading.
+
+        Cloud devices often keep their old value when the connection drops, so a
+        reading that has not been reported for a while only counts if no newer
+        source exists and the energy balance does not contradict it.
+        """
+        primary = self._soc_reading(self.options[CONF_SOC_ENTITY], fallback=False)
+        backup = self._soc_reading(self.options.get(CONF_SOC_FALLBACK), fallback=True)
+        candidates = [(r, src) for r, src in ((primary, "sensor"), (backup, "fallback")) if r]
+        candidates.sort(key=lambda item: item[0][1], reverse=True)  # newest first
+        for (value, reported), source in candidates:
+            if now - reported <= SOC_SENSOR_STALE:
+                return value, source, reported
+            estimate = self._estimator.estimate(now) if self._estimator else None
+            if estimate is None or abs(estimate - value) < SOC_STALE_DEVIATION:
+                return value, source, reported
+        return None, "none", None
 
     @callback
     def _async_on_soc(self, event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
         if not _numeric(new):
             return
-        waiting = self.data is not None and (self.data.soc is None or self.data.soc_stale)
+        waiting = self.data is not None and (
+            self.data.soc is None or self.data.soc_source not in ("sensor", "fallback")
+        )
         if not _numeric(old) or waiting:
             self.hass.async_create_task(self.async_request_refresh(), eager_start=False)
 
@@ -398,12 +488,22 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         params = self.battery_params()
         data = PlannerData(efficiency=params.round_trip_efficiency)
 
-        soc_raw = self._float_state(self.options[CONF_SOC_ENTITY])
-        if soc_raw is not None:
-            data.soc = max(0.0, min(1.0, soc_raw / 100))
-            self._last_soc = (data.soc, now)
+        self._sample_powers(now)
+        soc, source, reported = self._read_soc(now)
+        if soc is not None:
+            self._last_soc = (soc, now)
+            # Re-anchor only on a new report (or another source), so an old value
+            # can not hide the drift.
+            if self._estimator is not None and reported is not None:
+                anchor = (source, reported)
+                if anchor != self._soc_anchor:
+                    self._estimator.reset(soc, reported)
+                    self._soc_anchor = anchor
+        elif self._estimator is not None and (est := self._estimator.estimate(now)) is not None:
+            soc, source = est, "estimated"
         elif self._last_soc is not None and now - self._last_soc[1] <= SOC_STALE_MAX:
-            data.soc, data.soc_stale = self._last_soc[0], True
+            soc, source = self._last_soc[0], "stale"
+        data.soc, data.soc_source, data.soc_stale = soc, source, source == "stale"
         data.price = current_price(self._prices, now)
         data.prices_until = self._prices[-1][1] if self._prices else None
         horizon_end = now + timedelta(hours=24)
@@ -541,4 +641,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             # Planning continues with the last known value; grid charging waits for a real one.
             action = Action.HOLD if current.action is Action.CHARGE else current.action
             return action, "soc_stale"
+        if data.soc_source == "estimated":
+            return current.action, "soc_estimated"
+        if data.soc_source == "fallback":
+            return current.action, "soc_fallback"
         return current.action, "ok"

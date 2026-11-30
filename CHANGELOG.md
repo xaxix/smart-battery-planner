@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.5.0] – 2026-11-30
+
+### Neu
+- **Zweiter Ladestand-Sensor** (optional, Schritt *Batterie*), z. B. der Wechselrichter. Liefern beide
+  einen Wert, gilt der zuletzt gemeldete; ein Wert von 0 vom zweiten Sensor gilt als „offline“.
+- **Ladestand bei Ausfällen schätzen:** Fehlt jeder aktuelle Wert, wird der Ladestand bis zu 12 Stunden
+  aus den gemessenen Leistungen fortgeschrieben (AC-Laden, Wechselrichter-Ausgang, PV) und mit dem
+  nächsten echten Wert abgeglichen. Netzladen bleibt dabei möglich.
+- **Veraltete Werte erkennen:** Cloud-Geräte lassen bei Verbindungsabbruch oft den alten Wert stehen.
+  Ein Wert, der länger als 30 Minuten nicht gemeldet wurde, gilt als veraltet, wenn eine neuere Quelle
+  existiert oder die Energiebilanz eine deutliche Änderung zeigt.
+- Neue Status am Sensor „Aktion“: `soc_fallback`, `soc_estimated`.
+
 ## [0.4.1] – 2026-11-30
 
 ### Geändert
@@ -89,6 +102,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.5.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.5.0
 [0.4.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.1
 [0.4.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.0
 [0.3.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.2

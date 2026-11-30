@@ -13,7 +13,9 @@
           "max_charge_power": "Max. Ladeleistung aus dem Netz",
           "max_discharge_power": "Max. Entladeleistung",
           "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
-          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden"
+          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden",
+          "soc_fallback_entity": "Zweiter Ladestand-Sensor (optional)",
+          "soc_estimate": "Ladestand bei Ausfällen schätzen"
         },
         "data_description": {
           "name": "Name dieses Planers (wird als Gerät angezeigt).",
@@ -24,7 +26,9 @@
           "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
           "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
           "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt."
+          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+          "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+          "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
         }
       },
       "prices": {
@@ -184,7 +188,9 @@
           "max_charge_power": "Max. Ladeleistung aus dem Netz",
           "max_discharge_power": "Max. Entladeleistung",
           "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
-          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden"
+          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden",
+          "soc_fallback_entity": "Zweiter Ladestand-Sensor (optional)",
+          "soc_estimate": "Ladestand bei Ausfällen schätzen"
         },
         "data_description": {
           "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
@@ -194,7 +200,9 @@
           "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
           "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
           "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt."
+          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+          "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+          "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
         }
       },
       "prices": {

@@ -83,6 +83,8 @@ from .const import (
     CONF_SELECT_FEED_IN,
     CONF_SELECT_HOLD,
     CONF_SOC_ENTITY,
+    CONF_SOC_ESTIMATE,
+    CONF_SOC_FALLBACK,
     CONF_TIBBER_HOME,
     CONF_USE_MEASURED_EFFICIENCY,
     DEFAULT_BASE_LOAD_W,
@@ -155,6 +157,7 @@ OPTIONAL_ENTITY_KEYS = (
     CONF_GRID_SIGNAL_ENTITY,
     CONF_MODE_SELECT,
     *SELECT_OPTION_KEYS,
+    CONF_SOC_FALLBACK,
 )
 
 
@@ -196,6 +199,8 @@ def battery_schema() -> vol.Schema:
                 50, 100, 1, PERCENTAGE
             ),
             vol.Required(CONF_USE_MEASURED_EFFICIENCY, default=True): BooleanSelector(),
+            vol.Optional(CONF_SOC_FALLBACK): _entity(["sensor", "input_number", "number"]),
+            vol.Required(CONF_SOC_ESTIMATE, default=True): BooleanSelector(),
         }
     )
 
@@ -386,6 +391,8 @@ def validate_battery(
             CONF_SOC_ENTITY not in errors
         ):
             errors[CONF_SOC_ENTITY] = err
+    if err := _check_unit(hass, data.get(CONF_SOC_FALLBACK), PERCENT_UNITS, "unit_percent"):
+        errors[CONF_SOC_FALLBACK] = err
     if data[CONF_MIN_SOC] >= data[CONF_MAX_SOC]:
         errors[CONF_MAX_SOC] = "soc_range"
     return errors

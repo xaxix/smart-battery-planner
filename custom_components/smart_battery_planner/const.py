@@ -17,6 +17,8 @@ CONF_MAX_CHARGE_W: Final = "max_charge_power"
 CONF_MAX_DISCHARGE_W: Final = "max_discharge_power"
 CONF_EFFICIENCY: Final = "round_trip_efficiency"
 CONF_USE_MEASURED_EFFICIENCY: Final = "use_measured_efficiency"
+CONF_SOC_FALLBACK: Final = "soc_fallback_entity"
+CONF_SOC_ESTIMATE: Final = "soc_estimate"
 CONF_CYCLE_COST: Final = "cycle_cost"
 
 # --- Prices ------------------------------------------------------------------
@@ -124,6 +126,12 @@ PV_FORECAST_REFRESH_INTERVAL: Final = timedelta(minutes=30)
 # A briefly unavailable state of charge (cloud devices, restart) is bridged
 # with the last valid value for this long; grid charging waits for a real one.
 SOC_STALE_MAX: Final = timedelta(minutes=30)
+# How long the state of charge is carried forward from an energy balance.
+SOC_ESTIMATE_MAX: Final = timedelta(hours=12)
+# A reading not reported for this long is treated as outdated when a newer
+# source exists or the energy balance shows the battery has clearly changed.
+SOC_SENSOR_STALE: Final = timedelta(minutes=30)
+SOC_STALE_DEVIATION: Final = 0.02
 
 STORAGE_VERSION: Final = 1
 STORAGE_SAVE_DELAY: Final = 120  # seconds - keep flash writes low

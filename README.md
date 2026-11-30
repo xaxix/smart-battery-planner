@@ -44,6 +44,8 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 - **Eigene Dashboard-Karte:** Strompreise, geplante Aktionen, PV (Prognose und Ist) und Ladestand
   in einem Diagramm – wird mitgeliefert und automatisch eingebunden.
 - **Mehrere Batterien/Systeme** an einem Zähler: Verbrauch und Nulleinspeisung werden aufgeteilt.
+- **Robust bei Cloud-Geräten:** zweiter Ladestand-Sensor als Ersatz, Erkennung veralteter Werte und
+  Fortschreiben des Ladestands über die Energiebilanz, wenn die Batterie keine Verbindung hat.
 - **Einfache Einrichtung:** Assistent mit automatischer Erkennung passender Entitäten, Einheit und
   Beispiel bei jedem Feld, später änderbar über ein Menü mit allen Bereichen.
 
@@ -233,8 +235,12 @@ cards:
   PV: Einspeisevergütung). Beim Entladen wird gespart: `entladene kWh × aktueller Preis − Kosten der
   verbrauchten Topf-Energie` (inkl. Verluste).
 - **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, sobald der Ladestand nach
-  einem Aussetzer wieder vorliegt. Fehlt der Ladestand kurz (z. B. Cloud-Gerät nach einem Neustart),
-  plant die Integration bis zu 30 Minuten mit dem letzten bekannten Wert weiter.
+  einem Aussetzer wieder vorliegt.
+- **Ladestand bei Verbindungsabbrüchen:** Optional ein zweiter Ladestand-Sensor (z. B. der Wechselrichter);
+  liefern beide einen Wert, gilt der zuletzt gemeldete – so fällt auf, wenn ein Cloud-Gerät nach einem
+  Verbindungsabbruch seinen alten Wert stehen lässt. Fehlt jeder aktuelle Wert, schreibt die Integration
+  den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen fort (AC-Laden, Wechselrichter-Ausgang,
+  PV) und gleicht ihn mit dem nächsten echten Wert wieder ab.
 - **Sicherheit:** Aus dem Netz geladen wird nur mit aktuellem Ladestand und vorliegenden Preisen; sonst
   nutzt die Batterie den Eigenverbrauch. Beim Deaktivieren oder Neuladen der Integration wird das Netzladen
   ausgeschaltet. Geschaltet wird nur bei Änderungen und mit Mindestabstand. Fehlen Preise länger als
@@ -282,7 +288,8 @@ entities (optional zero-export regulation). Brands mentioned in this README are 
 Features: cost-optimal schedule with break-even incl. losses and wear, always-charge threshold and
 negative-price filling (in the cheapest slots of a phase), optional grid-friendly PV charging,
 automatic round-trip efficiency measurement, savings tracking (grid arbitrage vs. PV), several
-batteries on one meter, a setup wizard with entity auto-detection and an options menu, and a
+batteries on one meter, robust state of charge for cloud devices (fallback sensor, stale-value
+detection, energy-balance estimate), a setup wizard with entity auto-detection and an options menu, and a
 **bundled dashboard card** showing prices, planned actions, PV and state of charge in one chart.
 Uses only libraries shipped with Home Assistant and is built to stay light on small systems such as
 a Raspberry Pi. See the [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the [CHANGELOG](CHANGELOG.md).

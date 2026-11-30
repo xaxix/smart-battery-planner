@@ -13,7 +13,9 @@
           "max_charge_power": "Max. grid charging power",
           "max_discharge_power": "Max. discharging power",
           "round_trip_efficiency": "Round-trip efficiency",
-          "use_measured_efficiency": "Use measured efficiency"
+          "use_measured_efficiency": "Use measured efficiency",
+          "soc_fallback_entity": "Second state of charge sensor (optional)",
+          "soc_estimate": "Estimate state of charge during outages"
         },
         "data_description": {
           "name": "Name of this planner (shown as device).",
@@ -24,7 +26,9 @@
           "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
           "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
           "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown."
+          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
+          "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
+          "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the sensors in step 'Measurement & forecast'."
         }
       },
       "prices": {
@@ -184,7 +188,9 @@
           "max_charge_power": "Max. grid charging power",
           "max_discharge_power": "Max. discharging power",
           "round_trip_efficiency": "Round-trip efficiency",
-          "use_measured_efficiency": "Use measured efficiency"
+          "use_measured_efficiency": "Use measured efficiency",
+          "soc_fallback_entity": "Second state of charge sensor (optional)",
+          "soc_estimate": "Estimate state of charge during outages"
         },
         "data_description": {
           "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
@@ -194,7 +200,9 @@
           "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
           "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
           "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown."
+          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
+          "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
+          "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the sensors in step 'Measurement & forecast'."
         }
       },
       "prices": {

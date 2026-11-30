@@ -18,6 +18,19 @@ welches Feld gehört; Geräte anderer Hersteller richtest du nach demselben Must
 
 ### EcoFlow PowerStream mit Delta/River (Integration `ecoflow_cloud`)
 
+**Batterie**
+
+| Feld | Entität |
+|---|---|
+| Batterie-Ladestand | *Main Battery Level* der Delta/River |
+| Zweiter Ladestand-Sensor | *Battery Charge* des PowerStream |
+| Ladestand bei Ausfällen schätzen | an |
+
+Die Delta/River verliert gelegentlich die Cloud-Verbindung und lässt dann ihren alten Wert stehen. Mit
+dem PowerStream als zweitem Sensor nutzt die Integration den jeweils zuletzt gemeldeten Wert; nachts,
+wenn auch der PowerStream offline ist (er meldet dann 0), schreibt sie den Ladestand aus den
+Steckdosen-Messungen fort.
+
 **Batterie-Steuerung**
 
 | Feld | Entität | Wirkung |
@@ -92,11 +105,35 @@ App → Debugging) bzw. den Browser neu laden.
 Der Grund steht in Klammern dahinter:
 
 - **(no_prices):** Die Preisquelle liefert gerade keine Preise – Preisintegration prüfen.
-- **(soc_unavailable):** Der Ladestand-Sensor liefert keinen Wert (länger als 30 Minuten bzw. seit dem Start).
+- **(soc_unavailable):** Kein aktueller Ladestand und keine Schätzung möglich – siehe
+  [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung).
 
 Kurze Aussetzer überbrückt die Integration mit dem letzten bekannten Ladestand; sobald der Sensor
 wieder einen Wert liefert, wird sofort neu geplant. Die Karte nutzt den Sensor **„Aktion“** der
 Integration – ist ein anderer Sensor desselben Geräts gewählt, findet sie ihn selbst.
+
+### Meine Batterie verliert regelmäßig die Verbindung
+
+Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
+
+1. **Zweiter Ladestand-Sensor** (Schritt *Batterie*), z. B. der Ladestand aus Sicht des
+   Wechselrichters. Liefern beide einen Wert, gilt der **zuletzt gemeldete** – ein Cloud-Gerät, das
+   nach einem Verbindungsabbruch seinen alten Wert stehen lässt, fällt so auf. Ein Wert von 0 vom
+   zweiten Sensor gilt als „offline“.
+2. **Ladestand bei Ausfällen schätzen** (Schritt *Batterie*): Fehlt jeder aktuelle Wert, schreibt die
+   Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen fort – AC-Ladeleistung
+   der Batterie, Wechselrichter-Ausgang und PV-Erzeugung (Schritt *Messung & Prognose*). Lokal messende
+   Sensoren wie smarte Steckdosen eignen sich dafür besonders. Sobald wieder ein echter Wert kommt,
+   wird abgeglichen und sofort neu geplant.
+3. **Veraltete Werte erkennen:** Wurde ein Wert länger als 30 Minuten nicht gemeldet und zeigt die
+   Energiebilanz inzwischen eine deutliche Änderung, nutzt die Integration die Schätzung.
+
+Der Status steht im Attribut `status` des Sensors „Aktion“: `soc_fallback` (zweiter Sensor),
+`soc_estimated` (geschätzt), `soc_stale` (letzter Wert, kurz überbrückt).
+
+> **Tipp:** Für Dashboards lässt sich ein kombinierter Ladestand auch als Template-Helfer bauen
+> (erster Sensor, sonst zweiter, sonst letzter Wert – bei zwei gültigen Werten der zuletzt gemeldete
+> über `last_reported`).
 
 ### Wann und wie oft wird geplant?
 
