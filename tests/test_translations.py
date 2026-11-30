@@ -40,49 +40,61 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
     }
 
 
+def _step_fields(schema, step: dict, where: str, missing: list[str]) -> list[tuple]:
+    """Flatten a step schema into (marker, validator, translation place, key prefix)."""
+    fields = []
+    for marker, validator in cf.sectioned(schema).schema.items():
+        if not isinstance(validator, cf.section):
+            fields.append((marker, validator, step, ""))
+            continue
+        sec = step.get("sections", {}).get(str(marker), {})
+        if not sec.get("name"):
+            missing.append(f"{where}.sections.{marker}.name")
+        fields += [(m, v, sec, f"sections.{marker}.") for m, v in validator.schema.schema.items()]
+    return fields
+
+
+def _check_select_options(validator, tr: dict, missing: list[str]) -> None:
+    """Every option of a translated select selector has a label."""
+    if not isinstance(validator, SelectSelector):
+        return
+    tkey = validator.config.get("translation_key")
+    if not tkey:
+        return
+    options = tr.get("selector", {}).get(tkey, {}).get("options", {})
+    for option in validator.config["options"]:
+        value = option if isinstance(option, str) else option["value"]
+        if not options.get(value):
+            missing.append(f"selector.{tkey}.options.{value}")
+
+
+def _check_step(tr: dict, flow: str, step_id: str, schema, missing: list[str]) -> None:
+    """Title, description, label and help text of one step."""
+    where = f"{flow}.step.{step_id}"
+    step = tr[flow]["step"].get(step_id)
+    if step is None:
+        missing.append(where)
+        return
+    missing += [f"{where}.{part}" for part in ("title", "description") if not step.get(part)]
+    for marker, validator, place, prefix in _step_fields(schema, step, where, missing):
+        key = str(marker)
+        for part in ("data", "data_description"):
+            if not place.get(part, {}).get(key):
+                missing.append(f"{where}.{prefix}{part}.{key}")
+        _check_select_options(validator, tr, missing)
+
+
 @pytest.mark.parametrize("lang", LANGS)
 async def test_flow_fields_translated(hass: HomeAssistant, lang: str) -> None:
     """Title, description, label and help text for every field of every step."""
     tr = _load(lang)
-    missing = []
+    missing: list[str] = []
     for flow, steps in (await _steps(hass)).items():
         for step_id, schema in steps.items():
-            step = tr[flow]["step"].get(step_id)
-            if step is None:
-                missing.append(f"{flow}.step.{step_id}")
-                continue
-            for part in ("title", "description"):
-                if not step.get(part):
-                    missing.append(f"{flow}.step.{step_id}.{part}")
-            fields = []
-            for marker, validator in cf.sectioned(schema).schema.items():
-                if isinstance(validator, cf.section):
-                    sec = step.get("sections", {}).get(str(marker), {})
-                    if not sec.get("name"):
-                        missing.append(f"{flow}.step.{step_id}.sections.{marker}.name")
-                    fields += [
-                        (m, v, sec, f"sections.{marker}.")
-                        for m, v in validator.schema.schema.items()
-                    ]
-                else:
-                    fields.append((marker, validator, step, ""))
-            for marker, validator, place, prefix in fields:
-                key = str(marker)
-                if not place.get("data", {}).get(key):
-                    missing.append(f"{flow}.step.{step_id}.{prefix}data.{key}")
-                if not place.get("data_description", {}).get(key):
-                    missing.append(f"{flow}.step.{step_id}.{prefix}data_description.{key}")
-                if isinstance(validator, SelectSelector) and (
-                    tkey := validator.config.get("translation_key")
-                ):
-                    options = tr.get("selector", {}).get(tkey, {}).get("options", {})
-                    for option in validator.config["options"]:
-                        value = option if isinstance(option, str) else option["value"]
-                        if not options.get(value):
-                            missing.append(f"selector.{tkey}.options.{value}")
-    menu = tr["options"]["step"].get("init", {})
+            _check_step(tr, flow, step_id, schema, missing)
+    menu = tr["options"]["step"].get("init", {}).get("menu_options", {})
     for option in ("battery", "prices", "strategy", "control", "measurement", "save"):
-        if not menu.get("menu_options", {}).get(option):
+        if not menu.get(option):
             missing.append(f"options.step.init.menu_options.{option}")
     assert not missing, missing
 

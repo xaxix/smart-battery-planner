@@ -37,5 +37,12 @@ def logo(dark=False):
   <text x="270" y="190" font-family="DejaVu Sans, Arial, sans-serif" font-weight="400" font-size="64" fill="#2E9D5B">Planner</text>
 </svg>'''
 
-open("icon.svg","w").write(svg()); open("dark_icon.svg","w").write(svg(True))
-open("logo.svg","w").write(logo()); open("dark_logo.svg","w").write(logo(True))
+FILES = {
+    "icon.svg": svg(),
+    "dark_icon.svg": svg(True),
+    "logo.svg": logo(),
+    "dark_logo.svg": logo(True),
+}
+for name, content in FILES.items():
+    with open(name, "w", encoding="utf-8") as handle:
+        handle.write(content)
