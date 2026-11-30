@@ -16,6 +16,7 @@ Grundlagen zu Installation und Einrichtung stehen in der [README](README.md).
 - [Welche Kapazität und Leistung trage ich ein?](#welche-kapazität-und-leistung-trage-ich-ein)
 - [Was ist bei der Netzleistung zu beachten?](#was-ist-bei-der-netzleistung-zu-beachten)
 - [Wie funktioniert die Modus-Auswahl?](#wie-funktioniert-die-modus-auswahl)
+- [Meine Batterie hängt an einer Mess-Steckdose – wo trage ich sie ein?](#meine-batterie-hängt-an-einer-mess-steckdose--wo-trage-ich-sie-ein)
 - [Wie ändere ich Einstellungen später?](#wie-ändere-ich-einstellungen-später)
 - [Empfohlene Einstellungen je Gerät](#empfohlene-einstellungen)
 
@@ -124,6 +125,27 @@ Bezug bei *Netzleistung* und die Einspeisung unter „Erweitert“ bei *Einspeis
 Den Verbrauch lernt die Integration aus der Langzeitstatistik dieses Sensors. Die führt Home Assistant
 für alle Leistungssensoren mit Messwert-Statistik – das sind fast alle Zähler-Integrationen.
 
+### Meine Batterie hängt an einer Mess-Steckdose – wo trage ich sie ein?
+
+Eine smarte Steckdose vor dem Ladeeingang der Batterie (z. B. Shelly Plug) ist sehr nützlich und
+liefert gleich mehrere Werte:
+
+| Wert der Steckdose | Feld | Bereich |
+|---|---|---|
+| Schalter | *Schalter Netzladen* | Batterie-Steuerung |
+| Leistung (W) | *AC-Ladeleistung der Batterie* | Messung & Prognose → „Erweitert“ |
+| Energie (kWh) | *Aus dem Netz geladene Energie* | Messung & Prognose → „Erweitert“ |
+
+Die Leistung sorgt dafür, dass Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim
+Schätzen des Ladestands. Mit dem Energiezähler teilt die Integration die Ersparnis genau in
+„günstiges Netzladen“ und „PV“ auf.
+
+> **Tipp:** Liefert die Steckdose keinen Energiezähler, legst du ihn mit dem Helfer *Integral*
+> (Riemann-Summe) aus der Leistung an.
+
+Die Energiezähler *Batterie geladene / entladene Energie* kommen dagegen von der Batterie selbst:
+Sie zählen alles, was hinein- und herausgeht – auch PV.
+
 ### Wie funktioniert die Modus-Auswahl?
 
 Viele Batterien und Wechselrichter haben einen Betriebsmodus, z. B. „Eigenverbrauch“, „Zwangsladen“
@@ -201,6 +223,7 @@ später. Beim **Netzladen** speichert *Prioritize power storage* die Energie in 
 | Netzleistung | Leistung am Hauptzähler (z. B. Shelly 3EM) |
 | Wechselrichter-Ausgangsleistung | Ausgangsleistung des PowerStream (z. B. über eine Mess-Steckdose) |
 | AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
+| Aus dem Netz geladene Energie | Energiezähler derselben Steckdose |
 | Batterie geladene / entladene Energie | *Cumulative Energy Charge* / *Discharge* der Delta/River |
 | PV-Erzeugung | *Solar 1 Watts* + *Solar 2 Watts* des PowerStream |
 | PV-Prognose | Forecast.Solar-Eintrag der Balkonmodule |

@@ -9,6 +9,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   hatte (z. B. Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Faktor PV-Prognose), erscheinen in
   den Optionen jetzt mit ihrem Standardwert statt leer.
 
+### Geändert
+- Klarere Feldbeschreibungen im Bereich *Messung & Prognose*, vor allem für *AC-Ladeleistung der
+  Batterie* und *Aus dem Netz geladene Energie* (typisch: Leistung und Energiezähler einer
+  Mess-Steckdose vor der Batterie). Neue FAQ-Frage dazu.
+
 ## [0.7.0] – 2026-11-30
 
 ### Neu
