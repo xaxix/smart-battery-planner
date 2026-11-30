@@ -1,9 +1,15 @@
 name: Release
 
-# Pushing a tag vX.Y.Z creates a DRAFT release after every check passed.
-# The maintainer reviews the draft on GitHub and publishes it.
+# Creates a DRAFT release after every check passed; the maintainer publishes it.
+# Start: "Run workflow" on main with the version (also via API), or push a tag vX.Y.Z.
+# For a run on main the tag is created when the draft is published (target = checked commit).
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (X.Y.Z, must match manifest.json)"
+        required: true
   push:
     tags: ["v*.*.*"]
 
@@ -14,25 +20,48 @@ jobs:
   verify:
     name: Verify version, branch and changelog
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Determine tag
+        id: tag
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Run the release on main"; exit 1; }
+            tag="v$INPUT_VERSION"
+          else
+            tag="$GITHUB_REF_NAME"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Release $tag from $GITHUB_SHA"
       - name: Tag matches manifest version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           version=$(python3 -c "import json;print(json.load(open('custom_components/smart_battery_planner/manifest.json'))['version'])")
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME != manifest version $version"; exit 1; }
-      - name: Tag points to a commit on main
+          test "v$version" = "$TAG" || { echo "::error::$TAG != manifest version $version"; exit 1; }
+      - name: Commit is on main
         run: |
           git fetch -q origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Tag is not on main"; exit 1; }
-      - name: Release must not exist yet
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Commit is not on main"; exit 1; }
+      - name: Release and tag must be new
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "::error::Release exists"; exit 1; fi
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "::error::Release $TAG exists"; exit 1; fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG exists"; exit 1
+          fi
       - name: Release notes from CHANGELOG
-        run: python3 .github/scripts/release_notes.py "${GITHUB_REF_NAME#v}" > notes.md && cat notes.md
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: python3 .github/scripts/release_notes.py "${TAG#v}" > notes.md && cat notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: notes
@@ -67,4 +96,7 @@ jobs:
       - name: Create draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+          echo "Draft: $(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"
