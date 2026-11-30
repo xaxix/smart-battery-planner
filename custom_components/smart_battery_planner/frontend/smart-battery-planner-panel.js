@@ -22,8 +22,10 @@ const TEXT = {
     savingsTotal: "Ersparnis gesamt",
     efficiency: "Gemessener Wirkungsgrad",
     assistant: "Anlage & Assistent",
-    assistantHint: "Fragen zur Anlage erneut beantworten: Integration öffnen → Konfigurieren → Anlage & Assistent.",
-    openIntegration: "Integration öffnen",
+    assistantTitle: "Anlage geändert? Felder neu vorbelegen lassen",
+    assistantHint: "Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration neu eingerichtet? Der Assistent fragt kurz, wie deine Anlage aufgebaut ist, und schlägt danach für alle Felder passende Entitäten vor – nur von den Geräten, die du angibst. Du prüfst die Vorschläge und speicherst sie.",
+    assistantPath: "So geht's: Assistent öffnen → Konfigurieren → Anlage & Assistent.",
+    openIntegration: "Assistent öffnen",
     save: "Speichern",
     saving: "Speichert …",
     saved: "Gespeichert – die Integration lädt mit den neuen Einstellungen.",
@@ -46,8 +48,10 @@ const TEXT = {
     savingsTotal: "Savings total",
     efficiency: "Measured efficiency",
     assistant: "Installation & assistant",
-    assistantHint: "Answer the installation questions again: open the integration → Configure → Installation & assistant.",
-    openIntegration: "Open integration",
+    assistantTitle: "Installation changed? Pre-fill the fields again",
+    assistantHint: "Replaced a device, added a smart plug or set up a new integration? The assistant briefly asks how your installation is built and then suggests matching entities for every field – only from the devices you name. You review the suggestions and save them.",
+    assistantPath: "How: Open assistant → Configure → Installation & assistant.",
+    openIntegration: "Open assistant",
     save: "Save",
     saving: "Saving …",
     saved: "Saved – the integration reloads with the new settings.",
@@ -161,6 +165,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .errors { color: var(--error-color, #db4437); font-size: .9em; margin-top: 8px; }
         .hint { background: var(--card-background-color); border-radius: 12px; padding: 16px; margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
         .hint span { flex: 1; min-width: 200px; color: var(--secondary-text-color); }
+        .hint-text { flex: 1; min-width: 220px; }
+        .hint-text p { margin: 6px 0 0; color: var(--secondary-text-color); }
+        .hint-text .path { font-size: .9em; }
       </style>
       <div class="toolbar"><ha-menu-button></ha-menu-button><h1>${esc(t.title)}</h1><span class="picker"></span></div>
       <div class="tabs">
@@ -214,7 +221,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _renderOverview(main) {
     const t = this._t;
     main.innerHTML = `<div class="tiles"></div><div class="card"></div>
-      <div class="hint"><span>${esc(t.assistantHint)}</span><a class="link" href="${INTEGRATION_URL}">${esc(t.openIntegration)}</a></div>`;
+      <div class="hint"><div class="hint-text"><strong>${esc(t.assistantTitle)}</strong><p>${esc(t.assistantHint)}</p><p class="path">${esc(t.assistantPath)}</p></div><a class="link" href="${INTEGRATION_URL}">${esc(t.openIntegration)}</a></div>`;
     main.querySelector(".link").addEventListener("click", (ev) => {
       ev.preventDefault();
       history.pushState(null, "", INTEGRATION_URL);

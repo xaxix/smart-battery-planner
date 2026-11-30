@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.0.2] – 2026-11-30
+
+### Geändert
+- **Seitenleiste:** Der Hinweis zum Assistenten erklärt jetzt, wann er hilft (Gerät getauscht,
+  Mess-Steckdose ergänzt, neue Integration) und was er macht – die Felder passend zu deiner Anlage neu
+  vorbelegen.
+
 ## [1.0.1] – 2026-11-30
 
 ### Behoben
@@ -239,6 +246,7 @@ jetzt eine eigene Seite in der Seitenleiste.
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.0.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.2
 [1.0.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.1
 [1.0.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.0
 [0.11.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.11.0

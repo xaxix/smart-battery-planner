@@ -214,8 +214,9 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   Modus-Optionen und Messung & Prognose – untereinander auf einer Seite, mit denselben Feldern,
   Erklärungen und Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die
   Integration lädt danach mit den neuen Einstellungen.
-- **Anlage & Assistent:** Über *Integration öffnen* gelangst du zu *Konfigurieren → Anlage &
-  Assistent*, um die Fragen zur Anlage erneut zu beantworten.
+- **Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration
+  neu eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen →
+  Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
 
 <p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
 
