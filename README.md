@@ -212,6 +212,9 @@ show_load: false                              # optional: Verbrauchsprognose ein
   (Ladestand, PV-Erzeugung bzw. Wechselrichter-Ausgang).
 - Bei mehreren Batterien einfach eine Karte pro Instanz anlegen.
 
+Die Karte braucht den Sensor **„Aktion“** der Integration (er trägt die Plandaten). Wird versehentlich
+ein anderer Sensor desselben Geräts gewählt, nutzt die Karte automatisch dessen Aktions-Sensor.
+
 Falls die Karte nach einem Update nicht erscheint: App/Browser neu laden (Frontend-Cache).
 
 ### Weitere Dashboard-Elemente

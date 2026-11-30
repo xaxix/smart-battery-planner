@@ -19,6 +19,7 @@ const TEXT = {
     now: "Jetzt",
     noPlan: "Noch kein Plan vorhanden (keine Preise oder kein Ladestand?).",
     noEntity: "Entität nicht gefunden",
+    wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ der Integration wählen.",
     current: "Aktuell",
     nextCharge: "Nächstes Netzladen",
     chargingUntil: "Lädt aus dem Netz bis",
@@ -44,6 +45,7 @@ const TEXT = {
     now: "Now",
     noPlan: "No plan yet (no prices or no state of charge?).",
     noEntity: "Entity not found",
+    wrongEntity: "provides no plan data. Please select the integration's \"Action\" sensor in the card settings.",
     current: "Now",
     nextCharge: "Next grid charging",
     chargingUntil: "Charging from grid until",
@@ -142,6 +144,23 @@ function bucketAverage(history, start, end, size, factor) {
   return result;
 }
 
+// The plan lives on the "Action" sensor. If another sensor of the same device
+// was selected, use the Action sensor of that device instead.
+function resolvePlanState(hass, entityId) {
+  const state = hass.states[entityId];
+  if (!state || state.attributes.forecast !== undefined) return state;
+  const entry = hass.entities && hass.entities[entityId];
+  const device = entry && entry.device_id;
+  if (!device) return state;
+  const sibling = Object.keys(hass.entities).find(
+    (id) =>
+      hass.entities[id].device_id === device &&
+      hass.states[id] &&
+      hass.states[id].attributes.forecast !== undefined,
+  );
+  return sibling ? hass.states[sibling] : state;
+}
+
 class SmartBatteryPlannerCard extends HTMLElement {
   static getStubConfig(hass) {
     return { entity: findPlannerEntity(hass) || "" };
@@ -163,7 +182,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const state = hass.states[this._config.entity];
+    const state = resolvePlanState(hass, this._config.entity);
     if (state !== this._state) {
       this._state = state;
       this._render();
@@ -288,7 +307,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     this._ensureDom();
     const t = this._t();
     const root = this.shadowRoot;
-    const state = this._hass.states[this._config.entity];
+    const state = resolvePlanState(this._hass, this._config.entity);
     const title = root.querySelector(".title");
     title.textContent = this._config.title || "";
     title.style.display = this._config.title ? "" : "none";
@@ -301,9 +320,14 @@ class SmartBatteryPlannerCard extends HTMLElement {
       this._empty(chart, `${t.noEntity}: ${this._config.entity}`);
       return;
     }
+    if (state.attributes.forecast === undefined) {
+      this._empty(chart, `${state.attributes.friendly_name || this._config.entity} ${t.wrongEntity}`);
+      return;
+    }
     const fc = state.attributes.forecast;
     if (!fc || !fc.t || !fc.t.length) {
-      this._empty(chart, t.noPlan);
+      const reason = state.attributes.status && state.attributes.status !== "ok" ? ` (${state.attributes.status})` : "";
+      this._empty(chart, `${t.noPlan}${reason}`);
       return;
     }
     this._kpis(fc, t);
@@ -683,7 +707,7 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
     this._form.hass = this._hass;
     this._form.data = { show_history: true, show_load: false, ...this._config };
     this._form.schema = [
-      { name: "entity", required: true, selector: { entity: { domain: "sensor", integration: "smart_battery_planner" } } },
+      { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
       { name: "title", selector: { text: {} } },
       { name: "hours", selector: { number: { min: 6, max: 48, step: 1, mode: "box" } } },
       { name: "show_history", selector: { boolean: {} } },

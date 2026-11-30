@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.3.1] – 2026-11-30
+
+### Behoben
+- Dashboard-Karte zeigte „Noch kein Plan vorhanden“, wenn in den Karteneinstellungen ein anderer
+  Sensor der Integration als „Aktion“ gewählt war. Die Karte nutzt jetzt automatisch den
+  Aktions-Sensor desselben Geräts; im Karten-Editor ist nur noch dieser auswählbar.
+- Klarere Hinweise in der Karte, wenn ein Sensor ohne Plandaten gewählt ist oder kein Plan vorliegt
+  (mit Grund, z. B. fehlende Preise).
+
 ## [0.3.0] – 2026-11-30
 
 ### Neu
@@ -43,6 +52,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.3.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.1
 [0.3.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.0
 [0.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.2.1
 [0.2.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.2.0
