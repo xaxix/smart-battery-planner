@@ -7,6 +7,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ### Geändert
 - **Karte:** Fehlt im heutigen Verlauf ein Ladestand-Wert, zeigt der Tooltip „Ladestand: Wert fehlt“ –
   so ist eine Lücke von einem Ladestand von 0 % zu unterscheiden.
+- **Karte: Kosten der gespeicherten Energie auch für heute** – ist die Linie eingeblendet, zeigt sie für
+  die Vergangenheit den Verlauf des Sensors „Kosten gespeicherte Energie“ (etwas blasser), ab jetzt den
+  Plan. Der Tooltip nennt den Wert auch für vergangene Viertelstunden.
+- Der Release-Workflow startet nur noch über „Run workflow“; das Veröffentlichen eines Entwurfs löst
+  keinen zweiten, fehlschlagenden Lauf mehr aus.
 
 ## [0.9.1] – 2026-11-30
 

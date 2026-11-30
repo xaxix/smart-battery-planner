@@ -112,6 +112,7 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         # configured sensor covers the time before the planning sensor existed.
         "soc_entity": _own_entity_id(c, "soc") or c.options.get(CONF_SOC_ENTITY),
         "soc_raw": c.options.get(CONF_SOC_ENTITY),
+        "sc_entity": _own_entity_id(c, "stored_energy_cost"),
         "pv_entities": list(pv_entities),
         "t": [int(s.start.timestamp()) for s in slots],
         "end": int(slots[-1].end.timestamp()),

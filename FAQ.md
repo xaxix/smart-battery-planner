@@ -312,7 +312,8 @@ Was eine kWh in der Batterie im Durchschnitt gekostet hat – entlang des Plans.
 Energie zum Preis beim Laden in die Batterie, PV-Strom zur Einspeisevergütung (Standard 0 ct), beim
 Entladen wird anteilig entnommen. Die Linie sinkt also, wenn die Sonne nachlädt, und steigt beim
 Netzladen. Liegt der Strompreis über der Linie, spart jede entladene kWh – abzüglich der Verluste.
-Ist die Batterie leer, endet die Linie. Startpunkt ist der Sensor *Kosten gespeicherte Energie*.
+Ist die Batterie leer, endet die Linie. Für den heutigen Tag zeigt die Karte den aufgezeichneten Verlauf
+des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
 
 ### Wie wird die Ersparnis berechnet?
 

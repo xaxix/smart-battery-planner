@@ -87,6 +87,7 @@ async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     assert n > 0 and len(fc["a"]) == n and len(fc["p"]) == n
     assert len(fc["pv"]) == n and len(fc["l"]) == n and len(fc["s"]) == n + 1
     assert len(fc["sc"]) == n + 1  # planned cost of the stored energy
+    assert hasattr(hass.states.get(fc["sc_entity"]), "state")  # its history for the card
     assert fc["a"][0] == "c" and set(fc["a"]) <= set("chdf")
     assert fc["t"] == sorted(fc["t"]) and fc["end"] > fc["t"][-1]
     assert fc["soc_raw"] == "sensor.battery_soc"

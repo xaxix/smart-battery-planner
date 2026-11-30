@@ -353,7 +353,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const fc = this._state.attributes.forecast;
     if (!fc || !fc.day_start || this._historyLoading) return;
     if (Date.now() - this._historyAt < HISTORY_REFRESH_MS) return;
-    const ids = [...new Set([fc.soc_entity, fc.soc_raw, ...(fc.pv_entities || [])])].filter(
+    const costId = this._config.show_stored_cost ? fc.sc_entity : null;
+    const ids = [...new Set([fc.soc_entity, fc.soc_raw, costId, ...(fc.pv_entities || [])])].filter(
       (id) => id && this._hass.states[id],
     );
     if (!ids.length || typeof this._hass.callWS !== "function") return;
@@ -540,8 +541,11 @@ class SmartBatteryPlannerCard extends HTMLElement {
   }
 
   _historySeries(fc, start, end, size) {
-    const out = { pv: null, soc: null };
+    const out = { pv: null, soc: null, sc: null };
     if (!this._history || !this._config.show_history) return out;
+    if (this._config.show_stored_cost && fc.sc_entity && this._history[fc.sc_entity]) {
+      out.sc = bucketAverage(this._history[fc.sc_entity], start, end, size, 1);
+    }
     const pvIds = this._config.show_pv_actual ? (fc.pv_entities || []).filter((id) => this._history[id]) : [];
     if (pvIds.length) {
       let sum = null;
@@ -591,6 +595,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       ...this._drawLoad(g, fc, planVisible),
       ...this._drawSoc(g, fc, hist, planVisible),
       ...this._drawStoredCost(g, fc, planVisible),
+      ...this._drawStoredCostHistory(g, hist),
       ...timeAxis.parts,
       ...this._drawNow(g, now, t),
       `<line class="hover" x1="0" x2="0" y1="${g.m.t}" y2="${g.bottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`,
@@ -646,7 +651,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const bottom = m.t + plotH;
     const innerW = width - m.l - m.r;
     const x = (ms) => m.l + ((Math.min(Math.max(ms, t0), t1) - t0) / (t1 - t0)) * innerW;
-    const prices = visible.map((s) => s.price * 100).concat(this._storedCostValues(fc, visible));
+    const histCost = (hist.sc || []).filter((v) => v !== null).map((v) => v * 100);
+    const prices = visible.map((s) => s.price * 100).concat(this._storedCostValues(fc, visible), histCost);
     const pMin = Math.min(0, ...prices);
     let pMax = Math.max(...prices);
     if (pMax - pMin < 1) pMax = pMin + 1;
@@ -811,6 +817,20 @@ class SmartBatteryPlannerCard extends HTMLElement {
     return parts;
   }
 
+  // Today's cost of the stored energy (sensor history) as step line on the price axis.
+  _drawStoredCostHistory(g, hist) {
+    if (!this._config.show_stored_cost || !hist.sc) return [];
+    const color = this._colors.stored_cost;
+    return splitRuns(hist.sc, MAX_HISTORY_GAP).map((run) => {
+      const pts = [];
+      for (const [i, v] of run) {
+        const y = g.yP(v * 100);
+        pts.push([g.x(g.t0 + i * g.slotMs), y], [g.x(g.t0 + (i + 1) * g.slotMs), y]);
+      }
+      return `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="2" opacity="0.6"/>`;
+    });
+  }
+
   // Time axis: hours + date at midnight.
   _drawTimeAxis(g) {
     const parts = [];
@@ -878,6 +898,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const at = (series) => (series && series[idx] !== null && series[idx] !== undefined ? series[idx] : null);
     const soc = at(ctx.hist.soc);
     const pv = at(ctx.hist.pv);
+    const cost = this._config.show_stored_cost ? at(ctx.hist.sc) : null;
     if (soc !== null) {
       lines.push(`<i style="background:${this._colors.soc}"></i>${ctx.t.soc}: ${Math.round(soc)} %`);
     } else if (ctx.hist.soc) {
@@ -885,6 +906,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
       lines.push(`<i style="background:${this._colors.soc};opacity:.4"></i>${ctx.t.soc}: ${ctx.t.noValue}`);
     }
     if (pv !== null) lines.push(`<i style="background:${this._colors.pv_actual}"></i>${ctx.t.pvActual}: ${fmtNum(pv, 2)} kW`);
+    if (cost !== null) {
+      lines.push(`<i style="background:${this._colors.stored_cost}"></i>${ctx.t.storedCost}: ${fmtNum(cost * 100, 1)} ct/kWh`);
+    }
     return lines;
   }
 
