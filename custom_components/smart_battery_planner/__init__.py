@@ -54,7 +54,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry
 async def _async_register_panel(hass: HomeAssistant) -> None:
     """Sidebar page with overview and settings (admins only), plus its websocket API."""
     if not hass.data.get(f"{DOMAIN}_ws"):
-        settings.async_register(hass)
+        try:
+            settings.async_register(hass)
+        except (AttributeError, KeyError, TypeError, ValueError) as err:
+            _LOGGER.warning("Panel API could not be registered: %s", err)
+            return
         hass.data[f"{DOMAIN}_ws"] = True
     if (
         hass.data.get(f"{DOMAIN}_panel")
@@ -75,7 +79,8 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
             sidebar_icon="mdi:home-battery",
             require_admin=True,
         )
-    except (ImportError, KeyError, RuntimeError, ValueError) as err:
+    except (ImportError, AttributeError, KeyError, RuntimeError, TypeError, ValueError) as err:
+        # The planner works without the panel; never fail the setup because of it.
         _LOGGER.warning("Sidebar panel could not be registered: %s", err)
         return
     hass.data[f"{DOMAIN}_panel"] = True

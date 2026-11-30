@@ -1,12 +1,11 @@
 """Collapsed 'Advanced' sections keep the setup short."""
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-import voluptuous_serialize
 
 from custom_components.smart_battery_planner.const import DOMAIN
+from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, section
-from homeassistant.helpers import config_validation as cv
 
 
 def _visible(result) -> list[str]:
@@ -146,9 +145,7 @@ async def test_frontend_shows_stored_values_inside_sections(hass: HomeAssistant)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": "measurement"}
     )
-    fields = voluptuous_serialize.convert(
-        result["data_schema"], custom_serializer=cv.custom_serializer
-    )
+    fields = serialize(result["data_schema"])
     advanced = _frontend_initial_data(fields)["advanced"]
     assert advanced["grid_charge_energy_entity"] == "sensor.grid_charged"
     assert advanced["battery_ac_charge_power_entity"] == ["sensor.plug"]

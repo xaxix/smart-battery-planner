@@ -15,6 +15,8 @@ direkt aus dem Repo lesen.
 - Übersetzungen: `translations/de.json` und `en.json` vollständig halten; `strings.json` == `en.json`
   (wird von `tests/test_translations.py` geprüft).
 - Keine zusätzlichen Python-Abhängigkeiten (`requirements: []`), Ressourcen schonen (Raspberry Pi).
+  Nur Standardbibliothek, `homeassistant` und `voluptuous` importieren – andere Pakete, die HA nur
+  nebenbei mitbringt (z. B. `voluptuous_serialize`), können wegfallen (`tests/test_imports.py`).
 - Code-Qualität (CodeFactor): Funktionen klein halten – zyklomatische Komplexität höchstens 15
   (`lizard custom_components tests assets -C 15 -w` ohne Treffer – CodeFactor prüft auch Tests und
   Skripte; keine Semikolon-Mehrfachanweisungen), keine `assert` im Integrationscode

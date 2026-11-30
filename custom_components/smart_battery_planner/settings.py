@@ -11,12 +11,12 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
-import voluptuous_serialize
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.data_entry_flow import section
+from homeassistant.helpers import entity_registry as er, selector
 
 from . import config_flow as cf
 from .const import CONF_MODE_SELECT, CONF_SOC_ENTITY, DOMAIN
@@ -66,6 +66,30 @@ SECTIONS: dict[str, tuple[SchemaFn, ValidateFn]] = {
         lambda h, e, d: cf.validate_measurement(h, d, {**e.options, **d}),
     ),
 }
+
+
+def serialize(schema: vol.Schema) -> list[dict[str, Any]]:
+    """Form schema for the frontend (ha-form), like Home Assistant serializes flow forms.
+
+    Self-contained on purpose: only selectors and sections are used in the options.
+    """
+    fields: list[dict[str, Any]] = []
+    for marker, validator in schema.schema.items():
+        field: dict[str, Any] = {"name": str(marker), "required": isinstance(marker, vol.Required)}
+        if marker.default is not vol.UNDEFINED:
+            field["default"] = marker.default()
+        if marker.description:
+            field["description"] = marker.description
+        if isinstance(validator, section):
+            field["type"] = "expandable"
+            field["schema"] = serialize(validator.schema)
+            field["expanded"] = not validator.options.get("collapsed", False)
+        elif isinstance(validator, selector.Selector):
+            field.update(validator.serialize())
+        else:
+            field["type"] = "string"
+        fields.append(field)
+    return fields
 
 
 def form_data(schema: vol.Schema, options: dict[str, Any]) -> dict[str, Any]:
@@ -159,9 +183,7 @@ async def ws_settings(
         sections.append(
             {
                 "name": name,
-                "schema": voluptuous_serialize.convert(
-                    cf.sectioned(schema), custom_serializer=cv.custom_serializer
-                ),
+                "schema": serialize(cf.sectioned(schema)),
                 "data": form_data(schema, dict(entry.options)),
             }
         )
