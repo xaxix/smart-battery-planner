@@ -1,20 +1,157 @@
 # FAQ – Smart Battery Planner
 
-Empfohlene Einstellungen für verbreitete Geräte und Antworten auf häufige Fragen.
-Zurück zur [README](README.md).
+Antworten auf häufige Fragen und empfohlene Einstellungen für verbreitete Geräte.
+Grundlagen zu Installation und Einrichtung stehen in der [README](README.md).
 
-- [Empfohlene Einstellungen](#empfohlene-einstellungen)
-  - [EcoFlow PowerStream mit Delta/River](#ecoflow-powerstream-mit-deltariver-integration-ecoflow_cloud)
-  - [Hybrid-Wechselrichter mit Batterie](#hybrid-wechselrichter-mit-batterie)
-  - [Nur Empfehlungen, eigene Automationen](#nur-empfehlungen-eigene-automationen)
-- [Häufige Fragen](#häufige-fragen)
+**Einstieg**
+- [Was genau macht die Integration?](#was-genau-macht-die-integration)
+- [Brauche ich einen dynamischen Stromtarif?](#brauche-ich-einen-dynamischen-stromtarif)
+- [Funktioniert sie ohne PV-Anlage?](#funktioniert-sie-ohne-pv-anlage)
+- [Meine Batterie lässt sich nicht steuern – lohnt sich die Integration trotzdem?](#meine-batterie-lässt-sich-nicht-steuern--lohnt-sich-die-integration-trotzdem)
+- [Welche Batterien passen?](#welche-batterien-passen)
+- [Braucht die Integration eine Internetverbindung oder ein Konto?](#braucht-die-integration-eine-internetverbindung-oder-ein-konto)
+
+**Einrichtung**
+- [Wie finde ich die richtige Entität für ein Feld?](#wie-finde-ich-die-richtige-entität-für-ein-feld)
+- [Welche Kapazität und Leistung trage ich ein?](#welche-kapazität-und-leistung-trage-ich-ein)
+- [Was ist bei der Netzleistung zu beachten?](#was-ist-bei-der-netzleistung-zu-beachten)
+- [Wie funktioniert die Modus-Auswahl?](#wie-funktioniert-die-modus-auswahl)
+- [Wie ändere ich Einstellungen später?](#wie-ändere-ich-einstellungen-später)
+- [Empfohlene Einstellungen je Gerät](#empfohlene-einstellungen)
+
+**Im Betrieb**
+- [Wie prüfe ich, ob alles richtig läuft?](#wie-prüfe-ich-ob-alles-richtig-läuft)
+- [Wann und wie oft wird geplant?](#wann-und-wie-oft-wird-geplant)
+- [Was bedeutet der „Lade-Schwellenpreis“?](#was-bedeutet-der-lade-schwellenpreis)
+- [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
+- [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
+- [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
+- [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
+
+**Wenn etwas nicht passt**
+- [Die Karte fehlt nach einem Update](#die-karte-fehlt-nach-einem-update)
+- [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
+- [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
+- [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend)
+- [Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt](#ersparnis-bleibt-bei-0-oder-der-wirkungsgrad-fehlt)
+- [Bei negativen Börsenpreisen wird nicht geladen](#bei-negativen-börsenpreisen-wird-nicht-geladen)
+- [Ich habe mehrere Batterien an einem Zähler](#ich-habe-mehrere-batterien-an-einem-zähler)
+
+---
+
+## Einstieg
+
+### Was genau macht die Integration?
+
+Sie erstellt einen Fahrplan für deine Batterie: für jede Viertelstunde der nächsten bis zu 48 Stunden,
+ob die Batterie **aus dem Netz lädt**, ihre Energie **hält** oder das Haus **versorgt**. Grundlage sind
+die Strompreise, die PV-Prognose und dein gelernter Verbrauch. Der Plan wird alle 5 Minuten neu
+berechnet. Auf Wunsch setzt die Integration ihn selbst um, sonst zeigt sie ihn als Empfehlung.
+
+Ein Beispiel: Nachts kostet Strom 22 ct, abends 38 ct, morgen Mittag scheint die Sonne. Die Integration
+lädt nachts nur so viel, wie bis zum Mittag gebraucht wird, hält die Energie für den teuren Abend
+zurück und überlässt das Auffüllen der Sonne.
+
+### Brauche ich einen dynamischen Stromtarif?
+
+Die Planung lebt von wechselnden Preisen – am meisten bringt sie mit einem Tarif, dessen Preis sich
+stündlich oder viertelstündlich ändert (z. B. Tibber oder andere Anbieter mit Börsenpreis). Als
+Preisquelle eignen sich die Tibber-Integration, Nord Pool oder jeder Sensor mit Preisvorschau in den
+Attributen (z. B. EPEX Spot, ENTSO-E).
+
+### Funktioniert sie ohne PV-Anlage?
+
+Ja. Dann plant sie rein nach Strompreisen: günstig laden, teuer entladen. Die Felder für PV-Prognose
+und PV-Erzeugung bleiben leer.
+
+### Meine Batterie lässt sich nicht steuern – lohnt sich die Integration trotzdem?
+
+Ja. Ohne Steuer-Entitäten arbeitet sie im Empfehlungsmodus: Plan, Karte, Ersparnis und Wirkungsgrad
+stehen trotzdem zur Verfügung. Die Binärsensoren **„Aus Netz laden“** und **„Entladen erlaubt“**
+kannst du in eigenen Automationen verwenden, z. B. um eine smarte Steckdose vor dem Ladegerät zu
+schalten. Siehe [Nur Empfehlungen, eigene Automationen](#nur-empfehlungen-eigene-automationen).
+
+### Welche Batterien passen?
+
+Jede Batterie, deren **Ladestand** in Home Assistant als Sensor erscheint – egal über welche
+Integration. Für die automatische Steuerung braucht die Batterie zusätzlich Entitäten, mit denen Home
+Assistant sie schalten kann: einen Schalter, eine Leistungs-Zahl (`number`) oder eine Modus-Auswahl
+(`select`). Beispiele für verbreitete Geräte stehen unter
+[Empfohlene Einstellungen](#empfohlene-einstellungen).
+
+### Braucht die Integration eine Internetverbindung oder ein Konto?
+
+Die Integration selbst baut keine Verbindungen auf und braucht kein Konto. Sie liest Entitäten aus
+deinem Home Assistant und ruft die Preis-Aktionen deiner Preisintegration (z. B. Tibber) auf. Ob
+Preise, PV-Prognose oder Batterie eine Cloud nutzen, hängt von den jeweiligen Integrationen ab.
+
+---
+
+## Einrichtung
+
+### Wie finde ich die richtige Entität für ein Feld?
+
+Der Assistent schlägt passende Entitäten vor. Zum Prüfen: *Einstellungen → Geräte & Dienste →
+Entitäten* öffnen und nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
+
+| Feld | Einheit | Woran du sie erkennst |
+|---|---|---|
+| Ladestand | % | Wert zwischen 0 und 100, steigt beim Laden |
+| Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung | W oder kW | ändert sich laufend |
+| Energiezähler geladen / entladen | kWh oder Wh | steigt nur an, wird nie kleiner |
+| Ladeleistung, Entladeleistung (Steuerung) | W | eine einstellbare Zahl (`number`) |
+| Schalter Netzladen | – | `switch` mit an/aus |
+| Modus-Auswahl | – | `select` mit mehreren Optionen |
+
+### Welche Kapazität und Leistung trage ich ein?
+
+- **Nutzbare Kapazität:** die Energie, die du der Batterie entnehmen kannst, laut Datenblatt (z. B.
+  2,0 kWh). Bei mehreren gekoppelten Akkus die Summe.
+- **Max. Ladeleistung aus dem Netz:** mit welcher Leistung die Batterie aus der Steckdose lädt bzw.
+  welche Ladeleistung du einstellst (z. B. 800 W).
+- **Max. Entladeleistung:** wie viel die Batterie bzw. der Wechselrichter höchstens ins Haus abgibt
+  (z. B. 800 W bei einem Balkonkraftwerk).
+
+> **Tipp:** Lädt dein Akku kurz vor voll langsamer, trage einen etwas niedrigeren maximalen Ladestand
+> ein (unter „Erweitert“) – dann passt der Plan besser zur echten Ladekurve.
+
+### Was ist bei der Netzleistung zu beachten?
+
+Die Netzleistung misst den **ganzen Haushalt am Hauptzähler**: positiv bei Bezug aus dem Netz, negativ
+bei Einspeisung. Liefert dein Zähler Bezug und Einspeisung als zwei getrennte Sensoren, trägst du den
+Bezug bei *Netzleistung* und die Einspeisung unter „Erweitert“ bei *Einspeiseleistung* ein.
+
+Den Verbrauch lernt die Integration aus der Langzeitstatistik dieses Sensors. Die führt Home Assistant
+für alle Leistungssensoren mit Messwert-Statistik – das sind fast alle Zähler-Integrationen.
+
+### Wie funktioniert die Modus-Auswahl?
+
+Viele Batterien und Wechselrichter haben einen Betriebsmodus, z. B. „Eigenverbrauch“, „Zwangsladen“
+oder „Backup“. Trägst du diese Auswahl im Bereich *Batterie-Steuerung* ein, fragt der nächste Schritt,
+welche Option zu welcher Aktion gehört:
+
+| Aktion der Integration | typische Option |
+|---|---|
+| Aus Netz laden | Zwangsladen, Netzladen, „Prioritize storage“ |
+| Halten | Backup, Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird |
+| Entladen | Eigenverbrauch, „Prioritize supply“ |
+| PV einspeisen | wie Entladen (oder leer lassen) |
+
+Die Integration stellt den Modus dann passend zur geplanten Aktion um.
+
+### Wie ändere ich Einstellungen später?
+
+*Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
+Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. Selten benötigte Felder
+stehen im eingeklappten Abschnitt **„Erweitert“**, die Netzsignal-Einstellungen im Bereich *Strategie*
+unter **„Netzdienliches Laden“**.
 
 ---
 
 ## Empfohlene Einstellungen
 
-Die Integration ist herstellerneutral. Die folgenden Beispiele zeigen, welche Art von Entität in
-welches Feld gehört; Geräte anderer Hersteller richtest du nach demselben Muster ein.
+Die folgenden Beispiele zeigen, welche Art von Entität in welches Feld gehört. Geräte anderer
+Hersteller richtest du nach demselben Muster ein.
 
 ### EcoFlow PowerStream mit Delta/River (Integration `ecoflow_cloud`)
 
@@ -28,8 +165,8 @@ welches Feld gehört; Geräte anderer Hersteller richtest du nach demselben Must
 
 Die Delta/River verliert gelegentlich die Cloud-Verbindung und lässt dann ihren alten Wert stehen. Mit
 dem PowerStream als zweitem Sensor nutzt die Integration den jeweils zuletzt gemeldeten Wert; nachts,
-wenn auch der PowerStream offline ist (er meldet dann 0), schreibt sie den Ladestand aus den
-Steckdosen-Messungen fort.
+wenn auch der PowerStream offline ist (er meldet dann 0), rechnet sie den Ladestand aus den
+Steckdosen-Messungen weiter.
 
 **Batterie-Steuerung**
 
@@ -61,15 +198,12 @@ später. Beim **Netzladen** speichert *Prioritize power storage* die Energie in 
 
 | Feld | Entität |
 |---|---|
-| Netzleistung | Leistung am Hauptzähler, positiv = Bezug, negativ = Einspeisung (z. B. Shelly 3EM) |
+| Netzleistung | Leistung am Hauptzähler (z. B. Shelly 3EM) |
 | Wechselrichter-Ausgangsleistung | Ausgangsleistung des PowerStream (z. B. über eine Mess-Steckdose) |
 | AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
 | Batterie geladene / entladene Energie | *Cumulative Energy Charge* / *Discharge* der Delta/River |
 | PV-Erzeugung | *Solar 1 Watts* + *Solar 2 Watts* des PowerStream |
 | PV-Prognose | Forecast.Solar-Eintrag der Balkonmodule |
-
-> **Tipp:** Neue Einstellungen zuerst einen Tag im Modus **„Nur empfehlen“** beobachten (Karte und
-> Sensor „Aktion“), dann auf **„Automatisch“** stellen.
 
 ### Hybrid-Wechselrichter mit Batterie
 
@@ -82,17 +216,74 @@ später. Beim **Netzladen** speichert *Prioritize power storage* die Energie in 
 
 Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* →
 Eigenverbrauch, *Halten* → Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung
-gesteuert wird. Für reine Börsenpreise (Nord Pool) im Schritt *Strompreis* Zusatzkosten und MwSt.
+gesteuert wird. Für reine Börsenpreise (Nord Pool) im Bereich *Strompreis* Zusatzkosten und MwSt.
 eintragen.
 
 ### Nur Empfehlungen, eigene Automationen
 
-Schritt *Steuerung* leer lassen, Modus **„Nur empfehlen“** wählen und die Binärsensoren
-**„Aus Netz laden“** und **„Entladen erlaubt“** in eigenen Automationen verwenden.
+Bereich *Batterie-Steuerung* leer lassen, Modus **„Nur empfehlen“** wählen und die Binärsensoren
+**„Aus Netz laden“** und **„Entladen erlaubt“** in eigenen Automationen verwenden. Beispiel: Eine
+Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz laden“ an ist.
 
 ---
 
-## Häufige Fragen
+## Im Betrieb
+
+### Wie prüfe ich, ob alles richtig läuft?
+
+1. **Karte ansehen:** Sind Preise, PV-Prognose und Ladestand zu sehen? Liegen die geplanten Ladezeiten
+   (blau) in günstigen Stunden?
+2. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
+   [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
+   und [„Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden).
+3. **Verbrauchsprognose 24 h** mit deinem üblichen Tagesverbrauch vergleichen.
+4. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
+   laden. Danach zurück auf „Automatisch“ oder „Nur empfehlen“.
+
+> **Tipp:** Neue Einstellungen zuerst einen Tag im Modus **„Nur empfehlen“** beobachten, dann auf
+> **„Automatisch“** stellen.
+
+### Wann und wie oft wird geplant?
+
+Alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach einem Aussetzer
+wieder vorliegt. Neue Preise (bei Tibber meist ab ca. 13 Uhr für den Folgetag) fließen automatisch ein.
+
+### Was bedeutet der „Lade-Schwellenpreis“?
+
+Bis zu diesem Strompreis lohnt es sich **gerade jetzt**, eine zusätzliche kWh in die Batterie zu
+laden. Er ergibt sich aus dem Plan: was eine weitere kWh in der Batterie später an teurem Netzstrom
+ersetzt, abzüglich Verlusten und Mindest-Preisvorteil. Er ändert sich mit Ladestand, Preisen und
+PV-Prognose.
+
+### Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?
+
+Der Schwellenpreis sagt, dass sich die *nächste* kWh lohnt – der Plan wählt aber den *günstigsten*
+Zeitpunkt. Liegen später noch günstigere Abschnitte, wird dort geladen. Den geplanten Zeitpunkt
+zeigen der Sensor „Nächstes Netzladen“ und die Karte.
+
+### Was zeigt die rechte Achse der Karte (kW)?
+
+Die Leistung von **PV-Prognose**, **PV (Ist)** und **Verbrauch**. Sie skaliert sich auf deren Höchstwert.
+Die Batterie erscheint als **Ladestand in %** (lila Linie); 100 % entsprechen der eingetragenen
+nutzbaren Kapazität.
+
+### Wie passe ich die Karte an?
+
+Im Dashboard die Karte bearbeiten. Unter **„Anzeige“** blendest du einzelne Elemente ein oder aus
+(z. B. die Aktion „Entladen“, die PV-Prognose oder die Kennzahlen), unter **„Farben“** wählst du die
+Farbe jedes Elements. Ausgeblendete Aktionen erscheinen als normale Preisfläche. Alle Optionen
+gehen auch per YAML, siehe [README](README.md#dashboard-karte).
+
+### Wie wird die Ersparnis berechnet?
+
+Jede geladene kWh merkt sich, was sie gekostet hat: Netzstrom den Preis beim Laden, PV-Strom die
+Einspeisevergütung (Standard 0 ct). Gibt die Batterie Energie ab, muss das Haus diese nicht zum
+aktuellen Preis kaufen. Die Ersparnis ist der Unterschied – inklusive der Speicherverluste. Sie wird
+getrennt nach *günstigem Laden* und *PV* ausgewiesen.
+
+---
+
+## Wenn etwas nicht passt
 
 ### Die Karte fehlt nach einem Update
 
@@ -116,15 +307,15 @@ Integration – ist ein anderer Sensor desselben Geräts gewählt, findet sie ih
 
 Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
 
-1. **Zweiter Ladestand-Sensor** (Schritt *Batterie*), z. B. der Ladestand aus Sicht des
+1. **Zweiter Ladestand-Sensor** (Bereich *Batterie*, „Erweitert“), z. B. der Ladestand aus Sicht des
    Wechselrichters. Liefern beide einen Wert, gilt der **zuletzt gemeldete** – ein Cloud-Gerät, das
    nach einem Verbindungsabbruch seinen alten Wert stehen lässt, fällt so auf. Ein Wert von 0 vom
    zweiten Sensor gilt als „offline“.
-2. **Ladestand bei Ausfällen schätzen** (Schritt *Batterie*): Fehlt jeder aktuelle Wert, schreibt die
-   Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen fort – AC-Ladeleistung
-   der Batterie, Wechselrichter-Ausgang und PV-Erzeugung (Schritt *Messung & Prognose*). Lokal messende
-   Sensoren wie smarte Steckdosen eignen sich dafür besonders. Sobald wieder ein echter Wert kommt,
-   wird abgeglichen und sofort neu geplant.
+2. **Ladestand bei Ausfällen schätzen** (Bereich *Batterie*, „Erweitert“): Fehlt jeder aktuelle Wert,
+   rechnet die Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen weiter –
+   AC-Ladeleistung der Batterie, Wechselrichter-Ausgang und PV-Erzeugung (Bereich *Messung &
+   Prognose*). Lokal messende Sensoren wie smarte Steckdosen eignen sich dafür besonders. Sobald wieder
+   ein echter Wert kommt, wird abgeglichen und sofort neu geplant.
 3. **Veraltete Werte erkennen:** Wurde ein Wert länger als 30 Minuten nicht gemeldet und zeigt die
    Energiebilanz inzwischen eine deutliche Änderung, nutzt die Integration die Schätzung.
 
@@ -134,30 +325,6 @@ Der Status steht im Attribut `status` des Sensors „Aktion“: `soc_fallback` (
 > **Tipp:** Für Dashboards lässt sich ein kombinierter Ladestand auch als Template-Helfer bauen
 > (erster Sensor, sonst zweiter, sonst letzter Wert – bei zwei gültigen Werten der zuletzt gemeldete
 > über `last_reported`).
-
-### Wann und wie oft wird geplant?
-
-Alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach einem Aussetzer
-wieder vorliegt. Neue Preise (bei Tibber meist ab ca. 13 Uhr für den Folgetag) fließen automatisch
-ein.
-
-### Was bedeutet der „Lade-Schwellenpreis“?
-
-Bis zu diesem Strompreis lohnt es sich **gerade jetzt**, eine zusätzliche kWh in die Batterie zu
-laden. Er ergibt sich aus dem Plan: was eine weitere kWh im Akku später an teurem Netzstrom ersetzt,
-abzüglich Verlusten und Mindest-Preisvorteil. Er ändert sich mit Ladestand, Preisen und PV-Prognose.
-
-### Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?
-
-Der Schwellenpreis sagt, dass sich die *nächste* kWh lohnt – der Plan wählt aber den *günstigsten*
-Zeitpunkt. Liegen später noch günstigere Abschnitte, wird dort geladen. Den geplanten Zeitpunkt
-zeigen der Sensor „Nächstes Netzladen“ und die Karte.
-
-### Was zeigt die rechte Achse der Karte (kW)?
-
-Die Leistung von **PV-Prognose** und **Verbrauch**. Sie skaliert sich auf deren Höchstwert. Die
-Batterie erscheint als **Ladestand in %** (lila Linie); 100 % entsprechen der eingetragenen
-nutzbaren Kapazität.
 
 ### Die Verbrauchsprognose wirkt unpassend
 
@@ -169,22 +336,26 @@ AC-Ladeleistung der Batterie*. Damit die Rechnung stimmt:
 - Bei **Wechselrichter-Ausgangsleistung** stehen alle Wechselrichter, die ins Haus speisen.
 - Bei **AC-Ladeleistung** steht, was Batterien aus der Steckdose ziehen.
 
-Die Prognose nutzt die Langzeitstatistik der letzten 28 Tage (einstellbar) und wird täglich neu
-berechnet.
+Die Prognose nutzt die Langzeitstatistik der letzten 28 Tage (einstellbar unter *Lernzeitraum*) und
+wird täglich neu berechnet. Ab zwei Wochen Daten unterscheidet sie nach Wochentagen; vorher nutzt sie
+einen Tagesverlauf für alle Tage und für fehlende Stunden die *Grundlast* (Standard 300 W).
+
+### Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt
+
+Beide brauchen die **Energiezähler „geladen“ und „entladen“** der Batterie (Bereich *Messung &
+Prognose*) – Sensoren in kWh, die nur ansteigen.
+
+- **Ersparnis** zählt, sobald die Batterie nach der Einrichtung Energie abgibt.
+- **Wirkungsgrad:** Ein Messwert entsteht, wenn die Batterie einen Ladestand erneut erreicht und
+  dazwischen mindestens die halbe nutzbare Kapazität geladen und entladen hat – meist nach ein bis zwei
+  vollen Zyklen. Bis dahin plant die Integration mit dem eingetragenen Wirkungsgrad.
 
 ### Bei negativen Börsenpreisen wird nicht geladen
 
 Die Option „Bei negativen Preisen voll laden“ richtet sich nach dem **Preis, den die Integration
 erhält**. Endkundenpreise inklusive Netzentgelten und Steuern (z. B. Tibber) bleiben meist positiv,
 auch wenn der Börsenpreis negativ ist. Für „besonders günstig“ eignet sich die Schwelle **„Immer
-laden unter“** (Schritt *Strategie*).
-
-### Wie ändere ich Einstellungen später?
-
-*Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
-Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen.
-Selten benötigte Felder stehen in jedem Bereich im eingeklappten Abschnitt **„Erweitert“**, die
-Netzsignal-Einstellungen im Bereich *Strategie* unter **„Netzdienliches Laden“**.
+laden unter“** (Bereich *Strategie*).
 
 ### Ich habe mehrere Batterien an einem Zähler
 

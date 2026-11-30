@@ -7,14 +7,17 @@
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/xaxix/smart-battery-planner)](https://github.com/xaxix/smart-battery-planner/releases)
 
-Home-Assistant-Integration, die einen Heimspeicher (z. B. am Balkonkraftwerk) **mit dynamischen
-Strompreisen, PV-Prognose und gelerntem Verbrauch** plant und steuert – und zeigt, **wie viel du
-dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
+**Dein Heimspeicher lädt, wenn Strom billig ist, und versorgt das Haus, wenn er teuer ist.**
 
-> **Herstellerneutral:** Die Integration arbeitet ausschließlich mit Entitäten, die bereits in deinem
-> Home Assistant vorhanden sind – egal von welchem Hersteller Batterie, Wechselrichter, Stromzähler
-> oder Stromtarif stammen. Sie arbeitet vollständig lokal mit diesen Entitäten.
-> EcoFlow, Tibber, Shelly & Co. werden in dieser Anleitung **nur als Beispiele** genannt.
+Smart Battery Planner ist eine Integration für Home Assistant. Sie schaut sich die Strompreise der
+nächsten Stunden an (z. B. von Tibber), die Sonnenprognose und deinen üblichen Verbrauch – und
+berechnet daraus, wann sich Laden, Aufheben und Entladen deiner Batterie am meisten lohnt. Auf Wunsch
+schaltet sie die Batterie selbst. Dazu siehst du, **wie viel Geld die Batterie spart** und **wie viel
+Energie beim Speichern wirklich verloren geht**.
+
+Sie passt zu jeder Batterie, die sich in Home Assistant anzeigen lässt – vom Balkonkraftwerk-Speicher
+bis zum Hybrid-Wechselrichter. Hersteller wie EcoFlow, Tibber oder Shelly werden hier nur als Beispiele
+genannt.
 
 *English summary below.* · [FAQ & empfohlene Einstellungen](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) · [Änderungen je Version (CHANGELOG)](CHANGELOG.md)
 
@@ -22,193 +25,206 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
 <p align="center"><img src="assets/overview.svg" alt="Überblick: Strompreise, PV-Prognose, Stromzähler, Batterie und Wechselrichter fließen in den Planer; er lernt den Verbrauch, berechnet den Plan, wendet Regeln an und sichert den Ladestand ab; heraus kommen Steuerung, Sensoren, Ersparnis, Wirkungsgrad und eine Dashboard-Karte" width="900"></p>
 
+**Inhalt:** [Was sie macht](#was-sie-macht) · [Was du brauchst](#was-du-brauchst) ·
+[Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
+[Modi und Aktionen](#modi-und-aktionen) · [Dashboard-Karte](#dashboard-karte) ·
+[Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
+[Wie gerechnet wird](#wie-gerechnet-wird) · [Begriffe](#begriffe)
+
 ## Was sie macht
 
-- **Plant Laden und Entladen** für die nächsten bis zu 48 h (so weit Preise bekannt sind).
-  Statt fester Schwellen („günstigste 30 %“) rechnet sie den echten Break-even inklusive
-  Lade-/Entladeverlusten und Batterieverschleiß: Geladen wird nur, wenn
-  `Preis jetzt ÷ Wirkungsgrad + Verschleiß < Preis, zu dem die Energie später gebraucht wird`.
-- **Hält die Batterie zurück** für teure Stunden (z. B. Abendspitze), statt sie mittags leer zu fahren.
-- **Berücksichtigt die PV-Prognose** (Forecast.Solar, Solcast, Open-Meteo …): Wenn die Sonne die
-  Batterie ohnehin füllt, lädt die Integration entsprechend weniger aus dem Netz.
-- **Lernt deinen Verbrauch** pro Wochentag und Stunde aus der Home-Assistant-Langzeitstatistik
-  deines Stromzählers (jeder Leistungssensor, z. B. Shelly 3EM, Tibber Pulse, HomeWizard, IR-Lesekopf).
-- **Steuert selbst** – über beliebige `switch`-, `number`- und `select`-Entitäten oder Helfer jeder Batterie
-  (z. B. EcoFlow, Zendure, Anker SOLIX, Growatt, Victron …), optional mit **Nulleinspeisung**
-  (Entladeleistung folgt dem Zähler).
-- **Feste Regeln zusätzlich zur Kostenoptimierung:** Mindest-Preisvorteil, „Immer laden unter“
-  einer Preisschwelle und volles Laden bei negativen Preisen – jeweils in den günstigsten Abschnitten
-  einer Phase.
-- **Netzdienliches PV-Laden (optional):** PV-Strom zuerst einspeisen, wenn es dem Netz hilft
-  (Börsenpreis, eigene PV-Spitze oder eigenes Netzsignal), und die Batterie später laden – mit
-  Reserve, damit sie sicher voll wird.
-- **Misst den Wirkungsgrad automatisch**: Immer wenn die Batterie wieder den gleichen Ladestand
-  erreicht und dazwischen genug Energie geflossen ist, ergibt `entladen ÷ geladen` den echten
-  Gesamtwirkungsgrad. Der Median der letzten Messungen fließt (optional) in die Planung ein.
-- **Wertet die Ersparnis aus** – getrennt nach *günstigem Netzladen* und *PV* – für heute und gesamt,
-  als Langzeitstatistik nutzbar (Monats-/Jahreswerte über die Statistik-Karte).
-- **Eigene Dashboard-Karte:** Strompreise, geplante Aktionen, PV (Prognose und Ist) und Ladestand
-  in einem Diagramm – wird mitgeliefert und automatisch eingebunden.
-- **Mehrere Batterien/Systeme** an einem Zähler: Verbrauch und Nulleinspeisung werden aufgeteilt.
-- **Robust bei Cloud-Geräten:** zweiter Ladestand-Sensor als Ersatz, Erkennung veralteter Werte und
-  Fortschreiben des Ladestands über die Energiebilanz, wenn die Batterie keine Verbindung hat.
-- **Einfache Einrichtung:** Assistent mit automatischer Erkennung passender Entitäten, Einheit und
-  Beispiel bei jedem Feld, später änderbar über ein Menü mit allen Bereichen.
+- **Plant die nächsten bis zu 48 Stunden** – so weit, wie Strompreise bekannt sind. Geladen wird nur,
+  wenn sich das nach Abzug der Speicherverluste wirklich lohnt.
+- **Hebt Energie für teure Stunden auf**, z. B. für den Abend, statt die Batterie mittags leer zu fahren.
+- **Rechnet die Sonne mit ein:** Füllt die PV-Anlage die Batterie morgen ohnehin, wird heute Nacht
+  weniger aus dem Netz geladen.
+- **Lernt deinen Verbrauch** pro Wochentag und Stunde aus den Daten deines Stromzählers, die Home
+  Assistant schon aufzeichnet.
+- **Steuert die Batterie selbst** (optional) – über Schalter, Leistungsregler oder Modus-Auswahl deiner
+  Batterie. Auf Wunsch gibt sie genau so viel ab, wie das Haus gerade braucht (Nulleinspeisung).
+  Ohne Steuerung gibt sie Empfehlungen, die du in eigenen Automationen nutzen kannst.
+- **Zusätzliche Regeln nach Wunsch:** „immer laden unter x ct“, bei negativen Preisen voll laden,
+  Mindest-Preisvorteil – und netzdienliches PV-Laden.
+- **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
+- **Misst den echten Wirkungsgrad** der Batterie automatisch.
+- **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
+  mitgeliefert und lässt sich in Anzeige und Farben anpassen.
+- **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
+  Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter.
+- **Einrichtung per Assistent**, der passende Entitäten in deinem Home Assistant selbst findet.
 
-## Installation (HACS / Marketplace)
+## Was du brauchst
 
-1. In Home Assistant **HACS** (ab 2026.11: *Einstellungen → Marketplace*) öffnen.
+Eine *Entität* ist in Home Assistant ein einzelner Messwert oder Schalter, z. B.
+`sensor.batterie_ladestand`. Die Integration verbindet sich nicht selbst mit Geräten, sondern nutzt
+Entitäten, die andere Integrationen (z. B. die deines Batterieherstellers) schon bereitstellen.
+
+| | Was | Wofür | Beispiel |
+|---|---|---|---|
+| **nötig** | Ladestand der Batterie in % | Ausgangspunkt jeder Planung | *Main Battery Level* (EcoFlow), SoC des Wechselrichters |
+| **nötig** | Strompreise mit Vorschau | Wann ist Strom billig, wann teuer? | Tibber-Integration, Nord Pool, EPEX Spot, ENTSO-E |
+| **nötig** | Eckdaten der Batterie | nutzbare Kapazität (kWh), max. Lade- und Entladeleistung (W) | 2 kWh, 800 W, 800 W |
+| empfohlen | Netzleistung am Hauptzähler | Verbrauch lernen | Shelly 3EM, Tibber Pulse, HomeWizard, IR-Lesekopf |
+| empfohlen | PV-Prognose (bei PV-Anlage) | Sonne einplanen | Forecast.Solar, Solcast, Open-Meteo Solar Forecast |
+| empfohlen | Energiezähler „geladen“ / „entladen“ der Batterie (kWh) | Ersparnis und Wirkungsgrad | *Cumulative Energy Charge/Discharge* |
+| optional | Steuer-Entitäten der Batterie | automatische Steuerung | Schalter Netzladen, Ladeleistung, Entladeleistung, Betriebsmodus |
+| optional | Wechselrichter-Ausgang, PV-Erzeugung | genauerer Verbrauch, PV durchreichen | Mess-Steckdose, *Solar Watts* |
+
+Dazu Home Assistant mit **HACS** (Community-Store für Erweiterungen, siehe [hacs.xyz](https://hacs.xyz)).
+
+> **Tipp:** Die Preisquelle zuerst als eigene Integration einrichten (z. B. Tibber unter
+> *Einstellungen → Geräte & Dienste*), die PV-Prognose im **Energie-Dashboard** von Home Assistant.
+> Dann findet der Assistent beides automatisch.
+
+## Installation
+
+1. In Home Assistant **HACS** öffnen (ab Home Assistant 2026.11: *Einstellungen → Marketplace*).
 2. Menü ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/xaxix/smart-battery-planner`,
    Typ **Integration**.
-3. „Smart Battery Planner“ installieren und Home Assistant neu starten (auch nach jedem Update).
-4. *Einstellungen → Geräte & Dienste → Integration hinzufügen → Smart Battery Planner*.
+3. „Smart Battery Planner“ suchen, herunterladen und **Home Assistant neu starten**.
+4. *Einstellungen → Geräte & Dienste → Integration hinzufügen →* „Smart Battery Planner“.
+
+Auch nach jedem Update Home Assistant neu starten.
 
 ## Einrichtung
 
-Alles läuft über die Oberfläche. **Später ändern:** *Geräte & Dienste → Smart Battery Planner →
-Konfigurieren* öffnet ein Menü mit allen Bereichen (Batterie, Strompreis, Strategie, Steuerung,
-Messung & Prognose). Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. Auch der
-Ladestand-Sensor lässt sich dort tauschen.
+Der Assistent sucht zuerst in deinem Home Assistant nach passenden Entitäten – anhand von Gerätetyp,
+Einheit und Namen – und füllt alle Felder vor. Du prüfst die Vorschläge und ergänzt, was fehlt. Jedes
+Feld zeigt die erwartete Einheit und ein Beispiel. Selten benötigte Einstellungen liegen im
+eingeklappten Abschnitt **„Erweitert“** und starten mit sinnvollen Werten.
 
-**Automatische Erkennung:** Beim Start des Assistenten durchsucht die Integration deine Installation
-nach passenden Entitäten – anhand von Gerätetyp (Batterie, Leistung, Energie), Einheit und Namen.
-Für verbreitete Integrationen (u. a. EcoFlow Cloud, Zendure, Anker SOLIX, Tibber, Shelly, HomeWizard,
-Nord Pool, Forecast.Solar, Solcast) gibt es zusätzliche Erkennungsregeln; Geräte anderer Hersteller
-werden genauso gefunden, sofern ihre Entitäten sinnvoll benannt sind. Der Assistent zeigt, was erkannt
-wurde, und füllt alle Schritte vor – **bitte jeden Vorschlag prüfen**, nichts wird ungefragt übernommen.
+**1. Batterie** – Ladestand-Sensor, nutzbare Kapazität, maximale Lade- und Entladeleistung.
+Die *nutzbare* Kapazität ist die Energie, die du wirklich entnehmen kannst (steht im Datenblatt).
+Unter „Erweitert“: minimaler und maximaler Ladestand, Wirkungsgrad, zweiter Ladestand-Sensor für
+Geräte mit Verbindungsabbrüchen.
 
-Die Einrichtung führt durch vier Schritte. Jeder Schritt zeigt nur die wichtigsten Felder; selten
-benötigte Einstellungen liegen im eingeklappten Abschnitt **„Erweitert“** und starten mit sinnvollen
-Standardwerten.
+**2. Strompreis** – Tibber, Nord Pool oder ein beliebiger Preis-Sensor mit Vorschau in den Attributen.
+Bei reinen Börsenpreisen (Nord Pool, EPEX Spot) unter „Erweitert“ Netzentgelte/Zusatzkosten und
+Mehrwertsteuer eintragen, damit die Preise deinem Tarif entsprechen. Tibber liefert bereits
+Endkundenpreise.
 
-| Schritt | sichtbar | unter „Erweitert“ |
+**3. Batterie-Steuerung** – leer lassen, wenn die Integration nur planen und empfehlen soll.
+Für automatische Steuerung die Entitäten deiner Batterie eintragen:
+
+- *Schalter Netzladen* oder *Ladeleistung Netzladen* – damit die Batterie aus dem Netz lädt.
+- *Entladeleistung* – wie viel die Batterie ins Haus abgibt.
+- *Modus-Auswahl* – ein Betriebsmodus der Batterie (z. B. „Eigenverbrauch“, „Zwangsladen“). Danach
+  ordnest du jeder Aktion die passende Option zu.
+
+Welche Entitäten bei verbreiteten Geräten passen, steht in der
+**[FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#empfohlene-einstellungen)**.
+
+**4. Messung & Prognose** – Netzleistung (positiv = Bezug, negativ = Einspeisung),
+Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler der Batterie und PV-Prognose.
+
+Die Regeln unter **Strategie** starten mit Standardwerten und lassen sich später einstellen.
+
+**Später ändern:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet
+ein Menü mit allen Bereichen. Bereich wählen, anpassen, im Menü **Speichern** wählen.
+
+<details>
+<summary>Alle Felder im Überblick</summary>
+
+| Bereich | sichtbar | unter „Erweitert“ |
 |---|---|---|
 | **Batterie** | Ladestand-Sensor, nutzbare Kapazität, max. Lade- und Entladeleistung | min./max. Ladestand, Wirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen |
-| **Strompreis** | Preisquelle: Tibber, Nord Pool oder ein Sensor mit Preisprognose-Attributen (z. B. Nord Pool HACS, EPEX Spot, ENTSO-E) | Zusatzkosten und MwSt. (für reine Börsenpreise), Einspeisevergütung |
-| **Steuerung** | Schalter und Leistung fürs Netzladen, Entladeleistung, **Modus-Auswahl** (Optionen werden danach den Aktionen zugeordnet). Leer lassen = nur Empfehlungen | Schalter Entladen, feste Leistung oder Nulleinspeisung, Mindestabstand zwischen Änderungen |
-| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, PV-Faktor, Grundlast, Lernzeitraum, Anteil am Hausverbrauch |
+| **Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und MwSt. (für reine Börsenpreise), Einspeisevergütung |
+| **Steuerung** | Schalter und Leistung fürs Netzladen, Entladeleistung, Modus-Auswahl | Schalter Entladen, feste Leistung oder Nulleinspeisung, Mindestabstand zwischen Änderungen |
+| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, Faktor PV-Prognose, Grundlast, Lernzeitraum, Anteil am Hausverbrauch |
+| **Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Netzdienliches PV-Laden | Mindest-Preisvorteil; Abschnitt „Netzdienliches Laden“: Netzsignal, Signal-Sensor, Reserve |
 
-Die **Strategie** (Preisschwellen, negative Preise, netzdienliches Laden) startet mit Standardwerten und
-wird bei Bedarf später im Menü der Optionen eingestellt – siehe [Strategie-Optionen](#strategie-optionen).
+</details>
 
-### Empfohlene Einstellungen
+## Die ersten Tage
 
-Konkrete Empfehlungen – z. B. für **EcoFlow PowerStream mit Delta/River** (inkl. Zuordnung des
-„Power supply mode“), Hybrid-Wechselrichter und den Betrieb mit eigenen Automationen – stehen in der
-**[FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md)**, zusammen mit Antworten auf häufige Fragen.
+1. **Mit „Nur empfehlen“ starten:** Den Modus der Integration (`select.*_modus`) auf *Nur empfehlen*
+   stellen. Die Integration plant dann, schaltet aber nichts. Auf der Dashboard-Karte siehst du, was
+   sie tun würde.
+2. **Plan beobachten:** Passt die geplante Ladezeit zu den günstigen Preisen? Stimmt der Ladestand?
+   Neue Preise für den Folgetag kommen meist am frühen Nachmittag (bei Tibber ab ca. 13 Uhr), dann
+   reicht der Plan bis zum Ende des Folgetags.
+3. **Auf „Automatisch“ stellen**, wenn alles stimmig aussieht. Ab dann setzt die Integration den Plan um.
 
-## Strategie-Optionen
+Was du dabei erwarten kannst:
 
-Der Planer optimiert immer die Gesamtkosten. Im Schritt **Strategie** lassen sich zusätzliche Regeln
-festlegen:
+- **Verbrauch:** Die Integration liest den Verlauf deines Stromzählers der letzten 28 Tage aus der
+  Home-Assistant-Statistik. Zeichnet Home Assistant den Zähler schon länger auf, ist die Prognose sofort
+  da; ab zwei Wochen Daten unterscheidet sie auch nach Wochentagen. Bis dahin rechnet sie mit der
+  Grundlast (Standard 300 W).
+- **Wirkungsgrad:** Der erste Messwert entsteht, sobald die Batterie einen Ladestand wieder erreicht und
+  dazwischen mindestens die halbe Kapazität geladen und entladen hat – meist nach ein bis zwei vollen
+  Zyklen. Bis dahin gilt der eingetragene Wert (Standard 85 %).
+- **Ersparnis:** zählt ab der Einrichtung, sobald Energie aus der Batterie kommt.
 
-| Option | Wirkung | Typischer Wert |
-|---|---|---|
-| **Mindest-Preisvorteil** | So viel günstiger (nach Lade-/Entladeverlusten) muss das Laden als die spätere Nutzung sein, pro entladener kWh. Deckt Batterieverschleiß ab und verhindert Zyklen für ein paar Zehntel Cent. | 2 ct/kWh |
-| **Immer laden unter** | In jeder Phase mit Preisen bis zu dieser Schwelle wird die Batterie bis zum max. Ladestand gefüllt – auch wenn der Plan keinen späteren Vorteil sieht. Geladen wird in den **günstigsten Abschnitten** der Phase, nicht unbedingt sofort. Leer = aus. | 5 ct/kWh |
-| **Bei negativen Preisen voll laden** | Wie oben für Preise unter 0 ct/kWh: Die Batterie ist am Ende jeder negativen Phase voll, geladen wird bevorzugt in den negativsten Abschnitten. Hinweis: Endkundenpreise inkl. Netzentgelten (z. B. Tibber) werden selten negativ, auch wenn der Börsenpreis es ist. | an |
-| **Gemessenen Wirkungsgrad verwenden** (Schritt Batterie) | Aus: Es gilt immer dein vorgegebener Wirkungsgrad, der gemessene wird nur angezeigt. | an |
+## Modi und Aktionen
 
-### Netzdienliches PV-Laden (optional)
+Mit dem **Modus** (`select.*_modus`) bestimmst du, was die Integration darf:
 
-Wenn die Sonne die Batterie ohnehin füllt, ist es egal, *wann* sie geladen wird – für das Stromnetz
-aber nicht. Mit dieser Option wird PV-Strom **zuerst eingespeist, wenn das dem Netz hilft**, und die
-Batterie erst in den Stunden geladen, in denen Einspeisen am wenigsten nützt. So speist die Anlage
-nicht genau zur Mittagsspitze ein, wenn ohnehin zu viel Strom im Netz ist.
-
-Was „hilft dem Netz“ bedeutet, legt das **Netzsignal** fest:
-
-- **Börsenpreis (Standard):** Niedrige oder negative Preise zeigen ein Überangebot (viel Sonne/Wind),
-  hohe Preise Knappheit. Die Batterie lädt in den günstigsten PV-Stunden; in den teureren wird
-  eingespeist. Berücksichtigt auch Wind und die überregionale Lage.
-- **Eigene PV-Spitze:** Die Batterie nimmt die Stunden mit dem größten eigenen Überschuss auf –
-  entlastet vor allem das Ortsnetz.
-- **Eigener Sensor:** Ein beliebiger Sensor mit Prognose in den Attributen (z. B. Netzampel oder
-  Grünstromindex), mit Angabe, ob ein hoher Wert Überschuss oder Mangel bedeutet. Ohne Prognose wird
-  die eigene PV-Spitze verwendet.
-
-**Sicherheit:** Früh eingespeist wird nur, wenn der prognostizierte PV-Überschuss bis Tagesende die
-zum Füllen nötige Energie **plus Reserve** (Standard 30 %) abdeckt. Alle 5 Minuten wird mit dem
-tatsächlichen Ladestand neu gerechnet – liefert die Sonne weniger als vorhergesagt, wird sofort
-geladen. Beim Einspeisen folgt die Ausgangsleistung der PV-Erzeugung, die Batterie wird dabei nicht
-entladen.
-
-**Benötigt:** PV-Prognose, Sensor(en) für die aktuelle PV-Erzeugung (z. B. EcoFlow PowerStream
-„Solar 1 Watts“ + „Solar 2 Watts“) und eine steuerbare Entladeleistung (Schritt Steuerung).
-
-> Ehrlich gesagt: Bei 800 W ist die Wirkung einer einzelnen Anlage klein und für dich meist
-> kostenneutral. Netzdienlich wird es, wenn viele so steuern – deshalb ist die Option standardmäßig aus.
-
-## Mehrere Batterien / Systeme
-
-Für jedes System eine eigene Instanz anlegen (*Integration hinzufügen → Smart Battery Planner*).
-Jede Instanz hat ihr eigenes Gerät, eigene Entitäten, eigenen Plan und eigene Ersparnis-Auswertung.
-
-Teilen sich mehrere Systeme **einen Stromzähler**:
-
-- **Anteil am Hausverbrauch** (Schritt *Messung & Prognose*) aufteilen, z. B. je 50 %. Damit plant
-  jede Batterie nur ihren Teil des Verbrauchs ein, und die **Nulleinspeisung** wird ebenfalls
-  aufgeteilt – die Regler teilen sich die Arbeit.
-- Bei **Wechselrichter-Ausgangsleistung** in jeder Instanz **alle** Wechselrichter auswählen, damit
-  der Hausverbrauch richtig gelernt wird.
-- Die **PV-Prognose** pro Instanz ggf. über den *Faktor PV-Prognose* auf die Module dieses Systems
-  begrenzen.
-- Steuer-Entitäten (Schalter, Lade-/Entladeleistung) können nur zu **einer** Instanz gehören; der
-  Assistent verhindert Doppelbelegungen. Beim Anlegen einer weiteren Instanz schlägt die Erkennung
-  nur Batterien vor, die noch keiner Instanz zugeordnet sind.
-
-Eine Gesamt-Ersparnis über alle Systeme lässt sich mit dem Helfer *Sensoren kombinieren* (Summe)
-aus den einzelnen *Ersparnis gesamt*-Sensoren bilden.
-
-## Entitäten
-
-| Entität | Bedeutung |
+| Modus | Was passiert |
 |---|---|
-| `select.*_modus` | **Automatisch**, Nur empfehlen, Eigenverbrauch (nur PV und Entladen), Jetzt laden, Ladung halten |
-| `sensor.*_aktion` | Aktuelle Aktion (Laden/Halten/Entladen/PV einspeisen); Attribut `plan` mit den nächsten Blöcken |
-| `binary_sensor.*_aus_netz_laden` / `*_entladen_erlaubt` | Für eigene Automationen |
-| `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
-| `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade |
-| `sensor.*_aktueller_preis`, `*_kosten_gespeicherte_energie` | Preis jetzt / was die Energie im Akku gekostet hat |
-| `sensor.*_ersparnis_gesamt`, `*_heute`, `*_durch_gunstiges_laden`, `*_durch_pv` | Auswertung |
-| `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
-| `sensor.*_gemessener_wirkungsgrad` | Automatisch gemessen (Attribut `samples`) |
-| `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung |
+| **Automatisch** | Der Plan wird umgesetzt: laden, halten, entladen – zu den berechneten Zeiten. |
+| **Nur empfehlen** | Der Plan wird berechnet und angezeigt, geschaltet wird nichts. |
+| **Eigenverbrauch (kein Netzladen)** | Die Batterie lädt nur mit PV und versorgt das Haus – wie ohne Integration. |
+| **Jetzt laden** | Sofort aus dem Netz laden, bis der maximale Ladestand erreicht ist. |
+| **Ladung halten** | Die gespeicherte Energie bleibt in der Batterie, PV lädt weiter. |
 
-## Dashboard-Karte (Planung als Diagramm)
+Der Plan besteht aus **Aktionen** je Viertelstunde (Sensor `sensor.*_aktion`):
 
-Die Integration bringt eine eigene Karte mit und bindet sie automatisch ein. Nach dem
-Neustart im Dashboard *Karte hinzufügen → „Smart Battery Planner“* wählen (oder YAML):
+| Aktion | Bedeutung |
+|---|---|
+| **Aus Netz laden** | Die Batterie lädt aus dem Netz, weil der Strom jetzt günstig ist. |
+| **Halten** | Die Batterie gibt nichts ab und spart ihre Energie für teurere Stunden auf. PV-Strom geht weiter ins Haus, Überschuss lädt die Batterie. |
+| **Entladen** | Die Batterie versorgt das Haus. |
+| **PV einspeisen** | Nur mit netzdienlichem Laden: PV-Strom geht zuerst ins Netz, die Batterie wird später geladen. |
+
+## Dashboard-Karte
+
+Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Karte hinzufügen →*
+„Smart Battery Planner“ wählen und den Sensor **„Aktion“** deiner Instanz auswählen.
+
+<p align="center"><img src="assets/card-preview.png" alt="Smart Battery Planner Karte" width="720"></p>
+
+- **Strompreise** als Flächen vom heutigen Tag bis zum Ende der bekannten Preise. Vergangene Preise
+  sind blass; in der Zukunft zeigt die Farbe die **geplante Aktion**.
+- **PV:** Prognose als orange Kurve, heutige Ist-Erzeugung als grüne Fläche.
+- **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt.
+- **Kennzahlen:** aktuelle Aktion, nächstes Netzladen mit Ziel-Ladestand, Ø Ladepreis.
+- Antippen oder Überfahren zeigt die Details je Viertelstunde.
+
+**Anpassen:** Im Karteneditor legst du unter **„Anzeige“** fest, welche Elemente erscheinen, und unter
+**„Farben“** die Farbe jedes Elements. Ausgeblendete Aktionen erscheinen als normale Preisfläche. Ohne
+Änderung bleibt alles wie oben gezeigt. Dieselben Optionen gehen auch per YAML:
 
 ```yaml
 type: custom:smart-battery-planner-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
 title: Balkonspeicher                         # optional
 hours: 24                                     # optional: nur die nächsten x Stunden
-show_history: true                            # optional: heutigen Verlauf (Ist-Werte) zeigen
-show_load: false                              # optional: Verbrauchsprognose einblenden
+show_history: true          # heutigen Verlauf (Ist-Werte)
+show_load: false            # Verbrauchsprognose
+show_charge: true           # Aktion „Aus Netz laden“
+show_discharge: true        # Aktion „Entladen“
+show_feed_in: true          # Aktion „PV einspeisen“
+show_pv_forecast: true
+show_pv_actual: true
+show_soc: true              # Ladestand (Verlauf und Plan)
+show_kpis: true             # Kennzahlen über dem Diagramm
+colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g, b]
+  price: "#90caf9"
+  charge: "#1e88e5"
+  discharge: "#fb8c00"
+  feed_in: "#26a69a"
+  past: "#b0bec5"
+  pv_forecast: "#f57c00"
+  pv_actual: "#43a047"
+  soc: "#7e57c2"
+  load: "#78909c"
 ```
 
-<p align="center"><img src="assets/card-preview.png" alt="Smart Battery Planner Karte" width="720"></p>
+Bei mehreren Batterien eine Karte pro Instanz anlegen.
 
-- **Strompreise** als Flächen vom heutigen Tag bis zum Ende der bekannten Preise. Vergangene Preise
-  sind blass; in der Zukunft zeigt die Farbe die **geplante Aktion** (*Aus Netz laden*, *Entladen*,
-  *PV einspeisen*).
-- **PV:** Prognose als orange Kurve, heutige **Ist-Erzeugung** als grüne Fläche.
-- **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt.
-- **Kennzahlen:** aktuelle Aktion, nächstes Netzladen (mit Ziel-Ladestand) und Ø Ladepreis.
-- Antippen/Überfahren zeigt Details je Viertelstunde; der Marker zeigt *Jetzt*.
-- Die Ist-Werte kommen aus der Home-Assistant-Historie der eingerichteten Sensoren
-  (Ladestand, PV-Erzeugung bzw. Wechselrichter-Ausgang).
-- Bei mehreren Batterien einfach eine Karte pro Instanz anlegen.
-
-Die Karte braucht den Sensor **„Aktion“** der Integration (er trägt die Plandaten). Wird versehentlich
-ein anderer Sensor desselben Geräts gewählt, nutzt die Karte automatisch dessen Aktions-Sensor.
-
-Nach jedem Update **Home Assistant neu starten** – erst dann lädt die neue Version und die Karte wird
-angemeldet. Danach bei Bedarf App bzw. Browser neu laden (Frontend-Cache).
-
-### Weitere Dashboard-Elemente
+<details>
+<summary>Weitere Dashboard-Elemente (Modus, Ersparnis pro Monat)</summary>
 
 ```yaml
 type: vertical-stack
@@ -232,60 +248,134 @@ cards:
     chart_type: bar
 ```
 
+</details>
+
+## Strategie-Optionen
+
+Der Planer sucht immer den Plan mit den geringsten Stromkosten. Unter *Konfigurieren → Strategie*
+kommen auf Wunsch feste Regeln dazu:
+
+| Option | Wirkung | Standard |
+|---|---|---|
+| **Mindest-Preisvorteil** | So viel muss eine gespeicherte kWh (nach Verlusten) mindestens sparen, damit geladen wird. Deckt den Verschleiß der Batterie ab und verhindert Ladezyklen für ein paar Zehntel Cent. | 1 ct/kWh |
+| **Immer laden unter** | Bei Preisen bis zu dieser Schwelle wird die Batterie voll geladen – in den günstigsten Viertelstunden dieser Phase. Leer = aus. | aus |
+| **Bei negativen Preisen voll laden** | Wie oben für Preise unter 0 ct/kWh, bevorzugt in den negativsten Viertelstunden. | an |
+| **Gemessenen Wirkungsgrad verwenden** (Bereich Batterie) | Aus: Es gilt immer dein eingetragener Wert, der gemessene wird nur angezeigt. | an |
+
+> **Tipp:** Endkundenpreise inklusive Netzentgelten (z. B. Tibber) werden selten negativ, auch wenn der
+> Börsenpreis es ist. Für „besonders günstig“ eignet sich die Schwelle *Immer laden unter*.
+
+### Netzdienliches PV-Laden
+
+Füllt die Sonne die Batterie ohnehin, ist es für dich egal, *wann* sie geladen wird – für das Stromnetz
+aber nicht. Mit dieser Option geht PV-Strom **zuerst ins Netz, wenn er dort gebraucht wird**, und die
+Batterie lädt in den Stunden, in denen ohnehin viel Strom im Netz ist (oft die Mittagsspitze).
+
+Woran das erkannt wird, legt das **Netzsignal** fest:
+
+- **Börsenpreis (Standard):** Niedrige Preise zeigen ein Überangebot an Strom, hohe Preise Knappheit.
+  Die Batterie lädt in den günstigsten Sonnenstunden, in den teureren wird eingespeist.
+- **Eigene PV-Spitze:** Die Batterie nimmt die Stunden mit dem größten eigenen Überschuss auf – das
+  entlastet vor allem das Ortsnetz.
+- **Eigener Sensor:** z. B. eine Netzampel oder ein Grünstromindex mit Prognose in den Attributen.
+
+**Damit die Batterie trotzdem voll wird:** Früh eingespeist wird nur, wenn die PV-Prognose bis zum
+Abend die nötige Energie **plus Reserve** (Standard 30 %) abdeckt. Alle 5 Minuten wird mit dem echten
+Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die Batterie sofort.
+
+**Benötigt:** PV-Prognose, PV-Erzeugungssensor und eine steuerbare Entladeleistung.
+
+## Entitäten
+
+| Entität | Bedeutung |
+|---|---|
+| `select.*_modus` | Betriebsmodus, siehe [Modi und Aktionen](#modi-und-aktionen) |
+| `sensor.*_aktion` | Aktuelle Aktion; trägt den Plan für Karte und Automationen |
+| `binary_sensor.*_aus_netz_laden` | „an“, solange aus dem Netz geladen werden soll – für eigene Automationen |
+| `binary_sensor.*_entladen_erlaubt` | „an“, solange die Batterie das Haus versorgen darf |
+| `sensor.*_nachstes_netzladen` | Beginn des nächsten geplanten Netzladens |
+| `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
+| `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade (siehe [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#was-bedeutet-der-lade-schwellenpreis)) |
+| `sensor.*_aktueller_preis` | Strompreis jetzt |
+| `sensor.*_kosten_gespeicherte_energie` | Was die Energie in der Batterie im Schnitt gekostet hat |
+| `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt und heute |
+| `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Ersparnis nach Herkunft der Energie |
+| `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
+| `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad |
+| `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung |
+
+Der Teil `*` ist der Name deiner Instanz, z. B. `smart_battery_planner`.
+
+## Mehrere Batterien / Systeme
+
+Für jedes System eine eigene Instanz anlegen (*Integration hinzufügen → Smart Battery Planner*). Jede
+Instanz hat eigene Entitäten, einen eigenen Plan und eine eigene Ersparnis.
+
+Teilen sich mehrere Systeme **einen Stromzähler**:
+
+- **Anteil am Hausverbrauch** (Bereich *Messung & Prognose*) aufteilen, z. B. je 50 %. Jede Batterie
+  plant dann ihren Teil des Verbrauchs ein, und die Nulleinspeisung wird ebenfalls aufgeteilt.
+- Bei **Wechselrichter-Ausgangsleistung** in jeder Instanz **alle** Wechselrichter auswählen, damit der
+  Hausverbrauch richtig gelernt wird.
+- Die **PV-Prognose** pro Instanz über den *Faktor PV-Prognose* auf die Module dieses Systems anpassen.
+- Jede Steuer-Entität gehört zu genau einer Instanz; der Assistent schlägt nur Batterien vor, die noch
+  keiner Instanz zugeordnet sind.
+
+Eine Gesamt-Ersparnis bildest du mit dem Helfer *Sensoren kombinieren* (Summe) aus den
+*Ersparnis gesamt*-Sensoren.
+
 ## Wie gerechnet wird
 
-- **Günstige Phasen** (Schwelle / negative Preise) sind eine Zielvorgabe: Am Ende der Phase muss die
-  Batterie voll sein. Der Optimierer wählt selbst die günstigsten Abschnitte dafür. Weil pro Abschnitt
-  mit voller Leistung oder gar nicht geladen wird, kann ein kleiner Rest in einem etwas teureren
-  Abschnitt landen – mit 15-min-Preisen ist das vernachlässigbar.
-- **Planung:** Dynamische Programmierung über alle Preis-Slots (15 min oder 60 min) und den Ladestand
-  in 1-%-Schritten. Je Slot wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt; PV-Überschuss
-  lädt die Batterie (mit netzdienlichem PV-Laden zu den dafür geplanten Zeiten). Energie, die am Ende des bekannten Zeitraums noch im Akku ist, wird vorsichtig mit dem niedrigsten
-  bekannten Preis bewertet – so plant die Integration am Ende des Zeitraums vorsichtig, bis die Preise
-  für den Folgetag vorliegen.
-- **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden,
-  PV: Einspeisevergütung). Beim Entladen wird gespart: `entladene kWh × aktueller Preis − Kosten der
-  verbrauchten Topf-Energie` (inkl. Verluste).
-- **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, sobald der Ladestand nach
+<details>
+<summary>Details zur Planung, Ersparnis und Sicherheit</summary>
+
+- **Planung:** Dynamische Programmierung über alle Preisabschnitte (15 oder 60 min) und den Ladestand in
+  1-%-Schritten. Je Abschnitt wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt, sodass die
+  Stromkosten über den ganzen Zeitraum am niedrigsten sind. Geladen wird nur, wenn
+  `Preis jetzt ÷ Wirkungsgrad + Mindest-Preisvorteil < Preis, zu dem die Energie später gebraucht wird`.
+  Energie, die am Ende des bekannten Zeitraums noch in der Batterie ist, wird mit dem niedrigsten
+  bekannten Preis bewertet – so plant die Integration vorsichtig, bis die Preise des Folgetags vorliegen.
+- **Günstige Phasen** (Schwelle, negative Preise): Am Ende der Phase soll die Batterie voll sein; der
+  Planer wählt dafür die günstigsten Abschnitte.
+- **Lade- und Entladeleistung** sind harte Grenzen: Pro Abschnitt passt nur `Leistung × Dauer` in die
+  Batterie (15 min bei 800 W = 0,2 kWh). Reicht das günstigste Zeitfenster nicht, nutzt der Plan die
+  nächstgünstigen Abschnitte – so viele, wie sich nach Verlusten lohnen.
+- **Halten:** Mit PV-Erzeugungssensor reicht die Integration PV-Strom bis zum aktuellen Bedarf ins Haus
+  durch; der Überschuss lädt die Batterie.
+- **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden, PV:
+  Einspeisevergütung). Beim Entladen gilt: `entladene kWh × aktueller Preis − Kosten der verbrauchten
+  Energie` (inklusive Verluste).
+- **Wirkungsgrad:** Erreicht die Batterie einen Ladestand erneut, ergibt `entladen ÷ geladen` im
+  Zeitraum dazwischen den echten Gesamtwirkungsgrad. Verwendet wird der Median der letzten Messungen.
+- **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach
   einem Aussetzer wieder vorliegt.
-- **Ladestand bei Verbindungsabbrüchen:** Optional ein zweiter Ladestand-Sensor (z. B. der Wechselrichter);
-  liefern beide einen Wert, gilt der zuletzt gemeldete – so fällt auf, wenn ein Cloud-Gerät nach einem
-  Verbindungsabbruch seinen alten Wert stehen lässt. Fehlt jeder aktuelle Wert, schreibt die Integration
-  den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen fort (AC-Laden, Wechselrichter-Ausgang,
-  PV) und gleicht ihn mit dem nächsten echten Wert wieder ab.
-- **Sicherheit:** Aus dem Netz geladen wird nur mit aktuellem Ladestand und vorliegenden Preisen; sonst
-  nutzt die Batterie den Eigenverbrauch. Beim Deaktivieren oder Neuladen der Integration wird das Netzladen
-  ausgeschaltet. Geschaltet wird nur bei Änderungen und mit Mindestabstand. Fehlen Preise länger als
-  3 Stunden, erscheint eine Reparaturmeldung.
+- **Ladestand bei Verbindungsabbrüchen:** Liefern Haupt- und zweiter Sensor einen Wert, gilt der zuletzt
+  gemeldete. Fehlt jeder aktuelle Wert, rechnet die Integration den Ladestand bis zu 12 Stunden aus den
+  gemessenen Leistungen weiter und gleicht ihn mit dem nächsten echten Wert ab.
+- **Sicherheit:** Aus dem Netz geladen wird nur mit aktuellem Ladestand und vorliegenden Preisen. Beim
+  Deaktivieren der Integration wird das Netzladen ausgeschaltet. Geschaltet wird nur bei Änderungen und
+  mit Mindestabstand. Fehlen Preise länger als 3 Stunden, erscheint eine Reparaturmeldung.
+- **Ressourcen:** Die Integration nutzt nur Bibliotheken, die Home Assistant mitbringt. Die Planung läuft
+  im Hintergrund, die Verbrauchsstatistik wird einmal täglich gelesen, Zustände werden verzögert
+  gespeichert, und die großen Plan-Attribute bleiben außerhalb der Datenbank.
 
-### Lade- und Entladeleistung
+> **Tipp:** Viele Akkus laden kurz vor voll langsamer (oft ab etwa 90 %). Trage dann eine realistische
+> Ladeleistung oder einen etwas niedrigeren maximalen Ladestand ein, damit der Plan zur Ladekurve passt.
 
-Die maximale Lade- und Entladeleistung sind harte Grenzen im Planer: Pro Slot passt nur
-`Leistung × Dauer` in bzw. aus der Batterie (15 min bei 800 W = 0,2 kWh). Reicht das günstigste
-Zeitfenster nicht, um die benötigte Energie zu laden, werden zusätzlich die *nächstgünstigen*
-Slots genutzt – und zwar nur so viele, wie sich nach Verlusten noch lohnen. Genauso verteilt sich
-das Entladen: Kann die Batterie eine teure Spitze nicht allein abdecken, kommt der Rest aus dem Netz,
-und der Plan berücksichtigt das.
+</details>
 
-**Beim Halten** reicht die Integration PV-Strom bis zur benötigten Leistung ins Haus durch (Entladeleistung
-= aktuelle PV-Erzeugung, höchstens der Bedarf), sofern ein PV-Erzeugungssensor eingetragen ist; der
-Überschuss lädt die Batterie. So deckt die Sonne den Verbrauch, und die gespeicherte Energie bleibt für
-später.
+## Begriffe
 
-**So wird geladen:** Je Zeitabschnitt lädt die Batterie mit der eingestellten Ladeleistung. Ist das
-Ziel mitten im Abschnitt erreicht, beendet die nächste Neuplanung (spätestens nach 5 Minuten) das
-Laden.
-
-> **Tipp:** Viele Akkus laden kurz vor voll langsamer (oft ab etwa 90 %). Trage dann eine
-> realistische Ladeleistung oder einen etwas niedrigeren maximalen Ladestand ein, damit der Plan zur
-> tatsächlichen Ladekurve passt.
-
-## Ressourcenschonend (Raspberry Pi / Home Assistant Yellow)
-
-Die Integration nutzt ausschließlich die Bibliotheken, die Home Assistant mitbringt. Die Planung
-läuft im Hintergrund (Executor) neben dem Event-Loop, die Verbrauchsstatistik wird einmal täglich
-gelesen, Zustände werden verzögert gespeichert (schont den Flash-Speicher), und die großen
-Plan-Attribute bleiben außerhalb der Datenbank.
+| Begriff | Bedeutung |
+|---|---|
+| **Ladestand (SoC)** | Wie voll die Batterie ist, in Prozent. |
+| **Nutzbare Kapazität** | Energie, die du der Batterie tatsächlich entnehmen kannst, in kWh. |
+| **Netzladen** | Laden der Batterie mit Strom aus dem Netz (statt aus PV). |
+| **Wirkungsgrad** | Anteil der geladenen Energie, der beim Entladen wieder herauskommt (z. B. 85 %). Der Rest geht beim Laden, Speichern und Umwandeln verloren. |
+| **Nulleinspeisung** | Die Batterie gibt genau so viel ab, wie das Haus gerade braucht – gemessen am Stromzähler. |
+| **Dynamischer Tarif** | Stromtarif, dessen Preis sich stündlich oder viertelstündlich ändert (z. B. Tibber). |
+| **Instanz** | Eine eingerichtete Kopie der Integration – eine pro Batteriesystem. |
+| **Lade-Schwellenpreis** | Bis zu diesem Preis lohnt es sich gerade, eine weitere kWh zu laden. |
 
 ---
 
@@ -293,20 +383,32 @@ Plan-Attribute bleiben außerhalb der Datenbank.
 
 <p align="center"><img src="assets/overview-en.svg" alt="Overview: electricity prices, PV forecast, grid meter, battery and inverter feed the planner; it learns consumption, computes the plan, applies rules and secures the state of charge; the results are automatic control, sensors, savings, efficiency and a dashboard card" width="900"></p>
 
-Smart Battery Planner plans and controls a home battery from dynamic prices (e.g. Tibber, Nord Pool
-or any sensor with price forecast attributes), PV forecast (energy forecast integrations) and a
-consumption profile learned from long-term statistics. It is **brand neutral**: it only uses entities
-that already exist in Home Assistant and controls any battery through generic `switch`/`number`/`select`
-entities (optional zero-export regulation). Brands mentioned in this README are examples only.
+**Your home battery charges when electricity is cheap and powers the house when it is expensive.**
+Smart Battery Planner is a Home Assistant integration that looks at the electricity prices of the
+coming hours (e.g. Tibber, Nord Pool or any sensor with a price forecast), the PV forecast and your
+usual consumption, and works out when charging, holding and discharging pays off most. It can control
+the battery itself, and it shows how much money the battery saves and how efficient it really is.
 
-Features: cost-optimal schedule with break-even incl. losses and wear, always-charge threshold and
-negative-price filling (in the cheapest slots of a phase), optional grid-friendly PV charging,
-automatic round-trip efficiency measurement, savings tracking (grid arbitrage vs. PV), several
-batteries on one meter, robust state of charge for cloud devices (fallback sensor, stale-value
-detection, energy-balance estimate), a setup wizard with entity auto-detection and an options menu, and a
-**bundled dashboard card** showing prices, planned actions, PV and state of charge in one chart.
-Uses only libraries shipped with Home Assistant and is built to stay light on small systems such as
-a Raspberry Pi. See the [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the [CHANGELOG](CHANGELOG.md).
+It is **brand neutral**: it uses entities that already exist in Home Assistant and controls any battery
+through generic `switch`/`number`/`select` entities. Brands in this README are examples only.
+
+**What you need:** a state-of-charge sensor (%), a price source with forecast, the battery's usable
+capacity and max. charge/discharge power. Recommended: grid power at the main meter (consumption
+learning), a PV forecast and the battery's charged/discharged energy counters (savings and efficiency).
+Control entities are optional; without them the integration gives recommendations.
+
+**Getting started:** install via HACS (custom repository
+`https://github.com/xaxix/smart-battery-planner`, type *Integration*), restart, add the integration.
+The setup wizard detects matching entities. Start in mode *Recommend only*, watch the plan on the
+bundled dashboard card for a day, then switch to *Automatic*.
+
+**Features:** cost-optimal schedule including losses, always-charge threshold and negative-price
+filling, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
+tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
+devices (fallback sensor, stale-value detection, energy-balance estimate), and a dashboard card with
+configurable elements and colors. See the
+[FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
+[CHANGELOG](CHANGELOG.md).
 
 ## Development
 

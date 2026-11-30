@@ -32,6 +32,24 @@ const TEXT = {
     hours: "Stunden ab jetzt (leer = alle)",
     show_history: "Heutigen Verlauf zeigen",
     show_load: "Verbrauch zeigen",
+    display: "Anzeige",
+    colors: "Farben",
+    show_charge: "„Aus Netz laden“ zeigen",
+    show_discharge: "„Entladen“ zeigen",
+    show_feed_in: "„PV einspeisen“ zeigen",
+    show_pv_forecast: "PV-Prognose zeigen",
+    show_pv_actual: "PV (Ist) zeigen",
+    show_soc: "Ladestand zeigen",
+    show_kpis: "Kennzahlen zeigen",
+    color_price: "Preis",
+    color_charge: "Aus Netz laden",
+    color_discharge: "Entladen",
+    color_feed_in: "PV einspeisen",
+    color_past: "Vergangene Preise",
+    color_pv_forecast: "PV-Prognose",
+    color_pv_actual: "PV (Ist)",
+    color_soc: "Ladestand",
+    color_load: "Verbrauch",
   },
   en: {
     name: "Smart Battery Planner",
@@ -58,16 +76,76 @@ const TEXT = {
     hours: "Hours from now (empty = all)",
     show_history: "Show today's history",
     show_load: "Show consumption",
+    display: "Display",
+    colors: "Colors",
+    show_charge: "Show \"Charge from grid\"",
+    show_discharge: "Show \"Discharge\"",
+    show_feed_in: "Show \"Feed in PV\"",
+    show_pv_forecast: "Show PV forecast",
+    show_pv_actual: "Show PV (actual)",
+    show_soc: "Show state of charge",
+    show_kpis: "Show key figures",
+    color_price: "Price",
+    color_charge: "Charge from grid",
+    color_discharge: "Discharge",
+    color_feed_in: "Feed in PV",
+    color_past: "Past prices",
+    color_pv_forecast: "PV forecast",
+    color_pv_actual: "PV (actual)",
+    color_soc: "State of charge",
+    color_load: "Consumption",
   },
 };
 
-// Price area colors: neutral price = light blue; planned actions stand out.
-const PRICE_FILL = { h: "#90caf9", c: "#1e88e5", d: "#fb8c00", f: "#26a69a", past: "#b0bec5" };
+// Default colors: neutral price = light blue; planned actions stand out.
+// Every color can be overridden with the card option "colors".
+const DEFAULT_COLORS = {
+  price: "#90caf9",
+  charge: "#1e88e5",
+  discharge: "#fb8c00",
+  feed_in: "#26a69a",
+  past: "#b0bec5",
+  pv_forecast: "#f57c00",
+  pv_actual: "#43a047",
+  soc: "#7e57c2",
+  load: "#78909c",
+};
 const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45 };
-const PV_FORECAST_COLOR = "#f57c00";
-const PV_ACTUAL_COLOR = "#43a047";
-const SOC_COLOR = "#7e57c2";
-const LOAD_COLOR = "#78909c";
+// Plan action code -> color key / visibility option.
+const ACTION_KEYS = { c: "charge", d: "discharge", f: "feed_in" };
+const DEFAULT_OPTIONS = {
+  show_history: true,
+  show_load: false,
+  show_charge: true,
+  show_discharge: true,
+  show_feed_in: true,
+  show_pv_forecast: true,
+  show_pv_actual: true,
+  show_soc: true,
+  show_kpis: true,
+};
+
+// Accept "#rrggbb", any CSS color string or [r, g, b] (color picker).
+function cssColor(value) {
+  if (Array.isArray(value) && value.length === 3) return `rgb(${value.map((v) => Number(v) || 0).join(",")})`;
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function hexToRgb(value) {
+  const m = typeof value === "string" && /^#?([0-9a-f]{6})$/i.exec(value.trim());
+  if (!m) return value;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function resolveColors(custom) {
+  const colors = { ...DEFAULT_COLORS };
+  for (const [key, value] of Object.entries(custom || {})) {
+    const color = cssColor(value);
+    if (color && key in colors) colors[key] = color;
+  }
+  return colors;
+}
 const HISTORY_REFRESH_MS = 5 * 60 * 1000;
 
 function lang(hass) {
@@ -174,7 +252,10 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (!config || !config.entity) {
       throw new Error("entity is required");
     }
-    this._config = { show_history: true, show_load: false, ...config };
+    this._config = { ...DEFAULT_OPTIONS, ...config };
+    const colors = resolveColors(config.colors);
+    this._colors = colors;
+    this._fill = { h: colors.price, c: colors.charge, d: colors.discharge, f: colors.feed_in, past: colors.past };
     this._history = null;
     this._historyAt = 0;
     this._render();
@@ -362,6 +443,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
 
   _kpis(fc, t) {
     const kpis = this.shadowRoot.querySelector(".kpis");
+    kpis.style.display = this._config.show_kpis ? "" : "none";
+    if (!this._config.show_kpis) return;
     const time = this._fmt({ hour: "2-digit", minute: "2-digit" });
     const n = fc.t.length;
     const ends = fc.t.slice(1).map((v) => v * 1000).concat([fc.end * 1000]);
@@ -388,30 +471,41 @@ class SmartBatteryPlannerCard extends HTMLElement {
   }
 
   _legend(t, hasHistoryPv, hasHistorySoc) {
-    const items = [
-      `<span><i class="sw" style="background:${PRICE_FILL.h};opacity:.8"></i>${t.price}</span>`,
-      `<span><i class="sw" style="background:${PRICE_FILL.c}"></i>${t.actions.c}</span>`,
-      `<span><i class="sw" style="background:${PRICE_FILL.d}"></i>${t.actions.d}</span>`,
-      `<span><i class="sw" style="background:${PRICE_FILL.f}"></i>${t.actions.f}</span>`,
-      `<span><i class="ln" style="border-color:${PV_FORECAST_COLOR}"></i>${t.pvForecast}</span>`,
-    ];
+    const cfg = this._config;
+    const col = this._colors;
+    const items = [`<span><i class="sw" style="background:${col.price};opacity:.8"></i>${t.price}</span>`];
+    for (const code of ["c", "d", "f"]) {
+      if (this._showsAction(code)) {
+        items.push(`<span><i class="sw" style="background:${this._fill[code]}"></i>${t.actions[code]}</span>`);
+      }
+    }
+    if (cfg.show_pv_forecast) {
+      items.push(`<span><i class="ln" style="border-color:${col.pv_forecast}"></i>${t.pvForecast}</span>`);
+    }
     if (hasHistoryPv) {
-      items.push(`<span><i class="sw" style="background:${PV_ACTUAL_COLOR};opacity:.6"></i>${t.pvActual}</span>`);
+      items.push(`<span><i class="sw" style="background:${col.pv_actual};opacity:.6"></i>${t.pvActual}</span>`);
     }
-    items.push(`<span><i class="ln" style="border-color:${SOC_COLOR};border-top-style:dashed"></i>${t.socPlan}</span>`);
+    if (cfg.show_soc) {
+      items.push(`<span><i class="ln" style="border-color:${col.soc};border-top-style:dashed"></i>${t.socPlan}</span>`);
+    }
     if (hasHistorySoc) {
-      items.push(`<span><i class="ln" style="border-color:${SOC_COLOR}"></i>${t.soc}</span>`);
+      items.push(`<span><i class="ln" style="border-color:${col.soc}"></i>${t.soc}</span>`);
     }
-    if (this._config.show_load) {
-      items.push(`<span><i class="ln" style="border-color:${LOAD_COLOR};border-top-style:dotted"></i>${t.load}</span>`);
+    if (cfg.show_load) {
+      items.push(`<span><i class="ln" style="border-color:${col.load};border-top-style:dotted"></i>${t.load}</span>`);
     }
     this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
+  }
+
+  _showsAction(code) {
+    const key = ACTION_KEYS[code];
+    return !key || this._config[`show_${key}`] !== false;
   }
 
   _historySeries(fc, start, end, size) {
     const out = { pv: null, soc: null };
     if (!this._history || !this._config.show_history) return out;
-    const pvIds = (fc.pv_entities || []).filter((id) => this._history[id]);
+    const pvIds = this._config.show_pv_actual ? (fc.pv_entities || []).filter((id) => this._history[id]) : [];
     if (pvIds.length) {
       let sum = null;
       for (const id of pvIds) {
@@ -424,7 +518,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       }
       out.pv = sum;
     }
-    if (fc.soc_entity && this._history[fc.soc_entity]) {
+    if (this._config.show_soc && fc.soc_entity && this._history[fc.soc_entity]) {
       out.soc = bucketAverage(this._history[fc.soc_entity], start, end, size, 1);
     }
     return out;
@@ -482,7 +576,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
         start: v * 1000,
         end: i + 1 < fc.t.length ? fc.t[i + 1] * 1000 : fc.end * 1000,
         price: fc.p[i],
-        code: fc.a[i],
+        code: this._showsAction(fc.a[i]) ? fc.a[i] : "h",
+        action: fc.a[i],
         plan: i,
       });
     });
@@ -510,7 +605,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (pMax - pMin < 1) pMax = pMin + 1;
     pMax += (pMax - pMin) * 0.08;
     const planned = visible.filter((s) => s.plan !== undefined);
-    const planPv = planned.map((s) => fc.pv[s.plan] || 0);
+    const planPv = this._config.show_pv_forecast ? planned.map((s) => fc.pv[s.plan] || 0) : [];
     const planLoad = this._config.show_load ? planned.map((s) => fc.l[s.plan] || 0) : [];
     const histPv = (hist.pv || []).filter((v) => v !== null);
     const kMax = Math.max(0.2, ...planPv, ...planLoad, ...histPv) * 1.12;
@@ -553,7 +648,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       }
       d += `L${g.x(visible[j].end)},${base}Z`;
       const code = visible[i].code;
-      parts.push(`<path d="${d}" fill="${PRICE_FILL[code]}" opacity="${PRICE_OPACITY[code]}"/>`);
+      parts.push(`<path d="${d}" fill="${this._fill[code]}" opacity="${PRICE_OPACITY[code]}"/>`);
       i = j + 1;
     }
     if (g.pMin < 0) {
@@ -572,18 +667,19 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (pts.length < 2) return [];
     const line = smoothPath(pts, g.m.t, g.bottom);
     return [
-      `<path d="${line}L${pts[pts.length - 1][0]},${g.bottom}L${pts[0][0]},${g.bottom}Z" fill="${PV_ACTUAL_COLOR}" opacity="0.25"/>`,
-      `<path d="${line}" fill="none" stroke="${PV_ACTUAL_COLOR}" stroke-width="2"/>`,
+      `<path d="${line}L${pts[pts.length - 1][0]},${g.bottom}L${pts[0][0]},${g.bottom}Z" fill="${this._colors.pv_actual}" opacity="0.25"/>`,
+      `<path d="${line}" fill="none" stroke="${this._colors.pv_actual}" stroke-width="2"/>`,
     ];
   }
 
   // PV forecast as orange curve, only where sun is expected.
   _drawPvForecast(g, fc, planVisible) {
+    if (!this._config.show_pv_forecast) return [];
     const parts = [];
     let run = [];
     const flushRun = () => {
       if (run.length > 1) {
-        parts.push(`<path d="${smoothPath(run, g.m.t, g.bottom)}" fill="none" stroke="${PV_FORECAST_COLOR}" stroke-width="2"/>`);
+        parts.push(`<path d="${smoothPath(run, g.m.t, g.bottom)}" fill="none" stroke="${this._colors.pv_forecast}" stroke-width="2"/>`);
       }
       run = [];
     };
@@ -602,14 +698,16 @@ class SmartBatteryPlannerCard extends HTMLElement {
   _drawLoad(g, fc, planVisible) {
     if (!this._config.show_load) return [];
     const pts = planVisible.map((s) => [g.x((s.start + s.end) / 2), g.yK(fc.l[s.plan] || 0)]);
-    return [`<path d="${smoothPath(pts, g.m.t, g.bottom)}" fill="none" stroke="${LOAD_COLOR}" stroke-width="1.5" stroke-dasharray="2 3"/>`];
+    return [`<path d="${smoothPath(pts, g.m.t, g.bottom)}" fill="none" stroke="${this._colors.load}" stroke-width="1.5" stroke-dasharray="2 3"/>`];
   }
 
   // State of charge: actual (solid) + plan (dashed).
   _drawSoc(g, fc, hist, planVisible) {
+    if (!this._config.show_soc) return [];
+    const soc = this._colors.soc;
     const parts = [];
     const polyline = (pts, extra) =>
-      `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${SOC_COLOR}" stroke-width="2"${extra}/>`;
+      `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${soc}" stroke-width="2"${extra}/>`;
     if (hist.soc) {
       const pts = [];
       hist.soc.forEach((v, i) => {
@@ -623,7 +721,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     parts.push(polyline(socPts, ` stroke-dasharray="5 3"`));
     const endSoc = Math.round(fc.s[lastPlan.plan + 1]);
     const endX = socPts[socPts.length - 1][0];
-    parts.push(`<text x="${endX - 2}" y="${g.yS(endSoc) - 5}" text-anchor="end" fill="${SOC_COLOR}" style="fill:${SOC_COLOR}">${endSoc} %</text>`);
+    parts.push(`<text x="${endX - 2}" y="${g.yS(endSoc) - 5}" text-anchor="end" fill="${soc}" style="fill:${soc}">${endSoc} %</text>`);
     return parts;
   }
 
@@ -665,6 +763,36 @@ class SmartBatteryPlannerCard extends HTMLElement {
     ];
   }
 
+  _tipLines(ctx, s) {
+    const { fc, t } = ctx;
+    const cfg = this._config;
+    const col = this._colors;
+    const sw = (color) => `<i style="background:${color}"></i>`;
+    const lines = [
+      `<b>${ctx.hourFmt.format(new Date(s.start))}–${ctx.hourFmt.format(new Date(s.end))}</b>`,
+      `${sw(this._fill[s.code])}${t.price}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
+    ];
+    if (s.plan === undefined) return lines.concat(this._tipHistory(ctx, s));
+    lines.push(`${sw(this._fill[s.code])}${t.actions[s.action]}`);
+    if (cfg.show_soc) {
+      lines.push(`${sw(col.soc)}${t.socPlan}: ${Math.round(fc.s[s.plan])} → ${Math.round(fc.s[s.plan + 1])} %`);
+    }
+    if (cfg.show_pv_forecast) lines.push(`${sw(col.pv_forecast)}${t.pvForecast}: ${fmtNum(fc.pv[s.plan] || 0, 2)} kW`);
+    if (cfg.show_load) lines.push(`${sw(col.load)}${t.load}: ${fmtNum(fc.l[s.plan] || 0, 2)} kW`);
+    return lines;
+  }
+
+  _tipHistory(ctx, s) {
+    const lines = [];
+    const idx = Math.floor((s.start - ctx.t0) / ctx.slotMs);
+    const at = (series) => (series && series[idx] !== null && series[idx] !== undefined ? series[idx] : null);
+    const soc = at(ctx.hist.soc);
+    const pv = at(ctx.hist.pv);
+    if (soc !== null) lines.push(`<i style="background:${this._colors.soc}"></i>${ctx.t.soc}: ${Math.round(soc)} %`);
+    if (pv !== null) lines.push(`<i style="background:${this._colors.pv_actual}"></i>${ctx.t.pvActual}: ${fmtNum(pv, 2)} kW`);
+    return lines;
+  }
+
   _interact(svg, container, ctx) {
     const tip = container.querySelector(".tip");
     const hover = svg.querySelector(".hover");
@@ -679,30 +807,10 @@ class SmartBatteryPlannerCard extends HTMLElement {
       const ms = ctx.t0 + ((px - ctx.m.l) / ctx.innerW) * (ctx.t1 - ctx.t0);
       const s = ctx.visible.find((slot) => slot.start <= ms && ms < slot.end);
       if (!s) return hide();
-      const { fc, t } = ctx;
       hover.setAttribute("x1", px);
       hover.setAttribute("x2", px);
       hover.setAttribute("visibility", "visible");
-      const lines = [
-        `<b>${ctx.hourFmt.format(new Date(s.start))}–${ctx.hourFmt.format(new Date(s.end))}</b>`,
-        `<i style="background:${PRICE_FILL[s.code]}"></i>${t.price}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
-      ];
-      if (s.plan !== undefined) {
-        lines.push(`<i style="background:${PRICE_FILL[s.code]}"></i>${t.actions[s.code]}`);
-        lines.push(`<i style="background:${SOC_COLOR}"></i>${t.socPlan}: ${Math.round(fc.s[s.plan])} → ${Math.round(fc.s[s.plan + 1])} %`);
-        lines.push(`<i style="background:${PV_FORECAST_COLOR}"></i>${t.pvForecast}: ${fmtNum(fc.pv[s.plan] || 0, 2)} kW`);
-        if (this._config.show_load) {
-          lines.push(`<i style="background:${LOAD_COLOR}"></i>${t.load}: ${fmtNum(fc.l[s.plan] || 0, 2)} kW`);
-        }
-      } else {
-        const idx = Math.floor((s.start - ctx.t0) / ctx.slotMs);
-        if (ctx.hist.soc && ctx.hist.soc[idx] !== null && ctx.hist.soc[idx] !== undefined) {
-          lines.push(`<i style="background:${SOC_COLOR}"></i>${t.soc}: ${Math.round(ctx.hist.soc[idx])} %`);
-        }
-        if (ctx.hist.pv && ctx.hist.pv[idx] !== null && ctx.hist.pv[idx] !== undefined) {
-          lines.push(`<i style="background:${PV_ACTUAL_COLOR}"></i>${t.pvActual}: ${fmtNum(ctx.hist.pv[idx], 2)} kW`);
-        }
-      }
+      const lines = this._tipLines(ctx, s);
       tip.innerHTML = lines.join("<br>");
       tip.style.display = "block";
       const cx = (px / ctx.width) * rect.width;
@@ -716,6 +824,23 @@ class SmartBatteryPlannerCard extends HTMLElement {
   }
 }
 
+const sameColor = (a, b) => JSON.stringify(hexToRgb(a)) === JSON.stringify(hexToRgb(b));
+
+// Keep the YAML short: options that equal the default are not stored.
+function compactConfig(value) {
+  const config = { ...value };
+  for (const [key, def] of Object.entries(DEFAULT_OPTIONS)) {
+    if (config[key] === def) delete config[key];
+  }
+  const colors = {};
+  for (const [key, color] of Object.entries(config.colors || {})) {
+    if (color && !sameColor(color, DEFAULT_COLORS[key])) colors[key] = color;
+  }
+  if (Object.keys(colors).length) config.colors = colors;
+  else delete config.colors;
+  return config;
+}
+
 class SmartBatteryPlannerCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = config;
@@ -727,28 +852,53 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
     this._render();
   }
 
+  _formData() {
+    const colors = {};
+    for (const key of Object.keys(DEFAULT_COLORS)) {
+      colors[key] = hexToRgb((this._config.colors || {})[key] || DEFAULT_COLORS[key]);
+    }
+    return { ...DEFAULT_OPTIONS, ...this._config, colors };
+  }
+
+  _schema(t) {
+    const toggle = (name) => ({ name, selector: { boolean: {} } });
+    return [
+      { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
+      { name: "title", selector: { text: {} } },
+      { name: "hours", selector: { number: { min: 6, max: 48, step: 1, mode: "box" } } },
+      {
+        type: "expandable",
+        name: "",
+        flatten: true,
+        title: t.display,
+        schema: ["show_charge", "show_discharge", "show_feed_in", "show_pv_forecast", "show_pv_actual", "show_soc",
+          "show_load", "show_history", "show_kpis"].map(toggle),
+      },
+      {
+        type: "expandable",
+        name: "colors",
+        title: t.colors,
+        schema: Object.keys(DEFAULT_COLORS).map((name) => ({ name, selector: { color_rgb: {} } })),
+      },
+    ];
+  }
+
   _render() {
     if (!this._hass || !this._config) return;
     const t = TEXT[lang(this._hass)];
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => t[s.name] || s.name;
+      this._form.computeLabel = (s) => t[s.name] || t[`color_${s.name}`] || s.title || s.name;
       this._form.addEventListener("value-changed", (ev) => {
         this.dispatchEvent(
-          new CustomEvent("config-changed", { detail: { config: ev.detail.value }, bubbles: true, composed: true }),
+          new CustomEvent("config-changed", { detail: { config: compactConfig(ev.detail.value) }, bubbles: true, composed: true }),
         );
       });
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.data = { show_history: true, show_load: false, ...this._config };
-    this._form.schema = [
-      { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
-      { name: "title", selector: { text: {} } },
-      { name: "hours", selector: { number: { min: 6, max: 48, step: 1, mode: "box" } } },
-      { name: "show_history", selector: { boolean: {} } },
-      { name: "show_load", selector: { boolean: {} } },
-    ];
+    this._form.data = this._formData();
+    this._form.schema = this._schema(t);
   }
 }
 

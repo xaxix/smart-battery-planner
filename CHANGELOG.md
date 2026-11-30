@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.7.0] – 2026-11-30
+
+### Neu
+- **Dashboard-Karte anpassbar:** Im Karteneditor lässt sich unter „Anzeige“ festlegen, welche Elemente
+  erscheinen – jede Aktion (Aus Netz laden, Entladen, PV einspeisen), PV-Prognose, PV (Ist),
+  Ladestand, Verbrauch, Verlauf und Kennzahlen. Unter „Farben“ ist jede Farbe einzeln wählbar.
+  Ausgeblendete Aktionen erscheinen als normale Preisfläche. Ohne Änderung sieht die Karte aus wie
+  bisher; alle Optionen gehen auch per YAML.
+- **Englisches Schaubild** in der README.
+
+### Geändert
+- **README und FAQ überarbeitet** für Einsteiger: was die Integration macht, was du brauchst
+  (nötig / empfohlen / optional), Ablauf der ersten Tage, Modi und Aktionen, Begriffserklärungen.
+  Die FAQ ist nach Einstieg, Einrichtung, Betrieb und Problemlösung gegliedert und um neue Fragen
+  ergänzt.
+
 ## [0.6.0] – 2026-11-30
 
 ### Geändert
@@ -112,6 +128,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.7.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.0
 [0.6.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.6.0
 [0.5.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.5.0
 [0.4.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.1
