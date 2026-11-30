@@ -37,8 +37,14 @@ direkt aus dem Repo lesen.
   `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;
   Kartenvorschau `assets/card-preview.png`.
 - Gerätebeispiele mit konkreten Entitäten nur in der FAQ (Abschnitt „Empfohlene Einstellungen“).
-- Releases legt der Nutzer an; diese Sitzung erstellt keine Releases, Tags und ändert keine
-  Repo-Einstellungen. Release-Text mit „Nach dem Update Home Assistant neu starten.“ abschließen.
+- Releases: automatisch per Tag (Modus **Entwurf**). Ablauf: Version + CHANGELOG-Abschnitt auf `main`
+  pushen, warten bis alle drei CI-Workflows grün sind, dann den Tag `vX.Y.Z` auf genau diesen Commit
+  setzen und pushen (`git tag vX.Y.Z <sha> && git push origin vX.Y.Z`). `.github/workflows/release.yml`
+  prüft Tag = Manifest-Version, Commit auf `main`, CHANGELOG-Abschnitt, lizard/bandit, Tests, hassfest,
+  HACS und legt dann einen **Entwurf** an; der Nutzer veröffentlicht ihn. Release-Text kommt aus dem
+  CHANGELOG (`.github/scripts/release_notes.py`, hängt „Nach dem Update Home Assistant neu starten.“ an).
+  Nie Tags verschieben oder löschen, keine Releases direkt anlegen oder veröffentlichen, keine
+  Repo-Einstellungen ändern. Nach dem Lauf prüfen und dem Nutzer den Link zum Entwurf geben.
 - Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
 - Community: [Forumsbeitrag](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
   (Badge, Linkzeile, englische Kurzfassung, FAQ-Einleitung).

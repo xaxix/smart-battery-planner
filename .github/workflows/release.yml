@@ -1,0 +1,70 @@
+name: Release
+
+# Pushing a tag vX.Y.Z creates a DRAFT release after every check passed.
+# The maintainer reviews the draft on GitHub and publishes it.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify version, branch and changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag matches manifest version
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('custom_components/smart_battery_planner/manifest.json'))['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME != manifest version $version"; exit 1; }
+      - name: Tag points to a commit on main
+        run: |
+          git fetch -q origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Tag is not on main"; exit 1; }
+      - name: Release must not exist yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then echo "::error::Release exists"; exit 1; fi
+      - name: Release notes from CHANGELOG
+        run: python3 .github/scripts/release_notes.py "${GITHUB_REF_NAME#v}" > notes.md && cat notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes
+          path: notes.md
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Complexity and security (as CodeFactor)
+        run: |
+          pip install lizard bandit
+          lizard custom_components tests assets -C 15 -w
+          bandit -q -r custom_components
+
+  tests:
+    uses: ./.github/workflows/tests.yml
+  hassfest:
+    uses: ./.github/workflows/hassfest.yml
+  hacs:
+    uses: ./.github/workflows/hacs.yml
+
+  release:
+    name: Create draft release
+    needs: [verify, tests, hassfest, hacs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: notes
+      - name: Create draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
