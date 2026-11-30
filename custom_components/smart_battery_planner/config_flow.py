@@ -18,6 +18,7 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
     UnitOfPower,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
@@ -45,6 +46,9 @@ from .const import (
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
     CONF_CHARGE_SWITCH,
+    CONF_CHEAP_FILL,
+    CONF_CHEAP_FILL_HOURS,
+    CONF_CHEAP_FILL_PERCENT,
     CONF_CYCLE_COST,
     CONF_DISCHARGE_ENERGY,
     CONF_DISCHARGE_FIXED_W,
@@ -62,6 +66,7 @@ from .const import (
     CONF_GRID_SIGNAL_ENTITY,
     CONF_GRID_SIGNAL_HIGH_MEANS,
     CONF_LEARNING_DAYS,
+    CONF_LOAD_MARGIN,
     CONF_LOAD_SHARE,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
@@ -89,12 +94,15 @@ from .const import (
     CONF_TIBBER_HOME,
     CONF_USE_MEASURED_EFFICIENCY,
     DEFAULT_BASE_LOAD_W,
+    DEFAULT_CHEAP_FILL_HOURS,
+    DEFAULT_CHEAP_FILL_PERCENT,
     DEFAULT_CYCLE_COST,
     DEFAULT_DISCHARGE_FIXED_W,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
     DEFAULT_GRID_FRIENDLY_RESERVE,
     DEFAULT_LEARNING_DAYS,
+    DEFAULT_LOAD_MARGIN,
     DEFAULT_LOAD_SHARE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
@@ -104,6 +112,7 @@ from .const import (
     DEFAULT_PV_FORECAST_FACTOR,
     DEFAULT_REGULATION_INTERVAL,
     DOMAIN,
+    CheapFill,
     DischargeMode,
     GridSignal,
     PriceSource,
@@ -165,7 +174,8 @@ OPTIONAL_ENTITY_KEYS = (
 # Fields shown in collapsed sections; everything else is always visible.
 ADVANCED = "advanced"
 GRID_FRIENDLY_SECTION = "grid_friendly_options"
-SECTION_KEYS = (ADVANCED, GRID_FRIENDLY_SECTION)
+CHEAP_FILL_SECTION = "cheap_fill_options"
+SECTION_KEYS = (ADVANCED, CHEAP_FILL_SECTION, GRID_FRIENDLY_SECTION)
 FIELD_SECTIONS: dict[str, str] = {
     # battery
     CONF_MIN_SOC: ADVANCED,
@@ -193,6 +203,8 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_LOAD_SHARE: ADVANCED,
     # strategy
     CONF_CYCLE_COST: ADVANCED,
+    CONF_CHEAP_FILL_HOURS: CHEAP_FILL_SECTION,
+    CONF_CHEAP_FILL_PERCENT: CHEAP_FILL_SECTION,
     CONF_GRID_SIGNAL: GRID_FRIENDLY_SECTION,
     CONF_GRID_SIGNAL_ENTITY: GRID_FRIENDLY_SECTION,
     CONF_GRID_SIGNAL_HIGH_MEANS: GRID_FRIENDLY_SECTION,
@@ -352,6 +364,22 @@ def strategy_schema() -> vol.Schema:
             ),
             vol.Optional(CONF_ALWAYS_CHARGE_PRICE): _number(-100, 100, 0.1, "ct/kWh"),
             vol.Required(CONF_NEGATIVE_PRICE_CHARGE, default=True): BooleanSelector(),
+            vol.Required(CONF_CHEAP_FILL, default=CheapFill.OFF): SelectSelector(
+                SelectSelectorConfig(
+                    options=[m.value for m in CheapFill],
+                    translation_key="cheap_fill",
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Required(CONF_CHEAP_FILL_HOURS, default=DEFAULT_CHEAP_FILL_HOURS): _number(
+                0.25, 12, 0.25, UnitOfTime.HOURS
+            ),
+            vol.Required(CONF_CHEAP_FILL_PERCENT, default=DEFAULT_CHEAP_FILL_PERCENT): _number(
+                1, 90, 1, PERCENTAGE
+            ),
+            vol.Required(CONF_LOAD_MARGIN, default=DEFAULT_LOAD_MARGIN): _number(
+                0, 100, 1, PERCENTAGE
+            ),
             vol.Required(CONF_GRID_FRIENDLY, default=False): BooleanSelector(),
             vol.Required(CONF_GRID_SIGNAL, default=GridSignal.PRICE): SelectSelector(
                 SelectSelectorConfig(

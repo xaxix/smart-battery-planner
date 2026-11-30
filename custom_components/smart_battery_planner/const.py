@@ -44,10 +44,26 @@ CONF_ALWAYS_CHARGE_PRICE: Final = "always_charge_price"
 CONF_NEGATIVE_PRICE_CHARGE: Final = "negative_price_charge"
 CONF_GRID_FRIENDLY: Final = "grid_friendly"
 CONF_GRID_FRIENDLY_RESERVE: Final = "grid_friendly_reserve"
+CONF_LOAD_MARGIN: Final = "load_margin"  # % added to the consumption forecast for planning
+DEFAULT_LOAD_MARGIN: Final = 0
+CONF_CHEAP_FILL: Final = "cheap_fill"
+CONF_CHEAP_FILL_HOURS: Final = "cheap_fill_hours"
+DEFAULT_CHEAP_FILL_HOURS: Final = 3
+CONF_CHEAP_FILL_PERCENT: Final = "cheap_fill_percent"
+DEFAULT_CHEAP_FILL_PERCENT: Final = 20
 DEFAULT_GRID_FRIENDLY_RESERVE: Final = 30  # % extra PV energy required
 CONF_GRID_SIGNAL: Final = "grid_signal"
 CONF_GRID_SIGNAL_ENTITY: Final = "grid_signal_entity"
 CONF_GRID_SIGNAL_HIGH_MEANS: Final = "grid_signal_high_means"
+
+
+class CheapFill(StrEnum):
+    """When to fill the battery completely although the plan needs less."""
+
+    OFF = "off"
+    WHEN_CHARGING = "when_charging"  # every grid charging block ends with a full battery
+    CHEAPEST_HOURS = "cheapest_hours"  # the x cheapest hours of each day
+    BELOW_AVERAGE = "below_average"  # x % below the average of the next 24 hours
 
 
 class GridSignal(StrEnum):

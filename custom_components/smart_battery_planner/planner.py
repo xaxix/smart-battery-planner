@@ -498,3 +498,32 @@ def phase_ends(eligible: list[bool]) -> set[int]:
         if flag and (index + 1 == len(eligible) or not eligible[index + 1]):
             ends.add(index + 1)
     return ends
+
+
+def cheapest_hours_flags(
+    slots: list[Slot], hours: float, day_of: Callable[[datetime], object]
+) -> list[bool]:
+    """Mark the cheapest ``hours`` of every (local) day among the known slots."""
+    by_day: dict[object, list[int]] = {}
+    for index, slot in enumerate(slots):
+        by_day.setdefault(day_of(slot.start), []).append(index)
+    flags = [False] * len(slots)
+    for indices in by_day.values():
+        budget = hours
+        for index in sorted(indices, key=lambda i: (slots[i].price, i)):
+            if budget <= 1e-9:
+                break
+            flags[index] = True
+            budget -= slots[index].hours
+    return flags
+
+
+def below_average_flags(slots: list[Slot], percent: float) -> list[bool]:
+    """Mark slots at least ``percent`` below the average price of the next 24 hours."""
+    flags = []
+    for slot in slots:
+        horizon = slot.start + timedelta(hours=24)
+        window = [other.price for other in slots if slot.start <= other.start < horizon]
+        average = sum(window) / len(window)
+        flags.append(slot.price <= average - abs(average) * percent / 100)
+    return flags

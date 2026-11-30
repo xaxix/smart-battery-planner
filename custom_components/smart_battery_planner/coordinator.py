@@ -26,6 +26,9 @@ from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
+    CONF_CHEAP_FILL,
+    CONF_CHEAP_FILL_HOURS,
+    CONF_CHEAP_FILL_PERCENT,
     CONF_CYCLE_COST,
     CONF_DISCHARGE_ENERGY,
     CONF_EFFICIENCY,
@@ -38,6 +41,7 @@ from .const import (
     CONF_GRID_SIGNAL,
     CONF_GRID_SIGNAL_ENTITY,
     CONF_GRID_SIGNAL_HIGH_MEANS,
+    CONF_LOAD_MARGIN,
     CONF_LOAD_SHARE,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
@@ -50,10 +54,13 @@ from .const import (
     CONF_SOC_ESTIMATE,
     CONF_SOC_FALLBACK,
     CONF_USE_MEASURED_EFFICIENCY,
+    DEFAULT_CHEAP_FILL_HOURS,
+    DEFAULT_CHEAP_FILL_PERCENT,
     DEFAULT_CYCLE_COST,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
     DEFAULT_GRID_FRIENDLY_RESERVE,
+    DEFAULT_LOAD_MARGIN,
     DEFAULT_LOAD_SHARE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
@@ -70,6 +77,7 @@ from .const import (
     STORAGE_VERSION,
     UPDATE_INTERVAL,
     Action,
+    CheapFill,
     GridSignal,
     Mode,
     SignalMeaning,
@@ -79,7 +87,9 @@ from .planner import (
     BatteryParams,
     Plan,
     Slot,
+    below_average_flags,
     build_slots,
+    cheapest_hours_flags,
     energy_in_window,
     grid_friendly_feed_in,
     optimize,
@@ -520,14 +530,40 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     async def _async_plan(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
         if data.soc is None or not self._prices:
             return
-        slots = build_slots(self._prices, now, self._load_kwh_per_hour, self._pv)
+        margin = 1 + float(self.options.get(CONF_LOAD_MARGIN, DEFAULT_LOAD_MARGIN)) / 100
+        slots = build_slots(
+            self._prices, now, lambda when: self._load_kwh_per_hour(when) * margin, self._pv
+        )
         if not slots:
             return
-        fill_by = phase_ends([self._force_charge(s.price) for s in slots])
+        flags = self._fill_flags(slots)
         data.plan = await self.hass.async_add_executor_job(
-            partial(optimize, slots, params, data.soc, now, fill_by=fill_by)
+            partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags))
         )
+        if self.options.get(CONF_CHEAP_FILL) == CheapFill.WHEN_CHARGING:
+            # Every planned grid charging block becomes a phase that ends full.
+            charging = [
+                f or p.action is Action.CHARGE for f, p in zip(flags, data.plan.slots, strict=True)
+            ]
+            if charging != flags:
+                data.plan = await self.hass.async_add_executor_job(
+                    partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(charging))
+                )
         self._apply_grid_friendly(data, slots, params)
+
+    def _fill_flags(self, slots: list) -> list[bool]:
+        """Slots of phases that must end with a full battery (rules of the strategy)."""
+        flags = [self._force_charge(s.price) for s in slots]
+        mode = self.options.get(CONF_CHEAP_FILL, CheapFill.OFF)
+        if mode == CheapFill.CHEAPEST_HOURS:
+            hours = float(self.options.get(CONF_CHEAP_FILL_HOURS, DEFAULT_CHEAP_FILL_HOURS))
+            extra = cheapest_hours_flags(slots, hours, lambda t: dt_util.as_local(t).date())
+        elif mode == CheapFill.BELOW_AVERAGE:
+            percent = float(self.options.get(CONF_CHEAP_FILL_PERCENT, DEFAULT_CHEAP_FILL_PERCENT))
+            extra = below_average_flags(slots, percent)
+        else:
+            return flags
+        return [a or b for a, b in zip(flags, extra, strict=True)]
 
     def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
         self.tracker.update(

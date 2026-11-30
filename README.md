@@ -45,7 +45,9 @@ genannt.
   Batterie. Auf Wunsch gibt sie genau so viel ab, wie das Haus gerade braucht (Nulleinspeisung).
   Ohne Steuerung gibt sie Empfehlungen, die du in eigenen Automationen nutzen kannst.
 - **Zusätzliche Regeln nach Wunsch:** „immer laden unter x ct“, bei negativen Preisen voll laden,
-  Mindest-Preisvorteil – und netzdienliches PV-Laden.
+  „voll laden, wenn günstig“ (bei jedem Netzladen, in den günstigsten Stunden des Tages oder deutlich
+  unter dem Durchschnitt), ein Zuschlag auf den erwarteten Verbrauch, Mindest-Preisvorteil – und
+  netzdienliches PV-Laden.
 - **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
 - **Misst den echten Wirkungsgrad** der Batterie automatisch.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
@@ -279,6 +281,8 @@ kommen auf Wunsch feste Regeln dazu:
 | **Mindest-Preisvorteil** | So viel muss eine gespeicherte kWh (nach Verlusten) mindestens sparen, damit geladen wird. Deckt den Verschleiß der Batterie ab und verhindert Ladezyklen für ein paar Zehntel Cent. | 1 ct/kWh |
 | **Immer laden unter** | Bei Preisen bis zu dieser Schwelle wird die Batterie voll geladen – in den günstigsten Viertelstunden dieser Phase. Leer = aus. | aus |
 | **Bei negativen Preisen voll laden** | Wie oben für Preise unter 0 ct/kWh, bevorzugt in den negativsten Viertelstunden. | an |
+| **Voll laden, wenn günstig** | Füllt die Batterie zusätzlich bis zum maximalen Ladestand: *Wenn laden, dann voll* – jedes geplante Netzladen endet mit voller Batterie; *Günstigste Stunden des Tages* – in den günstigsten x Stunden jedes Tages (Standard 3 h); *Deutlich unter Durchschnitt* – wenn der Preis mindestens x % unter dem Durchschnitt der nächsten 24 Stunden liegt (Standard 20 %). Geladen wird jeweils in den günstigsten Abschnitten. | aus |
+| **Zuschlag auf den Verbrauch** | Der Plan rechnet mit so viel mehr Verbrauch als gelernt und lädt entsprechend mehr – eine Reserve, falls der Verbrauch höher ausfällt. Die Verbrauchsprognose selbst bleibt unverändert. | 0 % |
 | **Gemessenen Wirkungsgrad verwenden** (Bereich Batterie) | Aus: Es gilt immer dein eingetragener Wert, der gemessene wird nur angezeigt. | an |
 
 > **Tipp:** Endkundenpreise inklusive Netzentgelten (z. B. Tibber) werden selten negativ, auch wenn der
@@ -425,8 +429,9 @@ Control entities are optional; without them the integration gives recommendation
 The setup wizard detects matching entities. Start in mode *Recommend only*, watch the plan on the
 bundled dashboard card for a day, then switch to *Automatic*.
 
-**Features:** cost-optimal schedule including losses, always-charge threshold and negative-price
-filling, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
+**Features:** cost-optimal schedule including losses, always-charge threshold, negative-price
+filling, "fill up when cheap" (when charging / cheapest hours of the day / well below average), a
+consumption margin, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
 devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
 state-of-charge sensor), and a dashboard card with

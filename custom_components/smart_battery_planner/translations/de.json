@@ -269,11 +269,15 @@
         "data": {
           "always_charge_price": "Immer laden unter (optional)",
           "negative_price_charge": "Bei negativen Preisen voll laden",
+          "cheap_fill": "Voll laden, wenn günstig",
+          "load_margin": "Zuschlag auf den Verbrauch",
           "grid_friendly": "Netzdienliches PV-Laden"
         },
         "data_description": {
           "always_charge_price": "In jeder Phase mit Preisen bis zu diesem Wert wird die Batterie bis zum maximalen Ladestand gefüllt – in den günstigsten Zeitabschnitten dieser Phase, nicht unbedingt sofort. Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
           "negative_price_charge": "In jeder Phase mit negativen Preisen wird die Batterie bis zum maximalen Ladestand gefüllt, bevorzugt in den negativsten Zeitabschnitten. Hinweis: Endkundenpreise inkl. Entgelten und Steuern (z. B. Tibber) sind selten negativ.",
+          "cheap_fill": "Zusätzlich zur Kostenoptimierung die Batterie in günstigen Zeiten bis zum maximalen Ladestand füllen – geladen wird in den günstigsten Abschnitten. „Wenn laden, dann voll“: jedes geplante Netzladen endet mit voller Batterie. „Günstigste Stunden des Tages“: in den günstigsten Stunden jedes Tages (Anzahl unten). „Deutlich unter Durchschnitt“: wenn der Preis mindestens den unten eingestellten Anteil unter dem Durchschnitt der nächsten 24 Stunden liegt.",
+          "load_margin": "Der Plan rechnet mit so viel mehr Verbrauch als gelernt und lädt entsprechend mehr – für etwas Reserve, wenn der Verbrauch höher ausfällt. Beispiel: 10 %.",
           "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung."
         },
         "sections": {
@@ -285,6 +289,18 @@
             },
             "data_description": {
               "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh."
+            }
+          },
+          "cheap_fill_options": {
+            "name": "Voll laden, wenn günstig",
+            "description": "Einstellungen für „Günstigste Stunden des Tages“ und „Deutlich unter Durchschnitt“.",
+            "data": {
+              "cheap_fill_hours": "Günstigste Stunden pro Tag",
+              "cheap_fill_percent": "Unter dem Durchschnitt um"
+            },
+            "data_description": {
+              "cheap_fill_hours": "Nur bei „Günstigste Stunden des Tages“: wie viele der günstigsten Stunden je Tag zum Vollladen dienen. Beispiel: 3 h.",
+              "cheap_fill_percent": "Nur bei „Deutlich unter Durchschnitt“: so viel günstiger als der Durchschnitt der nächsten 24 Stunden muss der Preis sein. Beispiel: 20 %."
             }
           },
           "grid_friendly_options": {
@@ -457,6 +473,14 @@
       "options": {
         "fixed": "Feste Leistung",
         "follow_grid": "Stromzähler folgen (Nulleinspeisung)"
+      }
+    },
+    "cheap_fill": {
+      "options": {
+        "off": "Aus",
+        "when_charging": "Wenn laden, dann voll",
+        "cheapest_hours": "Günstigste Stunden des Tages",
+        "below_average": "Deutlich unter Durchschnitt"
       }
     }
   },

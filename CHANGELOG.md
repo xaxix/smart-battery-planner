@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.10.0] – 2026-11-30
+
+### Neu
+- **Voll laden, wenn günstig** (Strategie): füllt die Batterie zusätzlich zur Kostenoptimierung bis
+  zum maximalen Ladestand – wahlweise *Wenn laden, dann voll* (jedes geplante Netzladen endet mit
+  voller Batterie), *Günstigste Stunden des Tages* (die günstigsten x Stunden jedes Tages) oder
+  *Deutlich unter Durchschnitt* (mindestens x % unter dem Durchschnitt der nächsten 24 Stunden).
+- **Zuschlag auf den Verbrauch** (Strategie): der Plan rechnet mit x % mehr Verbrauch und lädt
+  entsprechend mehr – eine Reserve, falls der Verbrauch höher ausfällt.
+- FAQ: „Wie lade ich mehr, als der Plan berechnet?“
+
 ## [0.9.2] – 2026-11-30
 
 ### Geändert
@@ -194,6 +205,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.10.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.10.0
 [0.9.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.2
 [0.9.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.1
 [0.9.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.0

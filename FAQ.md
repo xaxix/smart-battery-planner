@@ -27,6 +27,7 @@ fließen hier ein.
 - [Wann und wie oft wird geplant?](#wann-und-wie-oft-wird-geplant)
 - [Was bedeutet der „Lade-Schwellenpreis“?](#was-bedeutet-der-lade-schwellenpreis)
 - [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
+- [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet)
 - [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
 - [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
 - [Was zeigt die Linie „Kosten gespeicherte Energie“?](#was-zeigt-die-linie-kosten-gespeicherte-energie)
@@ -289,6 +290,23 @@ PV-Prognose.
 Der Schwellenpreis sagt, dass sich die *nächste* kWh lohnt – der Plan wählt aber den *günstigsten*
 Zeitpunkt. Liegen später noch günstigere Abschnitte, wird dort geladen. Den geplanten Zeitpunkt
 zeigen der Sensor „Nächstes Netzladen“ und die Karte.
+
+### Wie lade ich mehr, als der Plan berechnet?
+
+Der Plan lädt genau so viel, wie sich nach Verlusten lohnt. Mehr Reserve bekommst du unter
+*Konfigurieren → Strategie*:
+
+| Einstellung | Wirkung |
+|---|---|
+| **Zuschlag auf den Verbrauch** | Der Plan rechnet z. B. mit 10 % mehr Verbrauch und lädt entsprechend mehr. |
+| **Voll laden, wenn günstig → Wenn laden, dann voll** | Wird ohnehin aus dem Netz geladen, dann bis zum maximalen Ladestand. |
+| **Voll laden, wenn günstig → Günstigste Stunden des Tages** | In den günstigsten Stunden jedes Tages voll laden – unabhängig vom absoluten Preis. |
+| **Voll laden, wenn günstig → Deutlich unter Durchschnitt** | Voll laden, wenn der Preis deutlich unter dem Durchschnitt der nächsten 24 Stunden liegt. |
+| **Immer laden unter** | Voll laden bei Preisen bis zu einer festen Schwelle. |
+| **Mindest-Preisvorteil** (Erweitert) | Kleiner Wert = Laden lohnt sich schon bei kleineren Preisunterschieden. |
+
+> **Tipp:** Die Regeln laden immer in den günstigsten Abschnitten der jeweiligen Phase. Auf der
+> Karte siehst du sofort, wann und bis zu welchem Ladestand geladen wird.
 
 ### Was zeigt die rechte Achse der Karte (kW)?
 
