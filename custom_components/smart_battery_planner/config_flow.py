@@ -117,9 +117,18 @@ SELECT_OPTION_KEYS = (
 )
 
 # Keywords to suggest which option of a mode select fits which action.
+_STORE_HINTS = (
+    "storage",
+    "speicher",
+    "backup",
+    "reserve",
+    "force charge",
+    "grid charg",
+    "zwangslad",
+    "netzlad",
+)
 _OPTION_HINTS: dict[str, tuple[str, ...]] = {
-    CONF_SELECT_CHARGE: ("force charge", "grid charg", "zwangslad", "netzlad", "charge from grid"),
-    CONF_SELECT_HOLD: ("storage", "backup", "speicher", "hold", "halten", "reserve", "standby"),
+    CONF_SELECT_CHARGE: _STORE_HINTS,
     CONF_SELECT_DISCHARGE: ("supply", "self", "eigen", "discharge", "entlad", "load first", "auto"),
     CONF_SELECT_FEED_IN: ("feed", "export", "einspeis", "grid first", "supply"),
 }
@@ -228,14 +237,27 @@ def control_select_schema(options: list[str]) -> vol.Schema:
     return vol.Schema({vol.Optional(key): selector for key in SELECT_OPTION_KEYS})
 
 
-def suggest_select_mapping(options: list[str]) -> dict[str, str]:
-    """Guess which option belongs to which action from the option names."""
+def suggest_select_mapping(options: list[str], has_power_setpoint: bool) -> dict[str, str]:
+    """Guess which option belongs to which action from the option names.
+
+    With a controllable discharge power the setpoint already holds the battery
+    (0 W, or at most the PV power so PV still supplies the house); holding then
+    uses the same option as discharging. Without it, holding uses the storing
+    option.
+    """
     suggestion: dict[str, str] = {}
     for key, hints in _OPTION_HINTS.items():
         for option in options:
             if any(hint in option.lower() for hint in hints):
                 suggestion[key] = option
                 break
+    hold = (
+        suggestion.get(CONF_SELECT_DISCHARGE)
+        if has_power_setpoint
+        else suggestion.get(CONF_SELECT_CHARGE)
+    )
+    if hold:
+        suggestion[CONF_SELECT_HOLD] = hold
     return suggestion
 
 
@@ -592,7 +614,9 @@ class _FlowMixin:
                 self._merge(schema, user_input)
                 return await self._async_next("control")
         elif not any(self._data.get(key) for key in SELECT_OPTION_KEYS):
-            self._data.update(suggest_select_mapping(options))
+            self._data.update(
+                suggest_select_mapping(options, bool(self._data.get(CONF_DISCHARGE_POWER_NUMBER)))
+            )
         return self._form(
             "control_select",
             schema,

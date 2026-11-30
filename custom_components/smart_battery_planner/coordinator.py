@@ -58,6 +58,7 @@ from .const import (
     PRICE_RETRY_INTERVAL,
     PROFILE_REFRESH_INTERVAL,
     PV_FORECAST_REFRESH_INTERVAL,
+    SOC_STALE_MAX,
     STORAGE_SAVE_DELAY,
     STORAGE_VERSION,
     UPDATE_INTERVAL,
@@ -109,6 +110,18 @@ class PlannerData:
     pv_next_24h: float | None = None
     prices_until: datetime | None = None
     status: str = "ok"
+    soc_stale: bool = False  # last known SoC used (sensor briefly unavailable)
+
+
+def _numeric(state: Any) -> bool:
+    """State object holds a number (not unknown/unavailable)."""
+    if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        return False
+    try:
+        float(state.state)
+    except ValueError:
+        return False
+    return True
 
 
 class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
@@ -141,6 +154,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._pv_fetched: datetime | None = None
         self._profile_fetched: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
+        self._last_soc: tuple[float, datetime] | None = None
 
     # --- lifecycle --------------------------------------------------------------
 
@@ -148,6 +162,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Restore persisted state and register listeners."""
         stored = await self._store.async_load() or {}
         self.tracker = SavingsTracker.from_dict(stored.get("tracker"))
+        last_soc = stored.get("last_soc") or {}
+        if (value := last_soc.get("v")) is not None and (
+            when := dt_util.parse_datetime(str(last_soc.get("t", "")))
+        ):
+            self._last_soc = (float(value), when)
         try:
             self.mode = Mode(stored.get("mode", Mode.AUTO))
         except ValueError:
@@ -166,6 +185,21 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 )
             )
         self._register_feed_in_listener()
+        # Re-plan right away when the state of charge becomes available again.
+        self._unsubs.append(
+            async_track_state_change_event(
+                self.hass, [self.options[CONF_SOC_ENTITY]], self._async_on_soc
+            )
+        )
+
+    @callback
+    def _async_on_soc(self, event: Event[EventStateChangedData]) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        if not _numeric(new):
+            return
+        waiting = self.data is not None and (self.data.soc is None or self.data.soc_stale)
+        if not _numeric(old) or waiting:
+            self.hass.async_create_task(self.async_request_refresh(), eager_start=False)
 
     def _register_feed_in_listener(self) -> None:
         # PV production steers the output while feeding in and while holding.
@@ -194,7 +228,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         await super().async_shutdown()
 
     def _serialize(self) -> dict[str, Any]:
-        return {"tracker": self.tracker.as_dict(), "mode": self.mode.value}
+        data: dict[str, Any] = {"tracker": self.tracker.as_dict(), "mode": self.mode.value}
+        if self._last_soc is not None:
+            data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
+        return data
 
     def _schedule_save(self) -> None:
         self._store.async_delay_save(self._serialize, STORAGE_SAVE_DELAY)
@@ -362,7 +399,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         data = PlannerData(efficiency=params.round_trip_efficiency)
 
         soc_raw = self._float_state(self.options[CONF_SOC_ENTITY])
-        data.soc = None if soc_raw is None else max(0.0, min(1.0, soc_raw / 100))
+        if soc_raw is not None:
+            data.soc = max(0.0, min(1.0, soc_raw / 100))
+            self._last_soc = (data.soc, now)
+        elif self._last_soc is not None and now - self._last_soc[1] <= SOC_STALE_MAX:
+            data.soc, data.soc_stale = self._last_soc[0], True
         data.price = current_price(self._prices, now)
         data.prices_until = self._prices[-1][1] if self._prices else None
         horizon_end = now + timedelta(hours=24)
@@ -496,4 +537,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if current is None:
             # No prices: never charge from grid, just use what is there.
             return Action.DISCHARGE, "no_prices"
+        if data.soc_stale:
+            # Planning continues with the last known value; grid charging waits for a real one.
+            action = Action.HOLD if current.action is Action.CHARGE else current.action
+            return action, "soc_stale"
         return current.action, "ok"

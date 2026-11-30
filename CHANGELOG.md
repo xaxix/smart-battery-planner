@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.4.1] – 2026-11-30
+
+### Geändert
+- **Kurze Ladestand-Aussetzer überbrücken:** Meldet der Ladestand-Sensor kurzzeitig „unbekannt“ (z. B.
+  Cloud-Gerät nach einem Neustart), plant die Integration bis zu 30 Minuten mit dem letzten bekannten
+  Wert weiter – auch über einen Neustart hinweg. Aus dem Netz geladen wird erst wieder mit aktuellem Wert.
+- **Sofort neu planen**, sobald der Ladestand wieder vorliegt, statt bis zur nächsten 5-Minuten-Runde
+  zu warten.
+- **Vorschlag für Modus-Auswahlen:** Laden aus dem Netz → speichernde Option; Halten nutzt dieselbe
+  Option wie Entladen, wenn eine Entladeleistung gesteuert wird (die Leistung hält dann die Batterie,
+  PV versorgt weiter das Haus). EcoFlow-Beispiel in der README entsprechend angepasst.
+
 ## [0.4.0] – 2026-11-30
 
 ### Neu
@@ -77,6 +89,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.4.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.1
 [0.4.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.0
 [0.3.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.2
 [0.3.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.1

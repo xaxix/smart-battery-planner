@@ -12,11 +12,17 @@ ECOFLOW = ["Prioritize power supply", "Prioritize power storage"]
 
 
 def test_suggest_mapping_ecoflow():
-    assert suggest_select_mapping(ECOFLOW) == {
-        "select_option_hold": "Prioritize power storage",
+    """Grid charging stores; holding uses the supply option when the output is controllable."""
+    with_setpoint = suggest_select_mapping(ECOFLOW, True)
+    assert with_setpoint == {
+        "select_option_charge": "Prioritize power storage",
+        "select_option_hold": "Prioritize power supply",
         "select_option_discharge": "Prioritize power supply",
         "select_option_feed_in": "Prioritize power supply",
     }
+    assert (
+        suggest_select_mapping(ECOFLOW, False)["select_option_hold"] == "Prioritize power storage"
+    )
 
 
 async def test_controller_select_and_hold_pass_through(hass: HomeAssistant) -> None:

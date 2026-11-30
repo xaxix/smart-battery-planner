@@ -88,8 +88,10 @@ Hersteller funktionieren analog.
 - Ladeleistung Netzladen: *AC Charging Power* (Netzladen ein/aus ggf. über eine smarte Steckdose vor
   dem AC-Eingang als „Schalter Netzladen“)
 - Entladeleistung: *Custom Load Power* des PowerStream, Modus *Nulleinspeisung*
-- Modus-Auswahl: *Power supply mode* des PowerStream – Entladen → *Prioritize power supply*,
-  Halten → *Prioritize power storage* (wird als Vorschlag vorausgefüllt)
+- Modus-Auswahl: *Power supply mode* des PowerStream – Aus Netz laden → *Prioritize power storage*,
+  Entladen, Halten und PV einspeisen → *Prioritize power supply* (wird so vorgeschlagen). Beim Halten
+  begrenzt die Entladeleistung die Abgabe auf die PV-Leistung (nachts 0 W), sodass die Batterie
+  geschont wird und die Sonne trotzdem das Haus versorgt
 - PV-Erzeugung: *Solar 1 Watts* + *Solar 2 Watts* – damit reicht der PowerStream beim Halten den
   PV-Strom ins Haus durch, während die Batterie geschont wird
 - Energiezähler geladen: *Battery Charge Energy from AC* + *from DC*; entladen: *… to AC* + *… to DC*;
@@ -257,12 +259,14 @@ cards:
   lädt die Batterie (mit netzdienlichem PV-Laden zu den dafür geplanten Zeiten). Energie, die am Ende des bekannten Zeitraums noch im Akku ist, wird vorsichtig mit dem niedrigsten
   bekannten Preis bewertet – so plant die Integration am Ende des Zeitraums vorsichtig, bis die Preise
   für den Folgetag vorliegen.
-  Alle 5 Minuten und zu jedem Viertelstundenwechsel wird neu geplant.
 - **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden,
   PV: Einspeisevergütung). Beim Entladen wird gespart: `entladene kWh × aktueller Preis − Kosten der
   verbrauchten Topf-Energie` (inkl. Verluste).
-- **Sicherheit:** Aus dem Netz geladen wird nur, wenn Preise und Ladestand vorliegen; sonst nutzt die
-  Batterie den Eigenverbrauch. Beim Deaktivieren oder Neuladen der Integration wird das Netzladen
+- **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, sobald der Ladestand nach
+  einem Aussetzer wieder vorliegt. Fehlt der Ladestand kurz (z. B. Cloud-Gerät nach einem Neustart),
+  plant die Integration bis zu 30 Minuten mit dem letzten bekannten Wert weiter.
+- **Sicherheit:** Aus dem Netz geladen wird nur mit aktuellem Ladestand und vorliegenden Preisen; sonst
+  nutzt die Batterie den Eigenverbrauch. Beim Deaktivieren oder Neuladen der Integration wird das Netzladen
   ausgeschaltet. Geschaltet wird nur bei Änderungen und mit Mindestabstand. Fehlen Preise länger als
   3 Stunden, erscheint eine Reparaturmeldung.
 
