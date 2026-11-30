@@ -6,6 +6,7 @@
 [![CodeFactor](https://www.codefactor.io/repository/github/xaxix/smart-battery-planner/badge)](https://www.codefactor.io/repository/github/xaxix/smart-battery-planner)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/xaxix/smart-battery-planner)](https://github.com/xaxix/smart-battery-planner/releases)
+[![Community Forum](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-41BDF5?logo=home-assistant&logoColor=white)](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
 
 **Dein Heimspeicher lädt, wenn Strom billig ist, und versorgt das Haus, wenn er teuer ist.**
 
@@ -19,7 +20,7 @@ Sie passt zu jeder Batterie, die sich in Home Assistant anzeigen lässt – vom 
 bis zum Hybrid-Wechselrichter. Hersteller wie EcoFlow, Tibber oder Shelly werden hier nur als Beispiele
 genannt.
 
-*English summary below.* · [FAQ & empfohlene Einstellungen](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) · [Änderungen je Version (CHANGELOG)](CHANGELOG.md)
+*English summary below.* · [FAQ & empfohlene Einstellungen](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) · [Änderungen je Version (CHANGELOG)](CHANGELOG.md) · [Forum: Fragen & Erfahrungen](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
 
@@ -419,7 +420,8 @@ tracking (cheap grid charging vs. PV), several batteries on one meter, robust st
 devices (fallback sensor, stale-value detection, energy-balance estimate), and a dashboard card with
 configurable elements and colors. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
-[CHANGELOG](CHANGELOG.md).
+[CHANGELOG](CHANGELOG.md). Questions and experiences are welcome in the
+[Home Assistant Community thread](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
 
 ## Development
 

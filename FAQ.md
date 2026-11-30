@@ -2,6 +2,8 @@
 
 Antworten auf häufige Fragen und empfohlene Einstellungen für verbreitete Geräte.
 Grundlagen zu Installation und Einrichtung stehen in der [README](README.md).
+Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) – die Antworten
+fließen hier ein.
 
 **Einstieg**
 - [Was genau macht die Integration?](#was-genau-macht-die-integration)
