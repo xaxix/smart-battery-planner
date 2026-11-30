@@ -210,6 +210,27 @@ function smoothPath(points, yMin, yMax) {
 }
 
 // Average a recorder history (step function) into buckets [start, start+size).
+// Buckets without a value that are still bridged by a line (2 x 15 min).
+const MAX_HISTORY_GAP = 2;
+
+// Split a bucket series into runs of [index, value]; longer gaps end a run.
+function splitRuns(values, maxGap) {
+  const runs = [];
+  let run = [];
+  let last = -Infinity;
+  values.forEach((v, i) => {
+    if (v === null || v === undefined) return;
+    if (i - last > maxGap + 1 && run.length) {
+      runs.push(run);
+      run = [];
+    }
+    run.push([i, v]);
+    last = i;
+  });
+  if (run.length) runs.push(run);
+  return runs;
+}
+
 function bucketAverage(history, start, end, size, factor) {
   const result = [];
   if (!history || !history.length) return result;
@@ -740,11 +761,11 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const polyline = (pts, extra) =>
       `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${soc}" stroke-width="2"${extra}/>`;
     if (hist.soc) {
-      const pts = [];
-      hist.soc.forEach((v, i) => {
-        if (v !== null) pts.push([g.bucketX(i), g.yS(v)]);
-      });
-      if (pts.length > 1) parts.push(polyline(pts, ""));
+      for (const run of splitRuns(hist.soc, MAX_HISTORY_GAP)) {
+        const pts = run.map(([i, v]) => [g.bucketX(i), g.yS(v)]);
+        if (pts.length > 1) parts.push(polyline(pts, ""));
+        else parts.push(`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="2.5" fill="${soc}"/>`);
+      }
     }
     const socPts = planVisible.map((s) => [g.x(s.start), g.yS(fc.s[s.plan])]);
     const lastPlan = planVisible[planVisible.length - 1];

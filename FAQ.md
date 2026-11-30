@@ -33,7 +33,7 @@ fließen hier ein.
 - [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
 
 **Wenn etwas nicht passt**
-- [Die Karte fehlt nach einem Update](#die-karte-fehlt-nach-einem-update)
+- [Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
 - [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
 - [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
 - [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend)
@@ -325,11 +325,15 @@ getrennt nach *günstigem Laden* und *PV* ausgewiesen.
 
 ## Wenn etwas nicht passt
 
-### Die Karte fehlt nach einem Update
+### Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten
 
 Nach jedem Update **Home Assistant neu starten** – erst dann lädt die neue Version und meldet die
-Karte an. Danach bei Bedarf in der App den Frontend-Cache zurücksetzen (Einstellungen → Companion
-App → Debugging) bzw. den Browser neu laden.
+Karte an. Danach die **Seite neu laden**, damit auch die neue Fassung der Karte geladen wird: im
+Browser neu laden, in der App den Frontend-Cache zurücksetzen (Einstellungen → Companion App →
+Debugging).
+
+> **Tipp:** Fehlt nach einem Update eine neue Funktion der Karte – etwa der durchgehende
+> Ladestand-Verlauf oder neue Optionen im Karteneditor –, liegt es fast immer am Cache.
 
 ### Die Karte zeigt „Noch kein Plan vorhanden“
 

@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.9.1] – 2026-11-30
+
+### Geändert
+- **Karte:** Fehlen im Ladestand-Verlauf Werte für mehr als 30 Minuten, bleibt die Lücke offen, statt
+  sie mit einer Geraden zu überbrücken. Einzelne Werte erscheinen als Punkt – so ist der aktuelle
+  Ladestand auch direkt nach dem Update sichtbar.
+- FAQ: Hinweis zum Neuladen der Seite, wenn die Karte nach einem Update noch das alte Verhalten zeigt.
+
 ## [0.9.0] – 2026-11-30
 
 ### Neu
@@ -175,6 +183,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.9.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.1
 [0.9.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.0
 [0.8.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.8.0
 [0.7.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.2
