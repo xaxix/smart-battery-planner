@@ -80,6 +80,7 @@
           "charge_switch": "Grid charging switch",
           "charge_power_number": "Grid charging power",
           "discharge_switch": "Discharge switch",
+          "mode_select": "Mode selection (optional)",
           "discharge_power_number": "Discharge power",
           "discharge_mode": "Discharge power mode",
           "discharge_fixed_power": "Fixed discharge power",
@@ -89,10 +90,27 @@
           "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
           "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
           "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
-          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit.",
+          "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). In the next step you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
+          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (step 'Measurement & forecast').",
           "discharge_mode": "Fixed power or follow the grid meter (zero export).",
           "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
           "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+        }
+      },
+      "control_select": {
+        "title": "Assign mode options",
+        "description": "Which option of **{entity}** should be set for each planned action? Available: {options}. Suggestions are pre-filled – please check them.",
+        "data": {
+          "select_option_charge": "Option for: charge from grid",
+          "select_option_hold": "Option for: hold",
+          "select_option_discharge": "Option for: discharge",
+          "select_option_feed_in": "Option for: feed in PV"
+        },
+        "data_description": {
+          "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
+          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“.",
+          "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
+          "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
         }
       },
       "measurement": {
@@ -138,6 +156,7 @@
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
+      "select_mapping_required": "Please assign at least one option.",
       "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
       "signal_entity_required": "Please select the signal sensor.",
       "required_for_grid_friendly": "Required for grid friendly PV charging.",
@@ -231,6 +250,7 @@
           "charge_switch": "Grid charging switch",
           "charge_power_number": "Grid charging power",
           "discharge_switch": "Discharge switch",
+          "mode_select": "Mode selection (optional)",
           "discharge_power_number": "Discharge power",
           "discharge_mode": "Discharge power mode",
           "discharge_fixed_power": "Fixed discharge power",
@@ -240,10 +260,27 @@
           "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
           "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
           "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
-          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit.",
+          "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). In the next step you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
+          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (step 'Measurement & forecast').",
           "discharge_mode": "Fixed power or follow the grid meter (zero export).",
           "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
           "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+        }
+      },
+      "control_select": {
+        "title": "Assign mode options",
+        "description": "Which option of **{entity}** should be set for each planned action? Available: {options}. Suggestions are pre-filled – please check them.",
+        "data": {
+          "select_option_charge": "Option for: charge from grid",
+          "select_option_hold": "Option for: hold",
+          "select_option_discharge": "Option for: discharge",
+          "select_option_feed_in": "Option for: feed in PV"
+        },
+        "data_description": {
+          "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
+          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“.",
+          "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
+          "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
         }
       },
       "measurement": {
@@ -301,6 +338,7 @@
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
+      "select_mapping_required": "Please assign at least one option.",
       "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
       "signal_entity_required": "Please select the signal sensor.",
       "required_for_grid_friendly": "Required for grid friendly PV charging.",

@@ -80,6 +80,7 @@
           "charge_switch": "Schalter Netzladen",
           "charge_power_number": "Ladeleistung Netzladen",
           "discharge_switch": "Schalter Entladen",
+          "mode_select": "Modus-Auswahl (optional)",
           "discharge_power_number": "Entladeleistung",
           "discharge_mode": "Art der Entladeleistung",
           "discharge_fixed_power": "Feste Entladeleistung",
@@ -89,10 +90,27 @@
           "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
           "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
           "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
-          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters.",
+          "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Im nächsten Schritt ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
+          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“).",
           "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
           "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
           "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+        }
+      },
+      "control_select": {
+        "title": "Modus-Optionen zuordnen",
+        "description": "Welche Option von **{entity}** soll bei welcher geplanten Aktion gesetzt werden? Verfügbar: {options}. Vorschläge sind vorausgefüllt – bitte prüfen.",
+        "data": {
+          "select_option_charge": "Option für: Aus Netz laden",
+          "select_option_hold": "Option für: Halten",
+          "select_option_discharge": "Option für: Entladen",
+          "select_option_feed_in": "Option für: PV einspeisen"
+        },
+        "data_description": {
+          "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
+          "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“.",
+          "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
+          "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
         }
       },
       "measurement": {
@@ -138,6 +156,7 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
+      "select_mapping_required": "Bitte mindestens eine Option zuordnen.",
       "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
@@ -231,6 +250,7 @@
           "charge_switch": "Schalter Netzladen",
           "charge_power_number": "Ladeleistung Netzladen",
           "discharge_switch": "Schalter Entladen",
+          "mode_select": "Modus-Auswahl (optional)",
           "discharge_power_number": "Entladeleistung",
           "discharge_mode": "Art der Entladeleistung",
           "discharge_fixed_power": "Feste Entladeleistung",
@@ -240,10 +260,27 @@
           "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
           "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
           "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
-          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters.",
+          "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Im nächsten Schritt ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
+          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“).",
           "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
           "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
           "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+        }
+      },
+      "control_select": {
+        "title": "Modus-Optionen zuordnen",
+        "description": "Welche Option von **{entity}** soll bei welcher geplanten Aktion gesetzt werden? Verfügbar: {options}. Vorschläge sind vorausgefüllt – bitte prüfen.",
+        "data": {
+          "select_option_charge": "Option für: Aus Netz laden",
+          "select_option_hold": "Option für: Halten",
+          "select_option_discharge": "Option für: Entladen",
+          "select_option_feed_in": "Option für: PV einspeisen"
+        },
+        "data_description": {
+          "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
+          "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“.",
+          "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
+          "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
         }
       },
       "measurement": {
@@ -301,6 +338,7 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
+      "select_mapping_required": "Bitte mindestens eine Option zuordnen.",
       "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",

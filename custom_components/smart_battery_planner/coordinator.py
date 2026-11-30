@@ -168,7 +168,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._register_feed_in_listener()
 
     def _register_feed_in_listener(self) -> None:
-        if not self.grid_friendly_active:
+        # PV production steers the output while feeding in and while holding.
+        if not (self.options.get(CONF_PV_PRODUCTION) and self.controller.discharge_number):
             return
         entities = self.options[CONF_PV_PRODUCTION]
         if isinstance(entities, str):

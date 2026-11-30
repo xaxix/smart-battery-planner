@@ -25,7 +25,12 @@ from .const import (
     CONF_DISCHARGE_SWITCH,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
+    CONF_MODE_SELECT,
     CONF_REGULATION_INTERVAL,
+    CONF_SELECT_CHARGE,
+    CONF_SELECT_DISCHARGE,
+    CONF_SELECT_FEED_IN,
+    CONF_SELECT_HOLD,
     DEFAULT_DISCHARGE_FIXED_W,
     DEFAULT_REGULATION_INTERVAL,
     Action,
@@ -53,7 +58,15 @@ class BatteryController:
         self.max_charge_w = float(options.get(CONF_MAX_CHARGE_W, 0))
         self.max_discharge_w = float(options.get(CONF_MAX_DISCHARGE_W, 0))
         self.interval = float(options.get(CONF_REGULATION_INTERVAL, DEFAULT_REGULATION_INTERVAL))
+        self.mode_select: str | None = options.get(CONF_MODE_SELECT)
+        self.select_options: dict[Action, str | None] = {
+            Action.CHARGE: options.get(CONF_SELECT_CHARGE),
+            Action.HOLD: options.get(CONF_SELECT_HOLD),
+            Action.DISCHARGE: options.get(CONF_SELECT_DISCHARGE),
+            Action.FEED_IN: options.get(CONF_SELECT_FEED_IN) or options.get(CONF_SELECT_DISCHARGE),
+        }
         self.last_action: Action | None = None
+        self._last_pv: float | None = None
         self._last_write: dict[str, float] = {}
         self._failed: set[str] = set()
 
@@ -61,7 +74,13 @@ class BatteryController:
     def has_controls(self) -> bool:
         """Return True if at least one control entity is configured."""
         return any(
-            (self.charge_switch, self.charge_number, self.discharge_switch, self.discharge_number)
+            (
+                self.charge_switch,
+                self.charge_number,
+                self.discharge_switch,
+                self.discharge_number,
+                self.mode_select,
+            )
         )
 
     @property
@@ -79,6 +98,7 @@ class BatteryController:
                 self.charge_number,
                 self.discharge_switch,
                 self.discharge_number,
+                self.mode_select,
             )
             if e
         ]
@@ -92,6 +112,8 @@ class BatteryController:
         """Bring the battery into the state required for ``action``."""
         changed = action != self.last_action
         self.last_action = action
+        if pv_production_w is not None:
+            self._last_pv = pv_production_w
         charging = action is Action.CHARGE
         feed_in = action is Action.FEED_IN
         discharging = action is Action.DISCHARGE or feed_in
@@ -102,9 +124,12 @@ class BatteryController:
                 self.charge_number, self.max_charge_w if charging else 0, changed
             )
         await self._async_switch(self.discharge_switch, discharging, changed)
+        await self._async_select(self.select_options.get(action), changed)
         if self.discharge_number:
             if feed_in:
                 target = self._feed_in_target(pv_production_w)
+            elif action is Action.HOLD:
+                target = self._hold_target(grid_power_w)
             elif not discharging:
                 target = 0.0
             elif self.follows_grid:
@@ -115,18 +140,39 @@ class BatteryController:
 
     async def async_regulate(self, grid_power_w: float) -> None:
         """Adjust the discharge power to the current grid exchange (zero export)."""
-        if self.last_action is not Action.DISCHARGE or not self.follows_grid:
+        if not self.follows_grid:
             return
         assert self.discharge_number
-        await self._async_number(self.discharge_number, self._regulated_target(grid_power_w), False)
+        if self.last_action is Action.DISCHARGE:
+            target = self._regulated_target(grid_power_w)
+        elif self.last_action is Action.HOLD and self._last_pv is not None:
+            target = self._hold_target(grid_power_w)
+        else:
+            return
+        await self._async_number(self.discharge_number, target, False)
 
     async def async_regulate_feed_in(self, pv_production_w: float) -> None:
-        """Follow the PV production while feeding in (battery stays neutral)."""
-        if self.last_action is not Action.FEED_IN or not self.discharge_number:
+        """Follow the PV production while feeding in or holding (battery not drained)."""
+        self._last_pv = pv_production_w
+        if not self.discharge_number:
             return
-        await self._async_number(
-            self.discharge_number, self._feed_in_target(pv_production_w), False
-        )
+        if self.last_action is Action.FEED_IN:
+            target = self._feed_in_target(pv_production_w)
+        elif self.last_action is Action.HOLD:
+            target = self._hold_target(None)
+        else:
+            return
+        await self._async_number(self.discharge_number, target, False)
+
+    def _hold_target(self, grid_power_w: float | None) -> float:
+        """While holding, pass PV through to the house - never more than PV produces.
+
+        Without a PV production sensor the output is 0 (battery fully held).
+        """
+        if self._last_pv is None:
+            return 0.0
+        demand = self._regulated_target(grid_power_w) if self.follows_grid else self.fixed_w
+        return max(0.0, min(self._last_pv, demand))
 
     def _feed_in_target(self, pv_production_w: float | None) -> float:
         """Output = PV production (capped), so PV passes through and the battery is not drained."""
@@ -140,6 +186,13 @@ class BatteryController:
         await self._async_switch(self.charge_switch, False, True)
         if self.charge_number:
             await self._async_number(self.charge_number, 0, True)
+        if self.mode_select and (state := self.hass.states.get(self.mode_select)) is not None:
+            charge_option = self.select_options.get(Action.CHARGE)
+            if charge_option and state.state == charge_option:
+                normal = self.select_options.get(Action.DISCHARGE) or self.select_options.get(
+                    Action.HOLD
+                )
+                await self._async_select(normal, True)
         self.last_action = None
 
     def _regulated_target(self, grid_power_w: float | None) -> float:
@@ -175,6 +228,24 @@ class BatteryController:
         domain = entity_id.split(".", 1)[0]
         await self._async_call(
             entity_id, domain, "turn_on" if on else "turn_off", {"entity_id": entity_id}
+        )
+
+    async def _async_select(self, option: str | None, force: bool) -> None:
+        if not self.mode_select or not option:
+            return
+        state = self.hass.states.get(self.mode_select)
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        if state.state == option or option not in state.attributes.get("options", []):
+            return
+        if self._rate_limited(self.mode_select, force):
+            return
+        domain = self.mode_select.split(".", 1)[0]
+        await self._async_call(
+            self.mode_select,
+            domain,
+            "select_option",
+            {"entity_id": self.mode_select, "option": option},
         )
 
     async def _async_number(self, entity_id: str, value: float, force: bool) -> None:

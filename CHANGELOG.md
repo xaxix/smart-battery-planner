@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.4.0] – 2026-11-30
+
+### Neu
+- **Modus-Auswahl steuern:** Im Schritt *Steuerung* lässt sich eine beliebige Auswahl-Entität
+  (`select`/`input_select`) eintragen, z. B. der Betriebs- oder Prioritätsmodus eines Wechselrichters.
+  In einem Zusatzschritt ordnest du jeder Aktion (Laden, Halten, Entladen, PV einspeisen) eine Option
+  zu; passende Optionen werden vorgeschlagen. Beispiel EcoFlow PowerStream „Power supply mode“.
+- Die automatische Erkennung findet solche Modus-Auswahlen (z. B. „Power supply mode“).
+
+### Geändert
+- **Halten mit PV:** Beim Halten wird PV-Strom bis zum Bedarf ins Haus durchgereicht (Entladeleistung
+  folgt der PV-Erzeugung), sofern ein PV-Erzeugungssensor eingetragen ist. Vorher wurde die
+  Ausgangsleistung beim Halten auf 0 W gesetzt, sodass auch der PV-Strom das Haus nicht versorgte.
+
 ## [0.3.2] – 2026-11-30
 
 ### Behoben
@@ -63,6 +77,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.4.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.0
 [0.3.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.2
 [0.3.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.1
 [0.3.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.0

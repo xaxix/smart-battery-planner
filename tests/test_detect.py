@@ -135,6 +135,17 @@ async def test_detect_ecoflow_tibber_shelly(hass: HomeAssistant) -> None:
         "150",
         {"min": 0, "max": 800},
     )
+    mode = _add(
+        hass,
+        "select",
+        "ecoflow_cloud",
+        "powerstream_power_supply_mode",
+        "Power supply mode",
+        None,
+        stream,
+        "Prioritize power storage",
+        {"options": ["Prioritize power supply", "Prioritize power storage"]},
+    )
     inv = _add(
         hass,
         "sensor",
@@ -179,6 +190,7 @@ async def test_detect_ecoflow_tibber_shelly(hass: HomeAssistant) -> None:
     assert s["charge_power_number"] == ac_chg
     assert "charge_switch" not in s  # "AC Enabled" is AC output, not charging
     assert s["discharge_power_number"] == load
+    assert s["mode_select"] == mode
     assert s["pv_power_entity"] == [inv]
     assert sorted(s["pv_production_entity"]) == sorted([pv1, pv2])
     assert s["grid_power_entity"] == grid

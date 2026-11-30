@@ -31,6 +31,7 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
         "prices": cf.prices_schema(),
         "strategy": cf.strategy_schema(),
         "control": cf.control_schema(),
+        "control_select": cf.control_select_schema(["Mode A", "Mode B"]),
         "measurement": measurement,
     }
     return {"config": {"user": user, **shared}, "options": {"battery": battery, **shared}}

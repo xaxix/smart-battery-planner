@@ -71,6 +71,11 @@ CONF_DISCHARGE_POWER_NUMBER: Final = "discharge_power_number"
 CONF_DISCHARGE_MODE: Final = "discharge_mode"
 CONF_DISCHARGE_FIXED_W: Final = "discharge_fixed_power"
 CONF_REGULATION_INTERVAL: Final = "regulation_interval"
+CONF_MODE_SELECT: Final = "mode_select"
+CONF_SELECT_CHARGE: Final = "select_option_charge"
+CONF_SELECT_HOLD: Final = "select_option_hold"
+CONF_SELECT_DISCHARGE: Final = "select_option_discharge"
+CONF_SELECT_FEED_IN: Final = "select_option_feed_in"
 
 
 class DischargeMode(StrEnum):

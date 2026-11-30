@@ -66,6 +66,7 @@ from .const import (
     CONF_MAX_DISCHARGE_W,
     CONF_MAX_SOC,
     CONF_MIN_SOC,
+    CONF_MODE_SELECT,
     CONF_NEGATIVE_PRICE_CHARGE,
     CONF_NORDPOOL_ENTRY,
     CONF_PRICE_ENTITY,
@@ -77,6 +78,10 @@ from .const import (
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_REGULATION_INTERVAL,
+    CONF_SELECT_CHARGE,
+    CONF_SELECT_DISCHARGE,
+    CONF_SELECT_FEED_IN,
+    CONF_SELECT_HOLD,
     CONF_SOC_ENTITY,
     CONF_TIBBER_HOME,
     CONF_USE_MEASURED_EFFICIENCY,
@@ -104,6 +109,21 @@ from .const import (
 from .detect import async_detect
 from .sources import async_solar_forecast_domains
 
+SELECT_OPTION_KEYS = (
+    CONF_SELECT_CHARGE,
+    CONF_SELECT_HOLD,
+    CONF_SELECT_DISCHARGE,
+    CONF_SELECT_FEED_IN,
+)
+
+# Keywords to suggest which option of a mode select fits which action.
+_OPTION_HINTS: dict[str, tuple[str, ...]] = {
+    CONF_SELECT_CHARGE: ("force charge", "grid charg", "zwangslad", "netzlad", "charge from grid"),
+    CONF_SELECT_HOLD: ("storage", "backup", "speicher", "hold", "halten", "reserve", "standby"),
+    CONF_SELECT_DISCHARGE: ("supply", "self", "eigen", "discharge", "entlad", "load first", "auto"),
+    CONF_SELECT_FEED_IN: ("feed", "export", "einspeis", "grid first", "supply"),
+}
+
 # Optional entity fields: they are stored only when set, so they can be cleared.
 OPTIONAL_ENTITY_KEYS = (
     CONF_PRICE_ENTITY,
@@ -124,6 +144,8 @@ OPTIONAL_ENTITY_KEYS = (
     CONF_PV_PRODUCTION,
     CONF_ALWAYS_CHARGE_PRICE,
     CONF_GRID_SIGNAL_ENTITY,
+    CONF_MODE_SELECT,
+    *SELECT_OPTION_KEYS,
 )
 
 
@@ -198,6 +220,25 @@ def prices_schema() -> vol.Schema:
     )
 
 
+def control_select_schema(options: list[str]) -> vol.Schema:
+    """Map each planned action to an option of the mode select."""
+    selector = SelectSelector(
+        SelectSelectorConfig(options=list(options), mode=SelectSelectorMode.DROPDOWN)
+    )
+    return vol.Schema({vol.Optional(key): selector for key in SELECT_OPTION_KEYS})
+
+
+def suggest_select_mapping(options: list[str]) -> dict[str, str]:
+    """Guess which option belongs to which action from the option names."""
+    suggestion: dict[str, str] = {}
+    for key, hints in _OPTION_HINTS.items():
+        for option in options:
+            if any(hint in option.lower() for hint in hints):
+                suggestion[key] = option
+                break
+    return suggestion
+
+
 def strategy_schema() -> vol.Schema:
     """Strategy step: thresholds and grid friendly PV charging."""
     return vol.Schema(
@@ -241,6 +282,7 @@ def control_schema() -> vol.Schema:
             vol.Optional(CONF_CHARGE_SWITCH): switch,
             vol.Optional(CONF_CHARGE_POWER_NUMBER): number,
             vol.Optional(CONF_DISCHARGE_SWITCH): switch,
+            vol.Optional(CONF_MODE_SELECT): _entity(["select", "input_select"]),
             vol.Optional(CONF_DISCHARGE_POWER_NUMBER): number,
             vol.Required(CONF_DISCHARGE_MODE, default=DischargeMode.FIXED): SelectSelector(
                 SelectSelectorConfig(
@@ -355,6 +397,7 @@ CONTROL_KEYS = (
     CONF_CHARGE_POWER_NUMBER,
     CONF_DISCHARGE_SWITCH,
     CONF_DISCHARGE_POWER_NUMBER,
+    CONF_MODE_SELECT,
 )
 # Entities that belong to exactly one battery (never shared between instances).
 EXCLUSIVE_KEYS = (
@@ -526,8 +569,36 @@ class _FlowMixin:
             errors = validate_control(self.hass, user_input, self._own_entry_id)
             self._merge(control_schema(), user_input)
             if not errors:
+                if self._data.get(CONF_MODE_SELECT):
+                    return await self.async_step_control_select()
+                for key in SELECT_OPTION_KEYS:
+                    self._data.pop(key, None)
                 return await self._async_next("control")
         return self._form("control", control_schema(), errors)
+
+    async def async_step_control_select(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Assign options of the mode select to the planned actions."""
+        entity_id = self._data[CONF_MODE_SELECT]
+        state = self.hass.states.get(entity_id)
+        options = list(state.attributes.get("options", [])) if state else []
+        schema = control_select_schema(options)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not any(user_input.get(key) for key in SELECT_OPTION_KEYS):
+                errors["base"] = "select_mapping_required"
+            else:
+                self._merge(schema, user_input)
+                return await self._async_next("control")
+        elif not any(self._data.get(key) for key in SELECT_OPTION_KEYS):
+            self._data.update(suggest_select_mapping(options))
+        return self._form(
+            "control_select",
+            schema,
+            errors,
+            {"entity": state.name if state else entity_id, "options": ", ".join(options) or "–"},
+        )
 
     async def async_step_measurement(
         self, user_input: dict[str, Any] | None = None

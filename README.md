@@ -27,7 +27,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
   Batterie ohnehin füllt, lädt die Integration entsprechend weniger aus dem Netz.
 - **Lernt deinen Verbrauch** pro Wochentag und Stunde aus der Home-Assistant-Langzeitstatistik
   deines Stromzählers (jeder Leistungssensor, z. B. Shelly 3EM, Tibber Pulse, HomeWizard, IR-Lesekopf).
-- **Steuert selbst** – über beliebige `switch`-/`number`-Entitäten oder Helfer jeder Batterie
+- **Steuert selbst** – über beliebige `switch`-, `number`- und `select`-Entitäten oder Helfer jeder Batterie
   (z. B. EcoFlow, Zendure, Anker SOLIX, Growatt, Victron …), optional mit **Nulleinspeisung**
   (Entladeleistung folgt dem Zähler).
 - **Feste Regeln zusätzlich zur Kostenoptimierung:** Mindest-Preisvorteil, „Immer laden unter“
@@ -74,7 +74,7 @@ wurde, und füllt alle Schritte vor – **bitte jeden Vorschlag prüfen**, nicht
 | **Batterie** | Ladestand-Sensor (%), nutzbare Kapazität, min./max. Ladestand, max. Lade-/Entladeleistung, Wirkungsgrad (Startwert, z. B. 85 %) |
 | **Strompreis** | Tibber (offizielle Integration), Nord Pool (Core) oder ein Sensor mit Preisprognose-Attributen (z. B. Nord Pool HACS, EPEX Spot, ENTSO-E). Für reine Börsenpreise: Zusatzkosten + MwSt. Einspeisevergütung |
 | **Strategie** | Mindest-Preisvorteil, „Immer laden unter“-Schwelle, Laden bei negativen Preisen, netzdienliches PV-Laden (siehe unten) |
-| **Steuerung** | Schalter fürs Netzladen und/oder Ladeleistung, Schalter fürs Entladen und/oder Entladeleistung. Feste Leistung oder Nulleinspeisung. Leer lassen = nur Empfehlungen |
+| **Steuerung** | Schalter fürs Netzladen und/oder Ladeleistung, Schalter fürs Entladen und/oder Entladeleistung, optional eine **Modus-Auswahl** (z. B. Betriebs- oder Prioritätsmodus), deren Optionen du den Aktionen zuordnest. Feste Leistung oder Nulleinspeisung. Leer lassen = nur Empfehlungen |
 | **Messung & Prognose** | Netzleistung (Zähler), Wechselrichter-Ausgangsleistung, Energiezähler geladen/entladen (für Ersparnis & Wirkungsgrad; mehrere Zähler werden addiert), PV-Prognose |
 
 ### Beispiel-Konfigurationen
@@ -88,6 +88,10 @@ Hersteller funktionieren analog.
 - Ladeleistung Netzladen: *AC Charging Power* (Netzladen ein/aus ggf. über eine smarte Steckdose vor
   dem AC-Eingang als „Schalter Netzladen“)
 - Entladeleistung: *Custom Load Power* des PowerStream, Modus *Nulleinspeisung*
+- Modus-Auswahl: *Power supply mode* des PowerStream – Entladen → *Prioritize power supply*,
+  Halten → *Prioritize power storage* (wird als Vorschlag vorausgefüllt)
+- PV-Erzeugung: *Solar 1 Watts* + *Solar 2 Watts* – damit reicht der PowerStream beim Halten den
+  PV-Strom ins Haus durch, während die Batterie geschont wird
 - Energiezähler geladen: *Battery Charge Energy from AC* + *from DC*; entladen: *… to AC* + *… to DC*;
   aus dem Netz geladen: *Battery Charge Energy from AC*
 - Mindestabstand zwischen Änderungen: 30 s oder mehr (schont die Hersteller-Cloud)
@@ -270,6 +274,11 @@ Slots genutzt – und zwar nur so viele, wie sich nach Verlusten noch lohnen. Ge
 das Entladen: Kann die Batterie eine teure Spitze nicht allein abdecken, kommt der Rest aus dem Netz,
 und der Plan berücksichtigt das.
 
+**Beim Halten** reicht die Integration PV-Strom bis zur benötigten Leistung ins Haus durch (Entladeleistung
+= aktuelle PV-Erzeugung, höchstens der Bedarf), sofern ein PV-Erzeugungssensor eingetragen ist; der
+Überschuss lädt die Batterie. So deckt die Sonne den Verbrauch, und die gespeicherte Energie bleibt für
+später.
+
 **So wird geladen:** Je Zeitabschnitt lädt die Batterie mit der eingestellten Ladeleistung. Ist das
 Ziel mitten im Abschnitt erreicht, beendet die nächste Neuplanung (spätestens nach 5 Minuten) das
 Laden.
@@ -292,7 +301,7 @@ Plan-Attribute bleiben außerhalb der Datenbank.
 Smart Battery Planner plans and controls a home battery from dynamic prices (e.g. Tibber, Nord Pool
 or any sensor with price forecast attributes), PV forecast (energy forecast integrations) and a
 consumption profile learned from long-term statistics. It is **brand neutral**: it only uses entities
-that already exist in Home Assistant and controls any battery through generic `switch`/`number`
+that already exist in Home Assistant and controls any battery through generic `switch`/`number`/`select`
 entities (optional zero-export regulation). Brands mentioned in this README are examples only.
 
 Features: cost-optimal schedule with break-even incl. losses and wear, always-charge threshold and
