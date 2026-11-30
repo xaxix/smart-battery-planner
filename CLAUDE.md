@@ -3,6 +3,12 @@
 Home-Assistant-Integration (HACS), herstellerneutral. Code-Kommentare und Commits auf Englisch,
 Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Kurzfassung).
 
+README, FAQ, CHANGELOG, Schaubilder, Badges und Releases pflegt der Skill **`repo-docs`** aus dem
+Marketplace [`xaxix/claude-skills`](https://github.com/xaxix/claude-skills) (Plugin
+`repo-docs@xaxix-skills`). Bei jeder für Nutzer sichtbaren Änderung und bei jedem Release seinen
+Ablauf befolgen. Ist der Skill in der Sitzung nicht geladen, dessen `SKILL.md` und `references/`
+direkt aus dem Repo lesen.
+
 ## Entwicklung
 - Tests: `pip install -r requirements_test.txt && pytest` (alle müssen grün sein).
 - Lint/Format: `ruff check custom_components tests` und `ruff format custom_components tests`.
@@ -10,26 +16,29 @@ Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Ku
   (wird von `tests/test_translations.py` geprüft).
 - Keine zusätzlichen Python-Abhängigkeiten (`requirements: []`), Ressourcen schonen (Raspberry Pi).
 - Code-Qualität (CodeFactor): Funktionen klein halten – zyklomatische Komplexität höchstens 15
-  (`lizard custom_components tests assets -C 15 -w` ohne Treffer – CodeFactor prüft auch Tests und Skripte; keine Semikolon-Mehrfachanweisungen), keine `assert` im Integrationscode
-  (`bandit -r custom_components` ohne Befund). Refactorings der Karte per Render-Vergleich prüfen.
+  (`lizard custom_components tests assets -C 15 -w` ohne Treffer – CodeFactor prüft auch Tests und
+  Skripte; keine Semikolon-Mehrfachanweisungen), keine `assert` im Integrationscode
+  (`bandit -r custom_components` ohne Befund).
+- Optionsformulare: Abschnitte (`section`) ohne Standardwert anlegen – das Frontend würde ihn als
+  Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
+- Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede
+  Änderung per Render-Vergleich prüfen – mit Standardkonfiguration pixelgleich zum vorherigen Stand.
 - CI: `.github/workflows/hassfest.yml`, `hacs.yml`, `tests.yml` (ruff + pytest) – alle drei grün.
 
-## README- und FAQ-Regeln
-- Beschreiben, was die Integration tut und wie man sie nutzt – keine Listen mit „Grenzen“ oder
-  Aussagen darüber, was es nicht gibt (z. B. „keine Zusatzpakete“, „nicht modelliert“).
-- Nur Aussagen, die dem aktuellen Code entsprechen; keine Versionsangaben in Abschnitten.
-- Keine ungeprüften Leistungs- oder Kompatibilitätsbehauptungen (z. B. Laufzeiten auf einem Pi).
-- Hinweise für Nutzer als positive Tipps formulieren.
-
-## Release-Checkliste (bei jeder neuen Version)
-1. Version in `custom_components/smart_battery_planner/manifest.json` erhöhen.
-2. `CHANGELOG.md`: neuen Abschnitt mit Datum und Änderungen (Neu / Geändert / Behoben) + Link unten.
-3. `README.md` aktualisieren: Funktionsliste „Was sie macht“, betroffene Abschnitte, englische
-   Kurzfassung, ggf. Vorschaubild `assets/card-preview.png`.
-   `FAQ.md` aktualisieren: empfohlene Einstellungen je Gerät und neue häufige Fragen (Antworten aus
-   Nutzer-Rückfragen dort ergänzen). Gerätebeispiele nur in der FAQ pflegen, nicht doppelt.
-4. Release-Text für GitHub vorbereiten (der Nutzer legt das Release selbst an; diese Sitzung darf
-   keine Releases, Tags oder Repo-Einstellungen ändern).
-5. Wenn sich der Funktionsumfang geändert hat: neuen Vorschlag für die **Repo-Beschreibung**
-   („About“) und ggf. Topics liefern – der Nutzer trägt sie auf GitHub ein.
-6. Nach dem Release prüfen: Release veröffentlicht, Tag zeigt auf `main`, Version passt.
+## repo-docs
+- Sprachen: README, FAQ, CHANGELOG und Nutzer-Kommunikation auf Deutsch; README mit englischer
+  Kurzfassung und englischen Schaubildern (`*-en.svg`).
+- Dateien: `README.md`, `FAQ.md`, `CHANGELOG.md`, `assets/`.
+- Feldnamen: `custom_components/smart_battery_planner/translations/de.json` bzw. `en.json`
+  (Schritt- und Abschnittstitel ebenfalls von dort).
+- Version: `custom_components/smart_battery_planner/manifest.json`.
+- Prüfungen: die Befehle unter *Entwicklung* plus `check_docs.py` aus dem Skill.
+- Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
+  `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;
+  Kartenvorschau `assets/card-preview.png`.
+- Gerätebeispiele mit konkreten Entitäten nur in der FAQ (Abschnitt „Empfohlene Einstellungen“).
+- Releases legt der Nutzer an; diese Sitzung erstellt keine Releases, Tags und ändert keine
+  Repo-Einstellungen. Release-Text mit „Nach dem Update Home Assistant neu starten.“ abschließen.
+- Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
+- Community: [Forumsbeitrag](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+  (Badge, Linkzeile, englische Kurzfassung, FAQ-Einleitung).
