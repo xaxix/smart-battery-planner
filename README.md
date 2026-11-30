@@ -52,7 +52,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 1. In Home Assistant **HACS** (ab 2026.11: *Einstellungen → Marketplace*) öffnen.
 2. Menü ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/xaxix/smart-battery-planner`,
    Typ **Integration**.
-3. „Smart Battery Planner“ installieren und Home Assistant neu starten.
+3. „Smart Battery Planner“ installieren und Home Assistant neu starten (auch nach jedem Update).
 4. *Einstellungen → Geräte & Dienste → Integration hinzufügen → Smart Battery Planner*.
 
 ## Einrichtung
@@ -219,7 +219,8 @@ show_load: false                              # optional: Verbrauchsprognose ein
 Die Karte braucht den Sensor **„Aktion“** der Integration (er trägt die Plandaten). Wird versehentlich
 ein anderer Sensor desselben Geräts gewählt, nutzt die Karte automatisch dessen Aktions-Sensor.
 
-Falls die Karte nach einem Update nicht erscheint: App/Browser neu laden (Frontend-Cache).
+Nach jedem Update **Home Assistant neu starten** – erst dann lädt die neue Version und die Karte wird
+angemeldet. Danach bei Bedarf App bzw. Browser neu laden (Frontend-Cache).
 
 ### Weitere Dashboard-Elemente
 
