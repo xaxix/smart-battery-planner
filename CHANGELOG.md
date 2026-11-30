@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.7.2] – 2026-11-30
+
+### Behoben
+- **Gespeicherte Werte unter „Erweitert“ wurden in den Optionen leer angezeigt** – und optionale
+  Sensoren dort (z. B. *Aus dem Netz geladene Energie*) gingen beim Speichern verloren. Jetzt zeigt
+  jedes Feld seinen gespeicherten Wert. Bitte einmal prüfen, ob unter *Messung & Prognose →
+  Erweitert* alle Sensoren eingetragen sind, und fehlende neu auswählen.
+- Wird ein Abschnitt nicht mitgesendet, bleiben seine Einstellungen unverändert.
+
 ## [0.7.1] – 2026-11-30
 
 ### Neu
@@ -144,6 +153,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.7.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.2
 [0.7.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.1
 [0.7.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.0
 [0.6.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.6.0

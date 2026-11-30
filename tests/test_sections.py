@@ -1,10 +1,12 @@
 """Collapsed 'Advanced' sections keep the setup short."""
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+import voluptuous_serialize
 
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, section
+from homeassistant.helpers import config_validation as cv
 
 
 def _visible(result) -> list[str]:
@@ -104,3 +106,58 @@ async def test_options_prefill_defaults_for_missing_settings(hass: HomeAssistant
     assert suggested["load_share"] == 100
     assert suggested["learning_days"] == 14  # stored value wins over the default
     assert suggested["grid_charge_energy_entity"] == "sensor.grid_charged"
+
+
+def _frontend_initial_data(fields: list[dict]) -> dict:
+    """Port of the frontend's computeInitialHaFormData (relevant branches)."""
+    data: dict = {}
+    for field in fields:
+        suggested = (field.get("description") or {}).get("suggested_value")
+        if suggested is not None:
+            data[field["name"]] = suggested
+        elif "default" in field:
+            data[field["name"]] = field["default"]
+        elif field.get("type") == "expandable":
+            inner = _frontend_initial_data(field["schema"])
+            if field.get("required") or inner:
+                data[field["name"]] = inner
+    return data
+
+
+async def test_frontend_shows_stored_values_inside_sections(hass: HomeAssistant) -> None:
+    """The form as the frontend fills it contains the stored advanced values."""
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="sensor.soc",
+        options={
+            "soc_entity": "sensor.soc",
+            "capacity_kwh": 4.0,
+            "max_charge_power": 2400,
+            "max_discharge_power": 800,
+            "price_source": "tibber",
+            "grid_charge_energy_entity": "sensor.grid_charged",
+            "battery_ac_charge_power_entity": ["sensor.plug"],
+        },
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "measurement"}
+    )
+    fields = voluptuous_serialize.convert(
+        result["data_schema"], custom_serializer=cv.custom_serializer
+    )
+    advanced = _frontend_initial_data(fields)["advanced"]
+    assert advanced["grid_charge_energy_entity"] == "sensor.grid_charged"
+    assert advanced["battery_ac_charge_power_entity"] == ["sensor.plug"]
+    assert advanced["base_load"] == 300
+
+    # Saving the form unchanged keeps every value.
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"advanced": advanced}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "save"}
+    )
+    assert entry.options["grid_charge_energy_entity"] == "sensor.grid_charged"

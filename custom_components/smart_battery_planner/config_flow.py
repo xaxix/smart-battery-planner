@@ -212,9 +212,9 @@ def sectioned(schema: vol.Schema) -> vol.Schema:
             basic[marker] = validator
     for name in SECTION_KEYS:
         if name in groups:
-            basic[vol.Required(name, default={})] = section(
-                vol.Schema(groups[name]), {"collapsed": True}
-            )
+            # No default on the section marker: the frontend would use it as the
+            # section's initial data and ignore the suggested values inside.
+            basic[vol.Optional(name)] = section(vol.Schema(groups[name]), {"collapsed": True})
     return vol.Schema(basic)
 
 
@@ -619,6 +619,17 @@ class _FlowMixin:
             elif key in OPTIONAL_ENTITY_KEYS:
                 self._data.pop(key, None)
 
+    def _flat_input(self, schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
+        """Flatten the sections; a section that was not submitted keeps its values."""
+        flat = flatten(user_input)
+        fallback = _defaults(schema) | self._data
+        for marker in schema.schema:
+            key = str(marker)
+            name = FIELD_SECTIONS.get(key)
+            if name and name not in user_input and key not in flat and key in fallback:
+                flat[key] = fallback[key]
+        return flat
+
     def _form(
         self,
         step_id: str,
@@ -654,7 +665,7 @@ class _FlowMixin:
         """Price source."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = flatten(user_input)
+            user_input = self._flat_input(prices_schema(), user_input)
             errors = validate_prices(self.hass, user_input)
             self._merge(prices_schema(), user_input)
             if not errors:
@@ -667,7 +678,7 @@ class _FlowMixin:
         """Charging strategy and grid friendly operation."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = flatten(user_input)
+            user_input = self._flat_input(strategy_schema(), user_input)
             errors = validate_strategy(self.hass, user_input)
             self._merge(strategy_schema(), user_input)
             if not errors:
@@ -680,7 +691,7 @@ class _FlowMixin:
         """Control entities."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = flatten(user_input)
+            user_input = self._flat_input(control_schema(), user_input)
             errors = validate_control(self.hass, user_input, self._own_entry_id)
             self._merge(control_schema(), user_input)
             if not errors:
@@ -724,7 +735,7 @@ class _FlowMixin:
         schema = await measurement_schema(self.hass)
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = flatten(user_input)
+            user_input = self._flat_input(schema, user_input)
             errors = validate_measurement(self.hass, user_input, self._data)
             self._merge(schema, user_input)
             if not errors:
@@ -765,7 +776,7 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
             self._detected = detection.summary("–")
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = flatten(user_input)
+            user_input = self._flat_input(schema, user_input)
             errors = validate_battery(self.hass, user_input)
             if not errors:
                 await self.async_set_unique_id(user_input[CONF_SOC_ENTITY])
@@ -817,7 +828,7 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
         """Battery settings (including the state of charge sensor)."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = flatten(user_input)
+            user_input = self._flat_input(battery_schema(), user_input)
             errors = validate_battery(self.hass, user_input, self._own_entry_id)
             if not errors:
                 self._merge(battery_schema(), user_input)
