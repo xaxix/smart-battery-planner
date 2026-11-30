@@ -9,6 +9,10 @@ Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Ku
 - Übersetzungen: `translations/de.json` und `en.json` vollständig halten; `strings.json` == `en.json`
   (wird von `tests/test_translations.py` geprüft).
 - Keine zusätzlichen Python-Abhängigkeiten (`requirements: []`), Ressourcen schonen (Raspberry Pi).
+- Code-Qualität (CodeFactor): Funktionen klein halten – zyklomatische Komplexität höchstens 15
+  (`lizard custom_components -C 15 -w` ohne Treffer), keine `assert` im Integrationscode
+  (`bandit -r custom_components` ohne Befund). Refactorings der Karte per Render-Vergleich prüfen.
+- CI: `.github/workflows/hassfest.yml`, `hacs.yml`, `tests.yml` (ruff + pytest) – alle drei grün.
 
 ## README- und FAQ-Regeln
 - Beschreiben, was die Integration tut und wie man sie nutzt – keine Listen mit „Grenzen“ oder

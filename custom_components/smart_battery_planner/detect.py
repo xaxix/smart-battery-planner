@@ -411,86 +411,101 @@ async def async_detect(hass: HomeAssistant, exclude: set[str] | None = None) -> 
     ``exclude`` holds entities that already belong to another battery instance.
     """
     detection = Detection()
-    cands = [c for c in _candidates(hass) if c.entity_id not in (exclude or set())]
-    used: set[str] = set()
     platforms: set[str] = set()
-
-    tibber_import, tibber_export = _tibber_power(cands)
-    for key in FIELD_ORDER:
-        if key == CONF_GRID_POWER and tibber_import and tibber_import not in used:
-            best: _Candidate | None = next(c for c in cands if c.entity_id == tibber_import)
-        elif key == CONF_GRID_EXPORT_POWER and tibber_export and tibber_export not in used:
-            best = next(c for c in cands if c.entity_id == tibber_export)
-        else:
-            rule = RULES[key]
-            # The grid charge counter is usually also part of the charge sum.
-            pool = (
-                cands
-                if key == CONF_GRID_CHARGE_ENERGY
-                else [c for c in cands if c.entity_id not in used]
-            )
-            scored = [(_score(rule, c), c) for c in pool]
-            scored = [item for item in scored if item[0] >= MIN_SCORE]
-            best = max(scored, key=lambda item: item[0])[1] if scored else None
-            if best is not None and key in MULTI_FIELDS:
-                group = [
-                    c.entity_id
-                    for _, c in sorted(scored, key=lambda item: -item[0])
-                    if c.device_id is not None and c.device_id == best.device_id
-                ] or [best.entity_id]
-                detection.suggestions[key] = group
-                used.update(group)
-                platforms.add(best.platform)
-                continue
-        if best is None:
-            continue
-        detection.suggestions[key] = best.entity_id
-        used.add(best.entity_id)
-        if best.platform:
-            platforms.add(best.platform)
-
-    # The inverter output field takes a list (several inverters may feed the house).
-    if isinstance(detection.suggestions.get(CONF_PV_POWER), str):
-        detection.suggestions[CONF_PV_POWER] = [detection.suggestions[CONF_PV_POWER]]
-
-    # Export sensor only makes sense together with a grid sensor.
-    if CONF_GRID_POWER not in detection.suggestions:
-        detection.suggestions.pop(CONF_GRID_EXPORT_POWER, None)
-
-    if (
-        value := _number_max(hass, detection.suggestions.get(CONF_CHARGE_POWER_NUMBER))
-    ) is not None:
-        detection.suggestions[CONF_MAX_CHARGE_W] = value
-    if (
-        value := _number_max(hass, detection.suggestions.get(CONF_DISCHARGE_POWER_NUMBER))
-    ) is not None:
-        detection.suggestions[CONF_MAX_DISCHARGE_W] = value
-
-    # Price source
-    if hass.config_entries.async_entries("tibber"):
-        detection.suggestions[CONF_PRICE_SOURCE] = PriceSource.TIBBER.value
-        platforms.add("tibber")
-    elif hass.config_entries.async_entries("nordpool"):
-        detection.suggestions[CONF_PRICE_SOURCE] = PriceSource.NORDPOOL.value
-        platforms.add("nordpool")
-    elif price_entity := _price_sensor(hass):
-        detection.suggestions[CONF_PRICE_SOURCE] = PriceSource.SENSOR.value
-        detection.suggestions[CONF_PRICE_ENTITY] = price_entity
-        if (entry := er.async_get(hass).async_get(price_entity)) is not None:
-            platforms.add(entry.platform)
-
-    # PV forecast
-    for domain in await async_solar_forecast_domains(hass):
-        entries = hass.config_entries.async_entries(domain)
-        if entries:
-            detection.suggestions[CONF_PV_FORECAST_ENTRY] = entries[0].entry_id
-            platforms.add(domain)
-            break
-
+    cands = [c for c in _candidates(hass) if c.entity_id not in (exclude or set())]
+    _assign_entities(cands, detection.suggestions, platforms)
+    _derive_limits(hass, detection.suggestions)
+    _detect_price_source(hass, detection.suggestions, platforms)
+    await _detect_forecast(hass, detection.suggestions, platforms)
     detection.integrations = sorted(
         [await _integration_name(hass, p) for p in platforms if p], key=str.lower
     )
     return detection
+
+
+def _pick(
+    key: str,
+    cands: list[_Candidate],
+    used: set[str],
+    fixed: dict[str, str | None],
+) -> tuple[_Candidate, list[str]] | None:
+    """Best candidate for a field and the entity ids to suggest (several for sums)."""
+    if (entity_id := fixed.get(key)) and entity_id not in used:
+        best = next(c for c in cands if c.entity_id == entity_id)
+        return best, [best.entity_id]
+    # The grid charge counter is usually also part of the charge sum.
+    pool = (
+        cands if key == CONF_GRID_CHARGE_ENERGY else [c for c in cands if c.entity_id not in used]
+    )
+    scored = sorted(
+        ((score, c) for c in pool if (score := _score(RULES[key], c)) >= MIN_SCORE),
+        key=lambda item: -item[0],
+    )
+    if not scored:
+        return None
+    best = scored[0][1]
+    if key in MULTI_FIELDS and best.device_id is not None:
+        group = [c.entity_id for _, c in scored if c.device_id == best.device_id]
+        return best, group
+    return best, [best.entity_id]
+
+
+def _assign_entities(
+    cands: list[_Candidate], suggestions: dict[str, Any], platforms: set[str]
+) -> None:
+    """Assign entities field by field; an entity is used for one field only."""
+    tibber_import, tibber_export = _tibber_power(cands)
+    fixed = {CONF_GRID_POWER: tibber_import, CONF_GRID_EXPORT_POWER: tibber_export}
+    used: set[str] = set()
+    for key in FIELD_ORDER:
+        if (picked := _pick(key, cands, used, fixed)) is None:
+            continue
+        best, entity_ids = picked
+        suggestions[key] = entity_ids if key in MULTI_FIELDS else entity_ids[0]
+        used.update(entity_ids)
+        if best.platform:
+            platforms.add(best.platform)
+    # The inverter output field takes a list (several inverters may feed the house).
+    if isinstance(suggestions.get(CONF_PV_POWER), str):
+        suggestions[CONF_PV_POWER] = [suggestions[CONF_PV_POWER]]
+    # Export sensor only makes sense together with a grid sensor.
+    if CONF_GRID_POWER not in suggestions:
+        suggestions.pop(CONF_GRID_EXPORT_POWER, None)
+
+
+def _derive_limits(hass: HomeAssistant, suggestions: dict[str, Any]) -> None:
+    """Maximum charge/discharge power from the limits of the detected power numbers."""
+    for number_key, limit_key in (
+        (CONF_CHARGE_POWER_NUMBER, CONF_MAX_CHARGE_W),
+        (CONF_DISCHARGE_POWER_NUMBER, CONF_MAX_DISCHARGE_W),
+    ):
+        if (value := _number_max(hass, suggestions.get(number_key))) is not None:
+            suggestions[limit_key] = value
+
+
+def _detect_price_source(
+    hass: HomeAssistant, suggestions: dict[str, Any], platforms: set[str]
+) -> None:
+    for domain, source in (("tibber", PriceSource.TIBBER), ("nordpool", PriceSource.NORDPOOL)):
+        if hass.config_entries.async_entries(domain):
+            suggestions[CONF_PRICE_SOURCE] = source.value
+            platforms.add(domain)
+            return
+    if price_entity := _price_sensor(hass):
+        suggestions[CONF_PRICE_SOURCE] = PriceSource.SENSOR.value
+        suggestions[CONF_PRICE_ENTITY] = price_entity
+        if (entry := er.async_get(hass).async_get(price_entity)) is not None:
+            platforms.add(entry.platform)
+
+
+async def _detect_forecast(
+    hass: HomeAssistant, suggestions: dict[str, Any], platforms: set[str]
+) -> None:
+    for domain in await async_solar_forecast_domains(hass):
+        if entries := hass.config_entries.async_entries(domain):
+            suggestions[CONF_PV_FORECAST_ENTRY] = entries[0].entry_id
+            platforms.add(domain)
+            return
 
 
 def _price_sensor(hass: HomeAssistant) -> str | None:

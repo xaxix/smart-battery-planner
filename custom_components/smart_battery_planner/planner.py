@@ -210,6 +210,88 @@ def _interp(values: list[float], pos: float) -> float:
     return values[low] + (values[low + 1] - values[low]) * frac
 
 
+@dataclass(slots=True)
+class _Ctx:
+    """Everything the passes of the optimizer share."""
+
+    slots: list[Slot]
+    params: BatteryParams
+    e_min: float
+    e_max: float
+    step: float
+    fractions: list[float]
+    forced: list[bool]
+    allowed: tuple[Action, ...]
+    targets: set[int]
+
+    def actions(self, t: int) -> tuple[Action, ...]:
+        return (Action.CHARGE,) if self.forced[t] else self.allowed
+
+    def simulate(self, action: Action, stored: float, t: int) -> _Step:
+        return _simulate(
+            action, stored, self.slots[t], self.fractions[t], self.params, self.e_min, self.e_max
+        )
+
+    def with_target(self, boundary: int, row: list[float]) -> list[float]:
+        """Penalize states below full at a 'must be full' boundary."""
+        if boundary not in self.targets:
+            return row
+        return [
+            value + FILL_PENALTY * max(0.0, self.e_max - i * self.step)
+            for i, value in enumerate(row)
+        ]
+
+
+def _backward_pass(ctx: _Ctx, terminal_value: list[float]) -> list[list[float]]:
+    """values[t][i]: minimal cost from slot t on, starting with SoC level i."""
+    count = len(ctx.slots)
+    values: list[list[float]] = [[] for _ in range(count + 1)]
+    values[count] = ctx.with_target(count, terminal_value)
+    for t in range(count - 1, -1, -1):
+        nxt = values[t + 1]
+        row = [
+            min(
+                sim.cost + _interp(nxt, sim.soc_next / ctx.step)
+                for sim in (ctx.simulate(a, i * ctx.step, t) for a in ctx.actions(t))
+            )
+            for i in range(SOC_STEPS + 1)
+        ]
+        values[t] = ctx.with_target(t, row)
+    return values
+
+
+def _choose(ctx: _Ctx, t: int, stored: float, nxt: list[float]) -> tuple[Action, _Step]:
+    """Best action for the exact state; on ties HOLD beats DISCHARGE beats CHARGE."""
+    best: tuple[Action, _Step] | None = None
+    best_total = math.inf
+    for action in sorted(ctx.actions(t), key=_TIE_ORDER.index):
+        sim = ctx.simulate(action, stored, t)
+        total = sim.cost + _interp(nxt, sim.soc_next / ctx.step)
+        if total < best_total - 1e-9:
+            best_total, best = total, (action, sim)
+    if best is None:
+        raise ValueError("no allowed action")
+    return best
+
+
+def _planned_slot(slot: Slot, action: Action, sim: _Step, stored: float, cap: float) -> PlannedSlot:
+    return PlannedSlot(
+        start=slot.start,
+        end=slot.end,
+        action=action,
+        price=slot.price,
+        soc_start=stored / cap,
+        soc_end=sim.soc_next / cap,
+        grid_import_kwh=sim.grid_import,
+        grid_export_kwh=sim.grid_export,
+        battery_in_kwh=sim.batt_in,
+        battery_out_kwh=sim.batt_out,
+        cost=sim.cost,
+        load_kwh=slot.load_kwh,
+        pv_kwh=slot.pv_kwh,
+    )
+
+
 def optimize(
     slots: list[Slot],
     params: BatteryParams,
@@ -242,11 +324,17 @@ def optimize(
     fraction0 = 1.0
     if first.start < now < first.end:
         fraction0 = (first.end - now).total_seconds() / (first.end - first.start).total_seconds()
-    fractions = [fraction0] + [1.0] * (count - 1)
-    forced = force_charge or [False] * count
-
-    def _actions(index: int) -> tuple[Action, ...]:
-        return (Action.CHARGE,) if forced[index] else allowed_actions
+    ctx = _Ctx(
+        slots=slots,
+        params=params,
+        e_min=e_min,
+        e_max=e_max,
+        step=step,
+        fractions=[fraction0] + [1.0] * (count - 1),
+        forced=force_charge or [False] * count,
+        allowed=allowed_actions,
+        targets=fill_by or set(),
+    )
 
     # Energy left at the end of the horizon is valued conservatively (lowest
     # known price): prices after the horizon are unknown, so the optimizer must
@@ -256,69 +344,18 @@ def optimize(
     terminal_value = [
         -max(0.0, i * step - e_min) * eta * terminal_price for i in range(SOC_STEPS + 1)
     ]
-
-    # Backward pass: value[t] holds the cost-to-go from slot t for each SoC level.
-    targets = fill_by or set()
-
-    def _with_target(boundary: int, row: list[float]) -> list[float]:
-        if boundary not in targets:
-            return row
-        return [value + FILL_PENALTY * max(0.0, e_max - i * step) for i, value in enumerate(row)]
-
-    values: list[list[float]] = [[] for _ in range(count + 1)]
-    values[count] = _with_target(count, terminal_value)
-    for t in range(count - 1, -1, -1):
-        nxt = values[t + 1]
-        row: list[float] = []
-        for i in range(SOC_STEPS + 1):
-            stored = i * step
-            best = math.inf
-            for action in _actions(t):
-                sim = _simulate(action, stored, slots[t], fractions[t], params, e_min, e_max)
-                total = sim.cost + _interp(nxt, sim.soc_next / step)
-                if total < best - 1e-12:
-                    best = total
-            row.append(best)
-        values[t] = _with_target(t, row)
+    values = _backward_pass(ctx, terminal_value)
 
     # Forward pass with the exact (continuous) state of charge.
     plan = Plan(terminal_price=terminal_price)
     stored = min(e_max, max(0.0, soc_now * cap))
     for t, slot in enumerate(slots):
-        nxt = values[t + 1]
-        best_sim: _Step | None = None
-        best_action = Action.HOLD
-        best_total = math.inf
-        for action in sorted(_actions(t), key=_TIE_ORDER.index):
-            sim = _simulate(action, stored, slot, fractions[t], params, e_min, e_max)
-            total = sim.cost + _interp(nxt, sim.soc_next / step)
-            # Strict improvement only: on ties HOLD beats DISCHARGE beats CHARGE.
-            if total < best_total - 1e-9:
-                best_total = total
-                best_sim = sim
-                best_action = action
-        assert best_sim is not None
-        baseline = _simulate(Action.HOLD, e_min, slot, fractions[t], params, e_min, e_min)
+        action, sim = _choose(ctx, t, stored, values[t + 1])
+        baseline = _simulate(Action.HOLD, e_min, slot, ctx.fractions[t], params, e_min, e_min)
         plan.baseline_cost += baseline.cost
-        plan.cost += best_sim.cost
-        plan.slots.append(
-            PlannedSlot(
-                start=slot.start,
-                end=slot.end,
-                action=best_action,
-                price=slot.price,
-                soc_start=stored / cap,
-                soc_end=best_sim.soc_next / cap,
-                grid_import_kwh=best_sim.grid_import,
-                grid_export_kwh=best_sim.grid_export,
-                battery_in_kwh=best_sim.batt_in,
-                battery_out_kwh=best_sim.batt_out,
-                cost=best_sim.cost,
-                load_kwh=slot.load_kwh,
-                pv_kwh=slot.pv_kwh,
-            )
-        )
-        stored = best_sim.soc_next
+        plan.cost += sim.cost
+        plan.slots.append(_planned_slot(slot, action, sim, stored, cap))
+        stored = sim.soc_next
 
     # Account for the change of stored energy so savings are not inflated by
     # simply emptying the battery (or deflated by filling it).
@@ -327,7 +364,7 @@ def optimize(
     plan.cost -= (end_energy - start_energy) * eta * terminal_price
 
     # Marginal value of stored energy now = slope of the cost-to-go function.
-    if targets:
+    if ctx.targets:
         # The fill penalty is a rule, not a price: report the economic value.
         plan.marginal_value = optimize(
             slots, params, soc_now, now, allowed_actions, force_charge

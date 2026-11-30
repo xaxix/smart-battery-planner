@@ -140,9 +140,8 @@ class BatteryController:
 
     async def async_regulate(self, grid_power_w: float) -> None:
         """Adjust the discharge power to the current grid exchange (zero export)."""
-        if not self.follows_grid:
+        if not self.follows_grid or not self.discharge_number:
             return
-        assert self.discharge_number
         if self.last_action is Action.DISCHARGE:
             target = self._regulated_target(grid_power_w)
         elif self.last_action is Action.HOLD and self._last_pv is not None:

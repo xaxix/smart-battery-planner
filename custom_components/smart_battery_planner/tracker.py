@@ -129,21 +129,12 @@ class SavingsTracker:
         min_soc: float,
     ) -> None:
         """Process new counter readings (kWh totals)."""
-        day = today.isoformat()
-        if self.today != day:
-            self.today = day
-            self.savings_today = 0.0
+        self._roll_day(today)
         if charged_total is None or discharged_total is None:
             return
-
         if not self.initialized:
             self._initialize(charged_total, discharged_total, grid_charged_total)
-            if soc is not None and price is not None:
-                # Unknown history: value the current content at today's price
-                # (neutral - neither inflates nor hides savings).
-                content = max(0.0, (soc - min_soc) * capacity_kwh)
-                self.grid_pool_kwh = content
-                self.grid_pool_cost = content * price
+            self._seed_pool(soc, price, capacity_kwh, min_soc)
             return
 
         d_charge = self._delta(charged_total, self.last_charged, capacity_kwh)
@@ -156,28 +147,14 @@ class SavingsTracker:
         self.last_grid_charged = grid_charged_total
 
         if soc is not None:
-            self.efficiency.update(
-                soc * 100,
-                charged_total,
-                discharged_total,
-                capacity_kwh,
-            )
-
+            self.efficiency.update(soc * 100, charged_total, discharged_total, capacity_kwh)
         if d_charge > 0:
-            if d_grid is not None:
-                grid_part = min(d_charge, d_grid)
-            else:
-                grid_part = d_charge if grid_charging_active else 0.0
-            pv_part = d_charge - grid_part
-            if price is not None and grid_part > 0:
-                self.grid_pool_kwh += grid_part
-                self.grid_pool_cost += grid_part * price
-                self.grid_charge_cost += grid_part * price
-            self.charged_grid_kwh += grid_part
-            self.pv_pool_kwh += pv_part
-            self.pv_pool_cost += pv_part * feed_in_price
-            self.charged_pv_kwh += pv_part
-
+            grid_part = (
+                min(d_charge, d_grid)
+                if d_grid is not None
+                else (d_charge if grid_charging_active else 0.0)
+            )
+            self._charge(grid_part, d_charge - grid_part, price, feed_in_price)
         if d_discharge > 0 and price is not None:
             self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
 
@@ -186,6 +163,35 @@ class SavingsTracker:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
             self.pv_pool_kwh = self.pv_pool_cost = 0.0
+
+    def _roll_day(self, today: date) -> None:
+        day = today.isoformat()
+        if self.today != day:
+            self.today = day
+            self.savings_today = 0.0
+
+    def _seed_pool(
+        self, soc: float | None, price: float | None, capacity_kwh: float, min_soc: float
+    ) -> None:
+        """Unknown history: value the current content at today's price (neutral)."""
+        if soc is None or price is None:
+            return
+        content = max(0.0, (soc - min_soc) * capacity_kwh)
+        self.grid_pool_kwh = content
+        self.grid_pool_cost = content * price
+
+    def _charge(
+        self, grid_kwh: float, pv_kwh: float, price: float | None, feed_in_price: float
+    ) -> None:
+        """Put charged energy into the pools with what it cost."""
+        if price is not None and grid_kwh > 0:
+            self.grid_pool_kwh += grid_kwh
+            self.grid_pool_cost += grid_kwh * price
+            self.grid_charge_cost += grid_kwh * price
+        self.charged_grid_kwh += grid_kwh
+        self.pv_pool_kwh += pv_kwh
+        self.pv_pool_cost += pv_kwh * feed_in_price
+        self.charged_pv_kwh += pv_kwh
 
     def _initialize(self, charged: float, discharged: float, grid_charged: float | None) -> None:
         self.last_charged = charged

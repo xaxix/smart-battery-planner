@@ -434,8 +434,42 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const width = Math.max(280, this._chartWidth() || 360);
     const now = Date.now();
     const slotMs = fc.t.length > 1 ? (fc.t[1] - fc.t[0]) * 1000 : 15 * 60 * 1000;
+    const { t0, t1, visible } = this._chartWindow(fc, this._chartSlots(fc), now);
+    if (!visible.length) {
+      this._empty(container, t.noPlan);
+      return;
+    }
+    const hist = this._historySeries(fc, t0, Math.min(now, t1), slotMs);
+    const g = this._geometry(fc, visible, hist, { t0, t1, width, slotMs });
+    const planVisible = visible.filter((s) => s.plan !== undefined);
+    const timeAxis = this._drawTimeAxis(g);
+    const parts = [
+      ...this._drawAxes(g),
+      ...this._drawPrices(g, visible),
+      ...this._drawPvActual(g, hist),
+      ...this._drawPvForecast(g, fc, planVisible),
+      ...this._drawLoad(g, fc, planVisible),
+      ...this._drawSoc(g, fc, hist, planVisible),
+      ...timeAxis.parts,
+      ...this._drawNow(g, now, t),
+      `<line class="hover" x1="0" x2="0" y1="${g.m.t}" y2="${g.bottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`,
+      `<rect class="hit" x="${g.m.l}" y="${g.m.t}" width="${g.innerW}" height="${g.plotH}" fill="transparent"/>`,
+    ];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${g.height}`);
+    svg.setAttribute("height", String(g.height));
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", this._config.title || t.name);
+    svg.innerHTML = parts.join("");
+    container.insertBefore(svg, container.firstChild);
+    this._legend(t, Boolean(hist.pv), Boolean(hist.soc));
+    this._interact(svg, container, {
+      visible, fc, hist, t0, t1, slotMs, width, m: g.m, innerW: g.innerW, t, hourFmt: timeAxis.hourFmt,
+    });
+  }
 
-    // Unified slot list: past prices (today) + planned slots.
+  // Unified slot list: past prices (today) + planned slots.
+  _chartSlots(fc) {
     const slots = [];
     const past = (fc.past && fc.past.t) || [];
     for (let i = 0; i < past.length; i++) {
@@ -452,138 +486,150 @@ class SmartBatteryPlannerCard extends HTMLElement {
         plan: i,
       });
     });
+    return slots;
+  }
 
+  _chartWindow(fc, slots, now) {
     const showHistory = this._config.show_history && fc.day_start;
     const t0 = showHistory && slots.length ? Math.min(slots[0].start, fc.day_start * 1000) : fc.t[0] * 1000;
     const hours = Number(this._config.hours);
     const t1 = hours > 0 ? Math.min(fc.end * 1000, now + hours * 3600 * 1000) : fc.end * 1000;
-    const visible = slots.filter((s) => s.end > t0 && s.start < t1);
-    if (!visible.length) {
-      this._empty(container, t.noPlan);
-      return;
-    }
+    return { t0, t1, visible: slots.filter((s) => s.end > t0 && s.start < t1) };
+  }
 
-    const hist = this._historySeries(fc, t0, Math.min(now, t1), slotMs);
-
+  // Scales: price (ct/kWh, left), power (kW, right), state of charge (%).
+  _geometry(fc, visible, hist, { t0, t1, width, slotMs }) {
     const m = { l: 40, r: 40, t: 14, b: 34 };
     const plotH = 190;
-    const height = m.t + plotH + m.b;
+    const bottom = m.t + plotH;
     const innerW = width - m.l - m.r;
     const x = (ms) => m.l + ((Math.min(Math.max(ms, t0), t1) - t0) / (t1 - t0)) * innerW;
-    const bottom = m.t + plotH;
-
-    // Price scale (ct/kWh, left)
     const prices = visible.map((s) => s.price * 100);
-    let pMin = Math.min(0, ...prices);
+    const pMin = Math.min(0, ...prices);
     let pMax = Math.max(...prices);
     if (pMax - pMin < 1) pMax = pMin + 1;
     pMax += (pMax - pMin) * 0.08;
-    const yP = (v) => bottom - ((v - pMin) / (pMax - pMin)) * plotH;
-
-    // Power scale (kW, right)
-    const planPv = visible.filter((s) => s.plan !== undefined).map((s) => fc.pv[s.plan] || 0);
-    const planLoad = this._config.show_load
-      ? visible.filter((s) => s.plan !== undefined).map((s) => fc.l[s.plan] || 0)
-      : [];
+    const planned = visible.filter((s) => s.plan !== undefined);
+    const planPv = planned.map((s) => fc.pv[s.plan] || 0);
+    const planLoad = this._config.show_load ? planned.map((s) => fc.l[s.plan] || 0) : [];
     const histPv = (hist.pv || []).filter((v) => v !== null);
     const kMax = Math.max(0.2, ...planPv, ...planLoad, ...histPv) * 1.12;
-    const yK = (v) => bottom - (Math.max(0, v) / kMax) * plotH;
-    const yS = (v) => bottom - (Math.min(100, Math.max(0, v)) / 100) * plotH;
+    return {
+      m, plotH, bottom, innerW, width, height: m.t + plotH + m.b, t0, t1, slotMs, pMin, pMax, kMax, x,
+      yP: (v) => bottom - ((v - pMin) / (pMax - pMin)) * plotH,
+      yK: (v) => bottom - (Math.max(0, v) / kMax) * plotH,
+      yS: (v) => bottom - (Math.min(100, Math.max(0, v)) / 100) * plotH,
+      bucketX: (i) => x(t0 + i * slotMs + slotMs / 2),
+    };
+  }
 
+  _drawAxes(g) {
     const parts = [];
-    // Horizontal grid + left axis (ct)
-    for (const v of niceTicks(pMin, pMax, 4)) {
-      const y = yP(v);
-      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)"/>`);
-      parts.push(`<text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${fmtNum(v, 0)}</text>`);
+    for (const v of niceTicks(g.pMin, g.pMax, 4)) {
+      const y = g.yP(v);
+      parts.push(`<line x1="${g.m.l}" x2="${g.width - g.m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)"/>`);
+      parts.push(`<text x="${g.m.l - 6}" y="${y + 4}" text-anchor="end">${fmtNum(v, 0)}</text>`);
     }
-    parts.push(`<text x="${m.l - 6}" y="${m.t - 4}" text-anchor="end">ct/kWh</text>`);
-    // Right axis (kW)
-    for (const v of niceTicks(0, kMax, 4)) {
+    parts.push(`<text x="${g.m.l - 6}" y="${g.m.t - 4}" text-anchor="end">ct/kWh</text>`);
+    for (const v of niceTicks(0, g.kMax, 4)) {
       if (v <= 0) continue;
-      parts.push(`<text x="${width - m.r + 6}" y="${yK(v) + 4}">${fmtNum(v, v < 1 ? 1 : 0)}</text>`);
+      parts.push(`<text x="${g.width - g.m.r + 6}" y="${g.yK(v) + 4}">${fmtNum(v, v < 1 ? 1 : 0)}</text>`);
     }
-    parts.push(`<text x="${width - m.r + 6}" y="${m.t - 4}">kW</text>`);
+    parts.push(`<text x="${g.width - g.m.r + 6}" y="${g.m.t - 4}">kW</text>`);
+    return parts;
+  }
 
-    // Price areas (step), colored by planned action
-    const base = yP(Math.max(pMin, 0));
+  // Price areas (step), colored by planned action.
+  _drawPrices(g, visible) {
+    const parts = [];
+    const base = g.yP(Math.max(g.pMin, 0));
     for (let i = 0; i < visible.length; ) {
       let j = i;
       while (j + 1 < visible.length && visible[j + 1].code === visible[i].code) j++;
-      let d = `M${x(visible[i].start)},${base}`;
+      let d = `M${g.x(visible[i].start)},${base}`;
       for (let k = i; k <= j; k++) {
-        const y = yP(visible[k].price * 100);
-        d += `L${x(visible[k].start)},${y}L${x(visible[k].end)},${y}`;
+        const y = g.yP(visible[k].price * 100);
+        d += `L${g.x(visible[k].start)},${y}L${g.x(visible[k].end)},${y}`;
       }
-      d += `L${x(visible[j].end)},${base}Z`;
+      d += `L${g.x(visible[j].end)},${base}Z`;
       const code = visible[i].code;
       parts.push(`<path d="${d}" fill="${PRICE_FILL[code]}" opacity="${PRICE_OPACITY[code]}"/>`);
       i = j + 1;
     }
-    if (pMin < 0) {
-      parts.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${base}" y2="${base}" stroke="var(--secondary-text-color)"/>`);
+    if (g.pMin < 0) {
+      parts.push(`<line x1="${g.m.l}" x2="${g.width - g.m.r}" y1="${base}" y2="${base}" stroke="var(--secondary-text-color)"/>`);
     }
+    return parts;
+  }
 
-    // Actual PV (history) as green area
-    const bucketX = (i) => x(t0 + i * slotMs + slotMs / 2);
-    if (hist.pv) {
-      const pts = [];
-      hist.pv.forEach((v, i) => {
-        if (v !== null) pts.push([bucketX(i), yK(v)]);
-      });
-      if (pts.length > 1) {
-        const line = smoothPath(pts, m.t, bottom);
-        parts.push(`<path d="${line}L${pts[pts.length - 1][0]},${bottom}L${pts[0][0]},${bottom}Z" fill="${PV_ACTUAL_COLOR}" opacity="0.25"/>`);
-        parts.push(`<path d="${line}" fill="none" stroke="${PV_ACTUAL_COLOR}" stroke-width="2"/>`);
-      }
-    }
+  // Actual PV (history) as green area.
+  _drawPvActual(g, hist) {
+    if (!hist.pv) return [];
+    const pts = [];
+    hist.pv.forEach((v, i) => {
+      if (v !== null) pts.push([g.bucketX(i), g.yK(v)]);
+    });
+    if (pts.length < 2) return [];
+    const line = smoothPath(pts, g.m.t, g.bottom);
+    return [
+      `<path d="${line}L${pts[pts.length - 1][0]},${g.bottom}L${pts[0][0]},${g.bottom}Z" fill="${PV_ACTUAL_COLOR}" opacity="0.25"/>`,
+      `<path d="${line}" fill="none" stroke="${PV_ACTUAL_COLOR}" stroke-width="2"/>`,
+    ];
+  }
 
-    // PV forecast (plan) as orange curve
-    const planVisible = visible.filter((s) => s.plan !== undefined);
+  // PV forecast as orange curve, only where sun is expected.
+  _drawPvForecast(g, fc, planVisible) {
+    const parts = [];
     let run = [];
     const flushRun = () => {
       if (run.length > 1) {
-        parts.push(`<path d="${smoothPath(run, m.t, bottom)}" fill="none" stroke="${PV_FORECAST_COLOR}" stroke-width="2"/>`);
+        parts.push(`<path d="${smoothPath(run, g.m.t, g.bottom)}" fill="none" stroke="${PV_FORECAST_COLOR}" stroke-width="2"/>`);
       }
       run = [];
     };
+    const pvAt = (k) => (k >= 0 && k < planVisible.length ? fc.pv[planVisible[k].plan] || 0 : 0);
     planVisible.forEach((s, k) => {
-      const v = fc.pv[s.plan] || 0;
-      const prev = k > 0 ? fc.pv[planVisible[k - 1].plan] || 0 : 0;
-      const next = k + 1 < planVisible.length ? fc.pv[planVisible[k + 1].plan] || 0 : 0;
-      if (v > 0 || prev > 0 || next > 0) {
-        run.push([x((s.start + s.end) / 2), yK(v)]);
+      if (pvAt(k) > 0 || pvAt(k - 1) > 0 || pvAt(k + 1) > 0) {
+        run.push([g.x((s.start + s.end) / 2), g.yK(pvAt(k))]);
       } else {
         flushRun();
       }
     });
     flushRun();
+    return parts;
+  }
 
-    // Optional consumption forecast
-    if (this._config.show_load) {
-      const ldPts = planVisible.map((s) => [x((s.start + s.end) / 2), yK(fc.l[s.plan] || 0)]);
-      parts.push(`<path d="${smoothPath(ldPts, m.t, bottom)}" fill="none" stroke="${LOAD_COLOR}" stroke-width="1.5" stroke-dasharray="2 3"/>`);
-    }
+  _drawLoad(g, fc, planVisible) {
+    if (!this._config.show_load) return [];
+    const pts = planVisible.map((s) => [g.x((s.start + s.end) / 2), g.yK(fc.l[s.plan] || 0)]);
+    return [`<path d="${smoothPath(pts, g.m.t, g.bottom)}" fill="none" stroke="${LOAD_COLOR}" stroke-width="1.5" stroke-dasharray="2 3"/>`];
+  }
 
-    // State of charge: actual (solid) + plan (dashed)
+  // State of charge: actual (solid) + plan (dashed).
+  _drawSoc(g, fc, hist, planVisible) {
+    const parts = [];
+    const polyline = (pts, extra) =>
+      `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${SOC_COLOR}" stroke-width="2"${extra}/>`;
     if (hist.soc) {
       const pts = [];
       hist.soc.forEach((v, i) => {
-        if (v !== null) pts.push([bucketX(i), yS(v)]);
+        if (v !== null) pts.push([g.bucketX(i), g.yS(v)]);
       });
-      if (pts.length > 1) {
-        parts.push(`<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${SOC_COLOR}" stroke-width="2"/>`);
-      }
+      if (pts.length > 1) parts.push(polyline(pts, ""));
     }
-    const socPts = planVisible.map((s) => [x(s.start), yS(fc.s[s.plan])]);
+    const socPts = planVisible.map((s) => [g.x(s.start), g.yS(fc.s[s.plan])]);
     const lastPlan = planVisible[planVisible.length - 1];
-    socPts.push([x(lastPlan.end), yS(fc.s[lastPlan.plan + 1])]);
-    parts.push(`<polyline points="${socPts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${SOC_COLOR}" stroke-width="2" stroke-dasharray="5 3"/>`);
+    socPts.push([g.x(lastPlan.end), g.yS(fc.s[lastPlan.plan + 1])]);
+    parts.push(polyline(socPts, ` stroke-dasharray="5 3"`));
     const endSoc = Math.round(fc.s[lastPlan.plan + 1]);
     const endX = socPts[socPts.length - 1][0];
-    parts.push(`<text x="${endX - 2}" y="${yS(endSoc) - 5}" text-anchor="end" fill="${SOC_COLOR}" style="fill:${SOC_COLOR}">${endSoc} %</text>`);
+    parts.push(`<text x="${endX - 2}" y="${g.yS(endSoc) - 5}" text-anchor="end" fill="${SOC_COLOR}" style="fill:${SOC_COLOR}">${endSoc} %</text>`);
+    return parts;
+  }
 
-    // Time axis: hours + date at midnight
+  // Time axis: hours + date at midnight.
+  _drawTimeAxis(g) {
+    const parts = [];
     const hourFmt = this._fmt({ hour: "2-digit", minute: "2-digit" });
     const hourOnly = this._fmt({ hour: "numeric", hourCycle: "h23" });
     const hourOf = (date) => {
@@ -592,41 +638,31 @@ class SmartBatteryPlannerCard extends HTMLElement {
     };
     const dateFmt = this._fmt({ day: "2-digit", month: "short" });
     const hourMs = 3600 * 1000;
-    const span = (t1 - t0) / hourMs;
-    const maxLabels = Math.max(3, Math.floor(innerW / 58));
-    const stepH = [1, 2, 3, 4, 6, 12].find((s) => span / s <= maxLabels) || 12;
-    for (let tick = Math.ceil(t0 / hourMs) * hourMs; tick <= t1; tick += hourMs) {
+    const maxLabels = Math.max(3, Math.floor(g.innerW / 58));
+    const stepH = [1, 2, 3, 4, 6, 12].find((s) => (g.t1 - g.t0) / hourMs / s <= maxLabels) || 12;
+    for (let tick = Math.ceil(g.t0 / hourMs) * hourMs; tick <= g.t1; tick += hourMs) {
       const date = new Date(tick);
       const hour = hourOf(date);
-      const tx = x(tick);
+      const tx = g.x(tick);
       if (hour === 0) {
-        parts.push(`<line x1="${tx}" x2="${tx}" y1="${m.t}" y2="${bottom}" stroke="var(--divider-color)" stroke-dasharray="2 3"/>`);
-        parts.push(`<text x="${tx}" y="${bottom + 16}" text-anchor="middle" style="font-weight:600">${dateFmt.format(date)}</text>`);
+        parts.push(`<line x1="${tx}" x2="${tx}" y1="${g.m.t}" y2="${g.bottom}" stroke="var(--divider-color)" stroke-dasharray="2 3"/>`);
+        parts.push(`<text x="${tx}" y="${g.bottom + 16}" text-anchor="middle" style="font-weight:600">${dateFmt.format(date)}</text>`);
       } else if (hour % stepH === 0) {
-        parts.push(`<text x="${tx}" y="${bottom + 16}" text-anchor="middle">${hourFmt.format(date)}</text>`);
+        parts.push(`<text x="${tx}" y="${g.bottom + 16}" text-anchor="middle">${hourFmt.format(date)}</text>`);
       }
     }
+    return { parts, hourFmt };
+  }
 
-    // "Now" marker with vertical tag
-    if (now >= t0 && now <= t1) {
-      const nx = x(now);
-      parts.push(`<line x1="${nx}" x2="${nx}" y1="${m.t}" y2="${bottom}" stroke="#1e88e5" stroke-width="1.5"/>`);
-      parts.push(`<rect x="${nx - 8}" y="${m.t}" width="16" height="40" rx="3" fill="#1e88e5"/>`);
-      parts.push(`<text transform="translate(${nx + 4},${m.t + 20}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${t.now}</text>`);
-    }
-
-    parts.push(`<line class="hover" x1="0" x2="0" y1="${m.t}" y2="${bottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`);
-    parts.push(`<rect class="hit" x="${m.l}" y="${m.t}" width="${innerW}" height="${plotH}" fill="transparent"/>`);
-
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    svg.setAttribute("height", String(height));
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", this._config.title || t.name);
-    svg.innerHTML = parts.join("");
-    container.insertBefore(svg, container.firstChild);
-    this._legend(t, Boolean(hist.pv), Boolean(hist.soc));
-    this._interact(svg, container, { visible, fc, hist, t0, t1, slotMs, width, m, innerW, t, hourFmt });
+  // "Now" marker with vertical tag.
+  _drawNow(g, now, t) {
+    if (now < g.t0 || now > g.t1) return [];
+    const nx = g.x(now);
+    return [
+      `<line x1="${nx}" x2="${nx}" y1="${g.m.t}" y2="${g.bottom}" stroke="#1e88e5" stroke-width="1.5"/>`,
+      `<rect x="${nx - 8}" y="${g.m.t}" width="16" height="40" rx="3" fill="#1e88e5"/>`,
+      `<text transform="translate(${nx + 4},${g.m.t + 20}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${t.now}</text>`,
+    ];
   }
 
   _interact(svg, container, ctx) {

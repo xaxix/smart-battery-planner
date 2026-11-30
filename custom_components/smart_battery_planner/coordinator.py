@@ -435,46 +435,13 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     # --- data refresh ---------------------------------------------------------------
 
     async def _async_refresh_sources(self, now: datetime) -> None:
-        tomorrow_missing = not self._prices or self._prices[-1][1] <= dt_util.as_utc(
-            dt_util.start_of_local_day() + timedelta(days=1, hours=1)
-        )
-        interval = (
-            PRICE_RETRY_INTERVAL
-            if tomorrow_missing and dt_util.as_local(now).hour >= 13
-            else PRICE_REFRESH_INTERVAL
-        )
-        if (
-            self._prices_fetched is None
-            or now - self._prices_fetched >= interval
-            or not self._prices
-            or self._prices[-1][1] <= now
-        ):
-            try:
-                self._prices = await async_fetch_prices(self.hass, self.options)
-                self._prices_fetched = now
-                self._prices_ok_since = now
-                ir.async_delete_issue(self.hass, DOMAIN, f"prices_{self.config_entry.entry_id}")
-            except SourceError as err:
-                _LOGGER.debug("Price update failed: %s", err)
-                self._prices_fetched = now - interval + PRICE_RETRY_INTERVAL
-                if now - self._prices_ok_since > PRICE_ISSUE_AFTER:
-                    ir.async_create_issue(
-                        self.hass,
-                        DOMAIN,
-                        f"prices_{self.config_entry.entry_id}",
-                        is_fixable=False,
-                        severity=ir.IssueSeverity.WARNING,
-                        translation_key="prices_unavailable",
-                        translation_placeholders={"title": self.config_entry.title},
-                    )
-
+        await self._async_refresh_prices(now)
         if self._pv_fetched is None or now - self._pv_fetched >= PV_FORECAST_REFRESH_INTERVAL:
             self._pv_fetched = now
             try:
                 self._pv = await async_fetch_pv_forecast(self.hass, self.options)
             except SourceError as err:
                 _LOGGER.debug("PV forecast update failed: %s", err)
-
         if self._profile_fetched is None or now - self._profile_fetched >= PROFILE_REFRESH_INTERVAL:
             self._profile_fetched = now
             try:
@@ -482,28 +449,64 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             except Exception:  # noqa: BLE001 - recorder may be unavailable
                 _LOGGER.exception("Learning the load profile failed")
 
-    async def _async_update_data(self) -> PlannerData:
-        now = dt_util.utcnow()
-        await self._async_refresh_sources(now)
-        params = self.battery_params()
-        data = PlannerData(efficiency=params.round_trip_efficiency)
+    def _price_interval(self, now: datetime) -> timedelta:
+        """Retry more often in the afternoon while tomorrow's prices are missing."""
+        tomorrow_missing = not self._prices or self._prices[-1][1] <= dt_util.as_utc(
+            dt_util.start_of_local_day() + timedelta(days=1, hours=1)
+        )
+        if tomorrow_missing and dt_util.as_local(now).hour >= 13:
+            return PRICE_RETRY_INTERVAL
+        return PRICE_REFRESH_INTERVAL
 
-        self._sample_powers(now)
+    async def _async_refresh_prices(self, now: datetime) -> None:
+        interval = self._price_interval(now)
+        due = (
+            self._prices_fetched is None
+            or now - self._prices_fetched >= interval
+            or not self._prices
+            or self._prices[-1][1] <= now
+        )
+        if not due:
+            return
+        issue_id = f"prices_{self.config_entry.entry_id}"
+        try:
+            self._prices = await async_fetch_prices(self.hass, self.options)
+        except SourceError as err:
+            _LOGGER.debug("Price update failed: %s", err)
+            self._prices_fetched = now - interval + PRICE_RETRY_INTERVAL
+            if now - self._prices_ok_since > PRICE_ISSUE_AFTER:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="prices_unavailable",
+                    translation_placeholders={"title": self.config_entry.title},
+                )
+            return
+        self._prices_fetched = self._prices_ok_since = now
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
+    def _resolve_soc(self, now: datetime) -> tuple[float | None, str]:
+        """Real reading, else energy balance estimate, else briefly the last value."""
         soc, source, reported = self._read_soc(now)
         if soc is not None:
             self._last_soc = (soc, now)
             # Re-anchor only on a new report (or another source), so an old value
             # can not hide the drift.
-            if self._estimator is not None and reported is not None:
-                anchor = (source, reported)
-                if anchor != self._soc_anchor:
-                    self._estimator.reset(soc, reported)
-                    self._soc_anchor = anchor
-        elif self._estimator is not None and (est := self._estimator.estimate(now)) is not None:
-            soc, source = est, "estimated"
-        elif self._last_soc is not None and now - self._last_soc[1] <= SOC_STALE_MAX:
-            soc, source = self._last_soc[0], "stale"
-        data.soc, data.soc_source, data.soc_stale = soc, source, source == "stale"
+            anchor = (source, reported)
+            if self._estimator is not None and reported is not None and anchor != self._soc_anchor:
+                self._estimator.reset(soc, reported)
+                self._soc_anchor = anchor
+            return soc, source
+        if self._estimator is not None and (est := self._estimator.estimate(now)) is not None:
+            return est, "estimated"
+        if self._last_soc is not None and now - self._last_soc[1] <= SOC_STALE_MAX:
+            return self._last_soc[0], "stale"
+        return None, source
+
+    def _fill_forecasts(self, data: PlannerData, now: datetime) -> None:
         data.price = current_price(self._prices, now)
         data.prices_until = self._prices[-1][1] if self._prices else None
         horizon_end = now + timedelta(hours=24)
@@ -514,17 +517,19 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             sum(self._load_kwh_per_hour(now + timedelta(hours=h)) for h in range(24)), 2
         )
 
-        if data.soc is not None and self._prices:
-            slots = build_slots(self._prices, now, self._load_kwh_per_hour, self._pv)
-            if slots:
-                fill_by = phase_ends([self._force_charge(s.price) for s in slots])
-                data.plan = await self.hass.async_add_executor_job(
-                    partial(optimize, slots, params, data.soc, now, fill_by=fill_by)
-                )
-                self._apply_grid_friendly(data, slots, params)
+    async def _async_plan(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
+        if data.soc is None or not self._prices:
+            return
+        slots = build_slots(self._prices, now, self._load_kwh_per_hour, self._pv)
+        if not slots:
+            return
+        fill_by = phase_ends([self._force_charge(s.price) for s in slots])
+        data.plan = await self.hass.async_add_executor_job(
+            partial(optimize, slots, params, data.soc, now, fill_by=fill_by)
+        )
+        self._apply_grid_friendly(data, slots, params)
 
-        data.action, data.status = self._decide(data)
-
+    def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
         self.tracker.update(
             today=dt_util.now().date(),
             charged_total=self._sum_states(self.options.get(CONF_CHARGE_ENERGY)),
@@ -540,6 +545,18 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
         self._schedule_save()
 
+    async def _async_update_data(self) -> PlannerData:
+        now = dt_util.utcnow()
+        await self._async_refresh_sources(now)
+        params = self.battery_params()
+        data = PlannerData(efficiency=params.round_trip_efficiency)
+        self._sample_powers(now)
+        data.soc, data.soc_source = self._resolve_soc(now)
+        data.soc_stale = data.soc_source == "stale"
+        self._fill_forecasts(data, now)
+        await self._async_plan(data, params, now)
+        data.action, data.status = self._decide(data)
+        self._update_tracker(data, params)
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
             await self.controller.async_apply(
                 data.action, self._grid_power(), self._pv_production()
