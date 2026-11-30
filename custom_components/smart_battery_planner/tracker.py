@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field, fields
 from datetime import date
 from statistics import median
-from typing import Any
+from typing import Any, Protocol
 
 MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
 MAX_SAMPLES = 10
@@ -260,3 +260,51 @@ class SavingsTracker:
             samples=list(eff_data.get("samples", [])),
         )
         return cls(**known)
+
+
+class _PlanSlot(Protocol):
+    """The fields of a planned slot used by the projection."""
+
+    price: float
+    soc_end: float
+    battery_in_kwh: float
+    battery_out_kwh: float
+    load_kwh: float
+    pv_kwh: float
+
+
+def _average(kwh: float, cost: float) -> float | None:
+    return cost / kwh if kwh > 1e-6 else None
+
+
+def project_stored_cost(
+    tracker: SavingsTracker,
+    slots: list[_PlanSlot],
+    *,
+    feed_in_price: float,
+    efficiency: float,
+    min_soc: float,
+) -> list[float | None]:
+    """Average cost per kWh of the stored energy along the plan.
+
+    Same model as the savings tracker: grid energy costs the price when it is
+    charged, PV energy the feed-in price; discharging takes from the pool
+    proportionally. Returns one value per slot start plus the plan end.
+    """
+    kwh = tracker.grid_pool_kwh + tracker.pv_pool_kwh
+    cost = tracker.grid_pool_cost + tracker.pv_pool_cost
+    efficiency = max(0.3, min(1.0, efficiency))
+    values = [_average(kwh, cost)]
+    for slot in slots:
+        pv_part = min(slot.battery_in_kwh, max(0.0, slot.pv_kwh - slot.load_kwh))
+        grid_part = slot.battery_in_kwh - pv_part
+        kwh += slot.battery_in_kwh
+        cost += grid_part * slot.price + pv_part * feed_in_price
+        if slot.battery_out_kwh > 0 and kwh > 1e-9:
+            keep = 1.0 - min(1.0, slot.battery_out_kwh / efficiency / kwh)
+            kwh *= keep
+            cost *= keep
+        if slot.soc_end <= min_soc + 0.01:
+            kwh = cost = 0.0  # empty battery: the rest were losses
+        values.append(_average(kwh, cost))
+    return values

@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.8.0] – 2026-11-30
+
+### Neu
+- **Karte: Kosten der gespeicherten Energie** (zuschaltbar): eine Linie auf der Preisachse zeigt, was
+  eine kWh in der Batterie entlang des Plans durchschnittlich gekostet hat – Netzladen zum Preis beim
+  Laden, PV zur Einspeisevergütung. So lässt sie sich direkt mit dem Strompreis vergleichen.
+- **Karte: eigene Achse für den Ladestand (%)** (zuschaltbar).
+- Neues Attribut `sc` im Plan des Sensors „Aktion“ (geplante Kosten der gespeicherten Energie).
+
 ## [0.7.2] – 2026-11-30
 
 ### Behoben
@@ -153,6 +162,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.8.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.8.0
 [0.7.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.2
 [0.7.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.1
 [0.7.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.0

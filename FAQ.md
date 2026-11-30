@@ -29,6 +29,7 @@ fließen hier ein.
 - [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
 - [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
 - [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
+- [Was zeigt die Linie „Kosten gespeicherte Energie“?](#was-zeigt-die-linie-kosten-gespeicherte-energie)
 - [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
 
 **Wenn etwas nicht passt**
@@ -301,6 +302,17 @@ Im Dashboard die Karte bearbeiten. Unter **„Anzeige“** blendest du einzelne 
 (z. B. die Aktion „Entladen“, die PV-Prognose oder die Kennzahlen), unter **„Farben“** wählst du die
 Farbe jedes Elements. Ausgeblendete Aktionen erscheinen als normale Preisfläche. Alle Optionen
 gehen auch per YAML, siehe [README](README.md#dashboard-karte).
+
+Zwei Ansichten sind zuschaltbar: eine eigene **Achse für den Ladestand (%)** und die **Kosten der
+gespeicherten Energie**.
+
+### Was zeigt die Linie „Kosten gespeicherte Energie“?
+
+Was eine kWh in der Batterie im Durchschnitt gekostet hat – entlang des Plans. Netzladen bringt
+Energie zum Preis beim Laden in die Batterie, PV-Strom zur Einspeisevergütung (Standard 0 ct), beim
+Entladen wird anteilig entnommen. Die Linie sinkt also, wenn die Sonne nachlädt, und steigt beim
+Netzladen. Liegt der Strompreis über der Linie, spart jede entladene kWh – abzüglich der Verluste.
+Ist die Batterie leer, endet die Linie. Startpunkt ist der Sensor *Kosten gespeicherte Energie*.
 
 ### Wie wird die Ersparnis berechnet?
 

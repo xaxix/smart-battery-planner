@@ -41,6 +41,10 @@ const TEXT = {
     show_pv_actual: "PV (Ist) zeigen",
     show_soc: "Ladestand zeigen",
     show_kpis: "Kennzahlen zeigen",
+    show_soc_axis: "Achse für Ladestand (%) zeigen",
+    show_stored_cost: "Kosten gespeicherte Energie zeigen",
+    storedCost: "Kosten gespeicherte Energie",
+    color_stored_cost: "Kosten gespeicherte Energie",
     color_price: "Preis",
     color_charge: "Aus Netz laden",
     color_discharge: "Entladen",
@@ -85,6 +89,10 @@ const TEXT = {
     show_pv_actual: "Show PV (actual)",
     show_soc: "Show state of charge",
     show_kpis: "Show key figures",
+    show_soc_axis: "Show state of charge axis (%)",
+    show_stored_cost: "Show cost of stored energy",
+    storedCost: "Cost of stored energy",
+    color_stored_cost: "Cost of stored energy",
     color_price: "Price",
     color_charge: "Charge from grid",
     color_discharge: "Discharge",
@@ -109,6 +117,7 @@ const DEFAULT_COLORS = {
   pv_actual: "#43a047",
   soc: "#7e57c2",
   load: "#78909c",
+  stored_cost: "#d81b60",
 };
 const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45 };
 // Plan action code -> color key / visibility option.
@@ -123,6 +132,8 @@ const DEFAULT_OPTIONS = {
   show_pv_actual: true,
   show_soc: true,
   show_kpis: true,
+  show_soc_axis: false,
+  show_stored_cost: false,
 };
 
 // Accept "#rrggbb", any CSS color string or [r, g, b] (color picker).
@@ -494,6 +505,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (cfg.show_load) {
       items.push(`<span><i class="ln" style="border-color:${col.load};border-top-style:dotted"></i>${t.load}</span>`);
     }
+    if (cfg.show_stored_cost) {
+      items.push(`<span><i class="ln" style="border-color:${col.stored_cost}"></i>${t.storedCost}</span>`);
+    }
     this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
   }
 
@@ -544,6 +558,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       ...this._drawPvForecast(g, fc, planVisible),
       ...this._drawLoad(g, fc, planVisible),
       ...this._drawSoc(g, fc, hist, planVisible),
+      ...this._drawStoredCost(g, fc, planVisible),
       ...timeAxis.parts,
       ...this._drawNow(g, now, t),
       `<line class="hover" x1="0" x2="0" y1="${g.m.t}" y2="${g.bottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`,
@@ -594,12 +609,12 @@ class SmartBatteryPlannerCard extends HTMLElement {
 
   // Scales: price (ct/kWh, left), power (kW, right), state of charge (%).
   _geometry(fc, visible, hist, { t0, t1, width, slotMs }) {
-    const m = { l: 40, r: 40, t: 14, b: 34 };
+    const m = { l: 40, r: this._config.show_soc_axis ? 76 : 40, t: 14, b: 34 };
     const plotH = 190;
     const bottom = m.t + plotH;
     const innerW = width - m.l - m.r;
     const x = (ms) => m.l + ((Math.min(Math.max(ms, t0), t1) - t0) / (t1 - t0)) * innerW;
-    const prices = visible.map((s) => s.price * 100);
+    const prices = visible.map((s) => s.price * 100).concat(this._storedCostValues(fc, visible));
     const pMin = Math.min(0, ...prices);
     let pMax = Math.max(...prices);
     if (pMax - pMin < 1) pMax = pMin + 1;
@@ -631,6 +646,13 @@ class SmartBatteryPlannerCard extends HTMLElement {
       parts.push(`<text x="${g.width - g.m.r + 6}" y="${g.yK(v) + 4}">${fmtNum(v, v < 1 ? 1 : 0)}</text>`);
     }
     parts.push(`<text x="${g.width - g.m.r + 6}" y="${g.m.t - 4}">kW</text>`);
+    if (this._config.show_soc_axis) {
+      const style = `fill:${this._colors.soc}`;
+      for (const v of [0, 25, 50, 75, 100]) {
+        const label = v === 100 ? "100 %" : String(v);
+        parts.push(`<text x="${g.width - 4}" y="${g.yS(v) + 4}" text-anchor="end" style="${style}">${label}</text>`);
+      }
+    }
     return parts;
   }
 
@@ -725,6 +747,38 @@ class SmartBatteryPlannerCard extends HTMLElement {
     return parts;
   }
 
+  // Planned cost of the stored energy (ct/kWh) for the visible plan slots.
+  _storedCostValues(fc, visible) {
+    if (!this._config.show_stored_cost || !fc.sc) return [];
+    return visible
+      .filter((s) => s.plan !== undefined && fc.sc[s.plan] !== null && fc.sc[s.plan] !== undefined)
+      .map((s) => fc.sc[s.plan] * 100);
+  }
+
+  // Cost of the stored energy as a step line on the price axis; gaps when empty.
+  _drawStoredCost(g, fc, planVisible) {
+    if (!this._config.show_stored_cost || !fc.sc || !planVisible.length) return [];
+    const parts = [];
+    let pts = [];
+    const flush = () => {
+      if (pts.length > 1) {
+        parts.push(`<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${this._colors.stored_cost}" stroke-width="2"/>`);
+      }
+      pts = [];
+    };
+    for (const s of planVisible) {
+      const v = fc.sc[s.plan];
+      if (v === null || v === undefined) {
+        flush();
+        continue;
+      }
+      const y = g.yP(v * 100);
+      pts.push([g.x(s.start), y], [g.x(s.end), y]);
+    }
+    flush();
+    return parts;
+  }
+
   // Time axis: hours + date at midnight.
   _drawTimeAxis(g) {
     const parts = [];
@@ -779,6 +833,10 @@ class SmartBatteryPlannerCard extends HTMLElement {
     }
     if (cfg.show_pv_forecast) lines.push(`${sw(col.pv_forecast)}${t.pvForecast}: ${fmtNum(fc.pv[s.plan] || 0, 2)} kW`);
     if (cfg.show_load) lines.push(`${sw(col.load)}${t.load}: ${fmtNum(fc.l[s.plan] || 0, 2)} kW`);
+    const sc = fc.sc && fc.sc[s.plan];
+    if (cfg.show_stored_cost && sc !== null && sc !== undefined) {
+      lines.push(`${sw(col.stored_cost)}${t.storedCost}: ${fmtNum(sc * 100, 1)} ct/kWh`);
+    }
     return lines;
   }
 
@@ -872,7 +930,7 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
         flatten: true,
         title: t.display,
         schema: ["show_charge", "show_discharge", "show_feed_in", "show_pv_forecast", "show_pv_actual", "show_soc",
-          "show_load", "show_history", "show_kpis"].map(toggle),
+          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost"].map(toggle),
       },
       {
         type: "expandable",

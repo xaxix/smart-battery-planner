@@ -199,6 +199,9 @@ Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Kar
 - **PV:** Prognose als orange Kurve, heutige Ist-Erzeugung als grüne Fläche.
 - **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt.
 - **Kennzahlen:** aktuelle Aktion, nächstes Netzladen mit Ziel-Ladestand, Ø Ladepreis.
+- **Zuschaltbar:** eine eigene Achse für den Ladestand in % und die **Kosten der gespeicherten
+  Energie** als Linie auf der Preisachse – so siehst du, was eine kWh in der Batterie im Plan
+  gekostet hat, und kannst sie direkt mit dem Strompreis vergleichen.
 - Antippen oder Überfahren zeigt die Details je Viertelstunde.
 
 **Anpassen:** Im Karteneditor legst du unter **„Anzeige“** fest, welche Elemente erscheinen, und unter
@@ -219,6 +222,8 @@ show_pv_forecast: true
 show_pv_actual: true
 show_soc: true              # Ladestand (Verlauf und Plan)
 show_kpis: true             # Kennzahlen über dem Diagramm
+show_soc_axis: false        # eigene Achse für den Ladestand (%)
+show_stored_cost: false     # Kosten der gespeicherten Energie (ct/kWh, Plan)
 colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g, b]
   price: "#90caf9"
   charge: "#1e88e5"
@@ -229,6 +234,7 @@ colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g
   pv_actual: "#43a047"
   soc: "#7e57c2"
   load: "#78909c"
+  stored_cost: "#d81b60"
 ```
 
 Bei mehreren Batterien eine Karte pro Instanz anlegen.
@@ -418,7 +424,8 @@ bundled dashboard card for a day, then switch to *Automatic*.
 filling, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
 devices (fallback sensor, stale-value detection, energy-balance estimate), and a dashboard card with
-configurable elements and colors. See the
+configurable elements and colors, an optional state-of-charge axis and the planned cost of the
+stored energy. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). Questions and experiences are welcome in the
 [Home Assistant Community thread](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).

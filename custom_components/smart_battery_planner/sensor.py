@@ -18,9 +18,19 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PV_POWER, CONF_PV_PRODUCTION, CONF_SOC_ENTITY, Action
+from .const import (
+    CONF_FEED_IN_PRICE,
+    CONF_MIN_SOC,
+    CONF_PV_POWER,
+    CONF_PV_PRODUCTION,
+    CONF_SOC_ENTITY,
+    DEFAULT_FEED_IN_PRICE,
+    DEFAULT_MIN_SOC,
+    Action,
+)
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import SmartBatteryEntity
+from .tracker import project_stored_cost
 
 PARALLEL_UPDATES = 0
 
@@ -105,8 +115,21 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         "s": [round(s.soc_start * 100, 1) for s in slots] + [round(slots[-1].soc_end * 100, 1)],
         "pv": [round(s.pv_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
         "l": [round(s.load_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
+        "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
     }
+
+
+def _stored_cost(c: SmartBatteryCoordinator, slots: list) -> list[float | None]:
+    """Planned average cost of the stored energy (per slot start + plan end)."""
+    values = project_stored_cost(
+        c.tracker,
+        slots,
+        feed_in_price=float(c.options.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100,
+        efficiency=c.data.efficiency,
+        min_soc=float(c.options.get(CONF_MIN_SOC, DEFAULT_MIN_SOC)) / 100,
+    )
+    return [None if v is None else round(v, 4) for v in values]
 
 
 def _slot_hours(slot: Any) -> float:

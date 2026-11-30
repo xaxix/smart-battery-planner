@@ -61,3 +61,38 @@ def test_efficiency_measurement():
     _update(t, 1.8, 1.53, 0.3, 0.20)  # back at 20 %: 1.53 / 1.8 = 85 %
     assert t.efficiency.samples == [0.85]
     assert abs(t.efficiency.value - 0.85) < 1e-9
+
+
+def _slot(price, soc_end, battery_in=0.0, battery_out=0.0, load=0.1, pv=0.0):
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    return SimpleNamespace(
+        price=price,
+        soc_end=soc_end,
+        battery_in_kwh=battery_in,
+        battery_out_kwh=battery_out,
+        load_kwh=load,
+        pv_kwh=pv,
+    )
+
+
+def test_project_stored_cost_follows_charging_pv_and_discharge() -> None:
+    """Grid charging raises the average, free PV lowers it, discharging keeps it."""
+    from custom_components.smart_battery_planner.tracker import (  # noqa: PLC0415
+        SavingsTracker,
+        project_stored_cost,
+    )
+
+    tracker = SavingsTracker(grid_pool_kwh=1.0, grid_pool_cost=0.30)
+    slots = [
+        _slot(0.40, 0.6, battery_in=1.0),  # grid charging at 40 ct
+        _slot(0.35, 0.8, battery_in=2.0, load=0.2, pv=2.2),  # PV surplus, feed-in 0 ct
+        _slot(0.50, 0.5, battery_out=0.85),  # discharge
+        _slot(0.50, 0.1, battery_out=2.0),  # empty
+    ]
+    values = project_stored_cost(tracker, slots, feed_in_price=0.0, efficiency=0.85, min_soc=0.1)
+    assert values[0] == 0.30
+    assert round(values[1], 4) == 0.35  # (0.30 + 0.40) / 2 kWh
+    assert round(values[2], 4) == 0.175  # 0.70 / 4 kWh
+    assert round(values[3], 4) == 0.175  # proportional discharge keeps the average
+    assert values[4] is None  # battery empty
