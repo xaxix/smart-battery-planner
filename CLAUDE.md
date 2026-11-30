@@ -42,6 +42,8 @@ direkt aus dem Repo lesen.
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
   `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;
   Kartenvorschau `assets/card-preview.png`.
+- CHANGELOG = Release-Text: nur, was Nutzer bemerken (Neues, geändertes Verhalten, behobene Probleme
+  mit dem Symptom, nötige Schritte) – keine Tests, CI/Workflows, Refactorings oder Umsetzungsdetails.
 - Gerätebeispiele mit konkreten Entitäten nur in der FAQ (Abschnitt „Empfohlene Einstellungen“).
 - Releases: automatisch über `.github/workflows/release.yml` (Modus **Entwurf**). Ablauf: Version +
   CHANGELOG-Abschnitt auf `main` pushen, warten bis alle drei CI-Workflows grün sind, dann den Workflow

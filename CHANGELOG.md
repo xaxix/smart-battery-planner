@@ -5,10 +5,9 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ## [1.0.1] – 2026-11-30
 
 ### Behoben
-- **Integration startete nicht** („No module named 'voluptuous_serialize'“) mit aktuellen Home-Assistant-
-  Versionen: Die Seitenleiste nutzt jetzt nur noch Bausteine, die jede Installation mitbringt. Ein Test
-  prüft künftig alle Importe der Integration.
-- Kann die Seitenleiste einmal nicht angemeldet werden, startet die Integration trotzdem.
+- **Integration startete mit Version 1.0.0 nicht** („No module named 'voluptuous_serialize'“) – mit
+  aktuellen Home-Assistant-Versionen läuft sie wieder, einschließlich der Seitenleiste.
+- Sollte die Seitenleiste einmal nicht geladen werden können, startet die Integration trotzdem.
 
 ## [1.0.0] – 2026-11-30
 
@@ -58,8 +57,6 @@ jetzt eine eigene Seite in der Seitenleiste.
 - **Karte: Kosten der gespeicherten Energie auch für heute** – ist die Linie eingeblendet, zeigt sie für
   die Vergangenheit den Verlauf des Sensors „Kosten gespeicherte Energie“ (etwas blasser), ab jetzt den
   Plan. Der Tooltip nennt den Wert auch für vergangene Viertelstunden.
-- Der Release-Workflow startet nur noch über „Run workflow“; das Veröffentlichen eines Entwurfs löst
-  keinen zweiten, fehlschlagenden Lauf mehr aus.
 
 ## [0.9.1] – 2026-11-30
 
