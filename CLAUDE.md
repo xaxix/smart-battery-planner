@@ -10,6 +10,13 @@ Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Ku
   (wird von `tests/test_translations.py` geprüft).
 - Keine zusätzlichen Python-Abhängigkeiten (`requirements: []`), Ressourcen schonen (Raspberry Pi).
 
+## README-Regeln
+- Beschreiben, was die Integration tut und wie man sie nutzt – keine Listen mit „Grenzen“ oder
+  Aussagen darüber, was es nicht gibt (z. B. „keine Zusatzpakete“, „nicht modelliert“).
+- Nur Aussagen, die dem aktuellen Code entsprechen; keine Versionsangaben in Abschnitten.
+- Keine ungeprüften Leistungs- oder Kompatibilitätsbehauptungen (z. B. Laufzeiten auf einem Pi).
+- Hinweise für Nutzer als positive Tipps formulieren.
+
 ## Release-Checkliste (bei jeder neuen Version)
 1. Version in `custom_components/smart_battery_planner/manifest.json` erhöhen.
 2. `CHANGELOG.md`: neuen Abschnitt mit Datum und Änderungen (Neu / Geändert / Behoben) + Link unten.

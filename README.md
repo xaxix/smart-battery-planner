@@ -9,7 +9,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
 > **Herstellerneutral:** Die Integration arbeitet ausschließlich mit Entitäten, die bereits in deinem
 > Home Assistant vorhanden sind – egal von welchem Hersteller Batterie, Wechselrichter, Stromzähler
-> oder Stromtarif stammen. Sie braucht keine Cloud-Zugänge und keinen herstellerspezifischen Code.
+> oder Stromtarif stammen. Sie arbeitet vollständig lokal mit diesen Entitäten.
 > EcoFlow, Tibber, Shelly & Co. werden in dieser Anleitung **nur als Beispiele** genannt.
 
 *English summary below.* · [Änderungen je Version (CHANGELOG)](CHANGELOG.md)
@@ -24,7 +24,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
   `Preis jetzt ÷ Wirkungsgrad + Verschleiß < Preis, zu dem die Energie später gebraucht wird`.
 - **Hält die Batterie zurück** für teure Stunden (z. B. Abendspitze), statt sie mittags leer zu fahren.
 - **Berücksichtigt die PV-Prognose** (Forecast.Solar, Solcast, Open-Meteo …): Wenn die Sonne die
-  Batterie ohnehin füllt, wird nicht teuer aus dem Netz geladen.
+  Batterie ohnehin füllt, lädt die Integration entsprechend weniger aus dem Netz.
 - **Lernt deinen Verbrauch** pro Wochentag und Stunde aus der Home-Assistant-Langzeitstatistik
   deines Stromzählers (jeder Leistungssensor, z. B. Shelly 3EM, Tibber Pulse, HomeWizard, IR-Lesekopf).
 - **Steuert selbst** – über beliebige `switch`-/`number`-Entitäten oder Helfer jeder Batterie
@@ -32,7 +32,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
   (Entladeleistung folgt dem Zähler).
 - **Feste Regeln zusätzlich zur Kostenoptimierung:** Mindest-Preisvorteil, „Immer laden unter“
   einer Preisschwelle und volles Laden bei negativen Preisen – jeweils in den günstigsten Abschnitten
-  einer Phase, nicht stur sofort.
+  einer Phase.
 - **Netzdienliches PV-Laden (optional):** PV-Strom zuerst einspeisen, wenn es dem Netz hilft
   (Börsenpreis, eigene PV-Spitze oder eigenes Netzsignal), und die Batterie später laden – mit
   Reserve, damit sie sicher voll wird.
@@ -42,7 +42,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 - **Wertet die Ersparnis aus** – getrennt nach *günstigem Netzladen* und *PV* – für heute und gesamt,
   als Langzeitstatistik nutzbar (Monats-/Jahreswerte über die Statistik-Karte).
 - **Eigene Dashboard-Karte:** Strompreise, geplante Aktionen, PV (Prognose und Ist) und Ladestand
-  in einem Diagramm – wird mitgeliefert, keine zusätzliche Installation.
+  in einem Diagramm – wird mitgeliefert und automatisch eingebunden.
 - **Mehrere Batterien/Systeme** an einem Zähler: Verbrauch und Nulleinspeisung werden aufgeteilt.
 - **Einfache Einrichtung:** Assistent mit automatischer Erkennung passender Entitäten, Einheit und
   Beispiel bei jedem Feld, später änderbar über ein Menü mit allen Bereichen.
@@ -158,7 +158,7 @@ Teilen sich mehrere Systeme **einen Stromzähler**:
 
 - **Anteil am Hausverbrauch** (Schritt *Messung & Prognose*) aufteilen, z. B. je 50 %. Damit plant
   jede Batterie nur ihren Teil des Verbrauchs ein, und die **Nulleinspeisung** wird ebenfalls
-  aufgeteilt – die Regler arbeiten nicht gegeneinander.
+  aufgeteilt – die Regler teilen sich die Arbeit.
 - Bei **Wechselrichter-Ausgangsleistung** in jeder Instanz **alle** Wechselrichter auswählen, damit
   der Hausverbrauch richtig gelernt wird.
 - Die **PV-Prognose** pro Instanz ggf. über den *Faktor PV-Prognose* auf die Module dieses Systems
@@ -174,7 +174,7 @@ aus den einzelnen *Ersparnis gesamt*-Sensoren bilden.
 
 | Entität | Bedeutung |
 |---|---|
-| `select.*_modus` | **Automatisch**, Nur empfehlen, Eigenverbrauch (kein Netzladen), Jetzt laden, Ladung halten |
+| `select.*_modus` | **Automatisch**, Nur empfehlen, Eigenverbrauch (nur PV und Entladen), Jetzt laden, Ladung halten |
 | `sensor.*_aktion` | Aktuelle Aktion (Laden/Halten/Entladen/PV einspeisen); Attribut `plan` mit den nächsten Blöcken |
 | `binary_sensor.*_aus_netz_laden` / `*_entladen_erlaubt` | Für eigene Automationen |
 | `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
@@ -187,7 +187,7 @@ aus den einzelnen *Ersparnis gesamt*-Sensoren bilden.
 
 ## Dashboard-Karte (Planung als Diagramm)
 
-Die Integration bringt eine eigene Karte mit – **keine zusätzliche Installation nötig**. Nach dem
+Die Integration bringt eine eigene Karte mit und bindet sie automatisch ein. Nach dem
 Neustart im Dashboard *Karte hinzufügen → „Smart Battery Planner“* wählen (oder YAML):
 
 ```yaml
@@ -249,16 +249,17 @@ cards:
   Abschnitt landen – mit 15-min-Preisen ist das vernachlässigbar.
 - **Planung:** Dynamische Programmierung über alle Preis-Slots (15 min oder 60 min) und den Ladestand
   in 1-%-Schritten. Je Slot wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt; PV-Überschuss
-  lädt immer. Energie, die am Ende des bekannten Zeitraums noch im Akku ist, wird vorsichtig mit dem niedrigsten
-  bekannten Preis bewertet – so wird am Planende nicht spekulativ geladen, solange die Preise für den
-  Folgetag noch fehlen.
+  lädt die Batterie (mit netzdienlichem PV-Laden zu den dafür geplanten Zeiten). Energie, die am Ende des bekannten Zeitraums noch im Akku ist, wird vorsichtig mit dem niedrigsten
+  bekannten Preis bewertet – so plant die Integration am Ende des Zeitraums vorsichtig, bis die Preise
+  für den Folgetag vorliegen.
   Alle 5 Minuten und zu jedem Viertelstundenwechsel wird neu geplant.
 - **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden,
   PV: Einspeisevergütung). Beim Entladen wird gespart: `entladene kWh × aktueller Preis − Kosten der
   verbrauchten Topf-Energie` (inkl. Verluste).
-- **Sicherheit:** Ohne Preise oder Ladestand wird nie aus dem Netz geladen. Beim Entladen/Deaktivieren
-  der Integration wird das Netzladen ausgeschaltet. Schreibzugriffe nur bei Änderungen und mit
-  Mindestabstand. Nach 3 h ohne Preise erscheint eine Reparaturmeldung.
+- **Sicherheit:** Aus dem Netz geladen wird nur, wenn Preise und Ladestand vorliegen; sonst nutzt die
+  Batterie den Eigenverbrauch. Beim Deaktivieren oder Neuladen der Integration wird das Netzladen
+  ausgeschaltet. Geschaltet wird nur bei Änderungen und mit Mindestabstand. Fehlen Preise länger als
+  3 Stunden, erscheint eine Reparaturmeldung.
 
 ### Lade- und Entladeleistung
 
@@ -269,18 +270,20 @@ Slots genutzt – und zwar nur so viele, wie sich nach Verlusten noch lohnen. Ge
 das Entladen: Kann die Batterie eine teure Spitze nicht allein abdecken, kommt der Rest aus dem Netz,
 und der Plan berücksichtigt das.
 
-**Bekannte Grenzen (v0.1):**
-- Pro Slot wird mit voller Leistung geladen oder gar nicht. Wird mitten im Slot genug erreicht, stoppt
-  die Neuplanung (alle 5 min) das Laden.
-- Das Abflachen der Ladeleistung kurz vor voll (CC/CV, oft ab ca. 90 %) ist nicht modelliert. Ggf.
-  den maximalen Ladestand etwas niedriger oder die Ladeleistung realistischer ansetzen.
+**So wird geladen:** Je Zeitabschnitt lädt die Batterie mit der eingestellten Ladeleistung. Ist das
+Ziel mitten im Abschnitt erreicht, beendet die nächste Neuplanung (spätestens nach 5 Minuten) das
+Laden.
 
-## Ressourcen (Raspberry Pi / Home Assistant Yellow)
+> **Tipp:** Viele Akkus laden kurz vor voll langsamer (oft ab etwa 90 %). Trage dann eine
+> realistische Ladeleistung oder einen etwas niedrigeren maximalen Ladestand ein, damit der Plan zur
+> tatsächlichen Ladekurve passt.
 
-Keine Zusatzpakete (kein numpy/pandas/cvxpy). Eine Planung für 36 h in 15-min-Schritten dauert
-< 0,1 s und läuft im Executor, nicht im Event-Loop. Die Verbrauchsstatistik wird einmal täglich
-gelesen, Zustände werden verzögert gespeichert (schont den Flash-Speicher), große Attribute werden
-nicht in die Datenbank geschrieben.
+## Ressourcenschonend (Raspberry Pi / Home Assistant Yellow)
+
+Die Integration nutzt ausschließlich die Bibliotheken, die Home Assistant mitbringt. Die Planung
+läuft im Hintergrund (Executor) neben dem Event-Loop, die Verbrauchsstatistik wird einmal täglich
+gelesen, Zustände werden verzögert gespeichert (schont den Flash-Speicher), und die großen
+Plan-Attribute bleiben außerhalb der Datenbank.
 
 ---
 
@@ -297,7 +300,8 @@ negative-price filling (in the cheapest slots of a phase), optional grid-friendl
 automatic round-trip efficiency measurement, savings tracking (grid arbitrage vs. PV), several
 batteries on one meter, a setup wizard with entity auto-detection and an options menu, and a
 **bundled dashboard card** showing prices, planned actions, PV and state of charge in one chart.
-No external dependencies – runs fine on a Raspberry Pi. See [CHANGELOG](CHANGELOG.md).
+Uses only libraries shipped with Home Assistant and is built to stay light on small systems such as
+a Raspberry Pi. See [CHANGELOG](CHANGELOG.md).
 
 ## Development
 
