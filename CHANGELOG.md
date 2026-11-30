@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.6.0] – 2026-11-30
+
+### Geändert
+- **Einfachere Einrichtung:** Jeder Schritt zeigt nur die wichtigsten Felder; selten benötigte
+  Einstellungen liegen im eingeklappten Abschnitt „Erweitert“ (in der Strategie zusätzlich
+  „Netzdienliches Laden“). Aus gut 40 Feldern werden bei der Einrichtung rund 20.
+- Die **Strategie** ist nicht mehr Teil der Ersteinrichtung; sie startet mit Standardwerten und wird
+  bei Bedarf im Menü der Optionen eingestellt.
+- Bestehende Einstellungen bleiben unverändert erhalten.
+
 ## [0.5.0] – 2026-11-30
 
 ### Neu
@@ -102,6 +112,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.6.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.6.0
 [0.5.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.5.0
 [0.4.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.1
 [0.4.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.4.0

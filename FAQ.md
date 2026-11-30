@@ -183,6 +183,8 @@ laden unter“** (Schritt *Strategie*).
 
 *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
 Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen.
+Selten benötigte Felder stehen in jedem Bereich im eingeklappten Abschnitt **„Erweitert“**, die
+Netzsignal-Einstellungen im Bereich *Strategie* unter **„Netzdienliches Laden“**.
 
 ### Ich habe mehrere Batterien an einem Zähler
 

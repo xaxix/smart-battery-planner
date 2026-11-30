@@ -29,12 +29,15 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
     user = battery.extend({cf.vol.Required(CONF_NAME): str})
     shared = {
         "prices": cf.prices_schema(),
-        "strategy": cf.strategy_schema(),
         "control": cf.control_schema(),
         "control_select": cf.control_select_schema(["Mode A", "Mode B"]),
         "measurement": measurement,
     }
-    return {"config": {"user": user, **shared}, "options": {"battery": battery, **shared}}
+    # The strategy is configured in the options menu only.
+    return {
+        "config": {"user": user, **shared},
+        "options": {"battery": battery, "strategy": cf.strategy_schema(), **shared},
+    }
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -51,12 +54,24 @@ async def test_flow_fields_translated(hass: HomeAssistant, lang: str) -> None:
             for part in ("title", "description"):
                 if not step.get(part):
                     missing.append(f"{flow}.step.{step_id}.{part}")
-            for marker, validator in schema.schema.items():
+            fields = []
+            for marker, validator in cf.sectioned(schema).schema.items():
+                if isinstance(validator, cf.section):
+                    sec = step.get("sections", {}).get(str(marker), {})
+                    if not sec.get("name"):
+                        missing.append(f"{flow}.step.{step_id}.sections.{marker}.name")
+                    fields += [
+                        (m, v, sec, f"sections.{marker}.")
+                        for m, v in validator.schema.schema.items()
+                    ]
+                else:
+                    fields.append((marker, validator, step, ""))
+            for marker, validator, place, prefix in fields:
                 key = str(marker)
-                if not step.get("data", {}).get(key):
-                    missing.append(f"{flow}.step.{step_id}.data.{key}")
-                if not step.get("data_description", {}).get(key):
-                    missing.append(f"{flow}.step.{step_id}.data_description.{key}")
+                if not place.get("data", {}).get(key):
+                    missing.append(f"{flow}.step.{step_id}.{prefix}data.{key}")
+                if not place.get("data_description", {}).get(key):
+                    missing.append(f"{flow}.step.{step_id}.{prefix}data_description.{key}")
                 if isinstance(validator, SelectSelector) and (
                     tkey := validator.config.get("translation_key")
                 ):

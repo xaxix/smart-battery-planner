@@ -91,7 +91,6 @@ async def test_flow_mode_select_step(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"price_source": "sensor", "price_entity": "sensor.price"}
     )
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"mode_select": "select.mode"}
     )

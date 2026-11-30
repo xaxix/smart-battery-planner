@@ -3,32 +3,42 @@
     "step": {
       "user": {
         "title": "Batterie",
-        "description": "Funktioniert mit jeder Batterie, jedem Zähler und jedem Preisanbieter. In deiner Installation erkannt: **{detected}**. Passende Entitäten sind in allen Schritten vorausgefüllt – bitte prüfen. Alles lässt sich später in den Optionen ändern.",
+        "description": "Funktioniert mit jeder Batterie, jedem Zähler und jedem Preisanbieter. In deiner Installation erkannt: **{detected}**. Passende Entitäten sind in allen Schritten vorausgefüllt – bitte prüfen. Selten benötigte Einstellungen findest du unter „Erweitert“, die Strategie (Preisschwellen, netzdienliches Laden) später im Menü der Optionen.",
         "data": {
           "name": "Name",
           "soc_entity": "Batterie-Ladestand",
           "capacity_kwh": "Nutzbare Kapazität",
-          "min_soc": "Minimaler Ladestand",
-          "max_soc": "Maximaler Ladestand",
           "max_charge_power": "Max. Ladeleistung aus dem Netz",
-          "max_discharge_power": "Max. Entladeleistung",
-          "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
-          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden",
-          "soc_fallback_entity": "Zweiter Ladestand-Sensor (optional)",
-          "soc_estimate": "Ladestand bei Ausfällen schätzen"
+          "max_discharge_power": "Max. Entladeleistung"
         },
         "data_description": {
           "name": "Name dieses Planers (wird als Gerät angezeigt).",
           "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
           "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh. Nutzbare, nicht Nenn-Kapazität. Beispiel: 1,0 bei einem 1-kWh-Balkonspeicher, 5,1 bei einem Hausspeicher.",
-          "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
-          "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
           "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
-          "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
-          "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
-          "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
-          "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
+          "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "min_soc": "Minimaler Ladestand",
+              "max_soc": "Maximaler Ladestand",
+              "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
+              "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden",
+              "soc_fallback_entity": "Zweiter Ladestand-Sensor (optional)",
+              "soc_estimate": "Ladestand bei Ausfällen schätzen"
+            },
+            "data_description": {
+              "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
+              "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
+              "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
+              "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+              "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+              "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
+            }
+          }
         }
       },
       "prices": {
@@ -38,43 +48,29 @@
           "price_source": "Preisquelle",
           "tibber_home": "Tibber-Zuhause (optional)",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
-          "price_entity": "Preis-Sensor",
-          "price_markup": "Zusatzkosten (netto)",
-          "price_vat": "Mehrwertsteuer",
-          "feed_in_price": "Einspeisevergütung"
+          "price_entity": "Preis-Sensor"
         },
         "data_description": {
           "price_source": "Woher die dynamischen Strompreise kommen.",
           "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
           "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
-          "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
-          "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
-          "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
-          "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
-        }
-      },
-      "strategy": {
-        "title": "Strategie",
-        "description": "Schwellen und netzdienlicher Betrieb. Der Planer optimiert immer die Kosten; diese Einstellungen ergänzen feste Regeln.",
-        "data": {
-          "cycle_cost": "Mindest-Preisvorteil",
-          "always_charge_price": "Immer laden unter (optional)",
-          "negative_price_charge": "Bei negativen Preisen voll laden",
-          "grid_friendly": "Netzdienliches PV-Laden",
-          "grid_signal": "Netzsignal",
-          "grid_signal_entity": "Signal-Sensor (optional)",
-          "grid_signal_high_means": "Ein hoher Signalwert bedeutet",
-          "grid_friendly_reserve": "Reserve"
+          "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
         },
-        "data_description": {
-          "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh.",
-          "always_charge_price": "In jeder Phase mit Preisen bis zu diesem Wert wird die Batterie bis zum maximalen Ladestand gefüllt – in den günstigsten Zeitabschnitten dieser Phase, nicht unbedingt sofort. Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
-          "negative_price_charge": "In jeder Phase mit negativen Preisen wird die Batterie bis zum maximalen Ladestand gefüllt, bevorzugt in den negativsten Zeitabschnitten. Hinweis: Endkundenpreise inkl. Entgelten und Steuern (z. B. Tibber) sind selten negativ.",
-          "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
-          "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
-          "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
-          "grid_signal_high_means": "Nur bei „eigener Sensor“.",
-          "grid_friendly_reserve": "Wie viel mehr PV als zum Füllen nötig prognostiziert sein muss, bevor zuerst eingespeist wird. Beispiel: 30 %."
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "price_markup": "Zusatzkosten (netto)",
+              "price_vat": "Mehrwertsteuer",
+              "feed_in_price": "Einspeisevergütung"
+            },
+            "data_description": {
+              "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
+              "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
+              "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+            }
+          }
         }
       },
       "control": {
@@ -83,22 +79,32 @@
         "data": {
           "charge_switch": "Schalter Netzladen",
           "charge_power_number": "Ladeleistung Netzladen",
-          "discharge_switch": "Schalter Entladen",
           "mode_select": "Modus-Auswahl (optional)",
-          "discharge_power_number": "Entladeleistung",
-          "discharge_mode": "Art der Entladeleistung",
-          "discharge_fixed_power": "Feste Entladeleistung",
-          "regulation_interval": "Mindestabstand zwischen Änderungen"
+          "discharge_power_number": "Entladeleistung"
         },
         "data_description": {
           "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
           "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
-          "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
           "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Im nächsten Schritt ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“).",
-          "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
-          "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-          "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“)."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "discharge_switch": "Schalter Entladen",
+              "discharge_mode": "Art der Entladeleistung",
+              "discharge_fixed_power": "Feste Entladeleistung",
+              "regulation_interval": "Mindestabstand zwischen Änderungen"
+            },
+            "data_description": {
+              "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
+              "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
+              "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
+              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+            }
+          }
         }
       },
       "control_select": {
@@ -122,33 +128,43 @@
         "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad. Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
         "data": {
           "grid_power_entity": "Netzleistung",
-          "grid_export_power_entity": "Einspeiseleistung (optional)",
           "pv_power_entity": "Wechselrichter-Ausgangsleistung",
-          "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
           "charge_energy_entity": "Batterie geladene Energie",
           "discharge_energy_entity": "Batterie entladene Energie",
-          "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
           "pv_production_entity": "PV-Erzeugung",
-          "pv_forecast_entry": "PV-Prognose",
-          "pv_forecast_factor": "Faktor PV-Prognose",
-          "base_load": "Grundlast (Rückfallwert)",
-          "load_share": "Anteil am Hausverbrauch",
-          "learning_days": "Lernzeitraum"
+          "pv_forecast_entry": "PV-Prognose"
         },
         "data_description": {
           "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
-          "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
           "pv_power_entity": "AC-Leistung, die die PV-/Batterie-Wechselrichter ins Haus speisen; wird zur Netzleistung addiert, um den Verbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Inverter Output Watts“ (je Wechselrichter einer).",
-          "battery_ac_charge_power_entity": "Leistung, die die Batterie(n) aus der Steckdose ziehen (wird vom Verbrauch abgezogen). Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
           "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
-          "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
           "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
-          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden.",
-          "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
-          "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
-          "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
-          "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "grid_export_power_entity": "Einspeiseleistung (optional)",
+              "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+              "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+              "pv_forecast_factor": "Faktor PV-Prognose",
+              "base_load": "Grundlast (Rückfallwert)",
+              "load_share": "Anteil am Hausverbrauch",
+              "learning_days": "Lernzeitraum"
+            },
+            "data_description": {
+              "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
+              "battery_ac_charge_power_entity": "Leistung, die die Batterie(n) aus der Steckdose ziehen (wird vom Verbrauch abgezogen). Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
+              "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
+              "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
+              "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
+              "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
+              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+            }
+          }
         }
       }
     },
@@ -183,26 +199,36 @@
         "data": {
           "soc_entity": "Batterie-Ladestand",
           "capacity_kwh": "Nutzbare Kapazität",
-          "min_soc": "Minimaler Ladestand",
-          "max_soc": "Maximaler Ladestand",
           "max_charge_power": "Max. Ladeleistung aus dem Netz",
-          "max_discharge_power": "Max. Entladeleistung",
-          "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
-          "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden",
-          "soc_fallback_entity": "Zweiter Ladestand-Sensor (optional)",
-          "soc_estimate": "Ladestand bei Ausfällen schätzen"
+          "max_discharge_power": "Max. Entladeleistung"
         },
         "data_description": {
           "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
           "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh. Nutzbare, nicht Nenn-Kapazität. Beispiel: 1,0 bei einem 1-kWh-Balkonspeicher, 5,1 bei einem Hausspeicher.",
-          "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
-          "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
           "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
-          "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
-          "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-          "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
-          "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
-          "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
+          "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "min_soc": "Minimaler Ladestand",
+              "max_soc": "Maximaler Ladestand",
+              "round_trip_efficiency": "Gesamtwirkungsgrad (Laden + Entladen)",
+              "use_measured_efficiency": "Gemessenen Wirkungsgrad verwenden",
+              "soc_fallback_entity": "Zweiter Ladestand-Sensor (optional)",
+              "soc_estimate": "Ladestand bei Ausfällen schätzen"
+            },
+            "data_description": {
+              "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
+              "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
+              "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
+              "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+              "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+              "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
+            }
+          }
         }
       },
       "prices": {
@@ -212,43 +238,71 @@
           "price_source": "Preisquelle",
           "tibber_home": "Tibber-Zuhause (optional)",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
-          "price_entity": "Preis-Sensor",
-          "price_markup": "Zusatzkosten (netto)",
-          "price_vat": "Mehrwertsteuer",
-          "feed_in_price": "Einspeisevergütung"
+          "price_entity": "Preis-Sensor"
         },
         "data_description": {
           "price_source": "Woher die dynamischen Strompreise kommen.",
           "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
           "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
-          "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
-          "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
-          "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
-          "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+          "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "price_markup": "Zusatzkosten (netto)",
+              "price_vat": "Mehrwertsteuer",
+              "feed_in_price": "Einspeisevergütung"
+            },
+            "data_description": {
+              "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
+              "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
+              "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+            }
+          }
         }
       },
       "strategy": {
         "title": "Strategie",
         "description": "Schwellen und netzdienlicher Betrieb. Der Planer optimiert immer die Kosten; diese Einstellungen ergänzen feste Regeln.",
         "data": {
-          "cycle_cost": "Mindest-Preisvorteil",
           "always_charge_price": "Immer laden unter (optional)",
           "negative_price_charge": "Bei negativen Preisen voll laden",
-          "grid_friendly": "Netzdienliches PV-Laden",
-          "grid_signal": "Netzsignal",
-          "grid_signal_entity": "Signal-Sensor (optional)",
-          "grid_signal_high_means": "Ein hoher Signalwert bedeutet",
-          "grid_friendly_reserve": "Reserve"
+          "grid_friendly": "Netzdienliches PV-Laden"
         },
         "data_description": {
-          "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh.",
           "always_charge_price": "In jeder Phase mit Preisen bis zu diesem Wert wird die Batterie bis zum maximalen Ladestand gefüllt – in den günstigsten Zeitabschnitten dieser Phase, nicht unbedingt sofort. Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
           "negative_price_charge": "In jeder Phase mit negativen Preisen wird die Batterie bis zum maximalen Ladestand gefüllt, bevorzugt in den negativsten Zeitabschnitten. Hinweis: Endkundenpreise inkl. Entgelten und Steuern (z. B. Tibber) sind selten negativ.",
-          "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
-          "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
-          "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
-          "grid_signal_high_means": "Nur bei „eigener Sensor“.",
-          "grid_friendly_reserve": "Wie viel mehr PV als zum Füllen nötig prognostiziert sein muss, bevor zuerst eingespeist wird. Beispiel: 30 %."
+          "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "cycle_cost": "Mindest-Preisvorteil"
+            },
+            "data_description": {
+              "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh."
+            }
+          },
+          "grid_friendly_options": {
+            "name": "Netzdienliches Laden",
+            "description": "Nur relevant, wenn netzdienliches PV-Laden eingeschaltet ist.",
+            "data": {
+              "grid_signal": "Netzsignal",
+              "grid_signal_entity": "Signal-Sensor (optional)",
+              "grid_signal_high_means": "Ein hoher Signalwert bedeutet",
+              "grid_friendly_reserve": "Reserve"
+            },
+            "data_description": {
+              "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
+              "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
+              "grid_signal_high_means": "Nur bei „eigener Sensor“.",
+              "grid_friendly_reserve": "Wie viel mehr PV als zum Füllen nötig prognostiziert sein muss, bevor zuerst eingespeist wird. Beispiel: 30 %."
+            }
+          }
         }
       },
       "control": {
@@ -257,22 +311,32 @@
         "data": {
           "charge_switch": "Schalter Netzladen",
           "charge_power_number": "Ladeleistung Netzladen",
-          "discharge_switch": "Schalter Entladen",
           "mode_select": "Modus-Auswahl (optional)",
-          "discharge_power_number": "Entladeleistung",
-          "discharge_mode": "Art der Entladeleistung",
-          "discharge_fixed_power": "Feste Entladeleistung",
-          "regulation_interval": "Mindestabstand zwischen Änderungen"
+          "discharge_power_number": "Entladeleistung"
         },
         "data_description": {
           "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
           "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
-          "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
           "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Im nächsten Schritt ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“).",
-          "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
-          "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-          "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“)."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "discharge_switch": "Schalter Entladen",
+              "discharge_mode": "Art der Entladeleistung",
+              "discharge_fixed_power": "Feste Entladeleistung",
+              "regulation_interval": "Mindestabstand zwischen Änderungen"
+            },
+            "data_description": {
+              "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
+              "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
+              "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
+              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+            }
+          }
         }
       },
       "control_select": {
@@ -296,33 +360,43 @@
         "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad. Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
         "data": {
           "grid_power_entity": "Netzleistung",
-          "grid_export_power_entity": "Einspeiseleistung (optional)",
           "pv_power_entity": "Wechselrichter-Ausgangsleistung",
-          "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
           "charge_energy_entity": "Batterie geladene Energie",
           "discharge_energy_entity": "Batterie entladene Energie",
-          "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
           "pv_production_entity": "PV-Erzeugung",
-          "pv_forecast_entry": "PV-Prognose",
-          "pv_forecast_factor": "Faktor PV-Prognose",
-          "base_load": "Grundlast (Rückfallwert)",
-          "load_share": "Anteil am Hausverbrauch",
-          "learning_days": "Lernzeitraum"
+          "pv_forecast_entry": "PV-Prognose"
         },
         "data_description": {
           "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
-          "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
           "pv_power_entity": "AC-Leistung, die die PV-/Batterie-Wechselrichter ins Haus speisen; wird zur Netzleistung addiert, um den Verbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Inverter Output Watts“ (je Wechselrichter einer).",
-          "battery_ac_charge_power_entity": "Leistung, die die Batterie(n) aus der Steckdose ziehen (wird vom Verbrauch abgezogen). Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
           "charge_energy_entity": "Energiezähler in kWh der geladenen Energie. Mehrere Zähler (z. B. von AC + von DC) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energiezähler in kWh der entladenen Energie. Mehrere Zähler werden addiert. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
-          "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
           "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
-          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden.",
-          "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
-          "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
-          "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
-          "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
+            "data": {
+              "grid_export_power_entity": "Einspeiseleistung (optional)",
+              "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+              "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+              "pv_forecast_factor": "Faktor PV-Prognose",
+              "base_load": "Grundlast (Rückfallwert)",
+              "load_share": "Anteil am Hausverbrauch",
+              "learning_days": "Lernzeitraum"
+            },
+            "data_description": {
+              "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
+              "battery_ac_charge_power_entity": "Leistung, die die Batterie(n) aus der Steckdose ziehen (wird vom Verbrauch abgezogen). Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: AC-Eingangsleistung der Batterie.",
+              "grid_charge_energy_entity": "Eigener Zähler für AC-Laden. Ohne ihn zählt Energie, die während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh (Gesamtzähler). Beispiel: EcoFlow „Battery Charge Energy from AC“.",
+              "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
+              "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
+              "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
+              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+            }
+          }
         }
       },
       "init": {

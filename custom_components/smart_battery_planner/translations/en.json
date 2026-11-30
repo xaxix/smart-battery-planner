@@ -3,32 +3,42 @@
     "step": {
       "user": {
         "title": "Battery",
-        "description": "Works with any battery, meter and price provider. Detected in your installation: **{detected}**. Matching entities are pre-filled in all steps – please check them. Everything can be changed later in the options.",
+        "description": "Works with any battery, meter and price provider. Detected in your installation: **{detected}**. Matching entities are pre-filled in all steps – please check them. Rarely needed settings are under „Advanced“; the strategy (price thresholds, grid friendly charging) is set later in the options menu.",
         "data": {
           "name": "Name",
           "soc_entity": "Battery state of charge",
           "capacity_kwh": "Usable capacity",
-          "min_soc": "Minimum state of charge",
-          "max_soc": "Maximum state of charge",
           "max_charge_power": "Max. grid charging power",
-          "max_discharge_power": "Max. discharging power",
-          "round_trip_efficiency": "Round-trip efficiency",
-          "use_measured_efficiency": "Use measured efficiency",
-          "soc_fallback_entity": "Second state of charge sensor (optional)",
-          "soc_estimate": "Estimate state of charge during outages"
+          "max_discharge_power": "Max. discharging power"
         },
         "data_description": {
           "name": "Name of this planner (shown as device).",
           "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
           "capacity_kwh": "Usable battery capacity in kWh. Usable, not nominal capacity. Example: 1.0 for a 1 kWh balcony storage, 5.1 for a home storage.",
-          "min_soc": "The planner never discharges below this value. Example: 10 %.",
-          "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
           "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
-          "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
-          "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
-          "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
-          "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the sensors in step 'Measurement & forecast'."
+          "max_discharge_power": "Maximum output power to the house. Example: 800 W."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "min_soc": "Minimum state of charge",
+              "max_soc": "Maximum state of charge",
+              "round_trip_efficiency": "Round-trip efficiency",
+              "use_measured_efficiency": "Use measured efficiency",
+              "soc_fallback_entity": "Second state of charge sensor (optional)",
+              "soc_estimate": "Estimate state of charge during outages"
+            },
+            "data_description": {
+              "min_soc": "The planner never discharges below this value. Example: 10 %.",
+              "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
+              "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
+              "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
+              "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
+              "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the sensors in step 'Measurement & forecast'."
+            }
+          }
         }
       },
       "prices": {
@@ -38,43 +48,29 @@
           "price_source": "Price source",
           "tibber_home": "Tibber home (optional)",
           "nordpool_entry": "Nord Pool entry (optional)",
-          "price_entity": "Price sensor",
-          "price_markup": "Additional costs (net)",
-          "price_vat": "VAT",
-          "feed_in_price": "Feed-in compensation"
+          "price_entity": "Price sensor"
         },
         "data_description": {
           "price_source": "Where to get the dynamic electricity prices from.",
           "tibber_home": "Name of the Tibber home if you have more than one. Example: Home.",
           "nordpool_entry": "Defaults to the first Nord Pool entry.",
-          "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor.",
-          "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
-          "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
-          "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
-        }
-      },
-      "strategy": {
-        "title": "Strategy",
-        "description": "Thresholds and grid friendly operation. The planner always optimizes costs; these settings add rules on top.",
-        "data": {
-          "cycle_cost": "Minimum price advantage",
-          "always_charge_price": "Always charge below (optional)",
-          "negative_price_charge": "Charge fully at negative prices",
-          "grid_friendly": "Grid friendly PV charging",
-          "grid_signal": "Grid signal",
-          "grid_signal_entity": "Signal sensor (optional)",
-          "grid_signal_high_means": "A high signal value means",
-          "grid_friendly_reserve": "Reserve"
+          "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor."
         },
-        "data_description": {
-          "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh.",
-          "always_charge_price": "In every phase with prices at or below this value the battery is filled up to the maximum state of charge – in the cheapest slots of that phase, not necessarily right away. Leave empty to disable. Example: 5 ct/kWh.",
-          "negative_price_charge": "In every phase of negative prices the battery is filled to the maximum state of charge, using the most negative slots first. Note: end-customer prices incl. fees and taxes (e.g. Tibber) are rarely negative.",
-          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
-          "grid_signal": "What decides when feeding in helps most.",
-          "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
-          "grid_signal_high_means": "Only for 'own sensor'.",
-          "grid_friendly_reserve": "How much more PV must be forecast than needed to fill the battery before feeding in first. Example: 30 %."
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "price_markup": "Additional costs (net)",
+              "price_vat": "VAT",
+              "feed_in_price": "Feed-in compensation"
+            },
+            "data_description": {
+              "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
+              "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
+              "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
+            }
+          }
         }
       },
       "control": {
@@ -83,22 +79,32 @@
         "data": {
           "charge_switch": "Grid charging switch",
           "charge_power_number": "Grid charging power",
-          "discharge_switch": "Discharge switch",
           "mode_select": "Mode selection (optional)",
-          "discharge_power_number": "Discharge power",
-          "discharge_mode": "Discharge power mode",
-          "discharge_fixed_power": "Fixed discharge power",
-          "regulation_interval": "Minimum time between changes"
+          "discharge_power_number": "Discharge power"
         },
         "data_description": {
           "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
           "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
-          "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
           "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). In the next step you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (step 'Measurement & forecast').",
-          "discharge_mode": "Fixed power or follow the grid meter (zero export).",
-          "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-          "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (step 'Measurement & forecast')."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "discharge_switch": "Discharge switch",
+              "discharge_mode": "Discharge power mode",
+              "discharge_fixed_power": "Fixed discharge power",
+              "regulation_interval": "Minimum time between changes"
+            },
+            "data_description": {
+              "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
+              "discharge_mode": "Fixed power or follow the grid meter (zero export).",
+              "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
+              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+            }
+          }
         }
       },
       "control_select": {
@@ -122,33 +128,43 @@
         "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency. Pre-filled values were detected automatically – please check them.",
         "data": {
           "grid_power_entity": "Grid power",
-          "grid_export_power_entity": "Grid export power (optional)",
           "pv_power_entity": "Inverter output power",
-          "battery_ac_charge_power_entity": "Battery AC charging power",
           "charge_energy_entity": "Battery charged energy",
           "discharge_energy_entity": "Battery discharged energy",
-          "grid_charge_energy_entity": "Grid charged energy (optional)",
           "pv_production_entity": "PV production",
-          "pv_forecast_entry": "PV forecast",
-          "pv_forecast_factor": "PV forecast factor",
-          "base_load": "Fallback base load",
-          "load_share": "Share of household consumption",
-          "learning_days": "Learning period"
+          "pv_forecast_entry": "PV forecast"
         },
         "data_description": {
           "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
-          "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
           "pv_power_entity": "AC power the PV/battery inverter(s) feed into the house, added to the grid power to get the consumption. With several systems select all inverters. Unit: W or kW. Example: EcoFlow PowerStream „Inverter Output Watts“ (one per inverter).",
-          "battery_ac_charge_power_entity": "Power the battery/batteries draw from a socket (subtracted from consumption). With several systems select all. Unit: W or kW. Example: AC input power of the battery.",
           "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
-          "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
           "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
-          "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery.",
-          "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
-          "base_load": "Used until consumption has been learned. Example: 150–400 W.",
-          "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
-          "learning_days": "Days of history used for the consumption profile. Example: 28 days."
+          "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "grid_export_power_entity": "Grid export power (optional)",
+              "battery_ac_charge_power_entity": "Battery AC charging power",
+              "grid_charge_energy_entity": "Grid charged energy (optional)",
+              "pv_forecast_factor": "PV forecast factor",
+              "base_load": "Fallback base load",
+              "load_share": "Share of household consumption",
+              "learning_days": "Learning period"
+            },
+            "data_description": {
+              "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
+              "battery_ac_charge_power_entity": "Power the battery/batteries draw from a socket (subtracted from consumption). With several systems select all. Unit: W or kW. Example: AC input power of the battery.",
+              "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
+              "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
+              "base_load": "Used until consumption has been learned. Example: 150–400 W.",
+              "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
+              "learning_days": "Days of history used for the consumption profile. Example: 28 days."
+            }
+          }
         }
       }
     },
@@ -183,26 +199,36 @@
         "data": {
           "soc_entity": "Battery state of charge",
           "capacity_kwh": "Usable capacity",
-          "min_soc": "Minimum state of charge",
-          "max_soc": "Maximum state of charge",
           "max_charge_power": "Max. grid charging power",
-          "max_discharge_power": "Max. discharging power",
-          "round_trip_efficiency": "Round-trip efficiency",
-          "use_measured_efficiency": "Use measured efficiency",
-          "soc_fallback_entity": "Second state of charge sensor (optional)",
-          "soc_estimate": "Estimate state of charge during outages"
+          "max_discharge_power": "Max. discharging power"
         },
         "data_description": {
           "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
           "capacity_kwh": "Usable battery capacity in kWh. Usable, not nominal capacity. Example: 1.0 for a 1 kWh balcony storage, 5.1 for a home storage.",
-          "min_soc": "The planner never discharges below this value. Example: 10 %.",
-          "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
           "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
-          "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
-          "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-          "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
-          "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
-          "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the sensors in step 'Measurement & forecast'."
+          "max_discharge_power": "Maximum output power to the house. Example: 800 W."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "min_soc": "Minimum state of charge",
+              "max_soc": "Maximum state of charge",
+              "round_trip_efficiency": "Round-trip efficiency",
+              "use_measured_efficiency": "Use measured efficiency",
+              "soc_fallback_entity": "Second state of charge sensor (optional)",
+              "soc_estimate": "Estimate state of charge during outages"
+            },
+            "data_description": {
+              "min_soc": "The planner never discharges below this value. Example: 10 %.",
+              "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
+              "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
+              "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
+              "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
+              "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the sensors in step 'Measurement & forecast'."
+            }
+          }
         }
       },
       "prices": {
@@ -212,43 +238,71 @@
           "price_source": "Price source",
           "tibber_home": "Tibber home (optional)",
           "nordpool_entry": "Nord Pool entry (optional)",
-          "price_entity": "Price sensor",
-          "price_markup": "Additional costs (net)",
-          "price_vat": "VAT",
-          "feed_in_price": "Feed-in compensation"
+          "price_entity": "Price sensor"
         },
         "data_description": {
           "price_source": "Where to get the dynamic electricity prices from.",
           "tibber_home": "Name of the Tibber home if you have more than one. Example: Home.",
           "nordpool_entry": "Defaults to the first Nord Pool entry.",
-          "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor.",
-          "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
-          "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
-          "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
+          "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "price_markup": "Additional costs (net)",
+              "price_vat": "VAT",
+              "feed_in_price": "Feed-in compensation"
+            },
+            "data_description": {
+              "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
+              "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
+              "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
+            }
+          }
         }
       },
       "strategy": {
         "title": "Strategy",
         "description": "Thresholds and grid friendly operation. The planner always optimizes costs; these settings add rules on top.",
         "data": {
-          "cycle_cost": "Minimum price advantage",
           "always_charge_price": "Always charge below (optional)",
           "negative_price_charge": "Charge fully at negative prices",
-          "grid_friendly": "Grid friendly PV charging",
-          "grid_signal": "Grid signal",
-          "grid_signal_entity": "Signal sensor (optional)",
-          "grid_signal_high_means": "A high signal value means",
-          "grid_friendly_reserve": "Reserve"
+          "grid_friendly": "Grid friendly PV charging"
         },
         "data_description": {
-          "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh.",
           "always_charge_price": "In every phase with prices at or below this value the battery is filled up to the maximum state of charge – in the cheapest slots of that phase, not necessarily right away. Leave empty to disable. Example: 5 ct/kWh.",
           "negative_price_charge": "In every phase of negative prices the battery is filled to the maximum state of charge, using the most negative slots first. Note: end-customer prices incl. fees and taxes (e.g. Tibber) are rarely negative.",
-          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
-          "grid_signal": "What decides when feeding in helps most.",
-          "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
-          "grid_signal_high_means": "Only for 'own sensor'.",
-          "grid_friendly_reserve": "How much more PV must be forecast than needed to fill the battery before feeding in first. Example: 30 %."
+          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "cycle_cost": "Minimum price advantage"
+            },
+            "data_description": {
+              "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh."
+            }
+          },
+          "grid_friendly_options": {
+            "name": "Grid friendly charging",
+            "description": "Only relevant if grid friendly PV charging is switched on.",
+            "data": {
+              "grid_signal": "Grid signal",
+              "grid_signal_entity": "Signal sensor (optional)",
+              "grid_signal_high_means": "A high signal value means",
+              "grid_friendly_reserve": "Reserve"
+            },
+            "data_description": {
+              "grid_signal": "What decides when feeding in helps most.",
+              "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
+              "grid_signal_high_means": "Only for 'own sensor'.",
+              "grid_friendly_reserve": "How much more PV must be forecast than needed to fill the battery before feeding in first. Example: 30 %."
+            }
+          }
         }
       },
       "control": {
@@ -257,22 +311,32 @@
         "data": {
           "charge_switch": "Grid charging switch",
           "charge_power_number": "Grid charging power",
-          "discharge_switch": "Discharge switch",
           "mode_select": "Mode selection (optional)",
-          "discharge_power_number": "Discharge power",
-          "discharge_mode": "Discharge power mode",
-          "discharge_fixed_power": "Fixed discharge power",
-          "regulation_interval": "Minimum time between changes"
+          "discharge_power_number": "Discharge power"
         },
         "data_description": {
           "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
           "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
-          "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
           "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). In the next step you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (step 'Measurement & forecast').",
-          "discharge_mode": "Fixed power or follow the grid meter (zero export).",
-          "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-          "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (step 'Measurement & forecast')."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "discharge_switch": "Discharge switch",
+              "discharge_mode": "Discharge power mode",
+              "discharge_fixed_power": "Fixed discharge power",
+              "regulation_interval": "Minimum time between changes"
+            },
+            "data_description": {
+              "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
+              "discharge_mode": "Fixed power or follow the grid meter (zero export).",
+              "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
+              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+            }
+          }
         }
       },
       "control_select": {
@@ -296,33 +360,43 @@
         "description": "Optional sensors for consumption learning, PV forecast, savings and efficiency. Pre-filled values were detected automatically – please check them.",
         "data": {
           "grid_power_entity": "Grid power",
-          "grid_export_power_entity": "Grid export power (optional)",
           "pv_power_entity": "Inverter output power",
-          "battery_ac_charge_power_entity": "Battery AC charging power",
           "charge_energy_entity": "Battery charged energy",
           "discharge_energy_entity": "Battery discharged energy",
-          "grid_charge_energy_entity": "Grid charged energy (optional)",
           "pv_production_entity": "PV production",
-          "pv_forecast_entry": "PV forecast",
-          "pv_forecast_factor": "PV forecast factor",
-          "base_load": "Fallback base load",
-          "load_share": "Share of household consumption",
-          "learning_days": "Learning period"
+          "pv_forecast_entry": "PV forecast"
         },
         "data_description": {
           "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
-          "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
           "pv_power_entity": "AC power the PV/battery inverter(s) feed into the house, added to the grid power to get the consumption. With several systems select all inverters. Unit: W or kW. Example: EcoFlow PowerStream „Inverter Output Watts“ (one per inverter).",
-          "battery_ac_charge_power_entity": "Power the battery/batteries draw from a socket (subtracted from consumption). With several systems select all. Unit: W or kW. Example: AC input power of the battery.",
           "charge_energy_entity": "Energy counter(s) in kWh of energy charged. Several counters (e.g. from AC + from DC) are added up. Needed for savings and efficiency. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“ + „… from DC“.",
           "discharge_energy_entity": "Energy counter(s) in kWh of energy discharged. Several counters are added up. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Discharge Energy to AC“ + „… to DC“.",
-          "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
           "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
-          "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery.",
-          "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
-          "base_load": "Used until consumption has been learned. Example: 150–400 W.",
-          "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
-          "learning_days": "Days of history used for the consumption profile. Example: 28 days."
+          "pv_forecast_entry": "Forecast.Solar, Solcast or another energy forecast integration. Example: the Forecast.Solar entry of the panels charging this battery."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Rarely needed settings with sensible defaults.",
+            "data": {
+              "grid_export_power_entity": "Grid export power (optional)",
+              "battery_ac_charge_power_entity": "Battery AC charging power",
+              "grid_charge_energy_entity": "Grid charged energy (optional)",
+              "pv_forecast_factor": "PV forecast factor",
+              "base_load": "Fallback base load",
+              "load_share": "Share of household consumption",
+              "learning_days": "Learning period"
+            },
+            "data_description": {
+              "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
+              "battery_ac_charge_power_entity": "Power the battery/batteries draw from a socket (subtracted from consumption). With several systems select all. Unit: W or kW. Example: AC input power of the battery.",
+              "grid_charge_energy_entity": "Separate counter for AC charging. Without it, energy charged while grid charging is active counts as grid energy. Unit: kWh or Wh (total counter). Example: EcoFlow „Battery Charge Energy from AC“.",
+              "pv_forecast_factor": "Scales the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. Example: 1.0.",
+              "base_load": "Used until consumption has been learned. Example: 150–400 W.",
+              "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
+              "learning_days": "Days of history used for the consumption profile. Example: 28 days."
+            }
+          }
         }
       },
       "init": {

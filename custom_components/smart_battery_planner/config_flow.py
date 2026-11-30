@@ -20,6 +20,7 @@ from homeassistant.const import (
     UnitOfPower,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     ConfigEntrySelector,
@@ -159,6 +160,73 @@ OPTIONAL_ENTITY_KEYS = (
     *SELECT_OPTION_KEYS,
     CONF_SOC_FALLBACK,
 )
+
+
+# Fields shown in collapsed sections; everything else is always visible.
+ADVANCED = "advanced"
+GRID_FRIENDLY_SECTION = "grid_friendly_options"
+SECTION_KEYS = (ADVANCED, GRID_FRIENDLY_SECTION)
+FIELD_SECTIONS: dict[str, str] = {
+    # battery
+    CONF_MIN_SOC: ADVANCED,
+    CONF_MAX_SOC: ADVANCED,
+    CONF_EFFICIENCY: ADVANCED,
+    CONF_USE_MEASURED_EFFICIENCY: ADVANCED,
+    CONF_SOC_FALLBACK: ADVANCED,
+    CONF_SOC_ESTIMATE: ADVANCED,
+    # prices
+    CONF_PRICE_MARKUP: ADVANCED,
+    CONF_PRICE_VAT: ADVANCED,
+    CONF_FEED_IN_PRICE: ADVANCED,
+    # control
+    CONF_DISCHARGE_SWITCH: ADVANCED,
+    CONF_DISCHARGE_MODE: ADVANCED,
+    CONF_DISCHARGE_FIXED_W: ADVANCED,
+    CONF_REGULATION_INTERVAL: ADVANCED,
+    # measurement
+    CONF_GRID_EXPORT_POWER: ADVANCED,
+    CONF_BATTERY_AC_CHARGE_POWER: ADVANCED,
+    CONF_GRID_CHARGE_ENERGY: ADVANCED,
+    CONF_PV_FORECAST_FACTOR: ADVANCED,
+    CONF_BASE_LOAD_W: ADVANCED,
+    CONF_LEARNING_DAYS: ADVANCED,
+    CONF_LOAD_SHARE: ADVANCED,
+    # strategy
+    CONF_CYCLE_COST: ADVANCED,
+    CONF_GRID_SIGNAL: GRID_FRIENDLY_SECTION,
+    CONF_GRID_SIGNAL_ENTITY: GRID_FRIENDLY_SECTION,
+    CONF_GRID_SIGNAL_HIGH_MEANS: GRID_FRIENDLY_SECTION,
+    CONF_GRID_FRIENDLY_RESERVE: GRID_FRIENDLY_SECTION,
+}
+
+
+def sectioned(schema: vol.Schema) -> vol.Schema:
+    """Move rarely needed fields of a flat schema into collapsed sections."""
+    basic: dict[Any, Any] = {}
+    groups: dict[str, dict[Any, Any]] = {}
+    for marker, validator in schema.schema.items():
+        name = FIELD_SECTIONS.get(str(marker))
+        if name:
+            groups.setdefault(name, {})[marker] = validator
+        else:
+            basic[marker] = validator
+    for name in SECTION_KEYS:
+        if name in groups:
+            basic[vol.Required(name, default={})] = section(
+                vol.Schema(groups[name]), {"collapsed": True}
+            )
+    return vol.Schema(basic)
+
+
+def flatten(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Section values back to a flat mapping (as stored in the options)."""
+    flat: dict[str, Any] = {}
+    for key, value in user_input.items():
+        if key in SECTION_KEYS and isinstance(value, dict):
+            flat.update(value)
+        else:
+            flat[key] = value
+    return flat
 
 
 def _number(minimum: float, maximum: float, step: float, unit: str | None = None) -> NumberSelector:
@@ -550,13 +618,19 @@ class _FlowMixin:
         placeholders: dict[str, str] | None = None,
     ):
         errors = dict(errors or {})
-        visible = {str(marker) for marker in schema.schema}
+        schema = sectioned(schema)
+        suggestions = dict(self._data)
+        for name in SECTION_KEYS:
+            suggestions[name] = {
+                key: value for key, value in self._data.items() if FIELD_SECTIONS.get(key) == name
+            }
+        visible = {str(marker) for marker in schema.schema if str(marker) not in SECTION_KEYS}
         for key in [k for k in errors if k != "base" and k not in visible]:
             # Never attach an error to a field the user can not see.
             errors["base"] = errors.pop(key)
         return self.async_show_form(  # type: ignore[attr-defined]
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(schema, self._data),  # type: ignore[attr-defined]
+            data_schema=self.add_suggested_values_to_schema(schema, suggestions),  # type: ignore[attr-defined]
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -571,6 +645,7 @@ class _FlowMixin:
         """Price source."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = flatten(user_input)
             errors = validate_prices(self.hass, user_input)
             self._merge(prices_schema(), user_input)
             if not errors:
@@ -583,6 +658,7 @@ class _FlowMixin:
         """Charging strategy and grid friendly operation."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = flatten(user_input)
             errors = validate_strategy(self.hass, user_input)
             self._merge(strategy_schema(), user_input)
             if not errors:
@@ -595,6 +671,7 @@ class _FlowMixin:
         """Control entities."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = flatten(user_input)
             errors = validate_control(self.hass, user_input, self._own_entry_id)
             self._merge(control_schema(), user_input)
             if not errors:
@@ -638,6 +715,7 @@ class _FlowMixin:
         schema = await measurement_schema(self.hass)
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = flatten(user_input)
             errors = validate_measurement(self.hass, user_input, self._data)
             self._merge(schema, user_input)
             if not errors:
@@ -678,6 +756,7 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
             self._detected = detection.summary("–")
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = flatten(user_input)
             errors = validate_battery(self.hass, user_input)
             if not errors:
                 await self.async_set_unique_id(user_input[CONF_SOC_ENTITY])
@@ -688,9 +767,8 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         return self._form("user", schema, errors, {"detected": self._detected})
 
     async def _async_next(self, done_step: str) -> ConfigFlowResult:
-        if done_step == "prices":
-            return await self.async_step_strategy()
-        if done_step == "strategy":
+        # The strategy starts with defaults; it is changed later in the options menu.
+        if done_step in ("prices", "strategy"):
             return await self.async_step_control()
         if done_step == "control":
             return await self.async_step_measurement()
@@ -730,6 +808,7 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
         """Battery settings (including the state of charge sensor)."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = flatten(user_input)
             errors = validate_battery(self.hass, user_input, self._own_entry_id)
             if not errors:
                 self._merge(battery_schema(), user_input)

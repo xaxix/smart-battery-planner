@@ -125,7 +125,6 @@ async def test_second_instance_flow(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"price_source": "sensor", "price_entity": "sensor.price"}
     )
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "control"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"charge_switch": "switch.plug_a"}

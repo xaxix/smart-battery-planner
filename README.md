@@ -71,13 +71,19 @@ Nord Pool, Forecast.Solar, Solcast) gibt es zusätzliche Erkennungsregeln; Gerä
 werden genauso gefunden, sofern ihre Entitäten sinnvoll benannt sind. Der Assistent zeigt, was erkannt
 wurde, und füllt alle Schritte vor – **bitte jeden Vorschlag prüfen**, nichts wird ungefragt übernommen.
 
-| Schritt | Was du angibst |
-|---|---|
-| **Batterie** | Ladestand-Sensor (%), nutzbare Kapazität, min./max. Ladestand, max. Lade-/Entladeleistung, Wirkungsgrad (Startwert, z. B. 85 %) |
-| **Strompreis** | Tibber (offizielle Integration), Nord Pool (Core) oder ein Sensor mit Preisprognose-Attributen (z. B. Nord Pool HACS, EPEX Spot, ENTSO-E). Für reine Börsenpreise: Zusatzkosten + MwSt. Einspeisevergütung |
-| **Strategie** | Mindest-Preisvorteil, „Immer laden unter“-Schwelle, Laden bei negativen Preisen, netzdienliches PV-Laden (siehe unten) |
-| **Steuerung** | Schalter fürs Netzladen und/oder Ladeleistung, Schalter fürs Entladen und/oder Entladeleistung, optional eine **Modus-Auswahl** (z. B. Betriebs- oder Prioritätsmodus), deren Optionen du den Aktionen zuordnest. Feste Leistung oder Nulleinspeisung. Leer lassen = nur Empfehlungen |
-| **Messung & Prognose** | Netzleistung (Zähler), Wechselrichter-Ausgangsleistung, Energiezähler geladen/entladen (für Ersparnis & Wirkungsgrad; mehrere Zähler werden addiert), PV-Prognose |
+Die Einrichtung führt durch vier Schritte. Jeder Schritt zeigt nur die wichtigsten Felder; selten
+benötigte Einstellungen liegen im eingeklappten Abschnitt **„Erweitert“** und starten mit sinnvollen
+Standardwerten.
+
+| Schritt | sichtbar | unter „Erweitert“ |
+|---|---|---|
+| **Batterie** | Ladestand-Sensor, nutzbare Kapazität, max. Lade- und Entladeleistung | min./max. Ladestand, Wirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen |
+| **Strompreis** | Preisquelle: Tibber, Nord Pool oder ein Sensor mit Preisprognose-Attributen (z. B. Nord Pool HACS, EPEX Spot, ENTSO-E) | Zusatzkosten und MwSt. (für reine Börsenpreise), Einspeisevergütung |
+| **Steuerung** | Schalter und Leistung fürs Netzladen, Entladeleistung, **Modus-Auswahl** (Optionen werden danach den Aktionen zugeordnet). Leer lassen = nur Empfehlungen | Schalter Entladen, feste Leistung oder Nulleinspeisung, Mindestabstand zwischen Änderungen |
+| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, PV-Faktor, Grundlast, Lernzeitraum, Anteil am Hausverbrauch |
+
+Die **Strategie** (Preisschwellen, negative Preise, netzdienliches Laden) startet mit Standardwerten und
+wird bei Bedarf später im Menü der Optionen eingestellt – siehe [Strategie-Optionen](#strategie-optionen).
 
 ### Empfohlene Einstellungen
 

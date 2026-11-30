@@ -153,8 +153,6 @@ async def test_config_flow(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PRICE_SOURCE: "sensor", "price_entity": "sensor.price"}
     )
-    assert result["step_id"] == "strategy"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "control"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "measurement"
@@ -218,8 +216,6 @@ async def test_config_flow_unit_validation(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_PRICE_SOURCE: "sensor", "price_entity": "sensor.price"}
     )
-    assert result["step_id"] == "strategy"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["step_id"] == "control"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_DISCHARGE_POWER_NUMBER: "number.output_kw"}
