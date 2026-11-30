@@ -6,6 +6,7 @@
     "frontend",
     "http",
     "nordpool",
+    "panel_custom",
     "recorder",
     "tibber"
   ],
@@ -14,12 +15,13 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "recorder"
+    "recorder",
+    "websocket_api"
   ],
   "documentation": "https://github.com/xaxix/smart-battery-planner",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/xaxix/smart-battery-planner/issues",
   "requirements": [],
-  "version": "0.11.0"
+  "version": "1.0.0"
 }

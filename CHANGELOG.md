@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.0.0] – 2026-11-30
+
+Erste stabile Version: Planung, Steuerung, Auswertung, Dashboard-Karte, Einrichtungs-Assistent und
+jetzt eine eigene Seite in der Seitenleiste.
+
+### Neu
+- **Seitenleiste „Battery Planner“** (für Administratoren): *Übersicht* mit Aktion, Modus (direkt
+  umschaltbar), Ladestand mit Quelle, Preis, Ersparnis und Wirkungsgrad sowie der Dashboard-Karte;
+  *Einstellungen* mit allen Bereichen der Konfiguration auf einer Seite – gleiche Felder, Erklärungen
+  und Prüfungen wie unter *Konfigurieren*, jeder Bereich einzeln speicherbar. Bei mehreren Instanzen
+  oben auswählbar.
+- Leert man in der Seitenleiste ein optionales Feld, wird der Wert entfernt.
+
 ## [0.11.0] – 2026-11-30
 
 ### Neu
@@ -221,6 +234,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.0.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.0
 [0.11.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.11.0
 [0.10.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.10.0
 [0.9.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.2

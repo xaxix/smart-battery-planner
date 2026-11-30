@@ -241,7 +241,7 @@ def sectioned(schema: vol.Schema) -> vol.Schema:
     return vol.Schema(basic)
 
 
-def _defaults(schema: vol.Schema) -> dict[str, Any]:
+def schema_defaults(schema: vol.Schema) -> dict[str, Any]:
     """Schema defaults, shown for settings an older version did not store yet."""
     return {
         str(marker): marker.default()
@@ -728,7 +728,7 @@ class _FlowMixin:
     def _flat_input(self, schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
         """Flatten the sections; a section that was not submitted keeps its values."""
         flat = flatten(user_input)
-        fallback = _defaults(schema) | self._data
+        fallback = schema_defaults(schema) | self._data
         for marker in schema.schema:
             key = str(marker)
             name = FIELD_SECTIONS.get(key)
@@ -744,7 +744,7 @@ class _FlowMixin:
         placeholders: dict[str, str] | None = None,
     ):
         errors = dict(errors or {})
-        suggestions = _defaults(schema) | self._data
+        suggestions = schema_defaults(schema) | self._data
         schema = sectioned(schema)
         for name in SECTION_KEYS:
             suggestions[name] = {

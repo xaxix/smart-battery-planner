@@ -169,6 +169,8 @@ Die Integration stellt den Modus dann passend zur geplanten Aktion um.
 
 ### Wie ändere ich Einstellungen später?
 
+Am einfachsten über die Seitenleiste: **Battery Planner → Einstellungen** zeigt alle Bereiche auf
+einer Seite; jeder Bereich wird einzeln gespeichert. Alternativ:
 *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
 Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. **Anlage & Assistent**
 stellt die Fragen zur Anlage erneut und erkennt die Entitäten neu. Selten benötigte Felder

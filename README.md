@@ -28,7 +28,7 @@ genannt.
 
 **Inhalt:** [Was sie macht](#was-sie-macht) · [Was du brauchst](#was-du-brauchst) ·
 [Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
-[Modi und Aktionen](#modi-und-aktionen) · [Dashboard-Karte](#dashboard-karte) ·
+[Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-battery-planner) · [Dashboard-Karte](#dashboard-karte) ·
 [Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
 [Wie gerechnet wird](#wie-gerechnet-wird) · [Begriffe](#begriffe)
 
@@ -50,6 +50,8 @@ genannt.
   netzdienliches PV-Laden.
 - **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
 - **Misst den echten Wirkungsgrad** der Batterie automatisch.
+- **Eigene Seite in der Seitenleiste:** Übersicht mit Diagramm, Ladestand, Ersparnis und Modus – und
+  alle Einstellungen auf einer Seite.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
@@ -200,6 +202,22 @@ Der Plan besteht aus **Aktionen** je Viertelstunde (Sensor `sensor.*_aktion`):
 | **Halten** | Die Batterie gibt nichts ab und spart ihre Energie für teurere Stunden auf. PV-Strom geht weiter ins Haus, Überschuss lädt die Batterie. |
 | **Entladen** | Die Batterie versorgt das Haus. |
 | **PV einspeisen** | Nur mit netzdienlichem Laden: PV-Strom geht zuerst ins Netz, die Batterie wird später geladen. |
+
+## Seitenleiste „Battery Planner“
+
+Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintrag **Battery Planner**
+(für Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
+
+- **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Ersparnis
+  heute und gesamt, gemessener Wirkungsgrad – darunter die Dashboard-Karte mit Plan und Verlauf.
+- **Einstellungen:** alle Bereiche der Konfiguration – Batterie, Strompreis, Strategie, Steuerung,
+  Modus-Optionen und Messung & Prognose – untereinander auf einer Seite, mit denselben Feldern,
+  Erklärungen und Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die
+  Integration lädt danach mit den neuen Einstellungen.
+- **Anlage & Assistent:** Über *Integration öffnen* gelangst du zu *Konfigurieren → Anlage &
+  Assistent*, um die Fragen zur Anlage erneut zu beantworten.
+
+<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
 
 ## Dashboard-Karte
 
@@ -448,7 +466,8 @@ filling, "fill up when cheap" (when charging / cheapest hours of the day / well 
 consumption margin, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
 devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
-state-of-charge sensor), and a dashboard card with
+state-of-charge sensor), a sidebar page "Battery Planner" with overview and all settings on one
+page, and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
 stored energy. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the

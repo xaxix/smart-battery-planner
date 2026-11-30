@@ -23,6 +23,9 @@ direkt aus dem Repo lesen.
   Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
 - Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede
   Änderung per Render-Vergleich prüfen – mit Standardkonfiguration pixelgleich zum vorherigen Stand.
+- Seitenleiste (`frontend/smart-battery-planner-panel.js`, Websocket-API in `settings.py`): nutzt die
+  Schemas, Prüfungen und Übersetzungen der Optionen – neue Felder dort erscheinen automatisch;
+  Änderungen der Seite im Browser rendern (Übersicht und Einstellungen, Handy und Desktop).
 - CI: `.github/workflows/hassfest.yml`, `hacs.yml`, `tests.yml` (ruff + pytest) – alle drei grün.
 
 ## repo-docs
@@ -33,6 +36,7 @@ direkt aus dem Repo lesen.
   (Schritt- und Abschnittstitel ebenfalls von dort).
 - Version: `custom_components/smart_battery_planner/manifest.json`.
 - Prüfungen: die Befehle unter *Entwicklung* plus `check_docs.py` aus dem Skill.
+- Vorschaubild Seitenleiste: `assets/panel-preview.png`.
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
   `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;
   Kartenvorschau `assets/card-preview.png`.
