@@ -16,6 +16,8 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
 
+<p align="center"><img src="assets/overview.svg" alt="Überblick: Strompreise, PV-Prognose, Stromzähler, Batterie und Wechselrichter fließen in den Planer; er lernt den Verbrauch, berechnet den Plan, wendet Regeln an und sichert den Ladestand ab; heraus kommen Steuerung, Sensoren, Ersparnis, Wirkungsgrad und eine Dashboard-Karte" width="900"></p>
+
 ## Was sie macht
 
 - **Plant Laden und Entladen** für die nächsten bis zu 48 h (so weit Preise bekannt sind).
