@@ -10,7 +10,7 @@ Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Ku
   (wird von `tests/test_translations.py` geprüft).
 - Keine zusätzlichen Python-Abhängigkeiten (`requirements: []`), Ressourcen schonen (Raspberry Pi).
 
-## README-Regeln
+## README- und FAQ-Regeln
 - Beschreiben, was die Integration tut und wie man sie nutzt – keine Listen mit „Grenzen“ oder
   Aussagen darüber, was es nicht gibt (z. B. „keine Zusatzpakete“, „nicht modelliert“).
 - Nur Aussagen, die dem aktuellen Code entsprechen; keine Versionsangaben in Abschnitten.
@@ -22,6 +22,8 @@ Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Ku
 2. `CHANGELOG.md`: neuen Abschnitt mit Datum und Änderungen (Neu / Geändert / Behoben) + Link unten.
 3. `README.md` aktualisieren: Funktionsliste „Was sie macht“, betroffene Abschnitte, englische
    Kurzfassung, ggf. Vorschaubild `assets/card-preview.png`.
+   `FAQ.md` aktualisieren: empfohlene Einstellungen je Gerät und neue häufige Fragen (Antworten aus
+   Nutzer-Rückfragen dort ergänzen). Gerätebeispiele nur in der FAQ pflegen, nicht doppelt.
 4. Release-Text für GitHub vorbereiten (der Nutzer legt das Release selbst an; diese Sitzung darf
    keine Releases, Tags oder Repo-Einstellungen ändern).
 5. Wenn sich der Funktionsumfang geändert hat: neuen Vorschlag für die **Repo-Beschreibung**

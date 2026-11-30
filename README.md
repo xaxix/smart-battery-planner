@@ -12,7 +12,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 > oder Stromtarif stammen. Sie arbeitet vollständig lokal mit diesen Entitäten.
 > EcoFlow, Tibber, Shelly & Co. werden in dieser Anleitung **nur als Beispiele** genannt.
 
-*English summary below.* · [Änderungen je Version (CHANGELOG)](CHANGELOG.md)
+*English summary below.* · [FAQ & empfohlene Einstellungen](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) · [Änderungen je Version (CHANGELOG)](CHANGELOG.md)
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
 
@@ -77,41 +77,11 @@ wurde, und füllt alle Schritte vor – **bitte jeden Vorschlag prüfen**, nicht
 | **Steuerung** | Schalter fürs Netzladen und/oder Ladeleistung, Schalter fürs Entladen und/oder Entladeleistung, optional eine **Modus-Auswahl** (z. B. Betriebs- oder Prioritätsmodus), deren Optionen du den Aktionen zuordnest. Feste Leistung oder Nulleinspeisung. Leer lassen = nur Empfehlungen |
 | **Messung & Prognose** | Netzleistung (Zähler), Wechselrichter-Ausgangsleistung, Energiezähler geladen/entladen (für Ersparnis & Wirkungsgrad; mehrere Zähler werden addiert), PV-Prognose |
 
-### Beispiel-Konfigurationen
+### Empfohlene Einstellungen
 
-Die folgenden Beispiele zeigen nur, *welche Art* von Entität in welches Feld gehört – andere
-Hersteller funktionieren analog.
-
-**Beispiel A – EcoFlow Delta/River + PowerStream (Integration `ecoflow_cloud`), Tibber, Shelly 3EM**
-
-- Ladestand: *Main Battery Level*
-- Ladeleistung Netzladen: *AC Charging Power* (Netzladen ein/aus ggf. über eine smarte Steckdose vor
-  dem AC-Eingang als „Schalter Netzladen“)
-- Entladeleistung: *Custom Load Power* des PowerStream, Modus *Nulleinspeisung*
-- Modus-Auswahl: *Power supply mode* des PowerStream – Aus Netz laden → *Prioritize power storage*,
-  Entladen, Halten und PV einspeisen → *Prioritize power supply* (wird so vorgeschlagen). Beim Halten
-  begrenzt die Entladeleistung die Abgabe auf die PV-Leistung (nachts 0 W), sodass die Batterie
-  geschont wird und die Sonne trotzdem das Haus versorgt
-- PV-Erzeugung: *Solar 1 Watts* + *Solar 2 Watts* – damit reicht der PowerStream beim Halten den
-  PV-Strom ins Haus durch, während die Batterie geschont wird
-- Energiezähler geladen: *Battery Charge Energy from AC* + *from DC*; entladen: *… to AC* + *… to DC*;
-  aus dem Netz geladen: *Battery Charge Energy from AC*
-- Mindestabstand zwischen Änderungen: 30 s oder mehr (schont die Hersteller-Cloud)
-
-**Beispiel B – beliebiger Hybrid-Wechselrichter mit Batterie, Börsenpreis über Nord Pool**
-
-- Ladestand: Batterie-SoC-Sensor des Wechselrichters
-- Netzladen: Schalter/Modus „Grid charge“ bzw. Ladeleistungs-Zahl des Wechselrichters
-- Entladeleistung: Entlade-/Einspeiselimit des Wechselrichters
-- Preis: Nord Pool + Zusatzkosten (Netzentgelte, Abgaben) + MwSt.
-
-**Beispiel C – nur Empfehlungen**
-
-- Steuerungs-Schritt leer lassen, Modus *Nur empfehlen*, und die Binärsensoren *Aus Netz laden* /
-  *Entladen erlaubt* in eigenen Automationen verwenden.
-
-> **Tipp Wirkungsgrad:** Wähle für geladen/entladen möglichst die **AC-seitigen** Zähler, dann
-> enthält der gemessene Wirkungsgrad auch die Wechselrichterverluste.
+Konkrete Empfehlungen – z. B. für **EcoFlow PowerStream mit Delta/River** (inkl. Zuordnung des
+„Power supply mode“), Hybrid-Wechselrichter und den Betrieb mit eigenen Automationen – stehen in der
+**[FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md)**, zusammen mit Antworten auf häufige Fragen.
 
 ## Strategie-Optionen
 
@@ -315,7 +285,7 @@ automatic round-trip efficiency measurement, savings tracking (grid arbitrage vs
 batteries on one meter, a setup wizard with entity auto-detection and an options menu, and a
 **bundled dashboard card** showing prices, planned actions, PV and state of charge in one chart.
 Uses only libraries shipped with Home Assistant and is built to stay light on small systems such as
-a Raspberry Pi. See [CHANGELOG](CHANGELOG.md).
+a Raspberry Pi. See the [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the [CHANGELOG](CHANGELOG.md).
 
 ## Development
 
