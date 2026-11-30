@@ -491,6 +491,20 @@
           "feed_in": "PV einspeisen (netzdienlich)"
         }
       },
+      "soc": {
+        "name": "Ladestand (Planung)",
+        "state_attributes": {
+          "source": {
+            "name": "Quelle",
+            "state": {
+              "sensor": "Sensor",
+              "fallback": "Zweiter Sensor",
+              "estimated": "Geschätzt",
+              "stale": "Letzter Wert"
+            }
+          }
+        }
+      },
       "target_soc": {
         "name": "Ziel-Ladestand"
       },

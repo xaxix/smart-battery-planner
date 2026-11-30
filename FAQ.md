@@ -359,12 +359,14 @@ Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
 3. **Veraltete Werte erkennen:** Wurde ein Wert länger als 30 Minuten nicht gemeldet und zeigt die
    Energiebilanz inzwischen eine deutliche Änderung, nutzt die Integration die Schätzung.
 
-Der Status steht im Attribut `status` des Sensors „Aktion“: `soc_fallback` (zweiter Sensor),
-`soc_estimated` (geschätzt), `soc_stale` (letzter Wert, kurz überbrückt).
+Der Sensor **„Ladestand (Planung)“** zeigt den Ladestand, mit dem die Integration gerade plant; sein
+Attribut `source` nennt die Quelle: `sensor` (Ladestand-Sensor), `fallback` (zweiter Sensor),
+`estimated` (geschätzt) oder `stale` (letzter Wert, kurz überbrückt). Den gleichen Stand zeigt das
+Attribut `status` des Sensors „Aktion“ (`soc_fallback`, `soc_estimated`, `soc_stale`).
 
-> **Tipp:** Für Dashboards lässt sich ein kombinierter Ladestand auch als Template-Helfer bauen
-> (erster Sensor, sonst zweiter, sonst letzter Wert – bei zwei gültigen Werten der zuletzt gemeldete
-> über `last_reported`).
+> **Tipp:** „Ladestand (Planung)“ eignet sich auch für eigene Dashboards und Automationen – er läuft
+> weiter, wenn die Batterie die Verbindung verliert. Die Dashboard-Karte zeichnet daraus den heutigen
+> Verlauf.
 
 ### Die Verbrauchsprognose wirkt unpassend
 

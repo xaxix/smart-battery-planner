@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [0.9.0] – 2026-11-30
+
+### Neu
+- **Sensor „Ladestand (Planung)“:** der Ladestand, mit dem die Integration plant – vom
+  Ladestand-Sensor, vom zweiten Sensor oder geschätzt; das Attribut `source` nennt die Quelle.
+  Geeignet für eigene Dashboards und Automationen, weil er bei Verbindungsabbrüchen weiterläuft.
+
+### Behoben
+- **Karte: Der Ladestand-Verlauf brach ab**, sobald der eingetragene Ladestand-Sensor keine Werte
+  mehr lieferte, und zeigte davor dessen veralteten Wert. Er folgt jetzt dem Sensor
+  „Ladestand (Planung)“ und läuft damit über Verbindungsabbrüche hinweg weiter. Für die Zeit vor dem
+  Update zeigt die Karte wie bisher den eingetragenen Sensor.
+
 ## [0.8.0] – 2026-11-30
 
 ### Neu
@@ -162,6 +175,7 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[0.9.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.9.0
 [0.8.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.8.0
 [0.7.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.2
 [0.7.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.7.1

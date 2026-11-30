@@ -62,6 +62,11 @@ async def test_last_soc_survives_restart(hass: HomeAssistant, hass_storage) -> N
     state = hass.states.get("sensor.battery_action")
     assert state.attributes["status"] == "soc_stale"
     assert state.attributes["forecast"]["s"][0] == 80.0
+    # The planning SoC sensor carries the value the planner uses, so the card's
+    # history line continues while the configured sensor is unknown.
+    planning = hass.states.get(state.attributes["forecast"]["soc_entity"])
+    assert float(planning.state) == 80.0
+    assert planning.attributes["source"] == "stale"
 
 
 async def test_old_soc_is_not_used(hass: HomeAssistant, hass_storage) -> None:

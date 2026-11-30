@@ -197,7 +197,8 @@ Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Kar
 - **Strompreise** als Flächen vom heutigen Tag bis zum Ende der bekannten Preise. Vergangene Preise
   sind blass; in der Zukunft zeigt die Farbe die **geplante Aktion**.
 - **PV:** Prognose als orange Kurve, heutige Ist-Erzeugung als grüne Fläche.
-- **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt.
+- **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt. Der Verlauf zeigt den Ladestand, mit
+  dem die Integration plant – auch wenn die Batterie zwischendurch keine Verbindung hat.
 - **Kennzahlen:** aktuelle Aktion, nächstes Netzladen mit Ziel-Ladestand, Ø Ladepreis.
 - **Zuschaltbar:** eine eigene Achse für den Ladestand in % und die **Kosten der gespeicherten
   Energie** als Linie auf der Preisachse – so siehst du, was eine kWh in der Batterie im Plan
@@ -310,6 +311,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `binary_sensor.*_aus_netz_laden` | „an“, solange aus dem Netz geladen werden soll – für eigene Automationen |
 | `binary_sensor.*_entladen_erlaubt` | „an“, solange die Batterie das Haus versorgen darf |
 | `sensor.*_nachstes_netzladen` | Beginn des nächsten geplanten Netzladens |
+| `sensor.*_ladestand_planung` | Ladestand, mit dem die Integration plant – vom Ladestand-Sensor, vom zweiten Sensor oder geschätzt (Attribut `source`) |
 | `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
 | `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade (siehe [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#was-bedeutet-der-lade-schwellenpreis)) |
 | `sensor.*_aktueller_preis` | Strompreis jetzt |
@@ -367,7 +369,8 @@ Eine Gesamt-Ersparnis bildest du mit dem Helfer *Sensoren kombinieren* (Summe) a
   einem Aussetzer wieder vorliegt.
 - **Ladestand bei Verbindungsabbrüchen:** Liefern Haupt- und zweiter Sensor einen Wert, gilt der zuletzt
   gemeldete. Fehlt jeder aktuelle Wert, rechnet die Integration den Ladestand bis zu 12 Stunden aus den
-  gemessenen Leistungen weiter und gleicht ihn mit dem nächsten echten Wert ab.
+  gemessenen Leistungen weiter und gleicht ihn mit dem nächsten echten Wert ab. Der Sensor
+  *Ladestand (Planung)* zeigt den jeweils verwendeten Wert; die Karte zeichnet daraus den Verlauf.
 - **Sicherheit:** Aus dem Netz geladen wird nur mit aktuellem Ladestand und vorliegenden Preisen. Beim
   Deaktivieren der Integration wird das Netzladen ausgeschaltet. Geschaltet wird nur bei Änderungen und
   mit Mindestabstand. Fehlen Preise länger als 3 Stunden, erscheint eine Reparaturmeldung.
@@ -423,7 +426,8 @@ bundled dashboard card for a day, then switch to *Automatic*.
 **Features:** cost-optimal schedule including losses, always-charge threshold and negative-price
 filling, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
-devices (fallback sensor, stale-value detection, energy-balance estimate), and a dashboard card with
+devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
+state-of-charge sensor), and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
 stored energy. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the

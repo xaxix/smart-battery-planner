@@ -330,7 +330,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const fc = this._state.attributes.forecast;
     if (!fc || !fc.day_start || this._historyLoading) return;
     if (Date.now() - this._historyAt < HISTORY_REFRESH_MS) return;
-    const ids = [fc.soc_entity, ...(fc.pv_entities || [])].filter(
+    const ids = [...new Set([fc.soc_entity, fc.soc_raw, ...(fc.pv_entities || [])])].filter(
       (id) => id && this._hass.states[id],
     );
     if (!ids.length || typeof this._hass.callWS !== "function") return;
@@ -532,10 +532,19 @@ class SmartBatteryPlannerCard extends HTMLElement {
       }
       out.pv = sum;
     }
-    if (this._config.show_soc && fc.soc_entity && this._history[fc.soc_entity]) {
-      out.soc = bucketAverage(this._history[fc.soc_entity], start, end, size, 1);
-    }
+    if (this._config.show_soc) out.soc = this._socHistory(fc, start, end, size);
     return out;
+  }
+
+  // Planning SoC (incl. fallback sensor and estimate); the configured sensor
+  // fills the time before the planning sensor was recorded.
+  _socHistory(fc, start, end, size) {
+    const series = [fc.soc_entity, fc.soc_raw]
+      .filter((id, i, all) => id && this._history[id] && all.indexOf(id) === i)
+      .map((id) => bucketAverage(this._history[id], start, end, size, 1))
+      .filter((values) => values.length);
+    if (!series.length) return null;
+    return series[0].map((v, i) => (v !== null ? v : series.slice(1).map((x) => x[i]).find((x) => x !== null) ?? null));
   }
 
   _chart(container, fc, t) {

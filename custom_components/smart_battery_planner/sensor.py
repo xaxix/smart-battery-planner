@@ -15,6 +15,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -26,6 +27,7 @@ from .const import (
     CONF_SOC_ENTITY,
     DEFAULT_FEED_IN_PRICE,
     DEFAULT_MIN_SOC,
+    DOMAIN,
     Action,
 )
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
@@ -106,7 +108,10 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
             "t": [int(start.timestamp()) for start, _end, _price in past],
             "p": [round(price, 4) for _start, _end, price in past],
         },
-        "soc_entity": c.options.get(CONF_SOC_ENTITY),
+        # Planning SoC (sensor, fallback or estimate) for the history line; the
+        # configured sensor covers the time before the planning sensor existed.
+        "soc_entity": _own_entity_id(c, "soc") or c.options.get(CONF_SOC_ENTITY),
+        "soc_raw": c.options.get(CONF_SOC_ENTITY),
         "pv_entities": list(pv_entities),
         "t": [int(s.start.timestamp()) for s in slots],
         "end": int(slots[-1].end.timestamp()),
@@ -118,6 +123,12 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
     }
+
+
+def _own_entity_id(c: SmartBatteryCoordinator, key: str) -> str | None:
+    """Entity id of one of this entry's sensors."""
+    unique_id = f"{c.config_entry.entry_id}_{key}"
+    return er.async_get(c.hass).async_get_entity_id("sensor", DOMAIN, unique_id)
 
 
 def _stored_cost(c: SmartBatteryCoordinator, slots: list) -> list[float | None]:
@@ -146,6 +157,16 @@ def _price_unit(currency: str) -> str:
 
 
 SENSORS: tuple[SmartBatterySensorDescription, ...] = (
+    # First: the "action" sensor links to it in its forecast attribute.
+    SmartBatterySensorDescription(
+        key="soc",
+        device_class=SensorDeviceClass.BATTERY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        value_fn=lambda c: None if c.data.soc is None else round(c.data.soc * 100, 1),
+        attr_fn=lambda c: {"source": c.data.soc_source},
+    ),
     SmartBatterySensorDescription(
         key="action",
         device_class=SensorDeviceClass.ENUM,

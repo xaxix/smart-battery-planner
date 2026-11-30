@@ -491,6 +491,20 @@
           "feed_in": "Feed in PV (grid friendly)"
         }
       },
+      "soc": {
+        "name": "State of charge (planning)",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "sensor": "Sensor",
+              "fallback": "Second sensor",
+              "estimated": "Estimated",
+              "stale": "Last value"
+            }
+          }
+        }
+      },
       "target_soc": {
         "name": "Target state of charge"
       },

@@ -89,7 +89,11 @@ async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     assert len(fc["sc"]) == n + 1  # planned cost of the stored energy
     assert fc["a"][0] == "c" and set(fc["a"]) <= set("chdf")
     assert fc["t"] == sorted(fc["t"]) and fc["end"] > fc["t"][-1]
-    assert fc["soc_entity"] == "sensor.battery_soc"
+    assert fc["soc_raw"] == "sensor.battery_soc"
+    planning_soc = hass.states.get(fc["soc_entity"])  # SoC the planner uses (own sensor)
+    assert fc["soc_entity"] != "sensor.battery_soc"
+    assert planning_soc.attributes["source"] == "sensor"
+    assert planning_soc.attributes["unit_of_measurement"] == "%"
     assert fc["day_start"] <= fc["t"][0]
     assert len(fc["past"]["t"]) == len(fc["past"]["p"])
     assert all(t < fc["t"][0] for t in fc["past"]["t"])
