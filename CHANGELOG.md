@@ -1,0 +1,49 @@
+# Changelog
+
+Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
+
+## [0.3.0] – 2026-11-30
+
+### Neu
+- **Dashboard-Karte „Smart Battery Planner“**, wird mit der Integration ausgeliefert und automatisch
+  registriert: Strompreise von heute bis zum Ende der bekannten Preise (geplante Aktionen farbig),
+  PV-Prognose und heutige Ist-Erzeugung, Ladestand (Verlauf und Plan), Kennzahlen (aktuelle Aktion,
+  nächstes Netzladen, Ø Ladepreis), „Jetzt“-Marker, Details beim Antippen, visueller Editor.
+- Attribut `forecast` am Aktions-Sensor mit den Plandaten je Viertelstunde (nicht in der Datenbank).
+
+## [0.2.1] – 2026-11-30
+
+### Behoben
+- Einstellungen hingen ohne Meldung im ersten Schritt fest, wenn der Ladestand-Sensor gerade nicht
+  verfügbar war (z. B. Cloud-Batterie offline).
+- Fehler zu nicht angezeigten Feldern erscheinen als allgemeine Meldung.
+
+### Geändert
+- Einstellungen als **Menü** (Batterie, Strompreis, Strategie, Steuerung, Messung & Prognose, Speichern).
+- Ladestand-Sensor nachträglich änderbar.
+- Negative Preise / „Immer laden unter“: Die Batterie wird bis zum Ende der Phase in deren
+  **günstigsten Abschnitten** gefüllt statt sofort.
+
+## [0.2.0] – 2026-11-30
+
+### Neu
+- **Automatische Erkennung** passender Entitäten im Einrichtungsassistenten (herstellerneutral).
+- Einheit und Beispiel bei jedem Feld, Prüfung der Einheit beim Speichern.
+- Mehrere Energiezähler pro Feld (werden addiert).
+- Schritt **Strategie**: Mindest-Preisvorteil, „Immer laden unter“, volles Laden bei negativen Preisen.
+- **Netzdienliches PV-Laden** (optional) mit Netzsignal Börsenpreis / eigene PV-Spitze / eigener Sensor.
+- **Mehrere Batterien/Systeme**: Anteil am Hausverbrauch, mehrere Wechselrichter, Schutz vor
+  Doppelbelegung von Steuer-Entitäten.
+- Neues Icon und Logo.
+
+## [0.1.0] – 2026-11-29
+
+### Neu
+- Erste Version: optimierte Lade-/Entladeplanung nach dynamischen Preisen (Tibber, Nord Pool,
+  Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
+  Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
+
+[0.3.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.3.0
+[0.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.2.1
+[0.2.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.2.0
+[0.1.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v0.1.0

@@ -12,7 +12,7 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 > oder Stromtarif stammen. Sie braucht keine Cloud-Zugänge und keinen herstellerspezifischen Code.
 > EcoFlow, Tibber, Shelly & Co. werden in dieser Anleitung **nur als Beispiele** genannt.
 
-*English summary below.*
+*English summary below.* · [Änderungen je Version (CHANGELOG)](CHANGELOG.md)
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
 
@@ -30,13 +30,22 @@ dadurch sparst** und **wie effizient deine Batterie wirklich ist**.
 - **Steuert selbst** – über beliebige `switch`-/`number`-Entitäten oder Helfer jeder Batterie
   (z. B. EcoFlow, Zendure, Anker SOLIX, Growatt, Victron …), optional mit **Nulleinspeisung**
   (Entladeleistung folgt dem Zähler).
-- **Erkennt passende Entitäten automatisch** und füllt den Einrichtungsassistenten damit vor – du
-  prüfst und bestätigst nur noch.
+- **Feste Regeln zusätzlich zur Kostenoptimierung:** Mindest-Preisvorteil, „Immer laden unter“
+  einer Preisschwelle und volles Laden bei negativen Preisen – jeweils in den günstigsten Abschnitten
+  einer Phase, nicht stur sofort.
+- **Netzdienliches PV-Laden (optional):** PV-Strom zuerst einspeisen, wenn es dem Netz hilft
+  (Börsenpreis, eigene PV-Spitze oder eigenes Netzsignal), und die Batterie später laden – mit
+  Reserve, damit sie sicher voll wird.
 - **Misst den Wirkungsgrad automatisch**: Immer wenn die Batterie wieder den gleichen Ladestand
   erreicht und dazwischen genug Energie geflossen ist, ergibt `entladen ÷ geladen` den echten
   Gesamtwirkungsgrad. Der Median der letzten Messungen fließt (optional) in die Planung ein.
 - **Wertet die Ersparnis aus** – getrennt nach *günstigem Netzladen* und *PV* – für heute und gesamt,
   als Langzeitstatistik nutzbar (Monats-/Jahreswerte über die Statistik-Karte).
+- **Eigene Dashboard-Karte:** Strompreise, geplante Aktionen, PV (Prognose und Ist) und Ladestand
+  in einem Diagramm – wird mitgeliefert, keine zusätzliche Installation.
+- **Mehrere Batterien/Systeme** an einem Zähler: Verbrauch und Nulleinspeisung werden aufgeteilt.
+- **Einfache Einrichtung:** Assistent mit automatischer Erkennung passender Entitäten, Einheit und
+  Beispiel bei jedem Feld, später änderbar über ein Menü mit allen Bereichen.
 
 ## Installation (HACS / Marketplace)
 
@@ -176,7 +185,7 @@ aus den einzelnen *Ersparnis gesamt*-Sensoren bilden.
 | `sensor.*_gemessener_wirkungsgrad` | Automatisch gemessen (Attribut `samples`) |
 | `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung |
 
-### Dashboard-Karte (Planung als Diagramm)
+## Dashboard-Karte (Planung als Diagramm)
 
 Die Integration bringt eine eigene Karte mit – **keine zusätzliche Installation nötig**. Nach dem
 Neustart im Dashboard *Karte hinzufügen → „Smart Battery Planner“* wählen (oder YAML):
@@ -277,9 +286,13 @@ or any sensor with price forecast attributes), PV forecast (energy forecast inte
 consumption profile learned from long-term statistics. It is **brand neutral**: it only uses entities
 that already exist in Home Assistant and controls any battery through generic `switch`/`number`
 entities (optional zero-export regulation). Brands mentioned in this README are examples only.
-A setup wizard auto-detects suitable entities and pre-fills all steps for you to confirm. It measures
-the real round-trip efficiency automatically and tracks savings split into grid arbitrage and PV. Install as a HACS custom
-repository, configure everything in the UI. No external dependencies – runs fine on a Raspberry Pi.
+
+Features: cost-optimal schedule with break-even incl. losses and wear, always-charge threshold and
+negative-price filling (in the cheapest slots of a phase), optional grid-friendly PV charging,
+automatic round-trip efficiency measurement, savings tracking (grid arbitrage vs. PV), several
+batteries on one meter, a setup wizard with entity auto-detection and an options menu, and a
+**bundled dashboard card** showing prices, planned actions, PV and state of charge in one chart.
+No external dependencies – runs fine on a Raspberry Pi. See [CHANGELOG](CHANGELOG.md).
 
 ## Development
 
