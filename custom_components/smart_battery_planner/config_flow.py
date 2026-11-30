@@ -218,6 +218,15 @@ def sectioned(schema: vol.Schema) -> vol.Schema:
     return vol.Schema(basic)
 
 
+def _defaults(schema: vol.Schema) -> dict[str, Any]:
+    """Schema defaults, shown for settings an older version did not store yet."""
+    return {
+        str(marker): marker.default()
+        for marker in schema.schema
+        if isinstance(marker, vol.Marker) and marker.default is not vol.UNDEFINED
+    }
+
+
 def flatten(user_input: dict[str, Any]) -> dict[str, Any]:
     """Section values back to a flat mapping (as stored in the options)."""
     flat: dict[str, Any] = {}
@@ -618,11 +627,11 @@ class _FlowMixin:
         placeholders: dict[str, str] | None = None,
     ):
         errors = dict(errors or {})
+        suggestions = _defaults(schema) | self._data
         schema = sectioned(schema)
-        suggestions = dict(self._data)
         for name in SECTION_KEYS:
             suggestions[name] = {
-                key: value for key, value in self._data.items() if FIELD_SECTIONS.get(key) == name
+                key: value for key, value in suggestions.items() if FIELD_SECTIONS.get(key) == name
             }
         visible = {str(marker) for marker in schema.schema if str(marker) not in SECTION_KEYS}
         for key in [k for k in errors if k != "base" and k not in visible]:

@@ -73,3 +73,34 @@ async def test_options_prefill_inside_sections(hass: HomeAssistant) -> None:
         str(k): (k.description or {}).get("suggested_value") for k in advanced.schema.schema
     }
     assert suggested["min_soc"] == 5
+
+
+async def test_options_prefill_defaults_for_missing_settings(hass: HomeAssistant) -> None:
+    """Settings an older version did not store are shown with their default."""
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="sensor.soc",
+        options={
+            "soc_entity": "sensor.soc",
+            "capacity_kwh": 4.0,
+            "max_charge_power": 2400,
+            "max_discharge_power": 800,
+            "price_source": "tibber",
+            "grid_charge_energy_entity": "sensor.grid_charged",
+            "learning_days": 14,
+        },
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "measurement"}
+    )
+    advanced = next(v for k, v in result["data_schema"].schema.items() if str(k) == "advanced")
+    suggested = {
+        str(k): (k.description or {}).get("suggested_value") for k in advanced.schema.schema
+    }
+    assert suggested["base_load"] == 300
+    assert suggested["load_share"] == 100
+    assert suggested["learning_days"] == 14  # stored value wins over the default
+    assert suggested["grid_charge_energy_entity"] == "sensor.grid_charged"
