@@ -26,6 +26,7 @@ const TEXT = {
     avgChargePrice: "Ø Ladepreis",
     currentPrice: "Preis jetzt",
     none: "–",
+    noValue: "Wert fehlt",
     actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen" },
     entity: "Aktions-Sensor",
     title: "Titel",
@@ -74,6 +75,7 @@ const TEXT = {
     avgChargePrice: "Avg. charge price",
     currentPrice: "Price now",
     none: "–",
+    noValue: "no value",
     actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV" },
     entity: "Action sensor",
     title: "Title",
@@ -876,7 +878,12 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const at = (series) => (series && series[idx] !== null && series[idx] !== undefined ? series[idx] : null);
     const soc = at(ctx.hist.soc);
     const pv = at(ctx.hist.pv);
-    if (soc !== null) lines.push(`<i style="background:${this._colors.soc}"></i>${ctx.t.soc}: ${Math.round(soc)} %`);
+    if (soc !== null) {
+      lines.push(`<i style="background:${this._colors.soc}"></i>${ctx.t.soc}: ${Math.round(soc)} %`);
+    } else if (ctx.hist.soc) {
+      // History was loaded but this quarter hour has no value (e.g. battery offline).
+      lines.push(`<i style="background:${this._colors.soc};opacity:.4"></i>${ctx.t.soc}: ${ctx.t.noValue}`);
+    }
     if (pv !== null) lines.push(`<i style="background:${this._colors.pv_actual}"></i>${ctx.t.pvActual}: ${fmtNum(pv, 2)} kW`);
     return lines;
   }

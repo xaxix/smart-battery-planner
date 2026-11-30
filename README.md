@@ -203,7 +203,8 @@ Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Kar
 - **Zuschaltbar:** eine eigene Achse für den Ladestand in % und die **Kosten der gespeicherten
   Energie** als Linie auf der Preisachse – so siehst du, was eine kWh in der Batterie im Plan
   gekostet hat, und kannst sie direkt mit dem Strompreis vergleichen.
-- Antippen oder Überfahren zeigt die Details je Viertelstunde.
+- Antippen oder Überfahren zeigt die Details je Viertelstunde; fehlt ein Ladestand-Wert, steht dort
+  „Wert fehlt“.
 
 **Anpassen:** Im Karteneditor legst du unter **„Anzeige“** fest, welche Elemente erscheinen, und unter
 **„Farben“** die Farbe jedes Elements. Ausgeblendete Aktionen erscheinen als normale Preisfläche. Ohne

@@ -1,8 +1,9 @@
 name: Release
 
 # Creates a DRAFT release after every check passed; the maintainer publishes it.
-# Start: "Run workflow" on main with the version (also via API), or push a tag vX.Y.Z.
-# For a run on main the tag is created when the draft is published (target = checked commit).
+# Start: "Run workflow" on main with the version (also via API). The tag is created when the
+# draft is published (target = the checked commit). No tag trigger: publishing creates the tag,
+# which would otherwise start a second run that fails with "release exists".
 
 on:
   workflow_dispatch:
@@ -10,8 +11,6 @@ on:
       version:
         description: "Version to release (X.Y.Z, must match manifest.json)"
         required: true
-  push:
-    tags: ["v*.*.*"]
 
 permissions:
   contents: read
@@ -31,12 +30,8 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Run the release on main"; exit 1; }
-            tag="v$INPUT_VERSION"
-          else
-            tag="$GITHUB_REF_NAME"
-          fi
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Run the release on main"; exit 1; }
+          tag="v$INPUT_VERSION"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Release $tag from $GITHUB_SHA"
       - name: Tag matches manifest version
@@ -55,7 +50,7 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then echo "::error::Release $TAG exists"; exit 1; fi
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
             echo "::error::Tag $TAG exists"; exit 1
           fi
       - name: Release notes from CHANGELOG

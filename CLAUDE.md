@@ -40,7 +40,7 @@ direkt aus dem Repo lesen.
 - Releases: automatisch über `.github/workflows/release.yml` (Modus **Entwurf**). Ablauf: Version +
   CHANGELOG-Abschnitt auf `main` pushen, warten bis alle drei CI-Workflows grün sind, dann den Workflow
   auf `main` starten: `gh api repos/xaxix/smart-battery-planner/actions/workflows/release.yml/dispatches
-  -f ref=main -f "inputs[version]=X.Y.Z"` (Tag-Pushes sind aus Cloud-Sitzungen gesperrt; der Tag
+  -f ref=main -f "inputs[version]=X.Y.Z"` (nur so – kein Tag-Auslöser, Tag-Pushes sind aus Cloud-Sitzungen ohnehin gesperrt; der Tag
   entsteht beim Veröffentlichen des Entwurfs auf dem geprüften Commit). Der Workflow prüft Tag = Manifest-Version, Commit auf `main`, CHANGELOG-Abschnitt, lizard/bandit, Tests, hassfest,
   HACS und legt dann einen **Entwurf** an; der Nutzer veröffentlicht ihn. Release-Text kommt aus dem
   CHANGELOG (`.github/scripts/release_notes.py`, hängt „Nach dem Update Home Assistant neu starten.“ an).
