@@ -91,6 +91,7 @@ from .const import (
     CONF_PRICE_VAT,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_FORECAST_FACTOR,
+    CONF_PV_LEARN,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_REGULATION_INTERVAL,
@@ -209,6 +210,7 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_BATTERY_AC_CHARGE_POWER: ADVANCED,
     CONF_GRID_CHARGE_ENERGY: ADVANCED,
     CONF_PV_FORECAST_FACTOR: ADVANCED,
+    CONF_PV_LEARN: ADVANCED,
     CONF_BASE_LOAD_W: ADVANCED,
     CONF_LEARNING_DAYS: ADVANCED,
     CONF_LOAD_SHARE: ADVANCED,
@@ -223,12 +225,13 @@ FIELD_SECTIONS: dict[str, str] = {
 }
 
 
-def sectioned(schema: vol.Schema) -> vol.Schema:
+def sectioned(schema: vol.Schema, sections: dict[str, str] | None = None) -> vol.Schema:
     """Move rarely needed fields of a flat schema into collapsed sections."""
+    sections = FIELD_SECTIONS if sections is None else sections
     basic: dict[Any, Any] = {}
     groups: dict[str, dict[Any, Any]] = {}
     for marker, validator in schema.schema.items():
-        name = FIELD_SECTIONS.get(str(marker))
+        name = sections.get(str(marker))
         if name:
             groups.setdefault(name, {})[marker] = validator
         else:
@@ -531,13 +534,16 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
     }
     if forecast_options:
         schema[vol.Optional(CONF_PV_FORECAST_ENTRY)] = SelectSelector(
-            SelectSelectorConfig(options=forecast_options, mode=SelectSelectorMode.DROPDOWN)
+            SelectSelectorConfig(
+                options=forecast_options, mode=SelectSelectorMode.DROPDOWN, multiple=True
+            )
         )
     schema.update(
         {
             vol.Required(CONF_PV_FORECAST_FACTOR, default=DEFAULT_PV_FORECAST_FACTOR): _number(
                 0, 5, 0.01
             ),
+            vol.Required(CONF_PV_LEARN, default=True): BooleanSelector(),
             vol.Required(CONF_BASE_LOAD_W, default=DEFAULT_BASE_LOAD_W): _number(
                 0, 20000, 10, UnitOfPower.WATT
             ),
@@ -946,6 +952,7 @@ class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):
                 CONF_DISCHARGE_ENERGY,
                 CONF_PV_POWER,
                 CONF_BATTERY_AC_CHARGE_POWER,
+                CONF_PV_FORECAST_ENTRY,
             ):
                 if isinstance(self._data.get(key), str):
                     self._data[key] = [self._data[key]]

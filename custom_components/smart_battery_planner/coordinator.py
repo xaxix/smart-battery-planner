@@ -90,12 +90,14 @@ from .planner import (
     below_average_flags,
     build_slots,
     cheapest_hours_flags,
+    cheapest_window_flags,
     energy_in_window,
     extend_blocks,
     grid_friendly_feed_in,
     optimize,
     phase_ends,
 )
+from .pv_forecast import FULL_MARGIN, PvForecastCorrector
 from .soc_estimator import SocEstimator
 from .sources import (
     LoadProfile,
@@ -110,6 +112,9 @@ from .sources import (
 from .tracker import SavingsTracker
 
 _LOGGER = logging.getLogger(__name__)
+
+PV_ISSUE_LOW = 0.7  # measured / forecast outside this range: hint to check the setup
+PV_ISSUE_HIGH = 1.3
 
 PRICE_ISSUE_AFTER = timedelta(hours=3)
 
@@ -177,10 +182,14 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._prices_fetched: datetime | None = None
         self._prices_ok_since: datetime = dt_util.utcnow()
         self._pv: PriceSeries = []
+        self._pv_raw: PriceSeries = []
+        self.pv_correction = PvForecastCorrector(hass, self.options)
         self._pv_fetched: datetime | None = None
         self._profile_fetched: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._last_soc: tuple[float, datetime] | None = None
+        self._once_started = False  # charge_once: the cheap window has begun
+        self._once_done = False
         self._estimator: SocEstimator | None = None
         self._soc_anchor: tuple[str, datetime] | None = None
         if self.options.get(CONF_SOC_ESTIMATE, True) and (
@@ -198,6 +207,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Restore persisted state and register listeners."""
         stored = await self._store.async_load() or {}
         self.tracker = SavingsTracker.from_dict(stored.get("tracker"))
+        self.pv_correction.load(stored.get("pv_learning"))
         last_soc = stored.get("last_soc") or {}
         if (value := last_soc.get("v")) is not None and (
             when := dt_util.parse_datetime(str(last_soc.get("t", "")))
@@ -329,7 +339,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         await super().async_shutdown()
 
     def _serialize(self) -> dict[str, Any]:
-        data: dict[str, Any] = {"tracker": self.tracker.as_dict(), "mode": self.mode.value}
+        data: dict[str, Any] = {
+            "tracker": self.tracker.as_dict(),
+            "mode": self.mode.value,
+            "pv_learning": self.pv_correction.as_dict(),
+        }
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
         return data
@@ -342,6 +356,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if mode is Mode.RECOMMEND and self.mode is not Mode.RECOMMEND:
             await self.controller.async_release()
         self.mode = mode
+        self._once_started = self._once_done = False
         self._schedule_save()
         await self.async_refresh()
 
@@ -450,15 +465,51 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if self._pv_fetched is None or now - self._pv_fetched >= PV_FORECAST_REFRESH_INTERVAL:
             self._pv_fetched = now
             try:
-                self._pv = await async_fetch_pv_forecast(self.hass, self.options)
+                self._pv_raw = await async_fetch_pv_forecast(self.hass, self.options)
             except SourceError as err:
                 _LOGGER.debug("PV forecast update failed: %s", err)
+        await self._async_refresh_pv_correction(now)
         if self._profile_fetched is None or now - self._profile_fetched >= PROFILE_REFRESH_INTERVAL:
             self._profile_fetched = now
             try:
                 self.profile = await async_learn_load_profile(self.hass, self.options)
             except Exception:  # noqa: BLE001 - recorder may be unavailable
                 _LOGGER.exception("Learning the load profile failed")
+
+    async def _async_refresh_pv_correction(self, now: datetime) -> None:
+        try:
+            if await self.pv_correction.async_update_actuals(now):
+                self._update_pv_issue()
+                self._schedule_save()
+        except Exception:  # noqa: BLE001 - recorder may be unavailable
+            _LOGGER.exception("Comparing the PV forecast with the production failed")
+        self._pv = self.pv_correction.correct(self._pv_raw)
+
+    def _update_pv_issue(self) -> None:
+        """Repair hint while the forecast is systematically far off."""
+        issue_id = f"pv_forecast_off_{self.config_entry.entry_id}"
+        accuracy = self.pv_correction.accuracy
+        ratio = accuracy.ratio if accuracy.ready else None
+        if ratio is None or PV_ISSUE_LOW <= ratio <= PV_ISSUE_HIGH:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="pv_forecast_off",
+            translation_placeholders={
+                "title": self.config_entry.title,
+                "percent": str(round(ratio * 100)),
+                "days": str(accuracy.days),
+            },
+        )
+
+    def _observe_pv(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
+        full = data.soc is not None and data.soc >= params.max_soc - FULL_MARGIN
+        self.pv_correction.observe(self._pv_raw, now, full, self._pv_production() is not None)
 
     def _price_interval(self, now: datetime) -> timedelta:
         """Retry more often in the afternoon while tomorrow's prices are missing."""
@@ -538,6 +589,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if not slots:
             return
         flags = self._fill_flags(slots)
+        if self.mode is Mode.CHARGE_ONCE:
+            once = self._charge_once_flags(slots, data.soc, params)
+            flags = [a or b for a, b in zip(flags, once, strict=True)]
         data.plan = await self.hass.async_add_executor_job(
             partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags))
         )
@@ -555,6 +609,28 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         planned = [p.action is Action.CHARGE for p in plan.slots]
         blocks = extend_blocks(planned, [slot.price for slot in slots])
         return [f or b for f, b in zip(flags, blocks, strict=True)]
+
+    def _charge_once_flags(self, slots: list, soc: float, params: BatteryParams) -> list[bool]:
+        """Cheapest window long enough to fill the battery once."""
+        energy = max(0.0, params.max_soc - soc) * params.capacity_kwh / params.eta
+        # One slot of headroom: the current slot is partly over, charging ramps up.
+        hours = energy / max(0.05, params.max_charge_kw) + max(s.hours for s in slots[:2])
+        flags = cheapest_window_flags(slots, hours)
+        if flags[0]:
+            self._once_started = True
+        elif self._once_started:
+            self._once_done = True  # the window is over
+        return flags
+
+    def _finish_charge_once(self, data: PlannerData, params: BatteryParams) -> None:
+        """Back to automatic once the battery is full or the cheap window has passed."""
+        if self.mode is not Mode.CHARGE_ONCE:
+            return
+        full = data.soc is not None and data.soc >= params.max_soc - 0.01
+        if full or self._once_done:
+            self.mode = Mode.AUTO
+            self._once_started = self._once_done = False
+            self._schedule_save()
 
     def _fill_flags(self, slots: list) -> list[bool]:
         """Slots of phases that must end with a full battery (rules of the strategy)."""
@@ -594,8 +670,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._sample_powers(now)
         data.soc, data.soc_source = self._resolve_soc(now)
         data.soc_stale = data.soc_source == "stale"
+        self._observe_pv(data, params, now)
         self._fill_forecasts(data, now)
         await self._async_plan(data, params, now)
+        self._finish_charge_once(data, params)
         data.action, data.status = self._decide(data)
         self._update_tracker(data, params)
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:

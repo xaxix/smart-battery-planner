@@ -578,7 +578,7 @@ async def _detect_forecast(
 ) -> None:
     for domain in await async_solar_forecast_domains(hass):
         if entries := hass.config_entries.async_entries(domain):
-            suggestions[CONF_PV_FORECAST_ENTRY] = entries[0].entry_id
+            suggestions[CONF_PV_FORECAST_ENTRY] = [entries[0].entry_id]
             platforms.add(domain)
             return
 

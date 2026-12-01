@@ -36,8 +36,15 @@ async def test_entries_and_settings(hass: HomeAssistant, hass_ws_client) -> None
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id})
     sections = {s["name"]: s for s in (await client.receive_json())["result"]["sections"]}
-    assert list(sections) == ["battery", "prices", "strategy", "control", "measurement"]
+    assert list(sections)[:3] == ["battery", "grid_charging", "discharging"]
+    assert {"consumption", "solar", "prices", "strategy"} <= set(sections)
     battery = sections["battery"]
+    # Labels keep the texts of the setup step the field comes from.
+    assert battery["labels"]["capacity_kwh"] == "options.step.battery"
+    assert battery["labels"]["min_soc"] == "options.step.battery.sections.advanced"
+    charging = sections["grid_charging"]
+    assert charging["data"]["charge_switch"] == "switch.ac_charging"
+    assert "battery_ac_charge_power_entity" in [f["name"] for f in charging["schema"]]
     assert battery["data"]["soc_entity"] == "sensor.battery_soc"
     assert battery["data"]["advanced"]["min_soc"] == 10  # default shown
     assert any(f.get("type") == "expandable" for f in battery["schema"])
@@ -51,8 +58,6 @@ async def test_save_section_validates_and_stores(hass: HomeAssistant, hass_ws_cl
     data = {
         "soc_entity": "sensor.battery_soc",
         "capacity_kwh": 4.0,
-        "max_charge_power": 800,
-        "max_discharge_power": 800,
         "advanced": {"min_soc": 5, "max_soc": 100},
     }
     await client.send_json_auto_id(
@@ -81,7 +86,12 @@ async def test_cleared_optional_field_is_removed(hass: HomeAssistant, hass_ws_cl
     entry = await _setup(hass)
     client = await hass_ws_client(hass)
     await client.send_json_auto_id(
-        {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "control", "data": {}}
+        {
+            "type": f"{DOMAIN}/save",
+            "entry_id": entry.entry_id,
+            "section": "grid_charging",
+            "data": {"max_charge_power": 800},
+        }
     )
     assert (await client.receive_json())["result"]["errors"] == {}
     await hass.async_block_till_done()

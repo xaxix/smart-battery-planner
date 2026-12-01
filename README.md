@@ -38,7 +38,9 @@ genannt.
   wenn sich das nach Abzug der Speicherverluste wirklich lohnt.
 - **Hebt Energie für teure Stunden auf**, z. B. für den Abend, statt die Batterie mittags leer zu fahren.
 - **Rechnet die Sonne mit ein:** Füllt die PV-Anlage die Batterie morgen ohnehin, wird heute Nacht
-  weniger aus dem Netz geladen.
+  weniger aus dem Netz geladen. Mehrere Prognosen (z. B. je Modulfläche) werden addiert.
+- **Lernt, wie genau die PV-Prognose ist:** Sie wird täglich mit der gemessenen Erzeugung verglichen
+  und je Tagesstunde angeglichen – z. B. wenn morgens ein Baum die Module verschattet.
 - **Lernt deinen Verbrauch** pro Wochentag und Stunde aus den Daten deines Stromzählers, die Home
   Assistant schon aufzeichnet.
 - **Steuert die Batterie selbst** (optional) – über Schalter, Leistungsregler oder Modus-Auswahl deiner
@@ -51,7 +53,9 @@ genannt.
 - **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
 - **Misst den echten Wirkungsgrad** der Batterie automatisch.
 - **Eigene Seite in der Seitenleiste:** Übersicht mit Diagramm, Ladestand, Ersparnis und Modus, eine
-  filterbare Historie (wann geladen, entladen, eingespeist wurde) und alle Einstellungen auf einer Seite.
+  filterbare Historie (wann geladen, entladen, eingespeist wurde), alle Einstellungen nach Themen
+  geordnet und eine **Diagnose**, die erklärt, warum (nicht) aus dem Netz geladen wird, und die
+  Einrichtung prüft.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
@@ -156,7 +160,7 @@ prüfst du in den Bereichen und speicherst sie dann.
 | **Batterie** | Ladestand-Sensor, nutzbare Kapazität, max. Lade- und Entladeleistung | min./max. Ladestand, Wirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen |
 | **Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und MwSt. (für reine Börsenpreise), Einspeisevergütung |
 | **Steuerung** | Schalter und Leistung fürs Netzladen, Entladeleistung, Modus-Auswahl | Schalter Entladen, feste Leistung oder Nulleinspeisung, Mindestabstand zwischen Änderungen |
-| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, Faktor PV-Prognose, Grundlast, Lernzeitraum, Anteil am Hausverbrauch |
+| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose (eine oder mehrere) | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, Faktor PV-Prognose, PV-Prognose automatisch anpassen, Grundlast, Lernzeitraum, Anteil am Hausverbrauch |
 | **Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Netzdienliches PV-Laden | Mindest-Preisvorteil; Abschnitt „Netzdienliches Laden“: Netzsignal, Signal-Sensor, Reserve |
 
 </details>
@@ -193,6 +197,7 @@ Mit dem **Modus** (`select.*_modus`) bestimmst du, was die Integration darf:
 | **Eigenverbrauch (kein Netzladen)** | Die Batterie lädt nur mit PV und versorgt das Haus – wie ohne Integration. |
 | **Jetzt laden** | Sofort aus dem Netz laden, bis der maximale Ladestand erreicht ist. |
 | **Ladung halten** | Die gespeicherte Energie bleibt in der Batterie, PV lädt weiter. |
+| **Einmal günstig voll laden** | Lädt einmal im günstigsten Zeitfenster der nächsten 24 Stunden bis zum maximalen Ladestand – das Fenster ist so lang, wie Ladestand, Kapazität und Ladeleistung es brauchen. Danach geht es von selbst zurück auf *Automatisch*. |
 
 Der Plan besteht aus **Aktionen** je Viertelstunde (Sensor `sensor.*_aktion`):
 
@@ -209,23 +214,32 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 (für Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
 
 - **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
-  gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad – darunter die Dashboard-Karte mit Plan und Verlauf.
+  gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad
+  und Treffsicherheit der PV-Prognose – darunter die Dashboard-Karte mit Plan und Verlauf.
 - **Historie:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
   Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
   Ersparnis, mit Summenzeile. Zeitraum *Heute*, *Gestern*, *7 Tage* oder *30 Tage*; filtern nach Aktion
   oder *Nur mit Energiefluss*, sortieren per Klick auf jede Spalte. Die Daten stammen aus dem Verlauf,
   den Home Assistant speichert (Standard: 10 Tage).
-- **Einstellungen:** alle Bereiche der Konfiguration – Batterie, Strompreis, Strategie, Steuerung,
-  Modus-Optionen und Messung & Prognose – untereinander auf einer Seite, mit denselben Feldern,
-  Erklärungen und Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die
-  Integration lädt danach mit den neuen Einstellungen.
+- **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
+  Netz*, *Entladen & Wechselrichter*, *Betriebsmodus des Geräts*, *Stromzähler & Verbrauch*,
+  *PV & Prognose*, *Strompreis* und *Strategie* – mit denselben Erklärungen und Prüfungen wie unter
+  *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die Integration lädt danach mit den neuen
+  Einstellungen.
+- **Diagnose:** beantwortet „Warum lädt sie heute Nacht nicht?“ mit den Zahlen des aktuellen Plans
+  (günstigster Preis, was eine kWh aus der Batterie dann kostet, erwarteter Verbrauch in den teuren
+  Stunden) und prüft die Einrichtung: Liefern alle Sensoren Werte? Reicht ihr gespeicherter Verlauf für
+  das Lernen? Wirkt der gelernte Verbrauch plausibel? Dazu Wirkungsgrad, gespeicherte Energie,
+  Ersparnis und PV-Prognose – jeweils mit einem Hinweis, was du ändern kannst.
 - **Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration
   neu eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen →
   Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
 
+<p align="center"><img src="assets/panel-diagnose.png" alt="Diagnose in der Seitenleiste: Erklärung, warum nicht aus dem Netz geladen wird, sowie Prüfungen zu Ladestand, Preisen, Sensoren, gelerntem Verbrauch, Wirkungsgrad, gespeicherter Energie, Verlauf und PV-Prognose" width="720"></p>
+
 <p align="center"><img src="assets/panel-history.png" alt="Historie in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, aus Netz und PV geladener Energie, entladener Energie, Durchschnittspreis und Ersparnis; darüber Filter für Zeitraum und Aktionen" width="720"></p>
 
-<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
+<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
 
 ## Dashboard-Karte
 
@@ -365,6 +379,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
 | `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad |
 | `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung |
+| `sensor.*_pv_prognose_treffsicherheit` | Gemessene PV-Energie in % der Prognose (letzte Wochen); Attribute: gesammelte Tage, ob die Anpassung aktiv ist, Korrektur je Tagesstunde |
 
 Der Teil `*` ist der Name deiner Instanz, z. B. `smart_battery_planner`.
 
@@ -379,7 +394,8 @@ Teilen sich mehrere Systeme **einen Stromzähler**:
   plant dann ihren Teil des Verbrauchs ein, und die Nulleinspeisung wird ebenfalls aufgeteilt.
 - Bei **Wechselrichter-Ausgangsleistung** in jeder Instanz **alle** Wechselrichter auswählen, damit der
   Hausverbrauch richtig gelernt wird.
-- Die **PV-Prognose** pro Instanz über den *Faktor PV-Prognose* auf die Module dieses Systems anpassen.
+- Als **PV-Prognose** je Instanz die Einträge der Module wählen, die dieses System laden – oder die
+  Gesamtprognose über den *Faktor PV-Prognose* aufteilen.
 - Jede Steuer-Entität gehört zu genau einer Instanz; der Assistent schlägt nur Batterien vor, die noch
   keiner Instanz zugeordnet sind.
 
@@ -406,7 +422,16 @@ Eine Gesamt-Ersparnis bildest du mit dem Helfer *Sensoren kombinieren* (Summe) a
   durch; der Überschuss lädt die Batterie.
 - **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden, PV:
   Einspeisevergütung). Beim Entladen gilt: `entladene kWh × aktueller Preis − Kosten der verbrauchten
-  Energie` (inklusive Verluste).
+  Energie` (inklusive Verluste). Der Topf wird laufend mit dem Ladestand abgeglichen, damit verpasste
+  Zählerstände die Kosten der gespeicherten Energie nicht verfälschen.
+- **PV-Prognose-Abgleich:** Die Prognose jeder Stunde wird mit der gemessenen PV-Erzeugung verglichen.
+  Nach 7 Tagen mit Messwerten wird je Tagesstunde der Median von *gemessen ÷ Prognose* der letzten
+  4 Wochen angewendet (begrenzt auf 0,5–1,5). Nicht gezählt werden Stunden mit voller Batterie (die
+  Module werden dann abgeregelt), Stunden ohne Messwert und Tage, an denen fast nichts gemessen wurde.
+  Liegt die Abweichung dauerhaft unter 70 % oder über 130 %, erscheint eine Reparaturmeldung.
+- **Verbrauch lernen:** Hausverbrauch = Netzbezug − Einspeisung + Wechselrichter-Ausgang −
+  AC-Ladeleistung, aus den stündlichen Mittelwerten des Verlaufs. Stunden, in denen einer dieser Werte
+  fehlt, werden ausgelassen.
 - **Wirkungsgrad:** Erreicht die Batterie einen Ladestand erneut, ergibt `entladen ÷ geladen` im
   Zeitraum dazwischen den echten Gesamtwirkungsgrad. Verwendet wird der Median der letzten Messungen.
 - **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach
@@ -475,7 +500,11 @@ consumption margin, optional grid-friendly PV charging, automatic round-trip eff
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
 devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
 state-of-charge sensor), a sidebar page "Battery Planner" with overview, a filterable and sortable
-history (when the battery charged, discharged or fed in PV) and all settings on one page, and a dashboard card with
+history (when the battery charged, discharged or fed in PV), all settings grouped by topic and a
+diagnosis tab that explains why the plan does (not) charge from the grid and checks sensors, their
+history, learned consumption, efficiency and stored energy; several PV forecasts summed up and
+corrected per hour of the day from the measured production; a one-off mode "charge full once when
+cheapest" that returns to automatic afterwards; and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
 stored energy. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the

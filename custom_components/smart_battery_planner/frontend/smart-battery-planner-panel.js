@@ -44,6 +44,73 @@ const TEXT = {
     totals: "Summe",
     noHistory: "Für diesen Zeitraum gibt es keine Einträge.",
     historyHint: "Daten aus dem Verlauf von Home Assistant – so weit er gespeichert ist (Standard: 10 Tage).",
+    diagnose: "Diagnose",
+    diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
+    refresh: "Neu prüfen",
+    yes: "an",
+    no: "aus",
+    pvAccuracy: "PV-Prognose",
+    pvLearning: "lernt: {days}/{needed} Tage",
+    pvMeasured: "gemessen / Prognose",
+    diagGroups: {
+      charge: "Laden aus dem Netz – warum (nicht)?",
+      state: "Ladestand & Preise",
+      sensors: "Sensoren",
+      load: "Gelernter Verbrauch",
+      efficiency: "Wirkungsgrad",
+      money: "Gespeicherte Energie & Ersparnis",
+      history: "Verlauf für das Lernen",
+      pv: "PV-Prognose",
+    },
+    diag: {
+      charge_planned: "Laden aus dem Netz ist geplant: ab {start} bis {soc} %.",
+      charge_no_plan: "Noch kein Plan – Ladestand oder Strompreise fehlen.",
+      charge_no_soc: "Kein Ladestand – ohne ihn plant die Integration nicht.",
+      charge_not_configured: "Laden aus dem Netz ist nicht eingerichtet: unter Einstellungen → „Laden aus dem Netz“ einen Schalter oder eine Ladeleistung eintragen.",
+      mode_recommend: "Modus „Empfehlung“: Die Integration plant nur und schaltet nichts.",
+      charge_spread: "Laden lohnt sich gerade nicht. Am günstigsten ist Strom {cheap_at} mit {cheap_price}. Mit {efficiency} % Wirkungsgrad und {cycle_cost} Verschleiß kostet eine kWh aus der Batterie dann {cost} – mehr als der höchste spätere Preis ({peak_price}, {peak_at}). Laden lohnt sich, sobald der Preisunterschied größer ist – oder mit niedrigeren Verschleißkosten (Strategie → Erweitert).",
+      charge_covered: "Laden ist nicht nötig. Strom {cheap_at} für {cheap_price} kostet mit Verlusten und Verschleiß {cost} je kWh aus der Batterie. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch – die Batterie hat dafür schon {stored} kWh.",
+      charge_small: "Laden {cheap_at} für {cheap_price} könnte sich lohnen ({cost} je kWh aus der Batterie), ist aber nicht geplant. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch, die Batterie hat {stored} kWh. Häufige Gründe: der gelernte Verbrauch ist zu niedrig (siehe unten), oder Ladeleistung und Zeit reichen nicht, damit sich die Verluste lohnen.",
+      soc_ok: "Der Ladestand kommt vom Sensor ({soc} %).",
+      soc_source: "Der Ladestand kommt gerade nicht vom Hauptsensor, sondern: {source}. Prüfe den Sensor unter Batterie → Ladestand.",
+      soc_missing: "Kein Ladestand verfügbar. Prüfe den Sensor unter Batterie → Ladestand.",
+      prices_ok: "Strompreise bekannt bis {until}.",
+      prices_missing: "Keine Strompreise – prüfe die Preisquelle unter Strompreis.",
+      sensors_ok: "Alle eingetragenen Sensoren und Geräte liefern Werte.",
+      sensor_missing: "„{field}“: {entity} gibt es nicht (mehr) – bitte neu auswählen.",
+      sensor_unavailable: "„{field}“: {entity} ist gerade nicht verfügbar.",
+      history: "„{field}“ ({entity}): {percent} % der Stunden der letzten {days} Tage haben Werte.",
+      history_hint: "Stunden ohne Werte zählen beim Lernen nicht. Fehlen sie ganz, speichert Home Assistant für diesen Sensor keinen Langzeitverlauf – dann einen anderen Sensor für denselben Wert wählen (z. B. die Ausgangsleistung direkt vom Wechselrichter).",
+      history_no_meter: "Keine Netzleistung eingetragen – der Verbrauch kann nicht gelernt werden, es gilt die Grundlast.",
+      history_unavailable: "Der Verlauf konnte nicht gelesen werden.",
+      load_learning: "Der Verbrauch wird noch gelernt ({hours} Stunden) – bis dahin gilt die Grundlast von {base} W.",
+      load_ok: "Im Mittel {average} W, abends (17–22 Uhr) {evening} W – gelernt aus {hours} Stunden.",
+      load_low: "Der gelernte Verbrauch wirkt zu niedrig: im Mittel {average} W, abends {evening} W, die Grundlast ist {base} W. Meist fehlt die Ausgangsleistung des Wechselrichters im Verlauf – dann sieht es aus, als bräuchte das Haus nichts, während die Batterie es versorgt. Siehe „Verlauf für das Lernen“.",
+      forecast_24h: "Nächste 24 Stunden: erwartet {load} kWh Verbrauch und {pv} kWh PV.",
+      eff_no_counters: "Ohne Zähler für geladene und entladene Energie (Batterie → Erweitert) kann der Wirkungsgrad nicht gemessen werden – die Planung rechnet mit {configured} %.",
+      eff_learning: "Der Wirkungsgrad wird noch gemessen ({samples} von 2 Messungen). Eine Messung entsteht, wenn die Batterie mindestens {kwh} kWh geladen und entladen hat und wieder beim selben Ladestand ist. Bis dahin gilt {configured} %.",
+      eff_ok: "Gemessen: {value} % (aus {samples} Messungen, {low}–{high} %). Für die Planung genutzt: {used} – eingestellt sind {configured} %.",
+      eff_low: "Gemessen nur {value} % (aus {samples} Messungen, {low}–{high} %). Das ist ungewöhnlich niedrig – oft zählen die Zähler für geladene und entladene Energie nicht dasselbe (z. B. einer misst AC, der andere DC). Für die Planung genutzt: {used}.",
+      stored_ok: "In der Batterie: rechnerisch {grid} kWh aus dem Netz und {pv} kWh aus PV, im Mittel {cost} je kWh.",
+      stored_empty: "Die Batterie ist rechnerisch leer – Kosten der gespeicherten Energie gibt es erst nach dem nächsten Laden.",
+      stored_mismatch: "Die gespeicherte Energie passt nicht zum Ladestand: gerechnet {grid} kWh aus dem Netz und {pv} kWh aus PV, laut Ladestand nutzbar {content} kWh. Die Kosten der gespeicherten Energie werden laufend an den Ladestand angeglichen; bleibt der Unterschied, prüfe die Zähler für geladene und entladene Energie (Batterie → Erweitert).",
+      savings: "Bisher gespart: {total} – {saved_grid} durch günstiges Laden, {saved_pv} durch PV. Genaue Aufteilung über den Zähler für Netzladen: {exact}.",
+      savings_grid_negative: "Günstiges Laden hat bisher {saved_grid} gekostet statt gespart (gesamt {total}). Meist ist der Preisunterschied zu klein für die Verluste: höhere Verschleißkosten (Strategie → Erweitert) lassen nur bei größerem Unterschied laden.",
+      pv_no_forecast: "Keine PV-Prognose ausgewählt – die Planung rechnet ohne Sonne.",
+      pv_no_production: "PV-Erzeugung nicht eingetragen – die Prognose kann nicht mit der Messung verglichen werden.",
+      pv_learning: "Die Prognose wird mit der Messung verglichen: {days} von {needed} Tagen gesammelt.",
+      pv_ready: "Gemessen wurden {percent} % der Prognose (letzte {days} Tage). Automatische Anpassung: {active}.",
+    },
+    groups: {
+      battery: ["Batterie", "Ladestand, Größe, Leistung und Grenzen der Batterie."],
+      grid_charging: ["Laden aus dem Netz", "Womit die Batterie aus der Steckdose geladen wird und wie das gemessen wird."],
+      discharging: ["Entladen & Wechselrichter", "Wie die Batterie das Haus versorgt und was der Wechselrichter abgibt."],
+      device_mode: ["Betriebsmodus des Geräts", "Nur bei Geräten mit Modus-Auswahl: welcher Modus zu welcher Aktion gehört."],
+      consumption: ["Stromzähler & Verbrauch", "Woraus der Hausverbrauch gelernt wird."],
+      solar: ["PV & Prognose", "Gemessene PV-Erzeugung und die Prognose für die Planung."],
+      prices: ["Strompreis", "Woher die Preise kommen, Aufschläge und Einspeisevergütung."],
+      strategy: ["Strategie", "Wann geladen wird und wie viel Reserve die Planung lässt."],
+    },
   },
   en: {
     title: "Battery Planner",
@@ -81,10 +148,80 @@ const TEXT = {
     totals: "Total",
     noHistory: "No entries for this period.",
     historyHint: "Data from the Home Assistant history – as far as it is stored (default: 10 days).",
+    diagnose: "Diagnosis",
+    diagIntro: "Checks the setup and explains why the plan does (not) charge from the grid. Values as of opening this tab.",
+    refresh: "Check again",
+    yes: "on",
+    no: "off",
+    pvAccuracy: "PV forecast",
+    pvLearning: "learning: {days}/{needed} days",
+    pvMeasured: "measured / forecast",
+    diagGroups: {
+      charge: "Charging from the grid – why (not)?",
+      state: "State of charge & prices",
+      sensors: "Sensors",
+      load: "Learned consumption",
+      efficiency: "Efficiency",
+      money: "Stored energy & savings",
+      history: "History for learning",
+      pv: "PV forecast",
+    },
+    diag: {
+      charge_planned: "Charging from the grid is planned: from {start} up to {soc} %.",
+      charge_no_plan: "No plan yet – state of charge or prices are missing.",
+      charge_no_soc: "No state of charge – without it the integration does not plan.",
+      charge_not_configured: "Charging from the grid is not set up: enter a switch or a charging power under Settings → “Charging from the grid”.",
+      mode_recommend: "Mode “Recommend”: the integration only plans and switches nothing.",
+      charge_spread: "Charging does not pay off right now. The cheapest power is at {cheap_at} for {cheap_price}. With {efficiency} % efficiency and {cycle_cost} wear, a kWh from the battery then costs {cost} – more than the highest later price ({peak_price}, {peak_at}). Charging pays off once the price difference is larger – or with lower wear costs (Strategy → Advanced).",
+      charge_covered: "No charging needed. Power at {cheap_at} for {cheap_price} costs {cost} per kWh from the battery including losses and wear. During the {hours} h with higher prices the plan expects {need} kWh consumption – the battery already holds {stored} kWh.",
+      charge_small: "Charging at {cheap_at} for {cheap_price} could pay off ({cost} per kWh from the battery) but is not planned. During the {hours} h with higher prices the plan expects {need} kWh consumption, the battery holds {stored} kWh. Common reasons: the learned consumption is too low (see below), or charging power and time are not enough to outweigh the losses.",
+      soc_ok: "The state of charge comes from the sensor ({soc} %).",
+      soc_source: "The state of charge currently does not come from the main sensor but from: {source}. Check the sensor under Battery → State of charge.",
+      soc_missing: "No state of charge available. Check the sensor under Battery → State of charge.",
+      prices_ok: "Prices known until {until}.",
+      prices_missing: "No electricity prices – check the price source under Electricity price.",
+      sensors_ok: "All selected sensors and devices deliver values.",
+      sensor_missing: "“{field}”: {entity} does not exist (anymore) – please select it again.",
+      sensor_unavailable: "“{field}”: {entity} is currently unavailable.",
+      history: "“{field}” ({entity}): {percent} % of the hours of the last {days} days have values.",
+      history_hint: "Hours without values are left out when learning. If they are missing entirely, Home Assistant keeps no long-term history for this sensor – choose another sensor for the same value (e.g. the output power reported by the inverter itself).",
+      history_no_meter: "No grid power selected – consumption cannot be learned, the base load is used.",
+      history_unavailable: "The history could not be read.",
+      load_learning: "Consumption is still being learned ({hours} hours) – until then the base load of {base} W is used.",
+      load_ok: "On average {average} W, in the evening (5–10 pm) {evening} W – learned from {hours} hours.",
+      load_low: "The learned consumption looks too low: on average {average} W, in the evening {evening} W, while the base load is {base} W. Usually the inverter output is missing in the history – then it looks as if the house needed nothing while the battery supplies it. See “History for learning”.",
+      forecast_24h: "Next 24 hours: {load} kWh consumption and {pv} kWh PV expected.",
+      eff_no_counters: "Without counters for charged and discharged energy (Battery → Advanced) the efficiency cannot be measured – planning uses {configured} %.",
+      eff_learning: "The efficiency is still being measured ({samples} of 2 measurements). A measurement is taken when the battery has charged and discharged at least {kwh} kWh and is back at the same state of charge. Until then {configured} % is used.",
+      eff_ok: "Measured: {value} % (from {samples} measurements, {low}–{high} %). Used for planning: {used} – configured: {configured} %.",
+      eff_low: "Measured only {value} % (from {samples} measurements, {low}–{high} %). That is unusually low – often the counters for charged and discharged energy do not count the same (e.g. one measures AC, the other DC). Used for planning: {used}.",
+      stored_ok: "In the battery: {grid} kWh from the grid and {pv} kWh from PV (computed), on average {cost} per kWh.",
+      stored_empty: "The battery is empty by calculation – the cost of stored energy is known again after the next charge.",
+      stored_mismatch: "The stored energy does not match the state of charge: computed {grid} kWh from the grid and {pv} kWh from PV, the state of charge says {content} kWh usable. The cost of stored energy is adjusted to the state of charge continuously; if the difference stays, check the counters for charged and discharged energy (Battery → Advanced).",
+      savings: "Saved so far: {total} – {saved_grid} by cheap charging, {saved_pv} by PV. Exact split via the grid charging counter: {exact}.",
+      savings_grid_negative: "Cheap charging has cost {saved_grid} so far instead of saving (total {total}). Usually the price difference is too small for the losses: higher wear costs (Strategy → Advanced) only charge with larger differences.",
+      pv_no_forecast: "No PV forecast selected – the plan assumes no sun.",
+      pv_no_production: "PV production not selected – the forecast cannot be compared with the measurement.",
+      pv_learning: "The forecast is being compared with the measurement: {days} of {needed} days collected.",
+      pv_ready: "{percent} % of the forecast was measured (last {days} days). Automatic adjustment: {active}.",
+    },
+    groups: {
+      battery: ["Battery", "State of charge, size, power and limits of the battery."],
+      grid_charging: ["Charging from the grid", "What charges the battery from the socket and how it is measured."],
+      discharging: ["Discharging & inverter", "How the battery supplies the house and what the inverter delivers."],
+      device_mode: ["Device operating mode", "Only for devices with a mode selection: which mode belongs to which action."],
+      consumption: ["Meter & consumption", "What the household consumption is learned from."],
+      solar: ["PV & forecast", "Measured PV production and the forecast used for planning."],
+      prices: ["Electricity price", "Where prices come from, surcharges and feed-in tariff."],
+      strategy: ["Strategy", "When to charge and how much reserve the plan keeps."],
+    },
   },
 };
 
 const lang = (hass) => (((hass && (hass.locale?.language || hass.language)) || "en").startsWith("de") ? "de" : "en");
+
+// "{key}" placeholders -> values.
+const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -272,8 +409,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .toolbar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
         .toolbar h1 { font-size: 20px; font-weight: 400; margin: 0; flex: 1; }
         .toolbar select { font: inherit; padding: 4px 8px; border-radius: 6px; border: none; }
-        .tabs { display: flex; gap: 4px; padding: 8px 16px 0; max-width: 1100px; margin: 0 auto; }
-        .tabs button { font: inherit; padding: 10px 16px; border: none; background: none; color: var(--secondary-text-color); border-bottom: 2px solid transparent; cursor: pointer; }
+        .tabs { display: flex; gap: 4px; padding: 8px 16px 0; max-width: 1100px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+        @media (max-width: 480px) { .tabs { gap: 0; padding: 8px 8px 0; } .tabs button { padding: 10px 10px; } }
+        .tabs button { font: inherit; flex: none; padding: 10px 16px; border: none; background: none; color: var(--secondary-text-color); border-bottom: 2px solid transparent; cursor: pointer; }
         .tabs button.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
         main { max-width: 1100px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
         .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -306,12 +444,22 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .muted { color: var(--secondary-text-color); font-size: .85em; margin-top: 8px; }
         .hint-text p { margin: 6px 0 0; color: var(--secondary-text-color); }
         .hint-text .path { font-size: .9em; }
+        .diag-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; }
+        .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--divider-color); line-height: 1.4; }
+        .section h2 + .check { border-top: none; }
+        .check ha-icon { flex: none; --mdc-icon-size: 20px; }
+        .check span { min-width: 0; overflow-wrap: anywhere; }
+        .check.ok ha-icon { color: var(--success-color, #43a047); }
+        .check.info ha-icon { color: var(--info-color, #039be5); }
+        .check.warn ha-icon { color: var(--warning-color, #ffa600); }
+        .check.error ha-icon { color: var(--error-color, #db4437); }
       </style>
       <div class="toolbar"><ha-menu-button></ha-menu-button><h1>${esc(t.title)}</h1><span class="picker"></span></div>
       <div class="tabs">
         <button data-tab="overview">${esc(t.overview)}</button>
         <button data-tab="history">${esc(t.history)}</button>
         <button data-tab="settings">${esc(t.settings)}</button>
+        <button data-tab="diagnose">${esc(t.diagnose)}</button>
       </div>
       <main><div class="status">${esc(t.loading)}</div></main>`;
     const menu = this.shadowRoot.querySelector("ha-menu-button");
@@ -337,6 +485,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     }
     if (this._tab === "overview") this._renderOverview(main);
     else if (this._tab === "history") this._renderHistory(main);
+    else if (this._tab === "diagnose") this._renderDiagnose(main);
     else this._renderSettings(main);
   }
 
@@ -352,6 +501,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     holder.querySelector("select").addEventListener("change", (ev) => {
       this._entryId = ev.target.value;
       this._sections = null;
+      this._diagnosis = null;
       this._render();
     });
   }
@@ -408,8 +558,86 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       tile(t.savingsToday, this._format(e.savings_today)),
       tile(t.savingsTotal, this._format(e.savings_total)),
       tile(t.efficiency, this._format(e.efficiency)),
+      this._pvTile(e, tile),
     ].join("");
     this._renderModeSelect(tiles.querySelector(".mode"));
+  }
+
+  _pvTile(e, tile) {
+    const t = this._t;
+    const state = e.pv_accuracy && this._hass.states[e.pv_accuracy];
+    if (!state) return "";
+    const a = state.attributes;
+    if (!a.active) {
+      const learning = fill(t.pvLearning, { days: a.days ?? 0, needed: a.days_needed ?? 7 });
+      const known = !["unknown", "unavailable"].includes(state.state);
+      return tile(t.pvAccuracy, a.enabled === false ? t.no : learning, known ? `${this._format(e.pv_accuracy)} ${t.pvMeasured}` : "");
+    }
+    return tile(t.pvAccuracy, this._format(e.pv_accuracy), t.pvMeasured);
+  }
+
+  // ---- diagnosis ------------------------------------------------------------
+
+  async _renderDiagnose(main) {
+    const t = this._t;
+    if (!this._diagnosis) {
+      main.innerHTML = `<div class="status">${esc(t.loading)}</div>`;
+      this._diagnosis = await this._hass.callWS({ type: `${DOMAIN}/diagnose`, entry_id: this._entryId });
+      if (this._tab !== "diagnose") return;
+    }
+    const { checks, labels } = this._diagnosis;
+    const groups = Object.keys(t.diagGroups).filter((g) => checks.some((c) => c.group === g));
+    main.innerHTML = `<div class="diag-head"><span class="muted">${esc(t.diagIntro)}</span><button class="chip refresh">${esc(t.refresh)}</button></div>${groups
+      .map((g) => `<div class="section"><h2>${esc(t.diagGroups[g])}</h2>${checks
+        .filter((c) => c.group === g)
+        .map((c) => this._checkRow(c, labels))
+        .join("")}</div>`)
+      .join("")}`;
+    main.querySelector(".refresh").addEventListener("click", () => {
+      this._diagnosis = null;
+      this._renderDiagnose(main);
+    });
+  }
+
+  _checkRow(check, labels) {
+    const t = this._t;
+    const values = {};
+    for (const [key, value] of Object.entries(check.params || {})) values[key] = this._diagValue(key, value, labels);
+    let text = fill(t.diag[check.id] || check.id, values);
+    if (check.id === "history" && check.level !== "ok") text += ` ${t.diag.history_hint}`;
+    const icon = { ok: "mdi:check-circle", info: "mdi:information", warn: "mdi:alert", error: "mdi:alert-circle" }[check.level] || "mdi:information";
+    return `<div class="check ${esc(check.level)}"><ha-icon icon="${icon}"></ha-icon><span>${esc(text)}</span></div>`;
+  }
+
+  _diagValue(key, value, labels) {
+    const t = this._t;
+    if (value === null || value === undefined) return "–";
+    if (["cheap_price", "cost", "cycle_cost", "peak_price"].includes(key)) return this._price(value);
+    if (["start", "cheap_at", "peak_at", "until"].includes(key)) return this._when(value);
+    if (key === "field") return (labels[value] && this._localize(`${labels[value]}.data.${value}`)) || value;
+    if (["active", "used", "exact"].includes(key)) return value ? t.yes : t.no;
+    if (["total", "saved_grid", "saved_pv"].includes(key)) return this._money(value);
+    if (key === "source") return t.sources[value] || value;
+    if (typeof value === "number") return value.toLocaleString(this._hass.locale?.language || undefined);
+    return String(value);
+  }
+
+  _price(value) {
+    const currency = (this._hass.config && this._hass.config.currency) || "EUR";
+    const locale = this._hass.locale?.language || undefined;
+    if (["EUR", "CHF"].includes(currency)) return `${(value * 100).toLocaleString(locale, { maximumFractionDigits: 1 })} ct/kWh`;
+    return `${value.toLocaleString(locale, { maximumFractionDigits: 3 })} ${currency}/kWh`;
+  }
+
+  _money(value) {
+    const currency = (this._hass.config && this._hass.config.currency) || "EUR";
+    return value.toLocaleString(this._hass.locale?.language || undefined, { style: "currency", currency });
+  }
+
+  _when(iso) {
+    const date = new Date(iso);
+    const opts = { weekday: "short", hour: "2-digit", minute: "2-digit" };
+    return date.toLocaleString(this._hass.locale?.language || undefined, opts);
   }
 
   _renderModeSelect(holder) {
@@ -561,17 +789,16 @@ class SmartBatteryPlannerPanel extends HTMLElement {
 
   _sectionCard(section) {
     const t = this._t;
-    const step = `options.step.${section.name}`;
+    const [title, description] = (t.groups && t.groups[section.name]) || [section.name, ""];
     const card = document.createElement("div");
     card.className = "section";
-    const description = this._localize(`${step}.description`).replace(/\{[^}]+\}/g, "–");
-    card.innerHTML = `<h2>${esc(this._localize(`${step}.title`) || section.name)}</h2>
+    card.innerHTML = `<h2>${esc(title)}</h2>
       ${description ? `<div class="desc">${esc(description)}</div>` : ""}
       <div class="form"></div><div class="errors"></div>
       <div class="actions"><button>${esc(t.save)}</button><span class="status"></span></div>`;
     const form = document.createElement("ha-form");
-    form.computeLabel = (schema, _data, options) => this._label(step, schema, options, "data");
-    form.computeHelper = (schema, options) => this._label(step, schema, options, "data_description");
+    form.computeLabel = (schema) => this._label(section, schema, "data");
+    form.computeHelper = (schema) => this._label(section, schema, "data_description");
     form.localizeValue = (key) => this._localize(`selector.${key}`);
     form.hass = this._hass;
     form.schema = section.schema;
@@ -585,13 +812,14 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return card;
   }
 
-  _label(step, schema, options, kind) {
-    const path = (options && options.path) || [];
+  // Texts come from the setup step each field belongs to (paths sent by the server).
+  _label(section, schema, kind) {
     if (schema.type === "expandable") {
-      return kind === "data" ? this._localize(`${step}.sections.${schema.name}.name`) || schema.name : "";
+      const key = (section.section_titles || {})[schema.name];
+      return kind === "data" ? (key && this._localize(key)) || schema.name : "";
     }
-    const key = path.length ? `${step}.sections.${path[0]}.${kind}.${schema.name}` : `${step}.${kind}.${schema.name}`;
-    return this._localize(key) || (kind === "data" ? schema.name : "");
+    const base = (section.labels || {})[schema.name];
+    return (base && this._localize(`${base}.${kind}.${schema.name}`)) || (kind === "data" ? schema.name : "");
   }
 
   async _save(section, card) {

@@ -518,6 +518,32 @@ def cheapest_hours_flags(
     return flags
 
 
+def cheapest_window_flags(slots: list[Slot], hours: float) -> list[bool]:
+    """Mark the cheapest contiguous window of ``hours`` within the first day of slots."""
+    flags = [False] * len(slots)
+    if not slots or hours <= 0:
+        return flags
+    horizon = slots[0].start + timedelta(hours=24)
+    best: tuple[float, int, int] | None = None
+    for start in range(len(slots)):
+        if slots[start].start >= horizon:
+            break
+        duration = cost = 0.0
+        end = start
+        while end < len(slots) and duration < hours - 1e-9:
+            duration += slots[end].hours
+            cost += slots[end].price * slots[end].hours
+            end += 1
+        if duration < hours - 1e-9:
+            break  # not enough known prices left
+        if best is None or cost / duration < best[0] - 1e-9:
+            best = (cost / duration, start, end)
+    if best is not None:
+        for index in range(best[1], best[2]):
+            flags[index] = True
+    return flags
+
+
 def below_average_flags(slots: list[Slot], percent: float) -> list[bool]:
     """Mark slots at least ``percent`` below the average price of the next 24 hours."""
     flags = []

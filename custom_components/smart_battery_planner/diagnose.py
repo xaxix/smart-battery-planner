@@ -1,0 +1,375 @@
+"""Diagnosis for the sidebar panel: is the setup complete, and why (not) charge?
+
+Each check returns ``{"group", "id", "level", "params"}``; the panel turns the
+id into a sentence (de/en) and fills in the params. Levels: ok, info, warn, error.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant, valid_entity_id
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_CHARGE_ENERGY,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_CHARGE_SWITCH,
+    CONF_DISCHARGE_ENERGY,
+    CONF_EFFICIENCY,
+    CONF_GRID_CHARGE_ENERGY,
+    CONF_GRID_EXPORT_POWER,
+    CONF_GRID_POWER,
+    CONF_LEARNING_DAYS,
+    CONF_PV_POWER,
+    CONF_PV_PRODUCTION,
+    CONF_USE_MEASURED_EFFICIENCY,
+    DEFAULT_EFFICIENCY,
+    DEFAULT_LEARNING_DAYS,
+    Action,
+    Mode,
+)
+from .planner import BatteryParams, PlannedSlot
+from .pv_learning import MIN_DAYS, WINDOW_DAYS
+from .sources import pv_forecast_entries
+from .tracker import MIN_THROUGHPUT_FRACTION, SavingsTracker
+
+if TYPE_CHECKING:
+    from .coordinator import SmartBatteryCoordinator
+
+Check = dict[str, Any]
+
+# Values the consumption is learned from (and the PV production for the forecast check).
+HISTORY_KEYS = (
+    CONF_GRID_POWER,
+    CONF_GRID_EXPORT_POWER,
+    CONF_PV_POWER,
+    CONF_BATTERY_AC_CHARGE_POWER,
+)
+HISTORY_OK = 0.8  # share of hours with values
+HISTORY_POOR = 0.2
+LOW_LOAD_SHARE = 0.5  # learned average below half the base load looks wrong
+MIN_PROFILE_HOURS = 72
+LOW_EFFICIENCY = 0.7  # measured round trip below this: counters probably miss something
+POOL_MISMATCH = 0.25  # of capacity: computed content vs. state of charge
+
+
+def _check(group: str, check_id: str, level: str, **params: Any) -> Check:
+    return {"group": group, "id": check_id, "level": level, "params": params}
+
+
+def _entities(value: Any) -> list[str]:
+    if isinstance(value, str):
+        values = [value]
+    elif isinstance(value, (list, tuple)):
+        values = list(value)
+    else:
+        return []
+    return [v for v in values if isinstance(v, str) and valid_entity_id(v)]
+
+
+def _local(when: Any) -> str:
+    return dt_util.as_local(when).isoformat(timespec="minutes")
+
+
+# --- grid charging: why (not)? ------------------------------------------------------
+
+
+def charge_analysis(slots: list[PlannedSlot], params: BatteryParams) -> Check:
+    """Explain the plan: when it charges, or why charging does not pay off."""
+    charging = [s for s in slots if s.action is Action.CHARGE]
+    if charging:
+        return _check(
+            "charge",
+            "charge_planned",
+            "ok",
+            start=_local(charging[0].start),
+            soc=round(max(s.soc_end for s in charging) * 100),
+        )
+    if not slots:
+        return _check("charge", "charge_no_plan", "warn")
+    cheapest = min(slots, key=lambda s: s.price)
+    later = [s for s in slots if s.start > cheapest.start] or [cheapest]
+    cost = cheapest.price / max(0.01, params.round_trip_efficiency) + params.cycle_cost
+    base = {
+        "cheap_price": round(cheapest.price, 4),
+        "cheap_at": _local(cheapest.start),
+        "cost": round(cost, 4),
+        "efficiency": round(params.round_trip_efficiency * 100),
+        "cycle_cost": round(params.cycle_cost, 4),
+    }
+    expensive = [s for s in later if s.price > cost]
+    if not expensive:
+        peak = max(later, key=lambda s: s.price)
+        return _check(
+            "charge",
+            "charge_spread",
+            "info",
+            **base,
+            peak_price=round(peak.price, 4),
+            peak_at=_local(peak.start),
+        )
+    need = sum(max(0.0, s.load_kwh - s.pv_kwh) for s in expensive)
+    stored = max(0.0, cheapest.soc_start - params.min_soc) * params.capacity_kwh * params.eta
+    hours = sum((s.end - s.start).total_seconds() for s in expensive) / 3600
+    detail = {**base, "need": round(need, 2), "stored": round(stored, 2), "hours": round(hours, 1)}
+    if need <= stored + 0.05:
+        return _check("charge", "charge_covered", "info", **detail)
+    return _check("charge", "charge_small", "warn", **detail)
+
+
+def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
+    options = coordinator.options
+    checks: list[Check] = []
+    if not (options.get(CONF_CHARGE_SWITCH) or options.get(CONF_CHARGE_POWER_NUMBER)):
+        checks.append(_check("charge", "charge_not_configured", "info"))
+    if coordinator.mode is Mode.RECOMMEND:
+        checks.append(_check("charge", "mode_recommend", "info"))
+    data = coordinator.data
+    if data is None or data.soc is None:
+        checks.append(_check("charge", "charge_no_soc", "error"))
+        return checks
+    checks.append(charge_analysis(data.plan.slots, coordinator.battery_params()))
+    return checks
+
+
+# --- sensors, history, learned values -----------------------------------------------
+
+
+def sensor_checks(
+    hass: HomeAssistant, fields: dict[str, Any], options: dict[str, Any]
+) -> list[Check]:
+    """Every configured entity exists and currently has a value."""
+    checks: list[Check] = []
+    for key in fields:
+        for entity_id in _entities(options.get(key)):
+            state = hass.states.get(entity_id)
+            if state is None:
+                checks.append(
+                    _check("sensors", "sensor_missing", "error", field=key, entity=entity_id)
+                )
+            elif state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                checks.append(
+                    _check("sensors", "sensor_unavailable", "warn", field=key, entity=entity_id)
+                )
+    if not checks:
+        checks.append(_check("sensors", "sensors_ok", "ok"))
+    return checks
+
+
+def history_level(share: float) -> str:
+    """Level for the share of hours with recorded values."""
+    if share >= HISTORY_OK:
+        return "ok"
+    return "warn" if share >= HISTORY_POOR else "error"
+
+
+async def _history_checks(hass: HomeAssistant, options: dict[str, Any]) -> list[Check]:
+    """Do the learned values reach back far enough (long term statistics)?"""
+    days = int(options.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS))
+    wanted = {e: (key, days) for key in HISTORY_KEYS for e in _entities(options.get(key))}
+    wanted |= {
+        e: (CONF_PV_PRODUCTION, WINDOW_DAYS) for e in _entities(options.get(CONF_PV_PRODUCTION))
+    }
+    if not wanted:
+        return [_check("history", "history_no_meter", "warn")]
+    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    longest = max(d for _k, d in wanted.values())
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        end - timedelta(days=longest),
+        end,
+        set(wanted),
+        "hour",
+        None,
+        {"mean"},
+    )
+    checks = []
+    for entity_id, (key, span) in wanted.items():
+        since = (end - timedelta(days=span)).timestamp()
+        rows = [r for r in stats.get(entity_id, []) if r.get("mean") is not None]
+        hours = sum(1 for r in rows if _ts(r["start"]) >= since)
+        share = hours / (span * 24)
+        checks.append(
+            _check(
+                "history",
+                "history",
+                history_level(share),
+                field=key,
+                entity=entity_id,
+                hours=hours,
+                expected=span * 24,
+                percent=round(share * 100),
+                days=span,
+            )
+        )
+    return checks
+
+
+def _ts(value: Any) -> float:
+    return value.timestamp() if hasattr(value, "timestamp") else float(value)
+
+
+def profile_check(hours: int, by_hour: dict[int, float], base_load_kw: float) -> Check:
+    """Learned household consumption: enough data, and plausible?"""
+    if hours < MIN_PROFILE_HOURS or not by_hour:
+        return _check("load", "load_learning", "info", hours=hours, base=round(base_load_kw * 1000))
+    average = sum(by_hour.values()) / len(by_hour)
+    params = {
+        "hours": hours,
+        "average": round(average * 1000),
+        "base": round(base_load_kw * 1000),
+        "evening": round(sum(by_hour.get(h, 0.0) for h in range(17, 22)) / 5 * 1000),
+    }
+    if average < base_load_kw * LOW_LOAD_SHARE:
+        return _check("load", "load_low", "warn", **params)
+    return _check("load", "load_ok", "ok", **params)
+
+
+def _state_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
+    data = coordinator.data
+    checks = []
+    source = data.soc_source if data else "sensor"
+    if data is None or data.soc is None:
+        checks.append(_check("state", "soc_missing", "error"))
+    elif source != "sensor":
+        checks.append(_check("state", "soc_source", "warn", source=source))
+    else:
+        checks.append(_check("state", "soc_ok", "ok", soc=round(data.soc * 100)))
+    if data is None or data.prices_until is None:
+        checks.append(_check("state", "prices_missing", "error"))
+    else:
+        checks.append(_check("state", "prices_ok", "ok", until=_local(data.prices_until)))
+    return checks
+
+
+def _pv_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
+    if not pv_forecast_entries(coordinator.options):
+        return [_check("pv", "pv_no_forecast", "info")]
+    correction = coordinator.pv_correction
+    accuracy = correction.accuracy
+    ratio = None if accuracy.ratio is None else round(accuracy.ratio * 100)
+    if not coordinator.options.get(CONF_PV_PRODUCTION):
+        return [_check("pv", "pv_no_production", "info")]
+    if not accuracy.ready:
+        return [
+            _check("pv", "pv_learning", "info", days=accuracy.days, needed=MIN_DAYS, percent=ratio)
+        ]
+    level = "ok" if 70 <= (ratio or 0) <= 130 else "warn"
+    return [
+        _check("pv", "pv_ready", level, days=accuracy.days, percent=ratio, active=correction.active)
+    ]
+
+
+# --- computed values: efficiency, stored energy, savings -----------------------------
+
+
+def efficiency_check(
+    samples: list[float], configured: float, use_measured: bool, counters: bool, capacity: float
+) -> Check:
+    """Measured round-trip efficiency: available, plausible, used?"""
+    base = {"configured": round(configured * 100)}
+    if not counters:
+        return _check("efficiency", "eff_no_counters", "info", **base)
+    if len(samples) < 2:
+        threshold = round(max(0.05, capacity * MIN_THROUGHPUT_FRACTION), 1)
+        return _check(
+            "efficiency", "eff_learning", "info", **base, samples=len(samples), kwh=threshold
+        )
+    value = sorted(samples)[len(samples) // 2]
+    params = {
+        **base,
+        "value": round(value * 100, 1),
+        "samples": len(samples),
+        "low": round(min(samples) * 100),
+        "high": round(max(samples) * 100),
+        "used": use_measured,
+    }
+    if value < LOW_EFFICIENCY:
+        return _check("efficiency", "eff_low", "warn", **params)
+    return _check("efficiency", "eff_ok", "ok", **params)
+
+
+def stored_check(tracker: SavingsTracker, content: float | None, capacity: float) -> Check:
+    """Cost of stored energy: what it is made of, and does it match the SoC?"""
+    pool = tracker.grid_pool_kwh + tracker.pv_pool_kwh
+    params = {
+        "grid": round(tracker.grid_pool_kwh, 2),
+        "pv": round(tracker.pv_pool_kwh, 2),
+        "cost": None
+        if tracker.stored_energy_cost is None
+        else round(tracker.stored_energy_cost, 4),
+        "content": None if content is None else round(content, 2),
+    }
+    if content is not None and abs(pool - content) > capacity * POOL_MISMATCH:
+        return _check("money", "stored_mismatch", "warn", **params)
+    if pool <= 1e-6:
+        return _check("money", "stored_empty", "info", **params)
+    return _check("money", "stored_ok", "ok", **params)
+
+
+def savings_check(tracker: SavingsTracker, exact_split: bool) -> Check:
+    """Savings so far, split into cheap grid charging and PV."""
+    params = {
+        "total": round(tracker.savings_total, 2),
+        "saved_grid": round(tracker.savings_grid, 2),
+        "saved_pv": round(tracker.savings_pv, 2),
+        "exact": exact_split,
+    }
+    if tracker.savings_grid < -0.05:
+        params["saved_grid"] = abs(params["saved_grid"])
+        return _check("money", "savings_grid_negative", "warn", **params)
+    return _check("money", "savings", "ok", **params)
+
+
+def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
+    options = coordinator.options
+    params = coordinator.battery_params()
+    tracker = coordinator.tracker
+    data = coordinator.data
+    content = None
+    if data is not None and data.soc is not None:
+        content = max(0.0, data.soc - params.min_soc) * params.capacity_kwh
+    counters = bool(options.get(CONF_CHARGE_ENERGY) and options.get(CONF_DISCHARGE_ENERGY))
+    checks = [
+        efficiency_check(
+            tracker.efficiency.samples,
+            float(options.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100,
+            bool(options.get(CONF_USE_MEASURED_EFFICIENCY, True)),
+            counters,
+            params.capacity_kwh,
+        )
+    ]
+    if counters:
+        checks.append(stored_check(tracker, content, params.capacity_kwh))
+        checks.append(savings_check(tracker, bool(options.get(CONF_GRID_CHARGE_ENERGY))))
+    if data is not None and data.load_next_24h is not None:
+        checks.append(
+            _check("load", "forecast_24h", "info", load=data.load_next_24h, pv=data.pv_next_24h)
+        )
+    return checks
+
+
+async def async_diagnose(
+    hass: HomeAssistant, coordinator: SmartBatteryCoordinator, fields: dict[str, Any]
+) -> list[Check]:
+    """All checks, most important first."""
+    options = coordinator.options
+    profile = coordinator.profile
+    checks = _charge_checks(coordinator)
+    checks += _state_checks(coordinator)
+    checks += sensor_checks(hass, fields, options)
+    checks.append(profile_check(profile.hours_learned, profile.by_hour, profile.base_load_kw))
+    checks += _computed_checks(coordinator)
+    try:
+        checks += await _history_checks(hass, options)
+    except Exception:  # noqa: BLE001 - recorder may be unavailable
+        checks.append(_check("history", "history_unavailable", "warn"))
+    checks += _pv_checks(coordinator)
+    return checks

@@ -1,0 +1,119 @@
+"""Diagnosis: explanation of the plan and setup checks."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from custom_components.smart_battery_planner.const import DOMAIN, Action
+from custom_components.smart_battery_planner.diagnose import (
+    charge_analysis,
+    efficiency_check,
+    history_level,
+    profile_check,
+    savings_check,
+    stored_check,
+)
+from custom_components.smart_battery_planner.planner import BatteryParams, PlannedSlot
+from custom_components.smart_battery_planner.tracker import SavingsTracker
+from homeassistant.core import HomeAssistant
+
+from .test_panel import _setup
+
+T0 = datetime(2026, 12, 2, tzinfo=UTC)
+PARAMS = BatteryParams(4.0, 0.0, 1.0, 1.0, 0.8, 0.85, cycle_cost=0.03)
+
+
+def _slots(prices: list[float], load: float = 0.1, soc: float = 0.0) -> list[PlannedSlot]:
+    return [
+        PlannedSlot(
+            start=T0 + timedelta(hours=i),
+            end=T0 + timedelta(hours=i + 1),
+            action=Action.HOLD,
+            price=p,
+            soc_start=soc,
+            soc_end=soc,
+            grid_import_kwh=load,
+            grid_export_kwh=0,
+            battery_in_kwh=0,
+            battery_out_kwh=0,
+            cost=0,
+            load_kwh=load,
+        )
+        for i, p in enumerate(prices)
+    ]
+
+
+def test_planned_charge_is_reported() -> None:
+    slots = _slots([0.30, 0.50])
+    slots[0].action = Action.CHARGE
+    slots[0].soc_end = 0.8
+    check = charge_analysis(slots, PARAMS)
+    assert check["id"] == "charge_planned"
+    assert check["params"]["soc"] == 80
+
+
+def test_spread_too_small() -> None:
+    check = charge_analysis(_slots([0.40, 0.45, 0.48]), PARAMS)
+    assert check["id"] == "charge_spread"
+    assert check["params"]["cost"] == round(0.40 / 0.85 + 0.03, 4)
+    assert check["params"]["peak_price"] == 0.48
+
+
+def test_battery_already_covers_the_expensive_hours() -> None:
+    check = charge_analysis(_slots([0.37, 0.56, 0.55], load=0.1, soc=0.5), PARAMS)
+    assert check["id"] == "charge_covered"
+    assert check["params"]["need"] == 0.2
+
+
+def test_small_expected_need_is_flagged() -> None:
+    check = charge_analysis(_slots([0.37, 0.56, 0.55], load=0.3), PARAMS)
+    assert check["id"] == "charge_small"
+    assert check["params"]["hours"] == 2.0
+
+
+def test_history_and_profile_levels() -> None:
+    assert history_level(0.9) == "ok"
+    assert history_level(0.5) == "warn"
+    assert history_level(0.0) == "error"
+    assert profile_check(10, {}, 0.16)["id"] == "load_learning"
+    assert profile_check(500, dict.fromkeys(range(24), 0.06), 0.16)["id"] == "load_low"
+    assert profile_check(500, dict.fromkeys(range(24), 0.25), 0.16)["id"] == "load_ok"
+
+
+async def test_diagnose_websocket(hass: HomeAssistant, hass_ws_client) -> None:
+    """The panel gets all checks with the field labels."""
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/diagnose", "entry_id": entry.entry_id})
+    result = (await client.receive_json())["result"]
+    groups = {c["group"] for c in result["checks"]}
+    assert {"charge", "state", "sensors", "load", "history", "pv"} <= groups
+    assert result["labels"]["soc_entity"] == "options.step.battery"
+
+
+def test_efficiency_checks() -> None:
+    assert efficiency_check([], 0.85, True, False, 4.0)["id"] == "eff_no_counters"
+    learning = efficiency_check([0.9], 0.85, True, True, 4.0)
+    assert learning["id"] == "eff_learning" and learning["params"]["kwh"] == 2.0
+    ok = efficiency_check([0.86, 0.88, 0.84], 0.85, True, True, 4.0)
+    assert ok["id"] == "eff_ok" and ok["params"]["value"] == 86.0
+    assert efficiency_check([0.6, 0.62], 0.85, False, True, 4.0)["id"] == "eff_low"
+
+
+def test_stored_energy_and_savings_checks() -> None:
+    tracker = SavingsTracker(grid_pool_kwh=3.95, grid_pool_cost=1.62)
+    assert stored_check(tracker, 0.1, 4.09)["id"] == "stored_mismatch"
+    assert stored_check(tracker, 3.8, 4.09)["id"] == "stored_ok"
+    assert stored_check(SavingsTracker(), 0.0, 4.09)["id"] == "stored_empty"
+    negative = savings_check(SavingsTracker(savings_grid=-0.2, savings_pv=1.0), True)
+    assert negative["id"] == "savings_grid_negative"
+    assert negative["params"]["saved_grid"] == 0.2
+    assert savings_check(SavingsTracker(savings_pv=1.0), False)["id"] == "savings"
+
+
+def test_cost_pool_follows_state_of_charge() -> None:
+    """Energy that left the battery unnoticed does not keep the old cost forever."""
+    tracker = SavingsTracker(grid_pool_kwh=3.95, grid_pool_cost=1.62)
+    tracker._limit_pools(4.09, 0.85, 0.12)  # noqa: SLF001 - SoC says ~0.1 kWh left
+    assert tracker.grid_pool_kwh < 0.8
+    assert round(tracker.stored_energy_cost, 4) == round(1.62 / 3.95, 4)

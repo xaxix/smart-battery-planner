@@ -2,6 +2,41 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.0] – 2026-12-01
+
+### Neu
+- **„Warum lädt sie heute Nacht nicht?“ – die Antwort steht jetzt in der Seitenleiste.** Der neue
+  Reiter *Diagnose* erklärt den aktuellen Plan mit Zahlen: wann Strom am günstigsten ist, was eine kWh
+  aus der Batterie dann mit Verlusten kostet und wie viel Verbrauch in den teuren Stunden erwartet
+  wird. Außerdem prüft er deine Einrichtung: Liefern alle Sensoren Werte? Reicht ihr Verlauf zum
+  Lernen? Wirkt der gelernte Verbrauch plausibel? Dazu Wirkungsgrad, gespeicherte Energie, Ersparnis
+  und PV-Prognose – jeweils mit einem Hinweis, was du ändern kannst.
+- **Einmal günstig voll laden – mit einem Klick.** Der neue Modus *Einmal günstig voll laden* lädt die
+  Batterie im günstigsten Zeitfenster der nächsten 24 Stunden bis zum maximalen Ladestand und schaltet
+  danach von selbst zurück auf *Automatisch*. Praktisch, wenn du z. B. morgen viel Strom brauchst.
+- **Die PV-Prognose lernt dazu.** Die Integration vergleicht die Prognose täglich mit der gemessenen
+  PV-Erzeugung und gleicht sie je Tagesstunde an – liefert die Prognose zum Beispiel morgens immer zu
+  viel, weil ein Baum die Module verschattet, plant sie dort künftig weniger Sonne ein. Einzelne
+  Wolkentage fallen dabei nicht ins Gewicht. Die Kachel *PV-Prognose* in der Seitenleiste zeigt, wie
+  genau die Prognose ist; weicht sie dauerhaft stark ab, gibt es einen Hinweis unter *Reparaturen*.
+  Abschalten lässt sich das unter *PV-Prognose automatisch anpassen*.
+- **Mehrere PV-Prognosen auf einmal:** Unter *PV-Prognose* kannst du jetzt mehrere Einträge wählen,
+  z. B. je einen für Süd- und Westdach – sie werden zusammengezählt.
+
+### Geändert
+- **Einstellungen in der Seitenleiste nach Themen geordnet:** statt nach Einrichtungsschritten jetzt
+  *Batterie*, *Laden aus dem Netz*, *Entladen & Wechselrichter*, *Betriebsmodus des Geräts*,
+  *Stromzähler & Verbrauch*, *PV & Prognose*, *Strompreis* und *Strategie*. So steht zum Beispiel alles
+  zum Netzladen – Schalter, Ladeleistung und Messung – an einer Stelle.
+
+### Behoben
+- **Zu wenig Netzladen, weil der Abendverbrauch zu niedrig gelernt wurde:** Fehlten im Verlauf Werte
+  des Wechselrichters, sah es so aus, als bräuchte das Haus abends fast nichts, während die Batterie es
+  versorgte – und die Planung lud kaum. Solche Stunden zählen jetzt beim Lernen nicht mehr mit. Die
+  *Diagnose* zeigt, ob deine Sensoren genug Verlauf haben.
+- **Kosten der gespeicherten Energie blieben auf einem alten Wert stehen,** obwohl die Batterie fast
+  leer war. Sie werden jetzt laufend mit dem Ladestand abgeglichen.
+
 ## [1.1.0] – 2026-12-01
 
 ### Neu
@@ -257,6 +292,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.0
 [1.1.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.1.0
 [1.0.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.4
 [1.0.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.3

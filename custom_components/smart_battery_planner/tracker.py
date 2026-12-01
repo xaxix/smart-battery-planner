@@ -30,6 +30,7 @@ from typing import Any, Protocol
 
 MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
 MAX_SAMPLES = 10
+POOL_TOLERANCE = 0.15  # of capacity: pools may exceed the SoC content by this much
 MIN_VALID_EFFICIENCY = 0.5
 MAX_VALID_EFFICIENCY = 1.0
 
@@ -158,7 +159,7 @@ class SavingsTracker:
         if d_discharge > 0 and price is not None:
             self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
 
-        self._limit_pools(capacity_kwh, efficiency)
+        self._limit_pools(capacity_kwh, efficiency, self._content(soc, capacity_kwh, min_soc))
         if soc is not None and soc <= min_soc + 0.01:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
@@ -234,8 +235,22 @@ class SavingsTracker:
         self.savings_pv += saving_pv
         self.savings_today += saving_grid + saving_pv
 
-    def _limit_pools(self, capacity_kwh: float, efficiency: float) -> None:
+    @staticmethod
+    def _content(soc: float | None, capacity_kwh: float, min_soc: float) -> float | None:
+        """Usable energy in the battery now (kWh), if the SoC is known."""
+        return None if soc is None else max(0.0, (soc - min_soc) * capacity_kwh)
+
+    def _limit_pools(self, capacity_kwh: float, efficiency: float, content: float | None) -> None:
+        """Keep the pools within what the battery can hold - and what the SoC says it holds.
+
+        Missed counter updates would otherwise leave energy in the pools that is
+        long gone, and the cost of stored energy would stay at an old value.
+        """
         limit = capacity_kwh / max(0.5, efficiency) ** 0.5
+        if content is not None:
+            limit = min(
+                limit, content / max(0.5, efficiency) ** 0.5 + capacity_kwh * POOL_TOLERANCE
+            )
         total = self.grid_pool_kwh + self.pv_pool_kwh
         if total > limit > 0:
             factor = limit / total

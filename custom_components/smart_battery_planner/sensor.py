@@ -32,6 +32,7 @@ from .const import (
 )
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import SmartBatteryEntity
+from .pv_learning import MIN_DAYS
 from .tracker import project_stored_cost
 
 PARALLEL_UPDATES = 0
@@ -48,6 +49,23 @@ class SmartBatterySensorDescription(SensorEntityDescription):
 
 def _money(value: float | None) -> float | None:
     return None if value is None else round(value, 4)
+
+
+def _pv_accuracy(c: SmartBatteryCoordinator) -> float | None:
+    """Measured PV energy in percent of the forecast (last weeks)."""
+    ratio = c.pv_correction.accuracy.ratio
+    return None if ratio is None else round(ratio * 100, 1)
+
+
+def _pv_accuracy_attrs(c: SmartBatteryCoordinator) -> dict[str, Any]:
+    accuracy = c.pv_correction.accuracy
+    return {
+        "days": accuracy.days,
+        "days_needed": MIN_DAYS,
+        "enabled": c.pv_correction.enabled,
+        "active": c.pv_correction.active,
+        "factors": {str(h): round(f * 100) for h, f in sorted(accuracy.factors.items())},
+    }
 
 
 def _target_soc(c: SmartBatteryCoordinator) -> float | None:
@@ -274,6 +292,15 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
         value_fn=lambda c: c.data.pv_next_24h,
     ),
     SmartBatterySensorDescription(
+        key="pv_forecast_accuracy",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_pv_accuracy,
+        attr_fn=_pv_accuracy_attrs,
+    ),
+    SmartBatterySensorDescription(
         key="charged_grid",
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -324,7 +351,15 @@ class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
     entity_description: SmartBatterySensorDescription
     # The plan changes often; keep it out of the recorder database.
     _unrecorded_attributes = frozenset(
-        {"plan", "forecast", "samples", "next_charge", "next_discharge", "prices_until"}
+        {
+            "plan",
+            "forecast",
+            "samples",
+            "factors",
+            "next_charge",
+            "next_discharge",
+            "prices_until",
+        }
     )
 
     def __init__(

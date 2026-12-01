@@ -9,6 +9,7 @@ from custom_components.smart_battery_planner.planner import (
     Slot,
     below_average_flags,
     cheapest_hours_flags,
+    cheapest_window_flags,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -93,3 +94,32 @@ async def test_cheapest_hours_fill_up(hass: HomeAssistant) -> None:
 async def test_load_margin_charges_more(hass: HomeAssistant) -> None:
     """A consumption margin makes the plan charge more for the same peak."""
     assert await _max_planned_soc(hass, {"load_margin": 100}) > 40
+
+
+def test_cheapest_window() -> None:
+    """The cheapest contiguous window long enough to fill up is marked."""
+    prices = [0.30, 0.20, 0.35, 0.15, 0.16, 0.30, 0.10]
+    flags = cheapest_window_flags(_slots(prices), 2)
+    assert [i for i, f in enumerate(flags) if f] == [3, 4]
+    assert not any(cheapest_window_flags(_slots(prices), 0))
+
+
+async def test_charge_once_fills_up_and_returns_to_auto(hass: HomeAssistant) -> None:
+    """'Charge full once when cheapest' fills up, then the mode goes back to automatic."""
+    await _max_planned_soc(hass, {})
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.battery_mode", "option": "charge_once"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("select.battery_mode").state == "charge_once"
+    assert max(hass.states.get("sensor.battery_action").attributes["forecast"]["s"]) == 100.0
+
+    hass.states.async_set("sensor.battery_soc", "100", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    coordinator = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("select.battery_mode").state == "auto"

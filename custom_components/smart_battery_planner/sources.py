@@ -26,12 +26,10 @@ from .const import (
     CONF_PRICE_SOURCE,
     CONF_PRICE_VAT,
     CONF_PV_FORECAST_ENTRY,
-    CONF_PV_FORECAST_FACTOR,
     CONF_PV_POWER,
     CONF_TIBBER_HOME,
     DEFAULT_BASE_LOAD_W,
     DEFAULT_LEARNING_DAYS,
-    DEFAULT_PV_FORECAST_FACTOR,
     PriceSource,
 )
 
@@ -254,11 +252,28 @@ async def async_solar_forecast_domains(hass: HomeAssistant) -> list[str]:
     return sorted(domains)
 
 
-async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) -> PriceSeries:
-    """Return PV forecast as (start, end, kWh) intervals; empty if not configured."""
-    entry_id = options.get(CONF_PV_FORECAST_ENTRY)
-    if not entry_id:
+def pv_forecast_entries(options: dict[str, Any]) -> list[str]:
+    """Configured PV forecast entries (older versions stored a single one)."""
+    value = options.get(CONF_PV_FORECAST_ENTRY)
+    if not value:
         return []
+    return [value] if isinstance(value, str) else [v for v in value if v]
+
+
+async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) -> PriceSeries:
+    """Raw PV forecast as (start, end, kWh) intervals, summed over all configured entries.
+
+    The manual factor and the learned correction are applied by the coordinator,
+    so the comparison with the measurement always uses the unchanged forecast.
+    """
+    series = [await _async_fetch_entry(hass, entry_id) for entry_id in pv_forecast_entries(options)]
+    series = [s for s in series if s]
+    if len(series) <= 1:
+        return series[0] if series else []
+    return merge_series(series)
+
+
+async def _async_fetch_entry(hass: HomeAssistant, entry_id: str) -> PriceSeries:
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None:
         raise SourceError("PV forecast config entry not found")
@@ -273,13 +288,33 @@ async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) 
     data = await getter(hass, entry_id)
     if not data or not data.get("wh_hours"):
         return []
-    factor = float(options.get(CONF_PV_FORECAST_FACTOR, DEFAULT_PV_FORECAST_FACTOR))
     points: list[tuple[datetime, float]] = []
     for timestamp, wh in data["wh_hours"].items():
         when = _to_datetime(timestamp)
         if when is not None:
-            points.append((when, max(0.0, float(wh)) / 1000 * factor))
+            points.append((when, max(0.0, float(wh)) / 1000))
     return energy_series(points, end_keyed=entry.domain in END_KEYED_FORECAST_DOMAINS)
+
+
+def merge_series(series: list[PriceSeries]) -> PriceSeries:
+    """Sum several interval series onto the union of their boundaries (no overlaps)."""
+    bounds = sorted({t for s in series for start, end, _ in s for t in (start, end)})
+    merged: PriceSeries = []
+    for start, end in zip(bounds, bounds[1:], strict=False):
+        kwh = sum(_energy_between(s, start, end) for s in series)
+        if kwh > 0:
+            merged.append((start, end, kwh))
+    return merged
+
+
+def _energy_between(series: PriceSeries, start: datetime, end: datetime) -> float:
+    total = 0.0
+    for s_start, s_end, value in series:
+        overlap = (min(end, s_end) - max(start, s_start)).total_seconds()
+        span = (s_end - s_start).total_seconds()
+        if overlap > 0 and span > 0:
+            total += value * overlap / span
+    return total
 
 
 def energy_series(points: list[tuple[datetime, float]], end_keyed: bool) -> PriceSeries:
@@ -392,7 +427,7 @@ def build_profile(
 ) -> LoadProfile:
     """Aggregate hourly statistics rows into the weekday/hour profile."""
     totals: dict[float, float] = defaultdict(float)
-    present: set[float] = set()
+    seen: dict[float, set[str]] = defaultdict(set)
     for statistic_id, rows in stats.items():
         sign = signs.get(statistic_id, 0.0)
         for row in rows:
@@ -402,8 +437,11 @@ def build_profile(
             ts = row["start"]
             ts = ts.timestamp() if isinstance(ts, datetime) else float(ts)
             totals[ts] += sign * float(mean)
-            if statistic_id == grid:
-                present.add(ts)
+            seen[ts].add(statistic_id)
+    # An hour only counts when every configured value was recorded: without the
+    # inverter output the grid alone looks like "no consumption" while the
+    # battery supplies the house.
+    present = {ts for ts, ids in seen.items() if grid in ids and ids >= set(signs)}
 
     weekday_sum: dict[int, dict[int, list[float]]] = defaultdict(
         lambda: defaultdict(lambda: [0.0, 0.0])

@@ -26,8 +26,10 @@ fließen hier ein.
 - [Wie prüfe ich, ob alles richtig läuft?](#wie-prüfe-ich-ob-alles-richtig-läuft)
 - [Wann und wie oft wird geplant?](#wann-und-wie-oft-wird-geplant)
 - [Was bedeutet der „Lade-Schwellenpreis“?](#was-bedeutet-der-lade-schwellenpreis)
+- [Warum lädt die Batterie heute Nacht nicht aus dem Netz?](#warum-lädt-die-batterie-heute-nacht-nicht-aus-dem-netz)
 - [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
 - [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet)
+- [Wie genau ist meine PV-Prognose?](#wie-genau-ist-meine-pv-prognose)
 - [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
 - [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
 - [Was zeigt die Linie „Kosten gespeicherte Energie“?](#was-zeigt-die-linie-kosten-gespeicherte-energie)
@@ -171,8 +173,9 @@ Die Integration stellt den Modus dann passend zur geplanten Aktion um.
 
 ### Wie ändere ich Einstellungen später?
 
-Am einfachsten über die Seitenleiste: **Battery Planner → Einstellungen** zeigt alle Bereiche auf
-einer Seite; jeder Bereich wird einzeln gespeichert. Alternativ:
+Am einfachsten über die Seitenleiste: **Battery Planner → Einstellungen** zeigt alle Felder auf einer
+Seite, nach Themen geordnet (Batterie, Laden aus dem Netz, Entladen & Wechselrichter, Stromzähler &
+Verbrauch, PV & Prognose, Strompreis, Strategie); jeder Bereich wird einzeln gespeichert. Alternativ:
 *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
 Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. **Anlage & Assistent**
 stellt die Fragen zur Anlage erneut und erkennt die Entitäten neu. Selten benötigte Felder
@@ -275,6 +278,9 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 
 ### Wie prüfe ich, ob alles richtig läuft?
 
+1. **Diagnose öffnen:** *Battery Planner → Diagnose* prüft Sensoren, ihren Verlauf, den gelernten
+   Verbrauch, Wirkungsgrad und PV-Prognose und erklärt den aktuellen Plan – jeweils mit einem Hinweis,
+   was du ändern kannst.
 1. **Karte ansehen:** Sind Preise, PV-Prognose und Ladestand zu sehen? Liegen die geplanten Ladezeiten
    (blau) in günstigen Stunden?
 2. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
@@ -299,6 +305,24 @@ laden. Er ergibt sich aus dem Plan: was eine weitere kWh in der Batterie später
 ersetzt, abzüglich Verlusten und Mindest-Preisvorteil. Er ändert sich mit Ladestand, Preisen und
 PV-Prognose.
 
+### Warum lädt die Batterie heute Nacht nicht aus dem Netz?
+
+Die Antwort steht unter **Battery Planner → Diagnose → „Laden aus dem Netz – warum (nicht)?“** – mit
+den Zahlen des aktuellen Plans. Die häufigsten Gründe:
+
+- **Der Preisunterschied ist zu klein.** Eine kWh aus der Batterie kostet
+  `günstigster Preis ÷ Wirkungsgrad + Verschleißkosten` – bei 37 ct, 85 % und 3 ct also rund 47 ct.
+  Sind die teuren Stunden nicht teurer, spart Laden nichts.
+- **Die Batterie reicht schon.** Was in den teuren Stunden gebraucht wird, ist bereits gespeichert
+  oder kommt von der PV-Anlage.
+- **Der gelernte Verbrauch ist zu niedrig.** Fehlt im Verlauf die Ausgangsleistung des
+  Wechselrichters, sieht es so aus, als bräuchte das Haus abends nichts, während die Batterie es
+  versorgt. Die Diagnose zeigt das unter *Gelernter Verbrauch* und *Verlauf für das Lernen*; siehe
+  [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend).
+
+> **Tipp:** Willst du unabhängig von der Rechnung einmal voll laden, stelle den Modus auf
+> **„Einmal günstig voll laden“** – siehe [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet).
+
 ### Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?
 
 Der Schwellenpreis sagt, dass sich die *nächste* kWh lohnt – der Plan wählt aber den *günstigsten*
@@ -318,9 +342,30 @@ Der Plan lädt genau so viel, wie sich nach Verlusten lohnt. Mehr Reserve bekomm
 | **Voll laden, wenn günstig → Deutlich unter Durchschnitt** | Voll laden, wenn der Preis deutlich unter dem Durchschnitt der nächsten 24 Stunden liegt. |
 | **Immer laden unter** | Voll laden bei Preisen bis zu einer festen Schwelle. |
 | **Mindest-Preisvorteil** (Erweitert) | Kleiner Wert = Laden lohnt sich schon bei kleineren Preisunterschieden. |
+| **Modus „Einmal günstig voll laden“** | Einmalig: lädt im günstigsten Zeitfenster der nächsten 24 Stunden voll und schaltet danach zurück auf *Automatisch* – z. B. vor einem Tag, an dem du viel Strom brauchst. |
 
 > **Tipp:** Die Regeln laden immer in den günstigsten Abschnitten der jeweiligen Phase. Auf der
 > Karte siehst du sofort, wann und bis zu welchem Ladestand geladen wird.
+
+### Wie genau ist meine PV-Prognose?
+
+Das zeigt die Kachel **PV-Prognose** in der Seitenleiste (und der Sensor *PV-Prognose
+Treffsicherheit*): wie viel Prozent der vorhergesagten Energie tatsächlich gemessen wurden. Die
+Integration vergleicht dafür jeden Tag die Prognose mit der **PV-Erzeugung** und passt sie nach
+7 Tagen mit Messwerten **je Tagesstunde** an – einzelne Wolkentage fallen dabei nicht ins Gewicht.
+Ausschalten lässt sich das unter *PV & Prognose → Erweitert → PV-Prognose automatisch anpassen*.
+
+Weicht die Prognose dauerhaft stark ab (unter 70 % oder über 130 %), meldet Home Assistant das unter
+*Reparaturen*. Meist fehlt dann etwas in der Einrichtung:
+
+- **Nicht alle Modulflächen ausgewählt:** Unter *PV-Prognose* lassen sich mehrere Einträge wählen, die
+  addiert werden – z. B. je ein Forecast.Solar-Eintrag für Süd- und Westdach. Gibt es einen Eintrag für
+  die ganze Anlage, genügt dieser.
+- **Ausrichtung, Neigung oder Leistung** stimmen in der Prognose-Integration nicht.
+- **PV-Erzeugung unvollständig:** Bei mehreren Eingängen (z. B. *Solar 1* und *Solar 2*) alle auswählen.
+
+> **Tipp:** Der *Faktor PV-Prognose* bleibt für feste Anteile gedacht, z. B. 0,5, wenn nur die Hälfte
+> der Anlage diese Batterie lädt. Den Rest gleicht die automatische Anpassung aus.
 
 ### Was zeigt die rechte Achse der Karte (kW)?
 
@@ -423,6 +468,11 @@ AC-Ladeleistung der Batterie*. Damit die Rechnung stimmt:
   oder Bezug und Einspeisung stehen als zwei Sensoren in *Netzleistung* und *Einspeiseleistung*.
 - Bei **Wechselrichter-Ausgangsleistung** stehen alle Wechselrichter, die ins Haus speisen.
 - Bei **AC-Ladeleistung** steht, was Batterien aus der Steckdose ziehen.
+- Alle diese Sensoren haben einen **Verlauf** in Home Assistant. Stunden, in denen einer fehlt, lässt
+  die Integration beim Lernen aus. Wie viel Verlauf vorhanden ist, zeigt *Battery Planner → Diagnose →
+  Verlauf für das Lernen*. Hat ein Sensor gar keinen Verlauf (z. B. eine lange nicht verfügbare
+  Mess-Steckdose), wähle einen anderen Sensor für denselben Wert – etwa die Ausgangsleistung, die der
+  Wechselrichter selbst meldet.
 
 Die Prognose nutzt die Langzeitstatistik der letzten 28 Tage (einstellbar unter *Lernzeitraum*) und
 wird täglich neu berechnet. Ab zwei Wochen Daten unterscheidet sie nach Wochentagen; vorher nutzt sie

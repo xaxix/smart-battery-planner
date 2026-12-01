@@ -51,6 +51,7 @@ CONF_INSTALL_INVERTER: Final = "installation_inverter"
 CONF_INSTALL_METER: Final = "installation_meter"
 CONF_BATTERY_PLUG: Final = "battery_plug_device"
 CONF_INVERTER_PLUG: Final = "inverter_plug_device"
+CONF_PV_LEARN: Final = "pv_forecast_learning"  # compare forecast with production, correct it
 CONF_LOAD_MARGIN: Final = "load_margin"  # % added to the consumption forecast for planning
 DEFAULT_LOAD_MARGIN: Final = 0
 CONF_CHEAP_FILL: Final = "cheap_fill"
@@ -178,6 +179,7 @@ class Mode(StrEnum):
     SELF_CONSUMPTION = "self_consumption"
     FORCE_CHARGE = "force_charge"
     HOLD = "hold"
+    CHARGE_ONCE = "charge_once"  # fill up once in the cheapest window, then back to auto
 
 
 class Action(StrEnum):

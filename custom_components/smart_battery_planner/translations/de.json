@@ -156,11 +156,11 @@
         },
         "data_description": {
           "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
-          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“.",
+          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
           "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
           "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
-          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
-          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden."
+          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
+          "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden."
         },
         "sections": {
           "advanced": {
@@ -173,16 +173,18 @@
               "pv_forecast_factor": "Faktor PV-Prognose",
               "base_load": "Grundlast (Rückfallwert)",
               "load_share": "Anteil am Hausverbrauch",
-              "learning_days": "Lernzeitraum"
+              "learning_days": "Lernzeitraum",
+              "pv_forecast_learning": "PV-Prognose automatisch anpassen"
             },
             "data_description": {
               "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
               "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
               "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
-              "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
+              "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
               "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
               "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
-              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage.",
+              "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet."
             }
           }
         }
@@ -404,11 +406,11 @@
         },
         "data_description": {
           "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
-          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“.",
+          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
           "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
           "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
-          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
-          "pv_forecast_entry": "Forecast.Solar, Solcast oder eine andere Prognose-Integration. Beispiel: der Forecast.Solar-Eintrag der Module, die diese Batterie laden."
+          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
+          "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden."
         },
         "sections": {
           "advanced": {
@@ -421,16 +423,18 @@
               "pv_forecast_factor": "Faktor PV-Prognose",
               "base_load": "Grundlast (Rückfallwert)",
               "load_share": "Anteil am Hausverbrauch",
-              "learning_days": "Lernzeitraum"
+              "learning_days": "Lernzeitraum",
+              "pv_forecast_learning": "PV-Prognose automatisch anpassen"
             },
             "data_description": {
               "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
               "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
               "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
-              "pv_forecast_factor": "Skaliert die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Beispiel: 1,0.",
+              "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
               "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
               "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
-              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage."
+              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage.",
+              "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet."
             }
           }
         }
@@ -551,7 +555,8 @@
           "recommend_only": "Nur empfehlen",
           "self_consumption": "Eigenverbrauch (kein Netzladen)",
           "force_charge": "Jetzt laden",
-          "hold": "Ladung halten"
+          "hold": "Ladung halten",
+          "charge_once": "Einmal günstig voll laden"
         }
       }
     },
@@ -629,6 +634,9 @@
       },
       "discharged": {
         "name": "Entladen"
+      },
+      "pv_forecast_accuracy": {
+        "name": "PV-Prognose Treffsicherheit"
       }
     }
   },
@@ -636,6 +644,10 @@
     "prices_unavailable": {
       "title": "Keine Strompreise für {title}",
       "description": "Smart Battery Planner bekommt seit über 3 Stunden keine Strompreise. Die Batterie wird nur für den Eigenverbrauch genutzt und nicht aus dem Netz geladen. Bitte die Preisquelle prüfen."
+    },
+    "pv_forecast_off": {
+      "title": "PV-Prognose für {title} weicht stark ab",
+      "description": "In den letzten {days} Tagen wurden {percent} % der prognostizierten PV-Energie gemessen. Die Planung gleicht das automatisch aus, doch so eine große Abweichung deutet meist auf eine unvollständige Einrichtung hin: Sind alle Modulflächen als PV-Prognose ausgewählt, und stimmen Ausrichtung und Leistung in der Prognose-Integration? Ist die PV-Erzeugung vollständig eingetragen?"
     }
   }
 }
