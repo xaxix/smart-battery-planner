@@ -88,3 +88,23 @@ async def test_old_soc_is_not_used(hass: HomeAssistant, hass_storage) -> None:
     assert state.attributes["forecast"]["s"][0] == 10.0  # min SoC of OPTIONS
     planning = hass.states.get(state.attributes["forecast"]["soc_entity"])
     assert planning.attributes["source"] == "assumed"
+
+
+async def test_wake_pulse_after_restart_without_value(hass: HomeAssistant, freezer) -> None:
+    """Option on: no state of charge since the start -> short pulse after 10 minutes."""
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "unknown")
+    hass.states.async_set("switch.ac_charging", "off")
+    calls = async_mock_service(hass, "switch", "turn_on")
+    async_mock_service(hass, "switch", "turn_off")
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Battery", options={**OPTIONS, "wake_pulse": True}, unique_id="x"
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not calls
+    freezer.tick(timedelta(minutes=11))
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert len(calls) == 1

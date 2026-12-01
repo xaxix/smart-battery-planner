@@ -125,7 +125,7 @@
               "discharge_mode": "Fixed power or follow the grid meter (zero export).",
               "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
               "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices.",
-              "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the state of charge sensor has had no values for 10 minutes, the battery was nearly empty and it is needed soon (planned charging or discharging, or no state of charge at all), the integration briefly switches on the grid charging switch – at most 3 times per outage, 30 minutes apart. Needs the grid charging switch.",
+              "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the integration has no real state of charge – none arrived yet after a restart, or not even an estimate is left – it briefly switches on the grid charging switch after 10 minutes so the battery reports its state. At most 3 times, 30 minutes apart. Needs the grid charging switch.",
               "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s."
             }
           }
@@ -380,7 +380,7 @@
               "discharge_mode": "Fixed power or follow the grid meter (zero export).",
               "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
               "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices.",
-              "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the state of charge sensor has had no values for 10 minutes, the battery was nearly empty and it is needed soon (planned charging or discharging, or no state of charge at all), the integration briefly switches on the grid charging switch – at most 3 times per outage, 30 minutes apart. Needs the grid charging switch.",
+              "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the integration has no real state of charge – none arrived yet after a restart, or not even an estimate is left – it briefly switches on the grid charging switch after 10 minutes so the battery reports its state. At most 3 times, 30 minutes apart. Needs the grid charging switch.",
               "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s."
             }
           }
@@ -662,7 +662,7 @@
     },
     "wake_failed": {
       "title": "Battery of {title} does not wake up",
-      "description": "The battery no longer reports values, and three short charging pulses did not bring it back. Please check the device and its WLAN connection. Tip: a minimum state of charge of e.g. 5 % prevents the battery from switching off at 0 %."
+      "description": "The battery reports no state of charge, and three short charging pulses did not bring it back. The integration keeps planning as if the battery were empty. Please check the device and its WLAN connection. Tip: a minimum state of charge of e.g. 5 % (in the integration and in the manufacturer's app) prevents the battery from switching off at 0 %."
     }
   }
 }

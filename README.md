@@ -443,7 +443,10 @@ Eine Gesamt-Ersparnis bildest du mit dem Helfer *Sensoren kombinieren* (Summe) a
   *Ladestand (Planung)* zeigt den jeweils verwendeten Wert; die Karte zeichnet daraus den Verlauf.
 - **Ohne jeden Ladestand** (z. B. nach einem Neustart, während eine leere Batterie offline ist) plant
   die Integration, als wäre die Batterie leer. So wird weiter geladen, wenn es sich lohnt – das weckt
-  viele Geräte wieder auf, und der nächste echte Wert ersetzt die Annahme.
+  viele Geräte wieder auf, und der nächste echte Wert ersetzt die Annahme. Optional
+  (*Laden aus dem Netz → Erweitert → Batterie bei Verbindungsverlust aufwecken*) schaltet sie dann nach
+  10 Minuten kurz das Netzladen ein, damit eine Batterie, die sich bei leerem Akku abschaltet, ihren
+  Stand meldet – höchstens 3-mal im Abstand von 30 Minuten.
 - **Sicherheit:** Aus dem Netz geladen wird nur mit vorliegenden Preisen. Beim
   Deaktivieren der Integration wird das Netzladen ausgeschaltet. Geschaltet wird nur bei Änderungen und
   mit Mindestabstand. Fehlen Preise länger als 3 Stunden, erscheint eine Reparaturmeldung.

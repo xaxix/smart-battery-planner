@@ -386,7 +386,7 @@ async def async_diagnose(
     if hint := wake_check(
         bool(options.get(CONF_WAKE_PULSE)),
         bool(options.get(CONF_CHARGE_SWITCH)),
-        coordinator.soc_sensor_online(dt_util.utcnow()),
+        coordinator.data is None or not coordinator.soc_missing(coordinator.data),
         wake.attempts,
         wake.result,
         coordinator.last_wake,

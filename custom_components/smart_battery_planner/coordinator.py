@@ -114,7 +114,7 @@ from .sources import (
     parse_price_attributes,
 )
 from .tracker import SavingsTracker
-from .wake import MIN_WAKE_KWH, NEEDED_WITHIN, WakeMonitor
+from .wake import WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -195,6 +195,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._last_soc: tuple[float, datetime] | None = None
         self._once_started = False  # charge_once: the cheap window has begun
         self.wake = WakeMonitor()
+        self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
         self._once_done = False
         self._estimator: SocEstimator | None = None
@@ -561,6 +562,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Real reading, else energy balance estimate, else briefly the last value."""
         soc, source, reported = self._read_soc(now)
         if soc is not None:
+            self._soc_seen = True
             self._last_soc = (soc, now)
             # Re-anchor only on a new report (or another source), so an old value
             # can not hide the drift.
@@ -692,44 +694,25 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             await self.controller.async_apply(
                 data.action, self._grid_power(), self._pv_production()
             )
-            await self._async_wake_if_needed(data, params, now)
+            await self._async_wake_if_needed(data, now)
         return data
 
-    @staticmethod
-    def _battery_needed(data: PlannerData, now: datetime) -> bool:
-        """No state of charge at all, or the plan charges/discharges soon."""
-        if data.soc is None:
-            return True
-        soon = now + NEEDED_WITHIN
-        # Energy, not the label: an empty battery "discharging" moves nothing.
-        return any(
-            slot.battery_in_kwh > MIN_WAKE_KWH or slot.battery_out_kwh > MIN_WAKE_KWH
-            for slot in data.plan.slots
-            if slot.start <= soon
-        )
+    def soc_missing(self, data: PlannerData) -> bool:
+        """No real state of charge: none since the start, or not even an estimate."""
+        return not self._soc_seen or data.soc_source == "assumed"
 
-    def soc_sensor_online(self, now: datetime) -> bool:
-        """The main state of charge sensor reports fresh values."""
-        reading = self._soc_reading(self.options[CONF_SOC_ENTITY], fallback=False)
-        return reading is not None and now - reading[1] <= SOC_SENSOR_STALE
-
-    async def _async_wake_if_needed(
-        self, data: PlannerData, params: BatteryParams, now: datetime
-    ) -> None:
-        """Short grid charging pulse when an empty battery dropped off the network."""
+    async def _async_wake_if_needed(self, data: PlannerData, now: datetime) -> None:
+        """Short grid charging pulse while no real state of charge is known."""
         if not self.options.get(CONF_WAKE_PULSE) or not self.controller.charge_switch:
             return
-        last = data.soc if data.soc is not None else (self._last_soc or (None,))[0]
-        due = self.wake.update(
-            now, self.soc_sensor_online(now), last, params.min_soc, self._battery_needed(data, now)
-        )
+        due = self.wake.update(now, self.soc_missing(data))
         self._update_wake_issue()
         if not due:
             return
         seconds = float(self.options.get(CONF_WAKE_PULSE_SECONDS, DEFAULT_WAKE_PULSE_SECONDS))
         if await self.controller.async_wake_pulse(seconds):
             self.last_wake = now
-            _LOGGER.info("Battery unreachable while empty: wake-up pulse for %s s", seconds)
+            _LOGGER.info("No state of charge: wake-up pulse for %s s", seconds)
             self._unsubs.append(async_call_later(self.hass, seconds, self._async_end_wake_pulse))
 
     async def _async_end_wake_pulse(self, _now: datetime) -> None:

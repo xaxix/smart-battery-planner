@@ -2,6 +2,23 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.2] – 2026-12-01
+
+### Neu
+- **Leere Batterie meldet sich wieder:** Manche Batterien (z. B. EcoFlow Delta) schalten bei 0 % ihr
+  WLAN ab und kommen erst zurück, wenn sie kurz Netzstrom bekommen. Mit der neuen Option *Batterie bei
+  Verbindungsverlust aufwecken* (unter *Laden aus dem Netz → Erweitert*) übernimmt das die
+  Integration: Kommt zum Beispiel nach einem Neustart 10 Minuten lang kein Ladestand, schaltet sie das
+  Netzladen für 20 Sekunden ein – höchstens dreimal. Eine eigene Automation dafür brauchst du nicht
+  mehr. Standardmäßig ist die Option aus.
+
+### Behoben
+- **Nach einem Neustart wurde nicht mehr geplant, wenn die Batterie leer und offline war:** Ohne
+  Ladestand blieb die Planung stehen, und es wurde auch nicht aus dem Netz geladen – die Batterie blieb
+  leer. Jetzt plant die Integration in diesem Fall, als wäre die Batterie leer, und lädt weiter, sobald
+  es sich lohnt. Kommt wieder ein echter Wert, rechnet sie sofort damit. Auch mit einem älteren,
+  gespeicherten Ladestand wird jetzt wie geplant geladen statt bis zu 12 Stunden zu warten.
+
 ## [1.2.1] – 2026-12-01
 
 ### Geändert
@@ -309,6 +326,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.2
 [1.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.1
 [1.2.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.0
 [1.1.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.1.0

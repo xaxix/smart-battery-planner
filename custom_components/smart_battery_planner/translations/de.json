@@ -125,7 +125,7 @@
               "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
               "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
               "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten.",
-              "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Ist der Ladestand-Sensor seit 10 Minuten ohne Werte, war die Batterie fast leer und wird sie bald gebraucht (geplantes Laden oder Entladen, oder es fehlt jeder Ladestand), schaltet die Integration den Schalter Netzladen kurz ein – höchstens 3-mal je Ausfall, mit 30 Minuten Abstand. Braucht den Schalter Netzladen.",
+              "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Hat die Integration keinen echten Ladestand – nach einem Neustart kam noch keiner, oder es gibt nicht einmal mehr eine Schätzung –, schaltet sie nach 10 Minuten den Schalter Netzladen kurz ein, damit die Batterie ihren Stand meldet. Höchstens 3-mal im Abstand von 30 Minuten. Braucht den Schalter Netzladen.",
               "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s."
             }
           }
@@ -380,7 +380,7 @@
               "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
               "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
               "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten.",
-              "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Ist der Ladestand-Sensor seit 10 Minuten ohne Werte, war die Batterie fast leer und wird sie bald gebraucht (geplantes Laden oder Entladen, oder es fehlt jeder Ladestand), schaltet die Integration den Schalter Netzladen kurz ein – höchstens 3-mal je Ausfall, mit 30 Minuten Abstand. Braucht den Schalter Netzladen.",
+              "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Hat die Integration keinen echten Ladestand – nach einem Neustart kam noch keiner, oder es gibt nicht einmal mehr eine Schätzung –, schaltet sie nach 10 Minuten den Schalter Netzladen kurz ein, damit die Batterie ihren Stand meldet. Höchstens 3-mal im Abstand von 30 Minuten. Braucht den Schalter Netzladen.",
               "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s."
             }
           }
@@ -662,7 +662,7 @@
     },
     "wake_failed": {
       "title": "Batterie von {title} wacht nicht auf",
-      "description": "Die Batterie liefert keine Werte mehr, und drei kurze Ladeimpulse haben sie nicht zurückgeholt. Bitte das Gerät und seine WLAN-Verbindung prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % verhindert, dass sich die Batterie bei 0 % abschaltet."
+      "description": "Die Batterie liefert keinen Ladestand, und drei kurze Ladeimpulse haben sie nicht zurückgeholt. Die Integration plant weiter, als wäre die Batterie leer. Bitte das Gerät und seine WLAN-Verbindung prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % (in der Integration und in der App des Herstellers) verhindert, dass sich die Batterie bei 0 % abschaltet."
     }
   }
 }

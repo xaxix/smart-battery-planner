@@ -13,34 +13,23 @@ from homeassistant.core import HomeAssistant
 T0 = datetime(2026, 12, 1, 22, tzinfo=UTC)
 
 
-def test_no_pulse_while_battery_is_not_needed() -> None:
-    """Empty and offline overnight with nothing planned: let it sleep."""
+def test_no_pulse_while_a_real_value_is_known() -> None:
+    """Offline but the plan still has a real or estimated value: no pulse."""
     monitor = WakeMonitor()
     for minutes in range(0, 240, 5):
-        assert not monitor.update(T0 + timedelta(minutes=minutes), False, 0.02, 0.0, needed=False)
+        assert not monitor.update(T0 + timedelta(minutes=minutes), missing=False)
 
 
-def test_pulse_when_needed_with_limits() -> None:
+def test_pulse_without_real_value_with_limits() -> None:
     monitor = WakeMonitor()
-    assert not monitor.update(T0, False, 0.02, 0.0, needed=True)  # wait 10 minutes first
-    assert monitor.update(T0 + timedelta(minutes=10), False, 0.02, 0.0, needed=True)
-    assert not monitor.update(
-        T0 + timedelta(minutes=20), False, 0.02, 0.0, needed=True
-    )  # retry gap
+    assert not monitor.update(T0, missing=True)  # wait 10 minutes first
+    assert monitor.update(T0 + timedelta(minutes=10), missing=True)
+    assert not monitor.update(T0 + timedelta(minutes=20), missing=True)  # retry gap
     times = [T0 + timedelta(minutes=m) for m in (40, 70, 100, 130)]
-    sent = [monitor.update(t, False, 0.02, 0.0, needed=True) for t in times]
-    assert sent == [True, True, False, False]
+    assert [monitor.update(t, missing=True) for t in times] == [True, True, False, False]
     assert monitor.attempts == MAX_ATTEMPTS and monitor.failed and monitor.result == "failed"
-    assert not monitor.update(T0 + timedelta(minutes=140), True, 0.05, 0.0, needed=True)
+    assert not monitor.update(T0 + timedelta(minutes=140), missing=False)
     assert monitor.result == "woke" and monitor.attempts == 0 and not monitor.failed
-
-
-def test_no_pulse_when_battery_was_not_empty() -> None:
-    """Offline with charge left: rather a cloud outage - a pulse would not help."""
-    monitor = WakeMonitor()
-    monitor.update(T0, False, 0.6, 0.0, needed=True)
-    assert not monitor.update(T0 + timedelta(minutes=15), False, 0.6, 0.0, needed=True)
-    assert monitor.update(T0 + timedelta(minutes=20), False, None, 0.0, needed=True)
 
 
 async def test_controller_pulse_and_end(hass: HomeAssistant) -> None:
