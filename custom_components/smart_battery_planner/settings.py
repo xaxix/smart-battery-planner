@@ -118,6 +118,8 @@ GROUPS: dict[str, list[str]] = {
         CONF_SOC_ESTIMATE,
         CONF_CHARGE_ENERGY,
         CONF_DISCHARGE_ENERGY,
+        CONF_WAKE_PULSE,
+        CONF_WAKE_PULSE_SECONDS,
     ],
     "grid_charging": [
         CONF_CHARGE_SWITCH,
@@ -125,8 +127,6 @@ GROUPS: dict[str, list[str]] = {
         CONF_MAX_CHARGE_W,
         CONF_BATTERY_AC_CHARGE_POWER,
         CONF_GRID_CHARGE_ENERGY,
-        CONF_WAKE_PULSE,
-        CONF_WAKE_PULSE_SECONDS,
     ],
     "discharging": [
         CONF_DISCHARGE_POWER_NUMBER,

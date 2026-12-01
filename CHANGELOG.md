@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.3] – 2026-12-01
+
+### Geändert
+- **„Batterie bei Verbindungsverlust aufwecken“ steht jetzt bei der Batterie:** In den Einstellungen
+  der Seitenleiste findest du die Option unter *Batterie → Erweitert* statt unter *Laden aus dem Netz*.
+
 ## [1.2.2] – 2026-12-01
 
 ### Neu
@@ -326,6 +332,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.3
 [1.2.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.2
 [1.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.1
 [1.2.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.0

@@ -42,6 +42,9 @@ async def test_entries_and_settings(hass: HomeAssistant, hass_ws_client) -> None
     # Labels keep the texts of the setup step the field comes from.
     assert battery["labels"]["capacity_kwh"] == "options.step.battery"
     assert battery["labels"]["min_soc"] == "options.step.battery.sections.advanced"
+    advanced = next(f for f in battery["schema"] if f["name"] == "advanced")
+    assert "wake_pulse" in [f["name"] for f in advanced["schema"]]  # wake-up sits with the battery
+    assert battery["labels"]["wake_pulse"] == "options.step.control.sections.advanced"
     charging = sections["grid_charging"]
     assert charging["data"]["charge_switch"] == "switch.ac_charging"
     assert "battery_ac_charge_power_entity" in [f["name"] for f in charging["schema"]]

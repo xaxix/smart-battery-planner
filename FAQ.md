@@ -454,8 +454,8 @@ Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
    ist), plant die Integration, als wäre die Batterie leer. Geladen wird also weiter, wenn es sich
    lohnt – viele Geräte, die sich bei 0 % abschalten, melden sich dadurch wieder.
 
-> **Tipp für Batterien, die sich bei 0 % abschalten** (z. B. EcoFlow Delta): Schalte unter *Laden aus
-> dem Netz → Erweitert* die Option **„Batterie bei Verbindungsverlust aufwecken“** ein. Hat die
+> **Tipp für Batterien, die sich bei 0 % abschalten** (z. B. EcoFlow Delta): Schalte in der
+> Seitenleiste unter *Einstellungen → Batterie → Erweitert* die Option **„Batterie bei Verbindungsverlust aufwecken“** ein. Hat die
 > Integration keinen echten Ladestand – nach einem Neustart oder wenn nicht einmal die Schätzung
 > reicht –, schaltet sie nach 10 Minuten für 20 Sekunden das Netzladen ein; die Batterie meldet sich
 > dann meist wieder. Eigene Automationen dafür sind nicht mehr nötig. Noch besser ist es, sie gar nicht
