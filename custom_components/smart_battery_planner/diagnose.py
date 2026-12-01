@@ -273,6 +273,13 @@ def _state_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     return checks
 
 
+def _logged_result(log: list[dict[str, Any]]) -> str | None:
+    """Outcome of the last stored wake-up attempt (survives restarts)."""
+    if not log or log[-1].get("ok") is None:
+        return None
+    return "woke" if log[-1]["ok"] else "failed"
+
+
 def wake_check(
     enabled: bool, has_switch: bool, online: bool, attempts: int, result: str | None, last: Any
 ) -> Check | None:
@@ -411,7 +418,7 @@ async def async_diagnose(
         bool(options.get(CONF_CHARGE_SWITCH)),
         coordinator.data is None or not coordinator.soc_missing(coordinator.data),
         wake.attempts,
-        wake.result,
+        wake.result or _logged_result(coordinator.wake_log),
         coordinator.last_wake,
     ):
         checks.append(hint)

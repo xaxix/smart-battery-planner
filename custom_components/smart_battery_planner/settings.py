@@ -55,8 +55,10 @@ from .const import (
     CONF_WAKE_PULSE,
     CONF_WAKE_PULSE_SECONDS,
     DOMAIN,
+    Mode,
 )
 from .diagnose import async_diagnose
+from .timeline import Rules, plan_blocks
 
 SchemaFn = Callable[[HomeAssistant, ConfigEntry], Awaitable[vol.Schema | None]]
 ValidateFn = Callable[[HomeAssistant, ConfigEntry, dict[str, Any]], dict[str, str]]
@@ -312,6 +314,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_settings)
     websocket_api.async_register_command(hass, ws_save)
     websocket_api.async_register_command(hass, ws_diagnose)
+    websocket_api.async_register_command(hass, ws_timeline)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
@@ -433,3 +436,33 @@ async def ws_diagnose(
     checks = await async_diagnose(hass, coordinator, fields)
     labels = label_paths(list(fields), fields)
     connection.send_result(msg["id"], {"checks": checks, "labels": labels})
+
+
+def plan_rules(options: dict[str, Any], charge_once: bool) -> Rules:
+    """Strategy settings the reasons refer to."""
+    threshold = options.get("always_charge_price")
+    return Rules(
+        always_charge_price=None if threshold in (None, "") else float(threshold) / 100,
+        negative_price_charge=bool(options.get("negative_price_charge", True)),
+        charge_once=charge_once,
+    )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/timeline", vol.Required("entry_id"): str}
+)
+@websocket_api.require_admin
+@callback
+def ws_timeline(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Planned blocks with reasons, and the wake-up attempts."""
+    entry = _entry(hass, msg["entry_id"])
+    coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
+    if coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Entry not loaded")
+        return
+    slots = coordinator.data.plan.slots if coordinator.data else []
+    rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
+    planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
+    connection.send_result(msg["id"], {"planned": planned, "wakes": coordinator.wake_log})

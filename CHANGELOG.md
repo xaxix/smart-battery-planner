@@ -4,6 +4,16 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 ## [1.2.3] – 2026-12-01
 
+### Neu
+- **Sehen, was die Batterie als Nächstes vorhat – und warum.** Aus dem Reiter *Historie* wird
+  *Verlauf & Planung*: Unter der Linie *Jetzt* stehen die geplanten Abschnitte mit Uhr-Symbol, jeweils
+  mit Ladestand, Energie, Preis, erwarteter Ersparnis und einem Grund – zum Beispiel „Günstig laden für
+  die teuren Stunden ab 18:00“ oder „Batterie leer – wartet auf günstigen Strom oder Sonne“. Mit
+  *Morgen* siehst du den Plan für morgen, mit *Vergangenheit* und *Planung* blendest du einen Teil aus.
+- **Aufweckversuche nachvollziehen:** Weckt die Integration eine Batterie per kurzem Netzladen, erscheint
+  das als eigene Zeile in *Verlauf & Planung* (mit Ergebnis), im Logbuch von Home Assistant und in der
+  *Diagnose* – auch nach einem Neustart.
+
 ### Geändert
 - **„Batterie bei Verbindungsverlust aufwecken“ steht jetzt bei der Batterie:** In den Einstellungen
   der Seitenleiste findest du die Option unter *Batterie → Erweitert* statt unter *Laden aus dem Netz*.

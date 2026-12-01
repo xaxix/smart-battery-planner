@@ -1,0 +1,79 @@
+"""Planned blocks with reasons for the "History & plan" table."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from custom_components.smart_battery_planner.const import DOMAIN, Action
+from custom_components.smart_battery_planner.planner import BatteryParams, PlannedSlot
+from custom_components.smart_battery_planner.timeline import Rules, plan_blocks
+from custom_components.smart_battery_planner.tracker import SavingsTracker
+from homeassistant.core import HomeAssistant
+
+from .test_panel import _setup
+
+T0 = datetime(2026, 12, 2, tzinfo=UTC)
+PARAMS = BatteryParams(4.0, 0.1, 1.0, 1.0, 0.8, 0.81)
+
+
+def _slot(h: int, action: Action, price: float, soc: tuple[float, float], **energy) -> PlannedSlot:
+    return PlannedSlot(
+        start=T0 + timedelta(hours=h),
+        end=T0 + timedelta(hours=h + 1),
+        action=action,
+        price=price,
+        soc_start=soc[0],
+        soc_end=soc[1],
+        grid_import_kwh=0,
+        grid_export_kwh=0,
+        battery_in_kwh=energy.get("bin", 0.0),
+        battery_out_kwh=energy.get("bout", 0.0),
+        cost=0,
+        load_kwh=energy.get("load", 0.2),
+        pv_kwh=energy.get("pv", 0.0),
+    )
+
+
+SLOTS = [
+    _slot(0, Action.HOLD, 0.30, (0.1, 0.1)),
+    _slot(1, Action.CHARGE, 0.20, (0.1, 0.3), bin=0.8),
+    _slot(2, Action.CHARGE, 0.21, (0.3, 0.5), bin=0.8),
+    _slot(3, Action.HOLD, 0.30, (0.5, 0.5)),
+    _slot(4, Action.DISCHARGE, 0.50, (0.5, 0.4), bout=0.4),
+]
+
+
+def test_blocks_merge_runs_and_carry_energy() -> None:
+    rows = plan_blocks(SLOTS, PARAMS, SavingsTracker(), Rules())
+    assert [r["code"] for r in rows] == ["h", "c", "h", "d"]
+    charge = rows[1]
+    assert charge["grid"] == 1.6 and charge["soc_start"] == 10.0 and charge["soc_end"] == 50.0
+    assert charge["price"] == 0.205
+    discharge = rows[3]
+    assert discharge["out"] == 0.4 and discharge["savings"] > 0
+
+
+def test_reasons() -> None:
+    rows = plan_blocks(SLOTS, PARAMS, SavingsTracker(), Rules())
+    assert rows[0]["reason"]["id"] == "hold_empty"
+    assert rows[1]["reason"] == {
+        "id": "charge_for",
+        "params": {"at": SLOTS[4].start.isoformat(), "price": 0.5},
+    }
+    assert rows[2]["reason"]["id"] == "hold_for"
+    assert rows[3]["reason"]["id"] == "discharge"
+    threshold = plan_blocks(SLOTS, PARAMS, SavingsTracker(), Rules(always_charge_price=0.25))
+    assert threshold[1]["reason"]["id"] == "charge_threshold"
+    once = plan_blocks(SLOTS, PARAMS, SavingsTracker(), Rules(charge_once=True))
+    assert once[1]["reason"]["id"] == "charge_once"
+    assert plan_blocks([], PARAMS, SavingsTracker(), Rules()) == []
+
+
+async def test_timeline_websocket(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup(hass)
+    entry.runtime_data.wake_log.append({"t": T0.isoformat(), "s": 20, "ok": True})
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/timeline", "entry_id": entry.entry_id})
+    result = (await client.receive_json())["result"]
+    assert result["wakes"][0]["ok"] is True
+    assert all("reason" in row for row in result["planned"])

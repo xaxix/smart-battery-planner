@@ -118,6 +118,7 @@ from .wake import WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
 
+WAKE_LOG_KEEP = timedelta(days=35)
 PV_ISSUE_LOW = 0.7  # measured / forecast outside this range: hint to check the setup
 PV_ISSUE_HIGH = 1.3
 
@@ -197,6 +198,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.wake = WakeMonitor()
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
+        self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
         self._once_done = False
         self._estimator: SocEstimator | None = None
         self._soc_anchor: tuple[str, datetime] | None = None
@@ -211,11 +213,13 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     # --- lifecycle --------------------------------------------------------------
 
-    async def async_load(self) -> None:
-        """Restore persisted state and register listeners."""
-        stored = await self._store.async_load() or {}
+    def _restore(self, stored: dict[str, Any]) -> None:
+        """Persisted tracker, learning data, mode and last state of charge."""
         self.tracker = SavingsTracker.from_dict(stored.get("tracker"))
         self.pv_correction.load(stored.get("pv_learning"))
+        self.wake_log = [dict(w) for w in stored.get("wake_log") or [] if isinstance(w, dict)]
+        if self.wake_log:
+            self.last_wake = dt_util.parse_datetime(self.wake_log[-1].get("t", ""))
         last_soc = stored.get("last_soc") or {}
         if (value := last_soc.get("v")) is not None and (
             when := dt_util.parse_datetime(str(last_soc.get("t", "")))
@@ -227,6 +231,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self.mode = Mode(stored.get("mode", Mode.AUTO))
         except ValueError:
             self.mode = Mode.AUTO
+
+    async def async_load(self) -> None:
+        """Restore persisted state and register listeners."""
+        self._restore(await self._store.async_load() or {})
 
         # Re-plan at every quarter hour (price slot boundaries).
         self._unsubs.append(
@@ -351,6 +359,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             "tracker": self.tracker.as_dict(),
             "mode": self.mode.value,
             "pv_learning": self.pv_correction.as_dict(),
+            "wake_log": self.wake_log,
         }
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
@@ -707,13 +716,48 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return
         due = self.wake.update(now, self.soc_missing(data))
         self._update_wake_issue()
+        self._settle_wake_log()
         if not due:
             return
         seconds = float(self.options.get(CONF_WAKE_PULSE_SECONDS, DEFAULT_WAKE_PULSE_SECONDS))
         if await self.controller.async_wake_pulse(seconds):
             self.last_wake = now
+            self.wake_log.append({"t": now.isoformat(), "s": seconds, "ok": None})
+            cutoff = (now - WAKE_LOG_KEEP).isoformat()
+            self.wake_log = [w for w in self.wake_log if w["t"] >= cutoff]
+            self._schedule_save()
             _LOGGER.info("No state of charge: wake-up pulse for %s s", seconds)
+            self._log_wake(seconds)
             self._unsubs.append(async_call_later(self.hass, seconds, self._async_end_wake_pulse))
+
+    def _settle_wake_log(self) -> None:
+        """Mark open wake-up attempts as successful or not once that is known."""
+        outcome = {"woke": True, "failed": False}.get(self.wake.result or "")
+        if outcome is None or not any(w["ok"] is None for w in self.wake_log):
+            return
+        if outcome or self.wake.failed:
+            for entry in self.wake_log:
+                if entry["ok"] is None:
+                    entry["ok"] = outcome
+            self._schedule_save()
+
+    def _log_wake(self, seconds: float) -> None:
+        """Logbook entry for the wake-up pulse (if the logbook is loaded)."""
+        if not self.hass.services.has_service("logbook", "log"):
+            return
+        self.hass.async_create_task(
+            self.hass.services.async_call(
+                "logbook",
+                "log",
+                {
+                    "name": self.config_entry.title,
+                    "message": f"wake-up pulse: grid charging on for {seconds:g} s",
+                    "entity_id": self.controller.charge_switch,
+                    "domain": DOMAIN,
+                },
+            ),
+            eager_start=False,
+        )
 
     async def _async_end_wake_pulse(self, _now: datetime) -> None:
         await self.controller.async_end_pulse()

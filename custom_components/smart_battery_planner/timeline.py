@@ -1,0 +1,142 @@
+"""Planned blocks for the "History & plan" table of the sidebar panel.
+
+The plan is a list of 15/60 minute slots; the panel shows one row per run of
+the same action - with energy, average price, expected savings (same model as
+the savings tracker) and a short reason why the plan does that.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from .const import Action
+from .planner import BatteryParams, PlannedSlot
+from .tracker import SavingsTracker, project_stored_cost
+
+ACTION_CODES = {Action.CHARGE: "c", Action.HOLD: "h", Action.DISCHARGE: "d", Action.FEED_IN: "f"}
+LOOKAHEAD = timedelta(hours=24)  # where a reason looks for the hours the energy is used
+EMPTY = 0.01  # SoC above min that still counts as empty
+
+
+@dataclass(slots=True)
+class Rules:
+    """Strategy settings a reason may refer to."""
+
+    always_charge_price: float | None = None
+    negative_price_charge: bool = True
+    charge_once: bool = False
+
+
+def _iso(when: datetime) -> str:
+    return when.isoformat()
+
+
+def _runs(slots: list[PlannedSlot]) -> list[tuple[int, int]]:
+    """Index ranges [start, end) of consecutive slots with the same action."""
+    runs: list[tuple[int, int]] = []
+    start = 0
+    for index in range(1, len(slots) + 1):
+        if index == len(slots) or slots[index].action is not slots[start].action:
+            runs.append((start, index))
+            start = index
+    return runs
+
+
+def _use_after(slots: list[PlannedSlot], index: int) -> PlannedSlot | None:
+    """Most expensive later slot in which the battery supplies the house."""
+    if index >= len(slots):
+        return None
+    horizon = slots[index].start + LOOKAHEAD
+    later = [s for s in slots[index:] if s.start < horizon and s.battery_out_kwh > 0.001]
+    return max(later, key=lambda s: s.price) if later else None
+
+
+def _charge_reason(block: list[PlannedSlot], use: PlannedSlot | None, rules: Rules) -> dict:
+    low = min(s.price for s in block)
+    if rules.charge_once:
+        return {"id": "charge_once"}
+    if low < 0 and rules.negative_price_charge:
+        return {"id": "charge_negative"}
+    if rules.always_charge_price is not None and low <= rules.always_charge_price:
+        return {"id": "charge_threshold", "params": {"limit": rules.always_charge_price}}
+    if use is not None:
+        return {"id": "charge_for", "params": {"at": _iso(use.start), "price": use.price}}
+    return {"id": "charge_fill"}
+
+
+def _hold_reason(block: list[PlannedSlot], use: PlannedSlot | None, min_soc: float) -> dict:
+    if block[0].soc_start <= min_soc + EMPTY:
+        return {"id": "hold_empty"}
+    if use is not None:
+        return {"id": "hold_for", "params": {"at": _iso(use.start), "price": use.price}}
+    return {"id": "hold"}
+
+
+def block_reason(
+    slots: list[PlannedSlot],
+    start: int,
+    end: int,
+    params: BatteryParams,
+    rules: Rules,
+    stored_cost: float | None,
+) -> dict:
+    """Why the plan does what it does in slots[start:end]."""
+    block = slots[start:end]
+    action = block[0].action
+    use = _use_after(slots, end)
+    if action is Action.CHARGE:
+        return _charge_reason(block, use, rules)
+    if action is Action.HOLD:
+        return _hold_reason(block, use, params.min_soc)
+    if action is Action.FEED_IN:
+        return {"id": "feed_in"}
+    if block[0].soc_start <= params.min_soc + EMPTY and not any(s.battery_out_kwh for s in block):
+        return {"id": "discharge_empty"}
+    return {"id": "discharge", "params": {"cost": stored_cost}}
+
+
+def plan_blocks(
+    slots: list[PlannedSlot], params: BatteryParams, tracker: SavingsTracker, rules: Rules
+) -> list[dict[str, Any]]:
+    """One row per run of the same planned action."""
+    if not slots:
+        return []
+    costs = project_stored_cost(
+        tracker,
+        slots,
+        feed_in_price=params.feed_in_price,
+        efficiency=params.round_trip_efficiency,
+        min_soc=params.min_soc,
+    )
+    eff = max(0.3, min(1.0, params.round_trip_efficiency))
+    rows = []
+    for start, end in _runs(slots):
+        block = slots[start:end]
+        grid = pv = out = savings = weighted = 0.0
+        for offset, slot in enumerate(block):
+            pv_part = min(slot.battery_in_kwh, max(0.0, slot.pv_kwh - slot.load_kwh))
+            pv += pv_part
+            grid += slot.battery_in_kwh - pv_part
+            out += slot.battery_out_kwh
+            cost = costs[start + offset] or 0.0
+            savings += slot.battery_out_kwh * (slot.price - cost / eff)
+            weighted += slot.price * (slot.end - slot.start).total_seconds()
+        seconds = (block[-1].end - block[0].start).total_seconds()
+        rows.append(
+            {
+                "start": _iso(block[0].start),
+                "end": _iso(block[-1].end),
+                "code": ACTION_CODES.get(block[0].action, "h"),
+                "soc_start": round(block[0].soc_start * 100, 1),
+                "soc_end": round(block[-1].soc_end * 100, 1),
+                "grid": round(grid, 3),
+                "pv": round(pv, 3),
+                "out": round(out, 3),
+                "price": round(weighted / seconds, 4) if seconds else None,
+                "savings": round(savings, 4),
+                "reason": block_reason(slots, start, end, params, rules, costs[start]),
+            }
+        )
+    return rows

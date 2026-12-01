@@ -395,8 +395,11 @@ des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
 
 ### Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?
 
-In der Seitenleiste unter **Battery Planner → Historie**. Jede Zeile ist ein Abschnitt mit gleicher
-Aktion – mit Ladestand, geladener (Netz und PV) und entladener Energie, Ø Strompreis und Ersparnis.
+In der Seitenleiste unter **Battery Planner → Verlauf & Planung**. Jede Zeile ist ein Abschnitt mit
+gleicher Aktion – mit Ladestand, geladener (Netz und PV) und entladener Energie, Ø Strompreis und
+Ersparnis. Unter der Linie *Jetzt* folgt der Plan: geplante Zeilen mit Uhr-Symbol und dem Grund, warum
+die Batterie dann lädt, hält oder entlädt. Mit *Vergangenheit* und *Planung* blendest du einen Teil
+aus, *Morgen* zeigt nur den Plan für morgen.
 
 > **Tipp:** Mit *Nur mit Energiefluss* und einem Klick auf *Aus PV geladen* siehst du sofort, wann die
 > Sonne am meisten in die Batterie gebracht hat. Für längere Zeiträume als 10 Tage in den Einstellungen

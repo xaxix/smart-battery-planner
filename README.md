@@ -53,7 +53,8 @@ genannt.
 - **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
 - **Misst den echten Wirkungsgrad** der Batterie automatisch.
 - **Eigene Seite in der Seitenleiste:** Übersicht mit Diagramm, Ladestand, Ersparnis und Modus, eine
-  filterbare Historie (wann geladen, entladen, eingespeist wurde), alle Einstellungen nach Themen
+  Tabelle *Verlauf & Planung* (was die Batterie wann gemacht hat und was sie als Nächstes vorhat – mit
+  Begründung), alle Einstellungen nach Themen
   geordnet und eine **Diagnose**, die erklärt, warum (nicht) aus dem Netz geladen wird, und die
   Einrichtung prüft.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
@@ -217,11 +218,14 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad
   und Treffsicherheit der PV-Prognose – darunter die Dashboard-Karte mit Plan, Verlauf und den Kosten der
   gespeicherten Energie.
-- **Historie:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
+- **Verlauf & Planung:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
   Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
-  Ersparnis, mit Summenzeile. Zeitraum *Heute*, *Gestern*, *7 Tage* oder *30 Tage*; filtern nach Aktion
-  oder *Nur mit Energiefluss*, sortieren per Klick auf jede Spalte. Die Daten stammen aus dem Verlauf,
-  den Home Assistant speichert (Standard: 10 Tage).
+  Ersparnis, mit Summenzeilen. Vergangenes stammt aus dem Verlauf von Home Assistant (Standard:
+  10 Tage), Kommendes aus dem aktuellen Plan: geplante Zeilen tragen ein Uhr-Symbol, sind farbig
+  hinterlegt und durch die Linie *Jetzt* getrennt; darunter steht jeweils der **Grund**, z. B.
+  „Günstig laden für die teuren Stunden ab 18:00“. Zeitraum *Gestern*, *Heute*, *Morgen*, *7 Tage* oder
+  *30 Tage*; filtern nach *Vergangenheit* / *Planung*, nach Aktion oder *Nur mit Energiefluss*,
+  sortieren per Klick auf jede Spalte. Aufweckversuche erscheinen als eigene Zeilen.
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
   Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
   *PV & Prognose*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit
@@ -238,7 +242,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 <p align="center"><img src="assets/panel-diagnose.png" alt="Diagnose in der Seitenleiste: Erklärung, warum nicht aus dem Netz geladen wird, sowie Prüfungen zu Ladestand, Preisen, Sensoren, gelerntem Verbrauch, Wirkungsgrad, gespeicherter Energie, Verlauf und PV-Prognose" width="720"></p>
 
-<p align="center"><img src="assets/panel-history.png" alt="Historie in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, aus Netz und PV geladener Energie, entladener Energie, Durchschnittspreis und Ersparnis; darüber Filter für Zeitraum und Aktionen" width="720"></p>
+<p align="center"><img src="assets/panel-history.png" alt="Verlauf und Planung in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, Energie, Durchschnittspreis und Ersparnis; vergangene Zeilen oben, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit/Planung und Aktionen" width="720"></p>
 
 <p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV, Ladestand und Kosten der gespeicherten Energie" width="720"></p>
 
@@ -507,7 +511,7 @@ consumption margin, optional grid-friendly PV charging, automatic round-trip eff
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
 devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
 state-of-charge sensor), a sidebar page "Battery Planner" with overview, a filterable and sortable
-history (when the battery charged, discharged or fed in PV), all settings grouped by topic and a
+history and plan table (what the battery did and what it will do next, with a reason for each planned block), all settings grouped by topic and a
 diagnosis tab that explains why the plan does (not) charge from the grid and checks sensors, their
 history, learned consumption, efficiency and stored energy; several PV forecasts summed up and
 corrected per hour of the day from the measured production; a one-off mode "charge full once when
