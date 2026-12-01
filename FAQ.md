@@ -38,6 +38,7 @@ fließen hier ein.
 - [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
 - [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
 - [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend)
+- [Die Batterie entlädt, obwohl der Plan „Halten“ zeigt](#die-batterie-entlädt-obwohl-der-plan-halten-zeigt)
 - [Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt](#ersparnis-bleibt-bei-0-oder-der-wirkungsgrad-fehlt)
 - [Bei negativen Börsenpreisen wird nicht geladen](#bei-negativen-börsenpreisen-wird-nicht-geladen)
 - [Ich habe mehrere Batterien an einem Zähler](#ich-habe-mehrere-batterien-an-einem-zähler)
@@ -215,6 +216,10 @@ Steckdosen-Messungen weiter.
 | Art der Entladeleistung | *Stromzähler folgen (Nulleinspeisung)* | Abgabe folgt dem Verbrauch |
 | Modus-Auswahl | *Power supply mode* des PowerStream | Speichern oder Abgeben |
 | Mindestabstand zwischen Änderungen | 30 s | schont die EcoFlow-Cloud |
+
+> **Tipp:** In der EcoFlow-App beim PowerStream die Verknüpfung mit einem Smartmeter aufheben. Sonst
+> regelt der PowerStream die Abgabe selbst nach dem Zähler und überschreibt die Leistung, die die
+> Integration setzt.
 
 **Modus-Optionen zuordnen** (*Power supply mode*)
 
@@ -412,6 +417,19 @@ AC-Ladeleistung der Batterie*. Damit die Rechnung stimmt:
 Die Prognose nutzt die Langzeitstatistik der letzten 28 Tage (einstellbar unter *Lernzeitraum*) und
 wird täglich neu berechnet. Ab zwei Wochen Daten unterscheidet sie nach Wochentagen; vorher nutzt sie
 einen Tagesverlauf für alle Tage und für fehlende Stunden die *Grundlast* (Standard 300 W).
+
+### Die Batterie entlädt, obwohl der Plan „Halten“ zeigt
+
+Beim Halten gibt die Batterie höchstens so viel ab, wie die PV gerade erzeugt – nachts nichts. Entlädt
+sie trotzdem, regelt meist noch etwas anderes dieselbe Leistung:
+
+- **Hersteller-App:** Eine Nulleinspeisung oder ein verknüpfter Smartmeter in der App des Herstellers
+  (z. B. EcoFlow) stellt die Abgabe selbst ein. Verknüpfung bzw. Regelung dort ausschalten.
+- **Eigene Automationen** für die Nulleinspeisung, die dieselbe Entität setzen, abschalten.
+
+> **Tipp:** Im Logbuch der Entladeleistung (z. B. *Custom Load Power*) siehst du, wer schreibt: Die
+> Integration ändert den Wert höchstens im eingestellten Mindestabstand (Standard 30 s). Ändert er sich
+> viel häufiger, regelt ein anderes System mit.
 
 ### Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt
 

@@ -41,6 +41,7 @@ _LOGGER = logging.getLogger(__name__)
 
 REGULATION_DEADBAND_W = 20
 REGULATION_IMPORT_BIAS_W = 10  # aim for a tiny grid import instead of export
+MAX_RESPECTED_STEP = 10  # coarser number steps are treated as UI hints (see _async_number)
 
 
 class BatteryController:
@@ -255,6 +256,10 @@ class BatteryController:
         minimum = float(attrs.get("min", 0))
         maximum = float(attrs.get("max", value if value > 0 else 0))
         step = float(attrs.get("step", 1) or 1)
+        if step > MAX_RESPECTED_STEP:
+            # A coarse step (e.g. 100 W on EcoFlow) is a slider hint; the devices accept
+            # any value. Rounding to it would turn 45 W of PV pass-through into 0 W.
+            step = 1.0
         target = max(minimum, min(maximum, value))
         target = round(round(target / step) * step, 6)
         current = self._number_value(entity_id)

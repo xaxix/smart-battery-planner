@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.0.4] – 2026-12-01
+
+### Behoben
+- **Halten reichte bei manchen Geräten keine PV durch und die Nulleinspeisung regelte nur grob:** Gibt
+  die Entladeleistung eine grobe Schrittweite an (z. B. 100 W beim EcoFlow PowerStream), setzt die
+  Integration jetzt genaue Werte in ganzen Watt – beim Halten also z. B. 45 W statt 0 W.
+
+### Geändert
+- FAQ: neue Frage „Die Batterie entlädt, obwohl der Plan ‚Halten‘ zeigt“ und Tipp zum Smartmeter in
+  der EcoFlow-App.
+
 ## [1.0.3] – 2026-11-30
 
 ### Neu
@@ -252,6 +263,7 @@ jetzt eine eigene Seite in der Seitenleiste.
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.0.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.4
 [1.0.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.3
 [1.0.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.2
 [1.0.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.1
