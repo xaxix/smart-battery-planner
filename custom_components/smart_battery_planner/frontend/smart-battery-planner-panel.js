@@ -83,7 +83,8 @@ const TEXT = {
       sensor_missing: "„{field}“: {entity} gibt es nicht (mehr) – bitte neu auswählen.",
       sensor_unavailable: "„{field}“: {entity} ist gerade nicht verfügbar.",
       history: "„{field}“ ({entity}): {percent} % der Stunden der letzten {days} Tage haben Werte.",
-      history_hint: "Stunden ohne Werte zählen beim Lernen nicht. Fehlen sie ganz, speichert Home Assistant für diesen Sensor keinen Langzeitverlauf – dann einen anderen Sensor für denselben Wert wählen (z. B. die Ausgangsleistung direkt vom Wechselrichter).",
+      history_hint: "Stunden ohne Werte zählen beim Lernen nicht. Mögliche Gründe: Der Sensor war zeitweise nicht verfügbar, oder Home Assistant speichert für ihn keinen Langzeitverlauf – dann einen anderen Sensor für denselben Wert wählen (z. B. die Ausgangsleistung direkt vom Wechselrichter).",
+      history_new: "„{field}“ ({entity}) liefert Werte erst seit {first} – ein neuer Sensor oder eine frische Installation. Seitdem ist der Verlauf vollständig; die Stunden davor zählen beim Lernen einfach nicht mit. Ab {complete} sind alle {days} Tage gefüllt. Du musst nichts tun.",
       history_no_meter: "Keine Netzleistung eingetragen – der Verbrauch kann nicht gelernt werden, es gilt die Grundlast.",
       history_unavailable: "Der Verlauf konnte nicht gelesen werden.",
       load_learning: "Der Verbrauch wird noch gelernt ({hours} Stunden) – bis dahin gilt die Grundlast von {base} W.",
@@ -197,7 +198,8 @@ const TEXT = {
       sensor_missing: "“{field}”: {entity} does not exist (anymore) – please select it again.",
       sensor_unavailable: "“{field}”: {entity} is currently unavailable.",
       history: "“{field}” ({entity}): {percent} % of the hours of the last {days} days have values.",
-      history_hint: "Hours without values are left out when learning. If they are missing entirely, Home Assistant keeps no long-term history for this sensor – choose another sensor for the same value (e.g. the output power reported by the inverter itself).",
+      history_hint: "Hours without values are left out when learning. Possible reasons: the sensor was unavailable at times, or Home Assistant keeps no long-term history for it – then choose another sensor for the same value (e.g. the output power reported by the inverter itself).",
+      history_new: "“{field}” ({entity}) has delivered values only since {first} – a new sensor or a fresh installation. Since then the history is complete; the hours before are simply left out when learning. From {complete} all {days} days are filled. Nothing to do.",
       history_no_meter: "No grid power selected – consumption cannot be learned, the base load is used.",
       history_unavailable: "The history could not be read.",
       load_learning: "Consumption is still being learned ({hours} hours) – until then the base load of {base} W is used.",
@@ -239,6 +241,16 @@ const TEXT = {
 };
 
 const lang = (hass) => (((hass && (hass.locale?.language || hass.language)) || "en").startsWith("de") ? "de" : "en");
+
+// How a diagnosis parameter is shown.
+const DIAG_KINDS = {
+  cheap_price: "price", cost: "price", cycle_cost: "price", peak_price: "price",
+  start: "time", cheap_at: "time", peak_at: "time", until: "time", last: "time",
+  first: "day", complete: "day",
+  total: "money", saved_grid: "money", saved_pv: "money",
+  active: "flag", used: "flag", exact: "flag",
+  field: "field", source: "source",
+};
 
 // "{key}" placeholders -> values.
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
@@ -632,15 +644,21 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _diagValue(key, value, labels) {
     const t = this._t;
     if (value === null || value === undefined) return "–";
-    if (["cheap_price", "cost", "cycle_cost", "peak_price"].includes(key)) return this._price(value);
-    if (["start", "cheap_at", "peak_at", "until", "last"].includes(key)) return this._when(value);
-    if (key === "field") return (labels[value] && this._localize(`${labels[value]}.data.${value}`)) || value;
-    if (["active", "used", "exact"].includes(key)) return value ? t.yes : t.no;
-    if (["total", "saved_grid", "saved_pv"].includes(key)) return this._money(value);
-    if (key === "source") return t.sources[value] || value;
+    const kinds = {
+      price: (v) => this._price(v),
+      time: (v) => this._when(v),
+      day: (v) => this._day(v),
+      money: (v) => this._money(v),
+      flag: (v) => (v ? t.yes : t.no),
+      field: (v) => (labels[v] && this._localize(`${labels[v]}.data.${v}`)) || v,
+      source: (v) => t.sources[v] || v,
+    };
+    const kind = DIAG_KINDS[key];
+    if (kind) return kinds[kind](value);
     if (typeof value === "number") return value.toLocaleString(this._hass.locale?.language || undefined);
     return String(value);
   }
+
 
   _price(value) {
     const currency = (this._hass.config && this._hass.config.currency) || "EUR";
@@ -652,6 +670,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _money(value) {
     const currency = (this._hass.config && this._hass.config.currency) || "EUR";
     return value.toLocaleString(this._hass.locale?.language || undefined, { style: "currency", currency });
+  }
+
+  _day(iso) {
+    const opts = { day: "numeric", month: "long" };
+    return new Date(iso).toLocaleDateString(this._hass.locale?.language || undefined, opts);
   }
 
   _when(iso) {

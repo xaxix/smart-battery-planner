@@ -54,6 +54,7 @@ HISTORY_KEYS = (
 )
 HISTORY_OK = 0.8  # share of hours with values
 HISTORY_POOR = 0.2
+NEW_SENSOR_GRACE = 86400  # first value more than a day after the window start: new sensor
 LOW_LOAD_SHARE = 0.5  # learned average below half the base load looks wrong
 MIN_PROFILE_HOURS = 72
 LOW_EFFICIENCY = 0.7  # measured round trip below this: counters probably miss something
@@ -194,23 +195,45 @@ async def _history_checks(hass: HomeAssistant, options: dict[str, Any]) -> list[
     checks = []
     for entity_id, (key, span) in wanted.items():
         since = (end - timedelta(days=span)).timestamp()
-        rows = [r for r in stats.get(entity_id, []) if r.get("mean") is not None]
-        hours = sum(1 for r in rows if _ts(r["start"]) >= since)
-        share = hours / (span * 24)
+        starts = [_ts(r["start"]) for r in stats.get(entity_id, []) if r.get("mean") is not None]
         checks.append(
-            _check(
-                "history",
-                "history",
-                history_level(share),
-                field=key,
-                entity=entity_id,
-                hours=hours,
-                expected=span * 24,
-                percent=round(share * 100),
-                days=span,
+            history_check(
+                key, entity_id, [t for t in starts if t >= since], since, end.timestamp(), span
             )
         )
     return checks
+
+
+def history_check(
+    key: str, entity_id: str, starts: list[float], since: float, end: float, span: int
+) -> Check:
+    """Coverage of one sensor; a sensor that only started recently is told apart."""
+    hours = len(starts)
+    share = hours / (span * 24)
+    params = {
+        "field": key,
+        "entity": entity_id,
+        "hours": hours,
+        "expected": span * 24,
+        "percent": round(share * 100),
+        "days": span,
+    }
+    level = history_level(share)
+    if level == "ok" or not starts:
+        return _check("history", "history", level, **params)
+    first = min(starts)
+    hours_since_first = max(1.0, (end - first) / 3600)
+    if first - since > NEW_SENSOR_GRACE and hours / hours_since_first >= HISTORY_OK:
+        # Values are complete since the first one: a new sensor or a fresh installation.
+        return _check(
+            "history",
+            "history_new",
+            "info",
+            **params,
+            first=dt_util.utc_from_timestamp(first).isoformat(),
+            complete=dt_util.utc_from_timestamp(first + span * 86400).isoformat(),
+        )
+    return _check("history", "history", level, **params)
 
 
 def _ts(value: Any) -> float:

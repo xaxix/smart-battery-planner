@@ -8,6 +8,7 @@ from custom_components.smart_battery_planner.const import DOMAIN, Action
 from custom_components.smart_battery_planner.diagnose import (
     charge_analysis,
     efficiency_check,
+    history_check,
     history_level,
     profile_check,
     savings_check,
@@ -117,3 +118,16 @@ def test_cost_pool_follows_state_of_charge() -> None:
     tracker._limit_pools(4.09, 0.85, 0.12)  # noqa: SLF001 - SoC says ~0.1 kWh left
     assert tracker.grid_pool_kwh < 0.8
     assert round(tracker.stored_energy_cost, 4) == round(1.62 / 3.95, 4)
+
+
+def test_history_tells_new_sensor_apart() -> None:
+    """A sensor with complete values since it appeared is new, not broken."""
+    end = 1_800_000_000.0
+    since = end - 28 * 86400
+    recent = [end - h * 3600 for h in range(1, 49)]  # complete for the last 2 days
+    new = history_check("pv_power_entity", "sensor.inv", recent, since, end, 28)
+    assert new["id"] == "history_new" and new["level"] == "info"
+    gaps = [since + h * 7200 for h in range(28 * 12)]  # every other hour over 4 weeks
+    broken = history_check("pv_power_entity", "sensor.inv", gaps, since, end, 28)
+    assert broken["id"] == "history" and broken["level"] == "warn"
+    assert history_check("x", "sensor.x", [], since, end, 28)["level"] == "error"

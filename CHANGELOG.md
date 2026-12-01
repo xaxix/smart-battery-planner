@@ -7,6 +7,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ### Geändert
 - **„Batterie bei Verbindungsverlust aufwecken“ steht jetzt bei der Batterie:** In den Einstellungen
   der Seitenleiste findest du die Option unter *Batterie → Erweitert* statt unter *Laden aus dem Netz*.
+- **Diagnose erkennt neue Sensoren:** Liefert ein Sensor erst seit Kurzem Werte – etwa weil du ihn
+  gerade neu eingetragen hast oder Home Assistant frisch installiert ist –, meldet die Diagnose das
+  nicht mehr als Problem. Sie zeigt, seit wann Werte da sind und ab wann der Lernzeitraum gefüllt ist.
+  Fehlen Werte mittendrin, nennt sie die möglichen Gründe.
 
 ## [1.2.2] – 2026-12-01
 
