@@ -35,6 +35,15 @@ const TEXT = {
     noCard: "Die Karte ist noch nicht geladen – Seite bitte neu laden.",
     loading: "Lädt …",
     sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert" },
+    history: "Historie",
+    actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen" },
+    ranges: { today: "Heute", yesterday: "Gestern", week: "7 Tage", month: "30 Tage" },
+    onlyEnergy: "Nur mit Energiefluss",
+    columns: { start: "Beginn", end: "Ende", duration: "Dauer", action: "Aktion", soc: "Ladestand",
+      grid: "Aus Netz geladen", pv: "Aus PV geladen", out: "Entladen", price: "Ø Preis", savings: "Ersparnis" },
+    totals: "Summe",
+    noHistory: "Für diesen Zeitraum gibt es keine Einträge.",
+    historyHint: "Daten aus dem Verlauf von Home Assistant – so weit er gespeichert ist (Standard: 10 Tage).",
   },
   en: {
     title: "Battery Planner",
@@ -63,6 +72,15 @@ const TEXT = {
     noCard: "The card is not loaded yet – please reload the page.",
     loading: "Loading …",
     sources: { sensor: "Sensor", fallback: "Second sensor", estimated: "Estimated", stale: "Last value" },
+    history: "History",
+    actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV" },
+    ranges: { today: "Today", yesterday: "Yesterday", week: "7 days", month: "30 days" },
+    onlyEnergy: "Only with energy flow",
+    columns: { start: "Start", end: "End", duration: "Duration", action: "Action", soc: "State of charge",
+      grid: "Charged from grid", pv: "Charged from PV", out: "Discharged", price: "Avg. price", savings: "Savings" },
+    totals: "Total",
+    noHistory: "No entries for this period.",
+    historyHint: "Data from the Home Assistant history – as far as it is stored (default: 10 days).",
   },
 };
 
@@ -70,6 +88,110 @@ const lang = (hass) => (((hass && (hass.locale?.language || hass.language)) || "
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// ---- history helpers (pure) ------------------------------------------------
+
+const ACTIONS = ["c", "h", "d", "f"];
+const ACTION_CODES = { charge: "c", hold: "h", discharge: "d", feed_in: "f" };
+const ACTION_COLORS = { c: "#1e88e5", h: "#90caf9", d: "#fb8c00", f: "#26a69a" };
+const DAY_MS = 86400000;
+
+function rangeWindow(range) {
+  const now = Date.now();
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const today = midnight.getTime();
+  if (range === "yesterday") return [today - DAY_MS, today];
+  if (range === "week") return [now - 7 * DAY_MS, now];
+  if (range === "month") return [now - 30 * DAY_MS, now];
+  return [today, now];
+}
+
+// History rows (minimal response) -> sorted [ms, state] pairs.
+function toSeries(rows) {
+  return (rows || [])
+    .map((r) => [r.lu !== undefined ? r.lu * 1000 : Date.parse(r.last_updated || r.last_changed), r.s !== undefined ? r.s : r.state])
+    .filter((p) => !Number.isNaN(p[0]))
+    .sort((a, b) => a[0] - b[0]);
+}
+
+// Last numeric value at or before ms (null if none).
+function valueAt(series, ms) {
+  let value = null;
+  for (const [t, v] of series) {
+    if (t > ms) break;
+    const n = parseFloat(v);
+    if (!Number.isNaN(n)) value = n;
+  }
+  return value;
+}
+
+function delta(series, start, end) {
+  const a = valueAt(series, start);
+  const b = valueAt(series, end);
+  return a === null || b === null ? 0 : Math.max(0, b - a);
+}
+
+// Time weighted average of a numeric series within [start, end).
+function average(series, start, end) {
+  let sum = 0;
+  let covered = 0;
+  for (let i = 0; i < series.length; i++) {
+    const from = Math.max(series[i][0], start);
+    const to = Math.min(i + 1 < series.length ? series[i + 1][0] : end, end);
+    const value = parseFloat(series[i][1]);
+    if (to > from && !Number.isNaN(value)) {
+      sum += value * (to - from);
+      covered += to - from;
+    }
+  }
+  if (covered) return sum / covered;
+  return valueAt(series, start);
+}
+
+// One row per period of the same planned action.
+function buildRows(actions, end, s) {
+  const periods = [];
+  for (const [t, state] of actions) {
+    const code = ACTION_CODES[state];
+    if (!code) continue;
+    const last = periods[periods.length - 1];
+    if (last && last.code === code) continue;
+    if (last) last.end = t;
+    periods.push({ code, start: t, end });
+  }
+  return periods.map((p) => ({
+    ...p,
+    duration: p.end - p.start,
+    socStart: valueAt(s.soc, p.start),
+    socEnd: valueAt(s.soc, p.end),
+    grid: delta(s.grid, p.start, p.end),
+    pv: delta(s.pv, p.start, p.end),
+    out: delta(s.out, p.start, p.end),
+    price: average(s.price, p.start, p.end),
+    savings: valueAt(s.savings, p.end) !== null && valueAt(s.savings, p.start) !== null
+      ? valueAt(s.savings, p.end) - valueAt(s.savings, p.start) : 0,
+  }));
+}
+
+const SORT_KEYS = { action: (r) => r.code, soc: (r) => r.socStart ?? -1, price: (r) => r.price ?? -1 };
+
+function sortRows(rows, key, desc) {
+  const get = SORT_KEYS[key] || ((r) => r[key]);
+  const sorted = [...rows].sort((a, b) => (get(a) > get(b) ? 1 : get(a) < get(b) ? -1 : 0));
+  return desc ? sorted.reverse() : sorted;
+}
+
+const kwh = (value) => (value > 0.0005 ? `${value.toFixed(2)} kWh` : "–");
+const CURRENCY_SIGNS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF" };
+const money = (value, currency) =>
+  Math.abs(value) > 0.0005 ? `${value.toFixed(2)} ${CURRENCY_SIGNS[currency] || currency || "€"}` : "–";
+
+function fmtDuration(ms) {
+  const minutes = Math.round(ms / 60000);
+  const h = Math.floor(minutes / 60);
+  return h ? `${h} h ${String(minutes % 60).padStart(2, "0")} min` : `${minutes} min`;
+}
 
 // ha-form and the selectors are lazy loaded by the frontend; an entities card
 // editor pulls them in, so the panel can use them even when opened first.
@@ -170,12 +292,25 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .hint { background: var(--card-background-color); border-radius: 12px; padding: 16px; margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
         .hint span { flex: 1; min-width: 200px; color: var(--secondary-text-color); }
         .hint-text { flex: 1; min-width: 220px; }
+        .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .chip { font: inherit; font-size: .9em; line-height: 1.2; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer; }
+        .chip.on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+        .chip .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
+        .table-wrap { overflow-x: auto; background: var(--card-background-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.12)); }
+        table { border-collapse: collapse; width: 100%; font-size: .92em; color: inherit; }
+        th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--divider-color); }
+        th { position: sticky; top: 0; background: var(--card-background-color); color: var(--secondary-text-color); font-weight: 500; cursor: pointer; user-select: none; }
+        th:nth-child(-n+4), td:nth-child(-n+4) { text-align: left; }
+        tfoot td { font-weight: 600; border-bottom: none; }
+        .muted { color: var(--secondary-text-color); font-size: .85em; margin-top: 8px; }
         .hint-text p { margin: 6px 0 0; color: var(--secondary-text-color); }
         .hint-text .path { font-size: .9em; }
       </style>
       <div class="toolbar"><ha-menu-button></ha-menu-button><h1>${esc(t.title)}</h1><span class="picker"></span></div>
       <div class="tabs">
         <button data-tab="overview">${esc(t.overview)}</button>
+        <button data-tab="history">${esc(t.history)}</button>
         <button data-tab="settings">${esc(t.settings)}</button>
       </div>
       <main><div class="status">${esc(t.loading)}</div></main>`;
@@ -201,6 +336,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       return;
     }
     if (this._tab === "overview") this._renderOverview(main);
+    else if (this._tab === "history") this._renderHistory(main);
     else this._renderSettings(main);
   }
 
@@ -298,6 +434,115 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     this.shadowRoot.querySelectorAll("ha-form").forEach((form) => {
       form.hass = this._hass;
     });
+  }
+
+  // ---- history --------------------------------------------------------------
+
+  async _renderHistory(main) {
+    const t = this._t;
+    this._hist = this._hist || { range: "today", actions: new Set(["c", "h", "d", "f"]), onlyEnergy: false, sort: "start", desc: true };
+    const h = this._hist;
+    const chips = (items, active) =>
+      items.map(([key, label, color]) => `<button class="chip ${active(key) ? "on" : ""}" data-key="${key}">${color ? `<span class="dot" style="background:${color}"></span>` : ""}${esc(label)}</button>`).join("");
+    main.innerHTML = `<div class="controls">
+        <div class="chips range">${chips(Object.entries(t.ranges), (k) => k === h.range)}</div>
+        <div class="chips act-filter">${chips(ACTIONS.map((c) => [c, this._actionLabel(c), ACTION_COLORS[c]]), (k) => h.actions.has(k))}</div>
+        <div class="chips energy">${chips([["energy", t.onlyEnergy]], () => h.onlyEnergy)}</div>
+      </div><div class="table-wrap"><div class="status" style="padding:16px">${esc(t.loading)}</div></div>
+      <div class="muted">${esc(t.historyHint)}</div>`;
+    main.querySelectorAll(".range .chip").forEach((b) => b.addEventListener("click", () => { h.range = b.dataset.key; h.rows = null; this._renderHistory(main); }));
+    main.querySelectorAll(".act-filter .chip").forEach((b) => b.addEventListener("click", () => {
+      if (h.actions.has(b.dataset.key)) h.actions.delete(b.dataset.key);
+      else h.actions.add(b.dataset.key);
+      this._renderHistory(main);
+    }));
+    main.querySelector(".energy .chip").addEventListener("click", () => { h.onlyEnergy = !h.onlyEnergy; this._renderHistory(main); });
+    if (!h.rows || h.rowsFor !== `${this._entryId}:${h.range}`) {
+      h.rows = await this._loadHistory(h.range);
+      h.rowsFor = `${this._entryId}:${h.range}`;
+    }
+    this._renderHistoryTable(main.querySelector(".table-wrap"));
+  }
+
+  _actionLabel(code) {
+    return this._t.actions[code] || code;
+  }
+
+  async _loadHistory(range) {
+    const e = this._entry();
+    const [start, end] = rangeWindow(range);
+    const ids = [e.action, e.soc, e.current_price, e.charged_grid, e.charged_pv, e.discharged, e.savings_total].filter(Boolean);
+    let raw = {};
+    try {
+      raw = await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(start).toISOString(),
+        end_time: new Date(end).toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      });
+    } catch (err) {
+      return [];
+    }
+    const series = (id) => toSeries(raw[id]);
+    return buildRows(series(e.action), end, {
+      soc: series(e.soc), price: series(e.current_price), grid: series(e.charged_grid),
+      pv: series(e.charged_pv), out: series(e.discharged), savings: series(e.savings_total),
+    });
+  }
+
+  _renderHistoryTable(wrap) {
+    const t = this._t;
+    const h = this._hist;
+    const rows = sortRows(
+      h.rows.filter((r) => h.actions.has(r.code) && (!h.onlyEnergy || r.grid + r.pv + r.out > 0.005)),
+      h.sort,
+      h.desc,
+    );
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="status" style="padding:16px">${esc(t.noHistory)}</div>`;
+      return;
+    }
+    const time = this._timeFormat();
+    const keys = ["start", "end", "duration", "action", "soc", "grid", "pv", "out", "price", "savings"];
+    const arrow = (k) => (h.sort === k ? (h.desc ? " ▾" : " ▴") : "");
+    const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+    wrap.innerHTML = `<table><thead><tr>${keys.map((k) => `<th data-key="${k}">${esc(t.columns[k])}${arrow(k)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map((r) => this._historyRow(r, time)).join("")}</tbody>
+      <tfoot><tr><td>${esc(t.totals)}</td><td></td><td>${fmtDuration(sum("duration"))}</td><td></td><td></td>
+        <td>${kwh(sum("grid"))}</td><td>${kwh(sum("pv"))}</td><td>${kwh(sum("out"))}</td><td></td><td>${money(sum("savings"), this._currency())}</td></tr></tfoot></table>`;
+    wrap.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
+      // First click: largest / newest first; the action column alphabetically.
+      h.desc = h.sort === th.dataset.key ? !h.desc : th.dataset.key !== "action";
+      h.sort = th.dataset.key;
+      this._renderHistoryTable(wrap);
+    }));
+  }
+
+  _historyRow(r, time) {
+    const soc = r.socStart === null ? "–" : `${Math.round(r.socStart)} → ${Math.round(r.socEnd ?? r.socStart)} %`;
+    const price = r.price === null ? "–" : `${(r.price * 100).toFixed(1)} ct`;
+    return `<tr><td>${esc(time(r.start))}</td><td>${esc(time(r.end))}</td><td>${fmtDuration(r.duration)}</td>
+      <td><span class="chip-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${ACTION_COLORS[r.code]}"></span>${esc(this._actionLabel(r.code))}</td>
+      <td>${soc}</td><td>${kwh(r.grid)}</td><td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>`;
+  }
+
+  _currency() {
+    return (this._hass.config && this._hass.config.currency) || "EUR";
+  }
+
+  _timeFormat() {
+    const tz = this._hass.config && this._hass.config.time_zone;
+    const options = { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: tz || undefined };
+    let formatter;
+    try {
+      formatter = new Intl.DateTimeFormat(lang(this._hass), options);
+    } catch (e) {
+      formatter = new Intl.DateTimeFormat(lang(this._hass), { ...options, timeZone: undefined });
+    }
+    return (ms) => formatter.format(new Date(ms));
   }
 
   // ---- settings -------------------------------------------------------------

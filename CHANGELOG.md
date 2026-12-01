@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.1.0] – 2026-12-01
+
+### Neu
+- **Seitenleiste → Historie:** Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
+  Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
+  Ersparnis, mit Summenzeile. Zeitraum *Heute*, *Gestern*, *7 Tage* oder *30 Tage*, filtern nach Aktion
+  oder *Nur mit Energiefluss*, sortieren per Klick auf jede Spalte.
+
 ## [1.0.4] – 2026-12-01
 
 ### Behoben
@@ -263,6 +271,7 @@ jetzt eine eigene Seite in der Seitenleiste.
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.1.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.1.0
 [1.0.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.4
 [1.0.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.3
 [1.0.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.2

@@ -31,6 +31,7 @@ fließen hier ein.
 - [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
 - [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
 - [Was zeigt die Linie „Kosten gespeicherte Energie“?](#was-zeigt-die-linie-kosten-gespeicherte-energie)
+- [Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?](#wie-sehe-ich-rückblickend-wann-geladen-entladen-oder-eingespeist-wurde)
 - [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
 
 **Wenn etwas nicht passt**
@@ -345,6 +346,15 @@ Entladen wird anteilig entnommen. Die Linie sinkt also, wenn die Sonne nachlädt
 Netzladen. Liegt der Strompreis über der Linie, spart jede entladene kWh – abzüglich der Verluste.
 Ist die Batterie leer, endet die Linie. Für den heutigen Tag zeigt die Karte den aufgezeichneten Verlauf
 des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
+
+### Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?
+
+In der Seitenleiste unter **Battery Planner → Historie**. Jede Zeile ist ein Abschnitt mit gleicher
+Aktion – mit Ladestand, geladener (Netz und PV) und entladener Energie, Ø Strompreis und Ersparnis.
+
+> **Tipp:** Mit *Nur mit Energiefluss* und einem Klick auf *Aus PV geladen* siehst du sofort, wann die
+> Sonne am meisten in die Batterie gebracht hat. Für längere Zeiträume als 10 Tage in den Einstellungen
+> von Home Assistant die Aufbewahrung des Verlaufs (`recorder: purge_keep_days`) erhöhen.
 
 ### Wie wird die Ersparnis berechnet?
 

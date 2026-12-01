@@ -50,8 +50,8 @@ genannt.
   netzdienliches PV-Laden.
 - **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
 - **Misst den echten Wirkungsgrad** der Batterie automatisch.
-- **Eigene Seite in der Seitenleiste:** Übersicht mit Diagramm, Ladestand, Ersparnis und Modus – und
-  alle Einstellungen auf einer Seite.
+- **Eigene Seite in der Seitenleiste:** Übersicht mit Diagramm, Ladestand, Ersparnis und Modus, eine
+  filterbare Historie (wann geladen, entladen, eingespeist wurde) und alle Einstellungen auf einer Seite.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
@@ -210,6 +210,11 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 - **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
   gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad – darunter die Dashboard-Karte mit Plan und Verlauf.
+- **Historie:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
+  Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
+  Ersparnis, mit Summenzeile. Zeitraum *Heute*, *Gestern*, *7 Tage* oder *30 Tage*; filtern nach Aktion
+  oder *Nur mit Energiefluss*, sortieren per Klick auf jede Spalte. Die Daten stammen aus dem Verlauf,
+  den Home Assistant speichert (Standard: 10 Tage).
 - **Einstellungen:** alle Bereiche der Konfiguration – Batterie, Strompreis, Strategie, Steuerung,
   Modus-Optionen und Messung & Prognose – untereinander auf einer Seite, mit denselben Feldern,
   Erklärungen und Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die
@@ -217,6 +222,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 - **Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration
   neu eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen →
   Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
+
+<p align="center"><img src="assets/panel-history.png" alt="Historie in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, aus Netz und PV geladener Energie, entladener Energie, Durchschnittspreis und Ersparnis; darüber Filter für Zeitraum und Aktionen" width="720"></p>
 
 <p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
 
@@ -467,8 +474,8 @@ filling, "fill up when cheap" (when charging / cheapest hours of the day / well 
 consumption margin, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
 devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
-state-of-charge sensor), a sidebar page "Battery Planner" with overview and all settings on one
-page, and a dashboard card with
+state-of-charge sensor), a sidebar page "Battery Planner" with overview, a filterable and sortable
+history (when the battery charged, discharged or fed in PV) and all settings on one page, and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
 stored energy. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the

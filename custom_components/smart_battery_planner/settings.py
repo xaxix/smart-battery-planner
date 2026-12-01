@@ -159,6 +159,9 @@ def ws_entries(
             "efficiency": _entity_id(hass, entry, "sensor", "measured_efficiency"),
             "current_price": _entity_id(hass, entry, "sensor", "current_price"),
             "stored_cost": _entity_id(hass, entry, "sensor", "stored_energy_cost"),
+            "charged_grid": _entity_id(hass, entry, "sensor", "charged_grid"),
+            "charged_pv": _entity_id(hass, entry, "sensor", "charged_pv"),
+            "discharged": _entity_id(hass, entry, "sensor", "discharged"),
         }
         for entry in hass.config_entries.async_entries(DOMAIN)
     ]
