@@ -44,6 +44,9 @@ direkt aus dem Repo lesen.
   Kartenvorschau `assets/card-preview.png`.
 - CHANGELOG = Release-Text: nur, was Nutzer bemerken (Neues, geändertes Verhalten, behobene Probleme
   mit dem Symptom, nötige Schritte) – keine Tests, CI/Workflows, Refactorings oder Umsetzungsdetails.
+  In Alltagssprache für Nutzer: zuerst fett der Nutzen bzw. das behobene Problem, dann in ein bis zwei
+  Sätzen, was sich ändert und wie man es nutzt – gern mit einem Beispiel. Keine Fachbegriffe wie
+  Entität, Attribut, Schrittweite; Begriffe so, wie Nutzer sie in der Oberfläche sehen.
 - Gerätebeispiele mit konkreten Entitäten nur in der FAQ (Abschnitt „Empfohlene Einstellungen“).
 - Releases: automatisch über `.github/workflows/release.yml` (Modus **Entwurf**). Ablauf: Version +
   CHANGELOG-Abschnitt auf `main` pushen, warten bis alle drei CI-Workflows grün sind, dann den Workflow

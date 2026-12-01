@@ -5,21 +5,25 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ## [1.1.0] – 2026-12-01
 
 ### Neu
-- **Seitenleiste → Historie:** Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
-  Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
-  Ersparnis, mit Summenzeile. Zeitraum *Heute*, *Gestern*, *7 Tage* oder *30 Tage*, filtern nach Aktion
-  oder *Nur mit Energiefluss*, sortieren per Klick auf jede Spalte.
+- **Rückblick: Was hat die Batterie wann gemacht?** Der neue Reiter *Historie* in der Seitenleiste
+  zeigt Zeile für Zeile, wann die Batterie aus dem Netz geladen, Sonnenstrom gespeichert, das Haus
+  versorgt oder gewartet hat – jeweils mit Ladestand, Energiemenge, Strompreis und dem, was du dabei
+  gespart hast. So siehst du zum Beispiel auf einen Blick, wie viel Sonnenstrom gestern in die Batterie
+  ging oder ob nachts zu einem günstigen Preis geladen wurde. Wähle heute, gestern, 7 oder 30 Tage,
+  blende einzelne Aktionen aus und sortiere nach jeder Spalte.
 
 ## [1.0.4] – 2026-12-01
 
 ### Behoben
-- **Halten reichte bei manchen Geräten keine PV durch und die Nulleinspeisung regelte nur grob:** Gibt
-  die Entladeleistung eine grobe Schrittweite an (z. B. 100 W beim EcoFlow PowerStream), setzt die
-  Integration jetzt genaue Werte in ganzen Watt – beim Halten also z. B. 45 W statt 0 W.
+- **Beim Halten floss kein Sonnenstrom ins Haus** (z. B. beim EcoFlow PowerStream): Die Batterie
+  wartete zwar wie geplant, der Strom der Solarmodule wurde aber nicht ins Haus weitergegeben. Jetzt
+  nutzt das Haus beim Halten den Sonnenstrom, und die Nulleinspeisung folgt dem Verbrauch genauer statt
+  in groben 100-W-Schritten.
 
 ### Geändert
-- FAQ: neue Frage „Die Batterie entlädt, obwohl der Plan ‚Halten‘ zeigt“ und Tipp zum Smartmeter in
-  der EcoFlow-App.
+- **Hilfe, wenn die Batterie trotz „Halten“ entlädt:** Die FAQ erklärt die häufigste Ursache – eine
+  zweite Regelung in der Hersteller-App, etwa ein verknüpfter Smartmeter in der EcoFlow-App – und wie
+  du sie abschaltest.
 
 ## [1.0.3] – 2026-11-30
 
@@ -43,32 +47,29 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 ## [1.0.0] – 2026-11-30
 
-Erste stabile Version: Planung, Steuerung, Auswertung, Dashboard-Karte, Einrichtungs-Assistent und
-jetzt eine eigene Seite in der Seitenleiste.
+Erste stabile Version: Die Integration plant, steuert und wertet aus, bringt eine Dashboard-Karte und
+einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seitenleiste.
 
 ### Neu
-- **Seitenleiste „Battery Planner“** (für Administratoren): *Übersicht* mit Aktion, Modus (direkt
-  umschaltbar), Ladestand mit Quelle, Preis, Ersparnis und Wirkungsgrad sowie der Dashboard-Karte;
-  *Einstellungen* mit allen Bereichen der Konfiguration auf einer Seite – gleiche Felder, Erklärungen
-  und Prüfungen wie unter *Konfigurieren*, jeder Bereich einzeln speicherbar. Bei mehreren Instanzen
-  oben auswählbar.
-- Leert man in der Seitenleiste ein optionales Feld, wird der Wert entfernt.
+- **Alles an einem Ort:** Der neue Eintrag *Battery Planner* in der Seitenleiste zeigt auf einen Blick,
+  was die Batterie gerade tut, wie voll sie ist, was der Strom kostet und wie viel du schon gespart
+  hast – mit dem Diagramm darunter. Den Modus schaltest du direkt dort um.
+- **Einstellungen ohne Klickstrecke:** Alle Einstellungen stehen auf einer Seite untereinander statt in
+  einem Menü mit vielen Schritten. Jeder Bereich lässt sich einzeln speichern.
 
 ## [0.11.0] – 2026-11-30
 
 ### Neu
-- **Einrichtungs-Assistent „Deine Anlage“:** Die Einrichtung fragt zuerst, wie die Batterie
-  angeschlossen ist (Powerstation mit Mikro-Wechselrichter, Hybrid-Wechselrichter, Batterie mit eigenem
-  Wechselrichter, nur Empfehlungen), welche Integrationen Batterie, Wechselrichter und Stromzähler
-  liefern und welche Mess-Steckdosen Batterie und Wechselrichter messen. Danach kommen die Vorschläge
-  nur von diesen Geräten; aus den Mess-Steckdosen werden Schalter Netzladen, AC-Ladeleistung, aus dem
-  Netz geladene Energie und Wechselrichter-Ausgang direkt übernommen. Bei einer Powerstation werden
-  zusätzlich Nulleinspeisung und der zweite Ladestand-Sensor des Wechselrichters vorgeschlagen.
-- **Optionen → „Anlage & Assistent“:** die Fragen erneut beantworten und die Entitäten neu erkennen.
+- **Einrichtung, die deine Anlage kennt:** Der Assistent fragt zuerst, wie deine Batterie angeschlossen
+  ist und von welchen Herstellern Batterie, Wechselrichter und Stromzähler stammen. Danach schlägt er
+  nur noch passende Sensoren und Schalter dieser Geräte vor – du musst nicht mehr in langen Listen
+  suchen. Gibst du deine Mess-Steckdosen an, trägt er deren Werte gleich an der richtigen Stelle ein.
+- **Anlage geändert?** Unter *Konfigurieren → Anlage & Assistent* beantwortest du die Fragen erneut,
+  etwa nach einem Gerätetausch, und bekommst neue Vorschläge.
 
 ### Geändert
-- „Voll laden, wenn günstig → Wenn laden, dann voll“ nutzt die ganze günstige Phase um einen geplanten
-  Ladeblock, nicht nur dessen Viertelstunden.
+- **„Wenn laden, dann voll“ lädt zuverlässiger voll:** Die Batterie nutzt dafür die ganze günstige
+  Zeit, nicht nur einzelne Viertelstunden.
 
 ## [0.10.0] – 2026-11-30
 
