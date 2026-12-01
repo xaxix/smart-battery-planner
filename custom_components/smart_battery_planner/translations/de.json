@@ -314,7 +314,7 @@
             }
           },
           "cheap_fill_options": {
-            "name": "Voll laden, wenn günstig",
+            "name": "Optionen zu „Voll laden, wenn günstig“",
             "description": "Einstellungen für „Günstigste Stunden des Tages“ und „Deutlich unter Durchschnitt“.",
             "data": {
               "cheap_fill_hours": "Günstigste Stunden pro Tag",
@@ -326,7 +326,7 @@
             }
           },
           "grid_friendly_options": {
-            "name": "Netzdienliches Laden",
+            "name": "Optionen zum netzdienlichen Laden",
             "description": "Nur relevant, wenn netzdienliches PV-Laden eingeschaltet ist.",
             "data": {
               "grid_signal": "Netzsignal",

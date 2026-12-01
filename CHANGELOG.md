@@ -9,6 +9,15 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   heißt jetzt *Betriebsmodus von Batterie oder Wechselrichter* und erklärt, wofür er da ist: Hat deine
   Batterie oder dein Wechselrichter eine Modus-Auswahl (z. B. „Vorrang Speichern“ / „Vorrang
   Versorgen“), stellt die Integration sie je nach Plan um. Ohne so eine Auswahl bleibt er leer.
+- **Strategie übersichtlicher:** In der Seitenleiste steht jede Regel in einem eigenen einklappbaren
+  Block mit Überschrift – *Immer laden unter einem Preis*, *Negative Strompreise*, *Voll laden, wenn
+  günstig*, *Zuschlag auf den Verbrauch*, *Netzdienliches PV-Laden* und *Erweitert*. Die Optionen einer
+  Regel (z. B. die Zahl der günstigsten Stunden) stehen direkt darin. Auch unter *Konfigurieren* folgen
+  die Zusatzoptionen jetzt direkt der Regel, zu der sie gehören, statt am Ende des Formulars.
+- **Diagramm in der Seitenleiste zeigt die Kosten der gespeicherten Energie** – wie viel eine kWh in
+  der Batterie im Verlauf gekostet hat und wie sich das nach Plan entwickelt.
+- **Diagnose nennt die Einstellung beim richtigen Namen:** Statt „Verschleißkosten“ heißt es jetzt wie
+  im Formular *Mindest-Preisvorteil*.
 
 ## [1.2.0] – 2026-12-01
 

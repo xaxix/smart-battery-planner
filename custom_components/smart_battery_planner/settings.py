@@ -147,7 +147,25 @@ GROUPS: dict[str, list[str]] = {
 }
 # Fields shown openly in the panel although the options flow tucks them away.
 PROMOTED = {CONF_BATTERY_AC_CHARGE_POWER}
-GROUP_SECTIONS = {k: v for k, v in cf.FIELD_SECTIONS.items() if k not in PROMOTED}
+# Strategy in the panel: one collapsible block per rule, options inside their block.
+STRATEGY_BLOCKS = {
+    "always_charge_price": "block_always_charge",
+    "negative_price_charge": "block_negative_prices",
+    "cheap_fill": "block_cheap_fill",
+    "cheap_fill_hours": "block_cheap_fill",
+    "cheap_fill_percent": "block_cheap_fill",
+    "load_margin": "block_load_margin",
+    "grid_friendly": "block_grid_friendly",
+    "grid_signal": "block_grid_friendly",
+    "grid_signal_entity": "block_grid_friendly",
+    "grid_signal_high_means": "block_grid_friendly",
+    "grid_friendly_reserve": "block_grid_friendly",
+}
+GROUP_SECTIONS = {
+    **{k: v for k, v in cf.FIELD_SECTIONS.items() if k not in PROMOTED},
+    **STRATEGY_BLOCKS,
+}
+SECTION_NAMES = frozenset(GROUP_SECTIONS.values())
 
 Field = tuple[str, Any, Any]  # source step, marker, validator
 
@@ -192,7 +210,7 @@ def section_titles(keys: list[str], fields: dict[str, Field]) -> dict[str, str]:
     """Translation key of the collapsible sections used in a group."""
     titles: dict[str, str] = {}
     for key in keys:
-        if sec := GROUP_SECTIONS.get(key):
+        if (sec := GROUP_SECTIONS.get(key)) and not sec.startswith("block_"):
             titles.setdefault(sec, f"options.step.{fields[key][0]}.sections.{sec}.name")
     return titles
 
@@ -374,7 +392,7 @@ async def ws_save(
         return
     schema = group_schema(keys, fields)
     try:
-        values = cf.flatten(cf.sectioned(schema, GROUP_SECTIONS)(msg["data"]))
+        values = cf.flatten(cf.sectioned(schema, GROUP_SECTIONS)(msg["data"]), SECTION_NAMES)
     except vol.Invalid as err:
         field = str(err.path[-1]) if err.path else "base"
         connection.send_result(msg["id"], {"errors": {field: "invalid"}})

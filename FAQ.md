@@ -311,7 +311,8 @@ Die Antwort steht unter **Battery Planner → Diagnose → „Laden aus dem Netz
 den Zahlen des aktuellen Plans. Die häufigsten Gründe:
 
 - **Der Preisunterschied ist zu klein.** Eine kWh aus der Batterie kostet
-  `günstigster Preis ÷ Wirkungsgrad + Verschleißkosten` – bei 37 ct, 85 % und 3 ct also rund 47 ct.
+  `günstigster Preis ÷ Wirkungsgrad + Mindest-Preisvorteil` – bei 37 ct, 85 % und 3 ct also rund
+  47 ct.
   Sind die teuren Stunden nicht teurer, spart Laden nichts.
 - **Die Batterie reicht schon.** Was in den teuren Stunden gebraucht wird, ist bereits gespeichert
   oder kommt von der PV-Anlage.

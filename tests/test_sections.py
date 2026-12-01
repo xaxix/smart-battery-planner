@@ -2,6 +2,7 @@
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.smart_battery_planner import config_flow as cf, settings
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.core import HomeAssistant
@@ -159,3 +160,30 @@ async def test_frontend_shows_stored_values_inside_sections(hass: HomeAssistant)
         result["flow_id"], {"next_step_id": "save"}
     )
     assert entry.options["grid_charge_energy_entity"] == "sensor.grid_charged"
+
+
+def test_sections_stay_next_to_their_setting() -> None:
+    """Options of a rule follow the rule; 'Advanced' comes last."""
+    names = [str(m) for m in cf.sectioned(cf.strategy_schema()).schema]
+    assert names.index("cheap_fill_options") == names.index("cheap_fill") + 1
+    assert names.index("grid_friendly_options") == names.index("grid_friendly") + 1
+    assert names[-1] == "advanced"
+
+
+def test_panel_strategy_blocks() -> None:
+    """In the panel every strategy rule is its own collapsible block, in order."""
+    schema = cf.sectioned(cf.strategy_schema(), settings.GROUP_SECTIONS)
+    assert [str(m) for m in schema.schema] == [
+        "block_always_charge",
+        "block_negative_prices",
+        "block_cheap_fill",
+        "block_load_margin",
+        "block_grid_friendly",
+        "advanced",
+    ]
+    data = {"block_cheap_fill": {"cheap_fill": "off", "cheap_fill_hours": 3}, "x": 1}
+    assert cf.flatten(data, settings.SECTION_NAMES) == {
+        "cheap_fill": "off",
+        "cheap_fill_hours": 3,
+        "x": 1,
+    }

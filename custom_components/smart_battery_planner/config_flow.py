@@ -225,23 +225,35 @@ FIELD_SECTIONS: dict[str, str] = {
 }
 
 
-def sectioned(schema: vol.Schema, sections: dict[str, str] | None = None) -> vol.Schema:
-    """Move rarely needed fields of a flat schema into collapsed sections."""
+def sectioned(
+    schema: vol.Schema, sections: dict[str, str] | None = None, collapsed: bool = True
+) -> vol.Schema:
+    """Move fields of a flat schema into collapsible sections.
+
+    A section is shown where its first field was, so options stay next to the
+    setting they belong to; "Advanced" always comes last.
+    """
     sections = FIELD_SECTIONS if sections is None else sections
-    basic: dict[Any, Any] = {}
     groups: dict[str, dict[Any, Any]] = {}
+    order: list[Any] = []  # field markers and section names in display order
     for marker, validator in schema.schema.items():
-        name = sections.get(str(marker))
-        if name:
+        if name := sections.get(str(marker)):
+            if name not in groups and name != ADVANCED:
+                order.append(name)
             groups.setdefault(name, {})[marker] = validator
         else:
-            basic[marker] = validator
-    for name in SECTION_KEYS:
-        if name in groups:
+            order.append(marker)
+    if ADVANCED in groups:
+        order.append(ADVANCED)
+    result: dict[Any, Any] = {}
+    for item in order:
+        if isinstance(item, str):
             # No default on the section marker: the frontend would use it as the
             # section's initial data and ignore the suggested values inside.
-            basic[vol.Optional(name)] = section(vol.Schema(groups[name]), {"collapsed": True})
-    return vol.Schema(basic)
+            result[vol.Optional(item)] = section(vol.Schema(groups[item]), {"collapsed": collapsed})
+        else:
+            result[item] = schema.schema[item]
+    return vol.Schema(result)
 
 
 def schema_defaults(schema: vol.Schema) -> dict[str, Any]:
@@ -253,11 +265,11 @@ def schema_defaults(schema: vol.Schema) -> dict[str, Any]:
     }
 
 
-def flatten(user_input: dict[str, Any]) -> dict[str, Any]:
+def flatten(user_input: dict[str, Any], names: Any = SECTION_KEYS) -> dict[str, Any]:
     """Section values back to a flat mapping (as stored in the options)."""
     flat: dict[str, Any] = {}
     for key, value in user_input.items():
-        if key in SECTION_KEYS and isinstance(value, dict):
+        if key in names and isinstance(value, dict):
             flat.update(value)
         else:
             flat[key] = value

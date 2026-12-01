@@ -314,7 +314,7 @@
             }
           },
           "cheap_fill_options": {
-            "name": "Fill up when cheap",
+            "name": "Options for “Fill up when cheap”",
             "description": "Settings for “Cheapest hours of the day” and “Well below average”.",
             "data": {
               "cheap_fill_hours": "Cheapest hours per day",
@@ -326,7 +326,7 @@
             }
           },
           "grid_friendly_options": {
-            "name": "Grid friendly charging",
+            "name": "Options for grid friendly charging",
             "description": "Only relevant if grid friendly PV charging is switched on.",
             "data": {
               "grid_signal": "Grid signal",

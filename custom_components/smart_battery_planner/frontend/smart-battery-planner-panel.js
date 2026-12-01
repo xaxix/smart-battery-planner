@@ -68,8 +68,8 @@ const TEXT = {
       charge_no_soc: "Kein Ladestand – ohne ihn plant die Integration nicht.",
       charge_not_configured: "Laden aus dem Netz ist nicht eingerichtet: unter Einstellungen → „Laden aus dem Netz“ einen Schalter oder eine Ladeleistung eintragen.",
       mode_recommend: "Modus „Empfehlung“: Die Integration plant nur und schaltet nichts.",
-      charge_spread: "Laden lohnt sich gerade nicht. Am günstigsten ist Strom {cheap_at} mit {cheap_price}. Mit {efficiency} % Wirkungsgrad und {cycle_cost} Verschleiß kostet eine kWh aus der Batterie dann {cost} – mehr als der höchste spätere Preis ({peak_price}, {peak_at}). Laden lohnt sich, sobald der Preisunterschied größer ist – oder mit niedrigeren Verschleißkosten (Strategie → Erweitert).",
-      charge_covered: "Laden ist nicht nötig. Strom {cheap_at} für {cheap_price} kostet mit Verlusten und Verschleiß {cost} je kWh aus der Batterie. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch – die Batterie hat dafür schon {stored} kWh.",
+      charge_spread: "Laden lohnt sich gerade nicht. Am günstigsten ist Strom {cheap_at} mit {cheap_price}. Mit {efficiency} % Wirkungsgrad und {cycle_cost} Mindest-Preisvorteil kostet eine kWh aus der Batterie dann {cost} – mehr als der höchste spätere Preis ({peak_price}, {peak_at}). Laden lohnt sich, sobald der Preisunterschied größer ist – oder mit kleinerem Mindest-Preisvorteil (Strategie → Erweitert).",
+      charge_covered: "Laden ist nicht nötig. Strom {cheap_at} für {cheap_price} kostet mit Verlusten und Mindest-Preisvorteil {cost} je kWh aus der Batterie. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch – die Batterie hat dafür schon {stored} kWh.",
       charge_small: "Laden {cheap_at} für {cheap_price} könnte sich lohnen ({cost} je kWh aus der Batterie), ist aber nicht geplant. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch, die Batterie hat {stored} kWh. Häufige Gründe: der gelernte Verbrauch ist zu niedrig (siehe unten), oder Ladeleistung und Zeit reichen nicht, damit sich die Verluste lohnen.",
       soc_ok: "Der Ladestand kommt vom Sensor ({soc} %).",
       soc_source: "Der Ladestand kommt gerade nicht vom Hauptsensor, sondern: {source}. Prüfe den Sensor unter Batterie → Ladestand.",
@@ -95,7 +95,7 @@ const TEXT = {
       stored_empty: "Die Batterie ist rechnerisch leer – Kosten der gespeicherten Energie gibt es erst nach dem nächsten Laden.",
       stored_mismatch: "Die gespeicherte Energie passt nicht zum Ladestand: gerechnet {grid} kWh aus dem Netz und {pv} kWh aus PV, laut Ladestand nutzbar {content} kWh. Die Kosten der gespeicherten Energie werden laufend an den Ladestand angeglichen; bleibt der Unterschied, prüfe die Zähler für geladene und entladene Energie (Batterie → Erweitert).",
       savings: "Bisher gespart: {total} – {saved_grid} durch günstiges Laden, {saved_pv} durch PV. Genaue Aufteilung über den Zähler für Netzladen: {exact}.",
-      savings_grid_negative: "Günstiges Laden hat bisher {saved_grid} gekostet statt gespart (gesamt {total}). Meist ist der Preisunterschied zu klein für die Verluste: höhere Verschleißkosten (Strategie → Erweitert) lassen nur bei größerem Unterschied laden.",
+      savings_grid_negative: "Günstiges Laden hat bisher {saved_grid} gekostet statt gespart (gesamt {total}). Meist ist der Preisunterschied zu klein für die Verluste: ein größerer Mindest-Preisvorteil (Strategie → Erweitert) lässt nur bei größerem Unterschied laden.",
       pv_no_forecast: "Keine PV-Prognose ausgewählt – die Planung rechnet ohne Sonne.",
       pv_no_production: "PV-Erzeugung nicht eingetragen – die Prognose kann nicht mit der Messung verglichen werden.",
       pv_learning: "Die Prognose wird mit der Messung verglichen: {days} von {needed} Tagen gesammelt.",
@@ -109,7 +109,14 @@ const TEXT = {
       consumption: ["Stromzähler & Verbrauch", "Woraus der Hausverbrauch gelernt wird."],
       solar: ["PV & Prognose", "Gemessene PV-Erzeugung und die Prognose für die Planung."],
       prices: ["Strompreis", "Woher die Preise kommen, Aufschläge und Einspeisevergütung."],
-      strategy: ["Strategie", "Wann geladen wird und wie viel Reserve die Planung lässt."],
+      strategy: ["Strategie", "Zusätzliche Regeln, wann geladen wird – jede Regel in einem eigenen Block. Zum Öffnen anklicken."],
+    },
+    blocks: {
+      block_always_charge: "Immer laden unter einem Preis",
+      block_negative_prices: "Negative Strompreise",
+      block_cheap_fill: "Voll laden, wenn günstig",
+      block_load_margin: "Zuschlag auf den Verbrauch",
+      block_grid_friendly: "Netzdienliches PV-Laden",
     },
   },
   en: {
@@ -172,8 +179,8 @@ const TEXT = {
       charge_no_soc: "No state of charge – without it the integration does not plan.",
       charge_not_configured: "Charging from the grid is not set up: enter a switch or a charging power under Settings → “Charging from the grid”.",
       mode_recommend: "Mode “Recommend”: the integration only plans and switches nothing.",
-      charge_spread: "Charging does not pay off right now. The cheapest power is at {cheap_at} for {cheap_price}. With {efficiency} % efficiency and {cycle_cost} wear, a kWh from the battery then costs {cost} – more than the highest later price ({peak_price}, {peak_at}). Charging pays off once the price difference is larger – or with lower wear costs (Strategy → Advanced).",
-      charge_covered: "No charging needed. Power at {cheap_at} for {cheap_price} costs {cost} per kWh from the battery including losses and wear. During the {hours} h with higher prices the plan expects {need} kWh consumption – the battery already holds {stored} kWh.",
+      charge_spread: "Charging does not pay off right now. The cheapest power is at {cheap_at} for {cheap_price}. With {efficiency} % efficiency and a {cycle_cost} minimum price advantage, a kWh from the battery then costs {cost} – more than the highest later price ({peak_price}, {peak_at}). Charging pays off once the price difference is larger – or with a smaller minimum price advantage (Strategy → Advanced).",
+      charge_covered: "No charging needed. Power at {cheap_at} for {cheap_price} costs {cost} per kWh from the battery including losses and the minimum price advantage. During the {hours} h with higher prices the plan expects {need} kWh consumption – the battery already holds {stored} kWh.",
       charge_small: "Charging at {cheap_at} for {cheap_price} could pay off ({cost} per kWh from the battery) but is not planned. During the {hours} h with higher prices the plan expects {need} kWh consumption, the battery holds {stored} kWh. Common reasons: the learned consumption is too low (see below), or charging power and time are not enough to outweigh the losses.",
       soc_ok: "The state of charge comes from the sensor ({soc} %).",
       soc_source: "The state of charge currently does not come from the main sensor but from: {source}. Check the sensor under Battery → State of charge.",
@@ -199,7 +206,7 @@ const TEXT = {
       stored_empty: "The battery is empty by calculation – the cost of stored energy is known again after the next charge.",
       stored_mismatch: "The stored energy does not match the state of charge: computed {grid} kWh from the grid and {pv} kWh from PV, the state of charge says {content} kWh usable. The cost of stored energy is adjusted to the state of charge continuously; if the difference stays, check the counters for charged and discharged energy (Battery → Advanced).",
       savings: "Saved so far: {total} – {saved_grid} by cheap charging, {saved_pv} by PV. Exact split via the grid charging counter: {exact}.",
-      savings_grid_negative: "Cheap charging has cost {saved_grid} so far instead of saving (total {total}). Usually the price difference is too small for the losses: higher wear costs (Strategy → Advanced) only charge with larger differences.",
+      savings_grid_negative: "Cheap charging has cost {saved_grid} so far instead of saving (total {total}). Usually the price difference is too small for the losses: a larger minimum price advantage (Strategy → Advanced) only charges with larger differences.",
       pv_no_forecast: "No PV forecast selected – the plan assumes no sun.",
       pv_no_production: "PV production not selected – the forecast cannot be compared with the measurement.",
       pv_learning: "The forecast is being compared with the measurement: {days} of {needed} days collected.",
@@ -213,7 +220,14 @@ const TEXT = {
       consumption: ["Meter & consumption", "What the household consumption is learned from."],
       solar: ["PV & forecast", "Measured PV production and the forecast used for planning."],
       prices: ["Electricity price", "Where prices come from, surcharges and feed-in tariff."],
-      strategy: ["Strategy", "When to charge and how much reserve the plan keeps."],
+      strategy: ["Strategy", "Additional rules for when to charge – each rule in its own block. Click to open."],
+    },
+    blocks: {
+      block_always_charge: "Always charge below a price",
+      block_negative_prices: "Negative prices",
+      block_cheap_fill: "Fill up when cheap",
+      block_load_margin: "Consumption margin",
+      block_grid_friendly: "Grid friendly PV charging",
     },
   },
 };
@@ -521,7 +535,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const entry = this._entry();
     if (customElements.get("smart-battery-planner-card") && entry.action) {
       const card = document.createElement("smart-battery-planner-card");
-      card.setConfig({ entity: entry.action });
+      card.setConfig({ entity: entry.action, show_stored_cost: true });
       card.hass = this._hass;
       holder.appendChild(card);
       this._card = card;
@@ -816,7 +830,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _label(section, schema, kind) {
     if (schema.type === "expandable") {
       const key = (section.section_titles || {})[schema.name];
-      return kind === "data" ? (key && this._localize(key)) || schema.name : "";
+      return kind === "data" ? (key && this._localize(key)) || (this._t.blocks || {})[schema.name] || schema.name : "";
     }
     const base = (section.labels || {})[schema.name];
     return (base && this._localize(`${base}.${kind}.${schema.name}`)) || (kind === "data" ? schema.name : "");

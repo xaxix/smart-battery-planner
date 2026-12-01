@@ -215,7 +215,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 - **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
   gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad
-  und Treffsicherheit der PV-Prognose – darunter die Dashboard-Karte mit Plan und Verlauf.
+  und Treffsicherheit der PV-Prognose – darunter die Dashboard-Karte mit Plan, Verlauf und den Kosten der
+  gespeicherten Energie.
 - **Historie:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
   Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
   Ersparnis, mit Summenzeile. Zeitraum *Heute*, *Gestern*, *7 Tage* oder *30 Tage*; filtern nach Aktion
@@ -223,8 +224,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   den Home Assistant speichert (Standard: 10 Tage).
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
   Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
-  *PV & Prognose*, *Strompreis* und *Strategie* – mit denselben Erklärungen und Prüfungen wie unter
-  *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die Integration lädt danach mit den neuen
+  *PV & Prognose*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit
+  denselben Erklärungen und Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die Integration lädt danach mit den neuen
   Einstellungen.
 - **Diagnose:** beantwortet „Warum lädt sie heute Nacht nicht?“ mit den Zahlen des aktuellen Plans
   (günstigster Preis, was eine kWh aus der Batterie dann kostet, erwarteter Verbrauch in den teuren
@@ -239,7 +240,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 <p align="center"><img src="assets/panel-history.png" alt="Historie in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, aus Netz und PV geladener Energie, entladener Energie, Durchschnittspreis und Ersparnis; darüber Filter für Zeitraum und Aktionen" width="720"></p>
 
-<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV und Ladestand" width="720"></p>
+<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV, Ladestand und Kosten der gespeicherten Energie" width="720"></p>
 
 ## Dashboard-Karte
 
