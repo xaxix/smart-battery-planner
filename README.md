@@ -222,7 +222,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   oder *Nur mit Energiefluss*, sortieren per Klick auf jede Spalte. Die Daten stammen aus dem Verlauf,
   den Home Assistant speichert (Standard: 10 Tage).
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
-  Netz*, *Entladen & Wechselrichter*, *Betriebsmodus des Geräts*, *Stromzähler & Verbrauch*,
+  Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
   *PV & Prognose*, *Strompreis* und *Strategie* – mit denselben Erklärungen und Prüfungen wie unter
   *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die Integration lädt danach mit den neuen
   Einstellungen.

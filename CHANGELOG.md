@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.1] – 2026-12-01
+
+### Geändert
+- **Klarer, worum es bei „Betriebsmodus“ geht:** Der Bereich in den Einstellungen der Seitenleiste
+  heißt jetzt *Betriebsmodus von Batterie oder Wechselrichter* und erklärt, wofür er da ist: Hat deine
+  Batterie oder dein Wechselrichter eine Modus-Auswahl (z. B. „Vorrang Speichern“ / „Vorrang
+  Versorgen“), stellt die Integration sie je nach Plan um. Ohne so eine Auswahl bleibt er leer.
+
 ## [1.2.0] – 2026-12-01
 
 ### Neu
@@ -292,6 +300,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.1
 [1.2.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.0
 [1.1.0]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.1.0
 [1.0.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.0.4
