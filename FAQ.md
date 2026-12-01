@@ -204,6 +204,8 @@ Batterie und Mess-Steckdose am Wechselrichter auswählen. Danach sind die Felder
 | Batterie-Ladestand | *Main Battery Level* der Delta/River |
 | Zweiter Ladestand-Sensor | *Battery Charge* des PowerStream |
 | Ladestand bei Ausfällen schätzen | an |
+| Minimaler Ladestand | wie in der EcoFlow-App eingestellt, z. B. 5–10 % |
+| Batterie bei Verbindungsverlust aufwecken | an (schaltet die Delta/River bei 0 % wieder ein) |
 
 Die Delta/River verliert gelegentlich die Cloud-Verbindung und lässt dann ihren alten Wert stehen. Mit
 dem PowerStream als zweitem Sensor nutzt die Integration den jeweils zuletzt gemeldeten Wert; nachts,
@@ -245,7 +247,7 @@ später. Beim **Netzladen** speichert *Prioritize power storage* die Energie in 
 | Feld | Entität |
 |---|---|
 | Netzleistung | Leistung am Hauptzähler (z. B. Shelly 3EM) |
-| Wechselrichter-Ausgangsleistung | Ausgangsleistung des PowerStream (z. B. über eine Mess-Steckdose) |
+| Wechselrichter-Ausgangsleistung | *Inverter Output Watts* des PowerStream oder eine Mess-Steckdose am PowerStream – der Sensor sollte schon länger Werte liefern (siehe *Diagnose → Verlauf für das Lernen*) |
 | AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
 | Aus dem Netz geladene Energie | Energiezähler derselben Steckdose |
 | Batterie geladene / entladene Energie | *Cumulative Energy Charge* / *Discharge* der Delta/River |

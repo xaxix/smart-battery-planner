@@ -30,6 +30,7 @@ genannt.
 [Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
 [Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-battery-planner) · [Dashboard-Karte](#dashboard-karte) ·
 [Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
+[EcoFlow & Cloud-Batterien](#ecoflow-und-andere-cloud-batterien) ·
 [Wie gerechnet wird](#wie-gerechnet-wird) · [Begriffe](#begriffe)
 
 ## Was sie macht
@@ -60,7 +61,8 @@ genannt.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
-  Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter.
+  Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter – siehe
+  [EcoFlow und andere Cloud-Batterien](#ecoflow-und-andere-cloud-batterien).
 - **Einrichtung per Assistent:** Er fragt, wie deine Anlage aufgebaut ist und welche Geräte du nutzt,
   und füllt danach alle Felder passend vor.
 
@@ -407,6 +409,36 @@ Teilen sich mehrere Systeme **einen Stromzähler**:
 Eine Gesamt-Ersparnis bildest du mit dem Helfer *Sensoren kombinieren* (Summe) aus den
 *Ersparnis gesamt*-Sensoren.
 
+## EcoFlow und andere Cloud-Batterien
+
+Powerstations wie die EcoFlow Delta oder River mit Mikro-Wechselrichter (z. B. PowerStream) hängen an
+einer Cloud, melden sich mal verspätet und schalten sich bei leerem Akku ganz ab. Die Integration
+bringt dafür einiges mit – nützlich für alle Batterien, die über eine Cloud angebunden sind:
+
+- **Ladestand trotz Verbindungsabbruch:** Ein zweiter Ladestand-Sensor (z. B. der des
+  Mikro-Wechselrichters) springt ein; fehlt jeder Wert, rechnet die Integration den Ladestand aus den
+  Messungen der smarten Steckdosen weiter. Alte, stehen gebliebene Werte erkennt sie.
+- **Planung ohne jeden Ladestand:** Nach einem Neustart mit leerer, abgeschalteter Batterie plant die
+  Integration, als wäre sie leer – und lädt, sobald es sich lohnt.
+- **Leere Batterie wieder aufwecken:** Mit *Batterie → Erweitert → Batterie bei Verbindungsverlust
+  aufwecken* schaltet die Integration kurz das Netzladen ein, wenn kein Ladestand mehr kommt – eine
+  eigene Automation dafür brauchst du nicht.
+- **Nulleinspeisung über den Mikro-Wechselrichter:** Die Abgabe ins Haus folgt dem Stromzähler. Beim
+  *Halten* geht der Sonnenstrom weiter ins Haus, die gespeicherte Energie bleibt für später – auch wenn
+  der Regler nur grobe Schritte anbietet.
+- **Betriebsmodus umschalten:** Eine Modus-Auswahl wie „Vorrang Speichern“ / „Vorrang Versorgen“ stellt
+  die Integration je nach Plan um.
+- **Netzladen über eine smarte Steckdose** vor dem AC-Eingang – schnell und unabhängig von der Cloud;
+  ihre Messung zeigt genau, wie viel aus dem Netz geladen wurde.
+- **Rücksicht auf die Cloud:** Geschaltet wird nur bei Änderungen und mit einstellbarem Mindestabstand.
+
+Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
+**[EcoFlow PowerStream mit Delta/River](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#ecoflow-powerstream-mit-deltariver-integration-ecoflow_cloud)**.
+
+> **Tipp:** Trage denselben minimalen Ladestand (z. B. 5–10 %) in der Integration und in der App des
+> Herstellers ein. Dann rechnet die Planung mit der Energie, die wirklich nutzbar ist, und die Batterie
+> schaltet sich nicht bei 0 % ab.
+
 ## Wie gerechnet wird
 
 <details>
@@ -509,8 +541,10 @@ bundled dashboard card for a day, then switch to *Automatic*.
 filling, "fill up when cheap" (when charging / cheapest hours of the day / well below average), a
 consumption margin, optional grid-friendly PV charging, automatic round-trip efficiency measurement, savings
 tracking (cheap grid charging vs. PV), several batteries on one meter, robust state of charge for cloud
-devices (fallback sensor, stale-value detection, energy-balance estimate, exposed as a planning
-state-of-charge sensor), a sidebar page "Battery Planner" with overview, a filterable and sortable
+devices such as EcoFlow Delta/River with PowerStream (fallback sensor, stale-value detection,
+energy-balance estimate exposed as a planning state-of-charge sensor, planning without any state of
+charge, optional wake-up pulse for batteries that switch off when empty, zero export through the
+micro inverter), a sidebar page "Battery Planner" with overview, a filterable and sortable
 history and plan table (what the battery did and what it will do next, with a reason for each planned block), all settings grouped by topic and a
 diagnosis tab that explains why the plan does (not) charge from the grid and checks sensors, their
 history, learned consumption, efficiency and stored energy; several PV forecasts summed up and
