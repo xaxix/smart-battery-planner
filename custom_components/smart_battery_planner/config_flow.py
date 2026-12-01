@@ -104,6 +104,8 @@ from .const import (
     CONF_SOC_FALLBACK,
     CONF_TIBBER_HOME,
     CONF_USE_MEASURED_EFFICIENCY,
+    CONF_WAKE_PULSE,
+    CONF_WAKE_PULSE_SECONDS,
     DEFAULT_BASE_LOAD_W,
     DEFAULT_CHEAP_FILL_HOURS,
     DEFAULT_CHEAP_FILL_PERCENT,
@@ -122,6 +124,7 @@ from .const import (
     DEFAULT_PRICE_VAT,
     DEFAULT_PV_FORECAST_FACTOR,
     DEFAULT_REGULATION_INTERVAL,
+    DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
     CheapFill,
     DischargeMode,
@@ -205,6 +208,8 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_DISCHARGE_MODE: ADVANCED,
     CONF_DISCHARGE_FIXED_W: ADVANCED,
     CONF_REGULATION_INTERVAL: ADVANCED,
+    CONF_WAKE_PULSE: ADVANCED,
+    CONF_WAKE_PULSE_SECONDS: ADVANCED,
     # measurement
     CONF_GRID_EXPORT_POWER: ADVANCED,
     CONF_BATTERY_AC_CHARGE_POWER: ADVANCED,
@@ -522,6 +527,10 @@ def control_schema() -> vol.Schema:
             vol.Required(CONF_REGULATION_INTERVAL, default=DEFAULT_REGULATION_INTERVAL): _number(
                 5, 600, 1, "s"
             ),
+            vol.Required(CONF_WAKE_PULSE, default=False): BooleanSelector(),
+            vol.Required(CONF_WAKE_PULSE_SECONDS, default=DEFAULT_WAKE_PULSE_SECONDS): _number(
+                5, 120, 1, "s"
+            ),
         }
     )
 
@@ -669,6 +678,8 @@ def validate_control(
     for key in (CONF_CHARGE_POWER_NUMBER, CONF_DISCHARGE_POWER_NUMBER):
         if key not in errors and (err := _check_unit(hass, data.get(key), WATT_UNITS, "unit_watt")):
             errors[key] = err
+    if data.get(CONF_WAKE_PULSE) and not data.get(CONF_CHARGE_SWITCH):
+        errors[CONF_WAKE_PULSE] = "wake_needs_switch"
     return errors
 
 

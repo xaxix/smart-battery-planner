@@ -116,13 +116,17 @@
               "discharge_switch": "Schalter Entladen",
               "discharge_mode": "Art der Entladeleistung",
               "discharge_fixed_power": "Feste Entladeleistung",
-              "regulation_interval": "Mindestabstand zwischen Änderungen"
+              "regulation_interval": "Mindestabstand zwischen Änderungen",
+              "wake_pulse": "Batterie bei Verbindungsverlust aufwecken",
+              "wake_pulse_seconds": "Dauer des Weck-Impulses"
             },
             "data_description": {
               "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
               "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
               "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten.",
+              "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Ist der Ladestand-Sensor seit 10 Minuten ohne Werte, war die Batterie fast leer und wird sie bald gebraucht (geplantes Laden oder Entladen, oder es fehlt jeder Ladestand), schaltet die Integration den Schalter Netzladen kurz ein – höchstens 3-mal je Ausfall, mit 30 Minuten Abstand. Braucht den Schalter Netzladen.",
+              "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s."
             }
           }
         }
@@ -207,7 +211,8 @@
       "unit_power": "Erwartete Einheit: W oder kW.",
       "unit_energy": "Erwartete Einheit: kWh oder Wh (Energiezähler).",
       "unit_watt": "Erwartete Einheit: W.",
-      "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh)."
+      "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh).",
+      "wake_needs_switch": "Zum Aufwecken braucht es einen Schalter Netzladen (z. B. eine smarte Steckdose vor der Batterie)."
     },
     "abort": {
       "already_configured": "Diese Batterie ist bereits eingerichtet."
@@ -366,13 +371,17 @@
               "discharge_switch": "Schalter Entladen",
               "discharge_mode": "Art der Entladeleistung",
               "discharge_fixed_power": "Feste Entladeleistung",
-              "regulation_interval": "Mindestabstand zwischen Änderungen"
+              "regulation_interval": "Mindestabstand zwischen Änderungen",
+              "wake_pulse": "Batterie bei Verbindungsverlust aufwecken",
+              "wake_pulse_seconds": "Dauer des Weck-Impulses"
             },
             "data_description": {
               "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
               "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
               "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten.",
+              "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Ist der Ladestand-Sensor seit 10 Minuten ohne Werte, war die Batterie fast leer und wird sie bald gebraucht (geplantes Laden oder Entladen, oder es fehlt jeder Ladestand), schaltet die Integration den Schalter Netzladen kurz ein – höchstens 3-mal je Ausfall, mit 30 Minuten Abstand. Braucht den Schalter Netzladen.",
+              "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s."
             }
           }
         }
@@ -490,7 +499,8 @@
       "unit_power": "Erwartete Einheit: W oder kW.",
       "unit_energy": "Erwartete Einheit: kWh oder Wh (Energiezähler).",
       "unit_watt": "Erwartete Einheit: W.",
-      "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh)."
+      "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh).",
+      "wake_needs_switch": "Zum Aufwecken braucht es einen Schalter Netzladen (z. B. eine smarte Steckdose vor der Batterie)."
     }
   },
   "selector": {
@@ -579,7 +589,8 @@
               "sensor": "Sensor",
               "fallback": "Zweiter Sensor",
               "estimated": "Geschätzt",
-              "stale": "Letzter Wert"
+              "stale": "Letzter Wert",
+              "assumed": "Angenommen: leer (kein Wert)"
             }
           }
         }
@@ -648,6 +659,10 @@
     "pv_forecast_off": {
       "title": "PV-Prognose für {title} weicht stark ab",
       "description": "In den letzten {days} Tagen wurden {percent} % der prognostizierten PV-Energie gemessen. Die Planung gleicht das automatisch aus, doch so eine große Abweichung deutet meist auf eine unvollständige Einrichtung hin: Sind alle Modulflächen als PV-Prognose ausgewählt, und stimmen Ausrichtung und Leistung in der Prognose-Integration? Ist die PV-Erzeugung vollständig eingetragen?"
+    },
+    "wake_failed": {
+      "title": "Batterie von {title} wacht nicht auf",
+      "description": "Die Batterie liefert keine Werte mehr, und drei kurze Ladeimpulse haben sie nicht zurückgeholt. Bitte das Gerät und seine WLAN-Verbindung prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % verhindert, dass sich die Batterie bei 0 % abschaltet."
     }
   }
 }

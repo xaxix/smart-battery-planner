@@ -116,13 +116,17 @@
               "discharge_switch": "Discharge switch",
               "discharge_mode": "Discharge power mode",
               "discharge_fixed_power": "Fixed discharge power",
-              "regulation_interval": "Minimum time between changes"
+              "regulation_interval": "Minimum time between changes",
+              "wake_pulse": "Wake up battery after connection loss",
+              "wake_pulse_seconds": "Wake-up pulse duration"
             },
             "data_description": {
               "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
               "discharge_mode": "Fixed power or follow the grid meter (zero export).",
               "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices.",
+              "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the state of charge sensor has had no values for 10 minutes, the battery was nearly empty and it is needed soon (planned charging or discharging, or no state of charge at all), the integration briefly switches on the grid charging switch – at most 3 times per outage, 30 minutes apart. Needs the grid charging switch.",
+              "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s."
             }
           }
         }
@@ -207,7 +211,8 @@
       "unit_power": "Expected unit: W or kW.",
       "unit_energy": "Expected unit: kWh or Wh (energy counter).",
       "unit_watt": "Expected unit: W.",
-      "unit_price": "Expected unit: price per kWh or MWh (e.g. EUR/kWh, ct/kWh)."
+      "unit_price": "Expected unit: price per kWh or MWh (e.g. EUR/kWh, ct/kWh).",
+      "wake_needs_switch": "Waking up needs a grid charging switch (e.g. a smart plug in front of the battery)."
     },
     "abort": {
       "already_configured": "This battery is already configured."
@@ -366,13 +371,17 @@
               "discharge_switch": "Discharge switch",
               "discharge_mode": "Discharge power mode",
               "discharge_fixed_power": "Fixed discharge power",
-              "regulation_interval": "Minimum time between changes"
+              "regulation_interval": "Minimum time between changes",
+              "wake_pulse": "Wake up battery after connection loss",
+              "wake_pulse_seconds": "Wake-up pulse duration"
             },
             "data_description": {
               "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
               "discharge_mode": "Fixed power or follow the grid meter (zero export).",
               "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices.",
+              "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the state of charge sensor has had no values for 10 minutes, the battery was nearly empty and it is needed soon (planned charging or discharging, or no state of charge at all), the integration briefly switches on the grid charging switch – at most 3 times per outage, 30 minutes apart. Needs the grid charging switch.",
+              "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s."
             }
           }
         }
@@ -490,7 +499,8 @@
       "unit_power": "Expected unit: W or kW.",
       "unit_energy": "Expected unit: kWh or Wh (energy counter).",
       "unit_watt": "Expected unit: W.",
-      "unit_price": "Expected unit: price per kWh or MWh (e.g. EUR/kWh, ct/kWh)."
+      "unit_price": "Expected unit: price per kWh or MWh (e.g. EUR/kWh, ct/kWh).",
+      "wake_needs_switch": "Waking up needs a grid charging switch (e.g. a smart plug in front of the battery)."
     }
   },
   "selector": {
@@ -579,7 +589,8 @@
               "sensor": "Sensor",
               "fallback": "Second sensor",
               "estimated": "Estimated",
-              "stale": "Last value"
+              "stale": "Last value",
+              "assumed": "Assumed: empty (no value)"
             }
           }
         }
@@ -648,6 +659,10 @@
     "pv_forecast_off": {
       "title": "PV forecast for {title} is far off",
       "description": "Over the last {days} days, {percent} % of the forecast PV energy was measured. Planning corrects this automatically, but such a large deviation usually means the setup is incomplete: are all panel arrays selected as PV forecast, and do orientation and power match in the forecast integration? Is the PV production entered completely?"
+    },
+    "wake_failed": {
+      "title": "Battery of {title} does not wake up",
+      "description": "The battery no longer reports values, and three short charging pulses did not bring it back. Please check the device and its WLAN connection. Tip: a minimum state of charge of e.g. 5 % prevents the battery from switching off at 0 %."
     }
   }
 }

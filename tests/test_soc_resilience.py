@@ -28,13 +28,13 @@ async def test_stale_soc_keeps_plan_but_blocks_grid_charging(hass: HomeAssistant
     await hass.async_block_till_done()
     assert hass.states.get("sensor.battery_action").state == "charge"
 
-    # Cloud hiccup: SoC unknown -> plan continues with the last value, no grid charging
+    # Cloud hiccup: SoC unknown -> plan continues with the last value, charging included
     hass.states.async_set("sensor.battery_soc", "unknown")
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     state = hass.states.get("sensor.battery_action")
     assert state.attributes["status"] == "soc_stale"
-    assert state.state == "hold"
+    assert state.state == "charge"
     assert state.attributes["forecast"] is not None
 
     # SoC is back -> immediate re-plan (no waiting for the next 5 minute cycle)
@@ -82,4 +82,9 @@ async def test_old_soc_is_not_used(hass: HomeAssistant, hass_storage) -> None:
     }
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.battery_action").attributes["status"] == "soc_unavailable"
+    state = hass.states.get("sensor.battery_action")
+    # No usable value: plan as if empty instead of not planning at all.
+    assert state.attributes["status"] == "soc_assumed"
+    assert state.attributes["forecast"]["s"][0] == 10.0  # min SoC of OPTIONS
+    planning = hass.states.get(state.attributes["forecast"]["soc_entity"])
+    assert planning.attributes["source"] == "assumed"

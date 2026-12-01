@@ -450,11 +450,15 @@ Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
    ein echter Wert kommt, wird abgeglichen und sofort neu geplant.
 3. **Veraltete Werte erkennen:** Wurde ein Wert länger als 30 Minuten nicht gemeldet und zeigt die
    Energiebilanz inzwischen eine deutliche Änderung, nutzt die Integration die Schätzung.
+4. **Kein Wert:** Fehlt jeder Ladestand (etwa nach einem Neustart, während eine leere Batterie offline
+   ist), plant die Integration, als wäre die Batterie leer. Geladen wird also weiter, wenn es sich
+   lohnt – viele Geräte, die sich bei 0 % abschalten, melden sich dadurch wieder.
 
 Der Sensor **„Ladestand (Planung)“** zeigt den Ladestand, mit dem die Integration gerade plant; sein
 Attribut `source` nennt die Quelle: `sensor` (Ladestand-Sensor), `fallback` (zweiter Sensor),
-`estimated` (geschätzt) oder `stale` (letzter Wert, kurz überbrückt). Den gleichen Stand zeigt das
-Attribut `status` des Sensors „Aktion“ (`soc_fallback`, `soc_estimated`, `soc_stale`).
+`estimated` (geschätzt), `stale` (letzter Wert, kurz überbrückt) oder `assumed` (kein Wert, als leer
+angenommen). Den gleichen Stand zeigt das Attribut `status` des Sensors „Aktion“ (`soc_fallback`,
+`soc_estimated`, `soc_stale`, `soc_assumed`).
 
 > **Tipp:** „Ladestand (Planung)“ eignet sich auch für eigene Dashboards und Automationen – er läuft
 > weiter, wenn die Batterie die Verbindung verliert. Die Dashboard-Karte zeichnet daraus den heutigen

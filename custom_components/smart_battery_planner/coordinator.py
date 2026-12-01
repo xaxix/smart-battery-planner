@@ -14,6 +14,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_time_change,
 )
@@ -54,6 +55,8 @@ from .const import (
     CONF_SOC_ESTIMATE,
     CONF_SOC_FALLBACK,
     CONF_USE_MEASURED_EFFICIENCY,
+    CONF_WAKE_PULSE,
+    CONF_WAKE_PULSE_SECONDS,
     DEFAULT_CHEAP_FILL_HOURS,
     DEFAULT_CHEAP_FILL_PERCENT,
     DEFAULT_CYCLE_COST,
@@ -64,6 +67,7 @@ from .const import (
     DEFAULT_LOAD_SHARE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
+    DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
     PRICE_REFRESH_INTERVAL,
     PRICE_RETRY_INTERVAL,
@@ -110,6 +114,7 @@ from .sources import (
     parse_price_attributes,
 )
 from .tracker import SavingsTracker
+from .wake import MIN_WAKE_KWH, NEEDED_WITHIN, WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -189,6 +194,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._unsubs: list[CALLBACK_TYPE] = []
         self._last_soc: tuple[float, datetime] | None = None
         self._once_started = False  # charge_once: the cheap window has begun
+        self.wake = WakeMonitor()
+        self.last_wake: datetime | None = None
         self._once_done = False
         self._estimator: SocEstimator | None = None
         self._soc_anchor: tuple[str, datetime] | None = None
@@ -656,7 +663,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             price=data.price,
             feed_in_price=params.feed_in_price,
             efficiency=params.round_trip_efficiency,
-            soc=data.soc,
+            soc=None if data.soc_source == "assumed" else data.soc,
             capacity_kwh=params.capacity_kwh,
             min_soc=params.min_soc,
         )
@@ -669,6 +676,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         data = PlannerData(efficiency=params.round_trip_efficiency)
         self._sample_powers(now)
         data.soc, data.soc_source = self._resolve_soc(now)
+        if data.soc is None:
+            # No value at all (e.g. after a restart while the battery is empty and
+            # offline): plan as if it were empty. Charging is then still planned;
+            # it wakes many devices, and the next real value replaces the assumption.
+            data.soc, data.soc_source = params.min_soc, "assumed"
         data.soc_stale = data.soc_source == "stale"
         self._observe_pv(data, params, now)
         self._fill_forecasts(data, now)
@@ -680,7 +692,64 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             await self.controller.async_apply(
                 data.action, self._grid_power(), self._pv_production()
             )
+            await self._async_wake_if_needed(data, params, now)
         return data
+
+    @staticmethod
+    def _battery_needed(data: PlannerData, now: datetime) -> bool:
+        """No state of charge at all, or the plan charges/discharges soon."""
+        if data.soc is None:
+            return True
+        soon = now + NEEDED_WITHIN
+        # Energy, not the label: an empty battery "discharging" moves nothing.
+        return any(
+            slot.battery_in_kwh > MIN_WAKE_KWH or slot.battery_out_kwh > MIN_WAKE_KWH
+            for slot in data.plan.slots
+            if slot.start <= soon
+        )
+
+    def soc_sensor_online(self, now: datetime) -> bool:
+        """The main state of charge sensor reports fresh values."""
+        reading = self._soc_reading(self.options[CONF_SOC_ENTITY], fallback=False)
+        return reading is not None and now - reading[1] <= SOC_SENSOR_STALE
+
+    async def _async_wake_if_needed(
+        self, data: PlannerData, params: BatteryParams, now: datetime
+    ) -> None:
+        """Short grid charging pulse when an empty battery dropped off the network."""
+        if not self.options.get(CONF_WAKE_PULSE) or not self.controller.charge_switch:
+            return
+        last = data.soc if data.soc is not None else (self._last_soc or (None,))[0]
+        due = self.wake.update(
+            now, self.soc_sensor_online(now), last, params.min_soc, self._battery_needed(data, now)
+        )
+        self._update_wake_issue()
+        if not due:
+            return
+        seconds = float(self.options.get(CONF_WAKE_PULSE_SECONDS, DEFAULT_WAKE_PULSE_SECONDS))
+        if await self.controller.async_wake_pulse(seconds):
+            self.last_wake = now
+            _LOGGER.info("Battery unreachable while empty: wake-up pulse for %s s", seconds)
+            self._unsubs.append(async_call_later(self.hass, seconds, self._async_end_wake_pulse))
+
+    async def _async_end_wake_pulse(self, _now: datetime) -> None:
+        await self.controller.async_end_pulse()
+
+    def _update_wake_issue(self) -> None:
+        """Repair hint when the pulses did not bring the battery back."""
+        issue_id = f"wake_failed_{self.config_entry.entry_id}"
+        if not self.wake.failed:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="wake_failed",
+            translation_placeholders={"title": self.config_entry.title},
+        )
 
     def _force_charge(self, price: float) -> bool:
         """Slot belongs to a phase that must end with a full battery.
@@ -774,9 +843,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             # No prices: never charge from grid, just use what is there.
             return Action.DISCHARGE, "no_prices"
         if data.soc_stale:
-            # Planning continues with the last known value; grid charging waits for a real one.
-            action = Action.HOLD if current.action is Action.CHARGE else current.action
-            return action, "soc_stale"
+            # Planning continues with the last known value. Grid charging goes on as
+            # planned: it is harmless when the battery is fuller than thought, and
+            # it brings back devices that switched off when empty.
+            return current.action, "soc_stale"
+        if data.soc_source == "assumed":
+            return current.action, "soc_assumed"
         if data.soc_source == "estimated":
             return current.action, "soc_estimated"
         if data.soc_source == "fallback":

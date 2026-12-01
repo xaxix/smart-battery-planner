@@ -34,7 +34,7 @@ const TEXT = {
     noEntries: "Noch keine Instanz eingerichtet. Einstellungen → Geräte & Dienste → Integration hinzufügen → Smart Battery Planner.",
     noCard: "Die Karte ist noch nicht geladen – Seite bitte neu laden.",
     loading: "Lädt …",
-    sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert" },
+    sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert", assumed: "Angenommen: leer (kein Wert)" },
     history: "Historie",
     actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen" },
     ranges: { today: "Heute", yesterday: "Gestern", week: "7 Tage", month: "30 Tage" },
@@ -72,9 +72,12 @@ const TEXT = {
       charge_covered: "Laden ist nicht nötig. Strom {cheap_at} für {cheap_price} kostet mit Verlusten und Mindest-Preisvorteil {cost} je kWh aus der Batterie. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch – die Batterie hat dafür schon {stored} kWh.",
       charge_small: "Laden {cheap_at} für {cheap_price} könnte sich lohnen ({cost} je kWh aus der Batterie), ist aber nicht geplant. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch, die Batterie hat {stored} kWh. Häufige Gründe: der gelernte Verbrauch ist zu niedrig (siehe unten), oder Ladeleistung und Zeit reichen nicht, damit sich die Verluste lohnen.",
       soc_ok: "Der Ladestand kommt vom Sensor ({soc} %).",
-      soc_source: "Der Ladestand kommt gerade nicht vom Hauptsensor, sondern: {source}. Prüfe den Sensor unter Batterie → Ladestand.",
+      soc_source: "Der Ladestand kommt gerade nicht vom Hauptsensor, sondern: {source}. Prüfe den Sensor unter Batterie → Ladestand. Ohne jeden Wert plant die Integration, als wäre die Batterie leer – geladen wird trotzdem, sobald es sich lohnt.",
       soc_missing: "Kein Ladestand verfügbar. Prüfe den Sensor unter Batterie → Ladestand.",
       prices_ok: "Strompreise bekannt bis {until}.",
+      wake_done: "Die Batterie wurde zuletzt {last} per kurzem Netzladen aufgeweckt.",
+      wake_failed: "Die Batterie liefert keine Werte, und {attempts} Weck-Impulse (zuletzt {last}) haben sie nicht zurückgeholt. Bitte Gerät und WLAN prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % verhindert, dass sie sich bei 0 % abschaltet.",
+      wake_hint: "Der Ladestand-Sensor liefert gerade keine Werte. Schaltet sich deine Batterie bei leerem Akku ab (z. B. EcoFlow Delta), kann die Integration sie per kurzem Netzladen wecken: Einstellungen → Laden aus dem Netz → Erweitert → Batterie bei Verbindungsverlust aufwecken.",
       prices_missing: "Keine Strompreise – prüfe die Preisquelle unter Strompreis.",
       sensors_ok: "Alle eingetragenen Sensoren und Geräte liefern Werte.",
       sensor_missing: "„{field}“: {entity} gibt es nicht (mehr) – bitte neu auswählen.",
@@ -145,7 +148,7 @@ const TEXT = {
     noEntries: "No instance set up yet. Settings → Devices & services → Add integration → Smart Battery Planner.",
     noCard: "The card is not loaded yet – please reload the page.",
     loading: "Loading …",
-    sources: { sensor: "Sensor", fallback: "Second sensor", estimated: "Estimated", stale: "Last value" },
+    sources: { sensor: "Sensor", fallback: "Second sensor", estimated: "Estimated", stale: "Last value", assumed: "Assumed: empty (no value)" },
     history: "History",
     actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV" },
     ranges: { today: "Today", yesterday: "Yesterday", week: "7 days", month: "30 days" },
@@ -183,9 +186,12 @@ const TEXT = {
       charge_covered: "No charging needed. Power at {cheap_at} for {cheap_price} costs {cost} per kWh from the battery including losses and the minimum price advantage. During the {hours} h with higher prices the plan expects {need} kWh consumption – the battery already holds {stored} kWh.",
       charge_small: "Charging at {cheap_at} for {cheap_price} could pay off ({cost} per kWh from the battery) but is not planned. During the {hours} h with higher prices the plan expects {need} kWh consumption, the battery holds {stored} kWh. Common reasons: the learned consumption is too low (see below), or charging power and time are not enough to outweigh the losses.",
       soc_ok: "The state of charge comes from the sensor ({soc} %).",
-      soc_source: "The state of charge currently does not come from the main sensor but from: {source}. Check the sensor under Battery → State of charge.",
+      soc_source: "The state of charge currently does not come from the main sensor but from: {source}. Check the sensor under Battery → State of charge. Without any value the integration plans as if the battery were empty – it still charges whenever that pays off.",
       soc_missing: "No state of charge available. Check the sensor under Battery → State of charge.",
       prices_ok: "Prices known until {until}.",
+      wake_done: "The battery was last woken up {last} by a short grid charge.",
+      wake_failed: "The battery reports no values, and {attempts} wake-up pulses (last {last}) did not bring it back. Please check the device and WLAN. Tip: a minimum state of charge of e.g. 5 % prevents it from switching off at 0 %.",
+      wake_hint: "The state of charge sensor currently reports no values. If your battery switches off when empty (e.g. EcoFlow Delta), the integration can wake it with a short grid charge: Settings → Charging from the grid → Advanced → Wake up battery after connection loss.",
       prices_missing: "No electricity prices – check the price source under Electricity price.",
       sensors_ok: "All selected sensors and devices deliver values.",
       sensor_missing: "“{field}”: {entity} does not exist (anymore) – please select it again.",
@@ -627,7 +633,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const t = this._t;
     if (value === null || value === undefined) return "–";
     if (["cheap_price", "cost", "cycle_cost", "peak_price"].includes(key)) return this._price(value);
-    if (["start", "cheap_at", "peak_at", "until"].includes(key)) return this._when(value);
+    if (["start", "cheap_at", "peak_at", "until", "last"].includes(key)) return this._when(value);
     if (key === "field") return (labels[value] && this._localize(`${labels[value]}.data.${value}`)) || value;
     if (["active", "used", "exact"].includes(key)) return value ? t.yes : t.no;
     if (["total", "saved_grid", "saved_pv"].includes(key)) return this._money(value);

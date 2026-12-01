@@ -12,7 +12,7 @@ import logging
 import time
 from typing import Any
 
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
@@ -67,6 +67,7 @@ class BatteryController:
             Action.FEED_IN: options.get(CONF_SELECT_FEED_IN) or options.get(CONF_SELECT_DISCHARGE),
         }
         self.last_action: Action | None = None
+        self._pulse_until: float | None = None
         self._last_pv: float | None = None
         self._last_write: dict[str, float] = {}
         self._failed: set[str] = set()
@@ -119,7 +120,8 @@ class BatteryController:
         feed_in = action is Action.FEED_IN
         discharging = action is Action.DISCHARGE or feed_in
 
-        await self._async_switch(self.charge_switch, charging, changed)
+        if charging or not self.pulse_active:
+            await self._async_switch(self.charge_switch, charging, changed)
         if self.charge_number:
             await self._async_number(
                 self.charge_number, self.max_charge_w if charging else 0, changed
@@ -180,6 +182,29 @@ class BatteryController:
             return 0.0
         target = max(0.0, pv_production_w)
         return min(self.max_discharge_w, target) if self.max_discharge_w else target
+
+    @property
+    def pulse_active(self) -> bool:
+        """A wake-up pulse holds the charge switch on right now."""
+        return self._pulse_until is not None and time.monotonic() < self._pulse_until
+
+    async def async_wake_pulse(self, seconds: float) -> bool:
+        """Switch grid charging on for a moment (wakes some batteries); True if sent."""
+        entity_id = self.charge_switch
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state != STATE_OFF:
+            return False  # already on (charging) or switch not reachable
+        self._pulse_until = time.monotonic() + seconds
+        await self._async_call(
+            entity_id, entity_id.split(".", 1)[0], "turn_on", {"entity_id": entity_id}
+        )
+        return True
+
+    async def async_end_pulse(self) -> None:
+        """Back to what the plan wants after the pulse."""
+        self._pulse_until = None
+        if self.last_action is not Action.CHARGE:
+            await self._async_switch(self.charge_switch, False, True)
 
     async def async_release(self) -> None:
         """Leave the battery in a safe state (no grid charging) on unload."""

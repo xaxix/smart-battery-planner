@@ -29,6 +29,7 @@ from .const import (
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_USE_MEASURED_EFFICIENCY,
+    CONF_WAKE_PULSE,
     DEFAULT_EFFICIENCY,
     DEFAULT_LEARNING_DAYS,
     Action,
@@ -249,6 +250,20 @@ def _state_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     return checks
 
 
+def wake_check(
+    enabled: bool, has_switch: bool, online: bool, attempts: int, result: str | None, last: Any
+) -> Check | None:
+    """Wake-up after connection loss: what happened, or a hint when it could help."""
+    when = None if last is None else _local(last)
+    if enabled and result == "failed":
+        return _check("state", "wake_failed", "warn", attempts=attempts, last=when)
+    if enabled and when is not None:
+        return _check("state", "wake_done", "ok" if result == "woke" else "info", last=when)
+    if not enabled and has_switch and not online:
+        return _check("state", "wake_hint", "info")
+    return None
+
+
 def _pv_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     if not pv_forecast_entries(coordinator.options):
         return [_check("pv", "pv_no_forecast", "info")]
@@ -367,6 +382,16 @@ async def async_diagnose(
     checks += sensor_checks(hass, fields, options)
     checks.append(profile_check(profile.hours_learned, profile.by_hour, profile.base_load_kw))
     checks += _computed_checks(coordinator)
+    wake = coordinator.wake
+    if hint := wake_check(
+        bool(options.get(CONF_WAKE_PULSE)),
+        bool(options.get(CONF_CHARGE_SWITCH)),
+        coordinator.soc_sensor_online(dt_util.utcnow()),
+        wake.attempts,
+        wake.result,
+        coordinator.last_wake,
+    ):
+        checks.append(hint)
     try:
         checks += await _history_checks(hass, options)
     except Exception:  # noqa: BLE001 - recorder may be unavailable

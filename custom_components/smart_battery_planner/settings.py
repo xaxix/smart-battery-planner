@@ -52,6 +52,8 @@ from .const import (
     CONF_SOC_ESTIMATE,
     CONF_SOC_FALLBACK,
     CONF_USE_MEASURED_EFFICIENCY,
+    CONF_WAKE_PULSE,
+    CONF_WAKE_PULSE_SECONDS,
     DOMAIN,
 )
 from .diagnose import async_diagnose
@@ -123,6 +125,8 @@ GROUPS: dict[str, list[str]] = {
         CONF_MAX_CHARGE_W,
         CONF_BATTERY_AC_CHARGE_POWER,
         CONF_GRID_CHARGE_ENERGY,
+        CONF_WAKE_PULSE,
+        CONF_WAKE_PULSE_SECONDS,
     ],
     "discharging": [
         CONF_DISCHARGE_POWER_NUMBER,
