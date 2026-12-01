@@ -20,10 +20,8 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   nutzt das Haus beim Halten den Sonnenstrom, und die Nulleinspeisung folgt dem Verbrauch genauer statt
   in groben 100-W-Schritten.
 
-### Geändert
-- **Hilfe, wenn die Batterie trotz „Halten“ entlädt:** Die FAQ erklärt die häufigste Ursache – eine
-  zweite Regelung in der Hersteller-App, etwa ein verknüpfter Smartmeter in der EcoFlow-App – und wie
-  du sie abschaltest.
+  *Tipp:* Entlädt die Batterie trotz „Halten“, regelt oft die Hersteller-App mit – etwa ein in der
+  EcoFlow-App verknüpfter Smartmeter. Die FAQ erklärt, wie du das abschaltest.
 
 ## [1.0.3] – 2026-11-30
 
@@ -80,7 +78,6 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   *Deutlich unter Durchschnitt* (mindestens x % unter dem Durchschnitt der nächsten 24 Stunden).
 - **Zuschlag auf den Verbrauch** (Strategie): der Plan rechnet mit x % mehr Verbrauch und lädt
   entsprechend mehr – eine Reserve, falls der Verbrauch höher ausfällt.
-- FAQ: „Wie lade ich mehr, als der Plan berechnet?“
 
 ## [0.9.2] – 2026-11-30
 
@@ -97,7 +94,6 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
 - **Karte:** Fehlen im Ladestand-Verlauf Werte für mehr als 30 Minuten, bleibt die Lücke offen, statt
   sie mit einer Geraden zu überbrücken. Einzelne Werte erscheinen als Punkt – so ist der aktuelle
   Ladestand auch direkt nach dem Update sichtbar.
-- FAQ: Hinweis zum Neuladen der Seite, wenn die Karte nach einem Update noch das alte Verhalten zeigt.
 
 ## [0.9.0] – 2026-11-30
 
@@ -132,10 +128,6 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
 
 ## [0.7.1] – 2026-11-30
 
-### Neu
-- **Schaubild „Typische Installation – wo trage ich was ein?“** in der README (deutsch und englisch):
-  welches Gerät welche Felder füllt, am Beispiel Batterie und Wechselrichter an Mess-Steckdosen.
-
 ### Behoben
 - **Leere Felder unter „Erweitert“:** Einstellungen, die eine ältere Version noch nicht gespeichert
   hatte (z. B. Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Faktor PV-Prognose), erscheinen in
@@ -144,7 +136,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
 ### Geändert
 - Klarere Feldbeschreibungen im Bereich *Messung & Prognose*, vor allem für *AC-Ladeleistung der
   Batterie* und *Aus dem Netz geladene Energie* (typisch: Leistung und Energiezähler einer
-  Mess-Steckdose vor der Batterie). Neue FAQ-Frage dazu.
+  Mess-Steckdose vor der Batterie).
 
 ## [0.7.0] – 2026-11-30
 
@@ -154,13 +146,6 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Ladestand, Verbrauch, Verlauf und Kennzahlen. Unter „Farben“ ist jede Farbe einzeln wählbar.
   Ausgeblendete Aktionen erscheinen als normale Preisfläche. Ohne Änderung sieht die Karte aus wie
   bisher; alle Optionen gehen auch per YAML.
-- **Englisches Schaubild** in der README.
-
-### Geändert
-- **README und FAQ überarbeitet** für Einsteiger: was die Integration macht, was du brauchst
-  (nötig / empfohlen / optional), Ablauf der ersten Tage, Modi und Aktionen, Begriffserklärungen.
-  Die FAQ ist nach Einstieg, Einrichtung, Betrieb und Problemlösung gegliedert und um neue Fragen
-  ergänzt.
 
 ## [0.6.0] – 2026-11-30
 
@@ -195,7 +180,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   zu warten.
 - **Vorschlag für Modus-Auswahlen:** Laden aus dem Netz → speichernde Option; Halten nutzt dieselbe
   Option wie Entladen, wenn eine Entladeleistung gesteuert wird (die Leistung hält dann die Batterie,
-  PV versorgt weiter das Haus). EcoFlow-Beispiel in der README entsprechend angepasst.
+  PV versorgt weiter das Haus).
 
 ## [0.4.0] – 2026-11-30
 

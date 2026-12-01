@@ -47,6 +47,8 @@ direkt aus dem Repo lesen.
   In Alltagssprache für Nutzer: zuerst fett der Nutzen bzw. das behobene Problem, dann in ein bis zwei
   Sätzen, was sich ändert und wie man es nutzt – gern mit einem Beispiel. Keine Fachbegriffe wie
   Entität, Attribut, Schrittweite; Begriffe so, wie Nutzer sie in der Oberfläche sehen.
+  Nur Änderungen an der Integration selbst (inkl. Texten in der Oberfläche) – README, FAQ, Schaubilder
+  und Badges gehören nicht hinein; höchstens ein kurzer FAQ-Verweis bei einem behobenen Fehler.
 - Gerätebeispiele mit konkreten Entitäten nur in der FAQ (Abschnitt „Empfohlene Einstellungen“).
 - Releases: automatisch über `.github/workflows/release.yml` (Modus **Entwurf**). Ablauf: Version +
   CHANGELOG-Abschnitt auf `main` pushen, warten bis alle drei CI-Workflows grün sind, dann den Workflow
