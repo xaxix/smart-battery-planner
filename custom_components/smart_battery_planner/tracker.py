@@ -173,7 +173,9 @@ class SavingsTracker:
         if d_discharge > 0 and price is not None:
             self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
 
-        self._limit_pools(capacity_kwh, efficiency, self._content(soc, capacity_kwh, min_soc))
+        content = self._content(soc, capacity_kwh, min_soc)
+        self._limit_pools(capacity_kwh, efficiency, content)
+        self._fill_pools(content, efficiency, capacity_kwh, price, counters_fresh)
         if soc is not None and soc <= min_soc + 0.01:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
@@ -311,6 +313,30 @@ class SavingsTracker:
             self.grid_pool_cost *= factor
             self.pv_pool_kwh *= factor
             self.pv_pool_cost *= factor
+
+    def _fill_pools(
+        self,
+        content: float | None,
+        efficiency: float,
+        capacity_kwh: float,
+        price: float | None,
+        fresh: bool,
+    ) -> None:
+        """Energy in the battery that no counter reported: value it at today's price.
+
+        Happens when charging was missed (e.g. before a lagging counter was
+        handled). Like the very first start, the unknown energy is valued neutrally
+        at the current price; a counter that reports it later is settled with it.
+        """
+        if content is None or price is None:
+            return
+        missing = content / max(0.5, efficiency) ** 0.5 - (self.grid_pool_kwh + self.pv_pool_kwh)
+        if missing <= capacity_kwh * POOL_TOLERANCE:
+            return
+        self.grid_pool_kwh += missing
+        self.grid_pool_cost += missing * price
+        if not fresh:
+            self.ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.ahead_kwh + missing)
 
     def as_dict(self) -> dict[str, Any]:
         """Serialize."""

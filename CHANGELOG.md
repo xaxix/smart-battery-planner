@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.6] – 2026-12-02
+
+### Behoben
+- **„Die gespeicherte Energie passt nicht zum Ladestand“ verschwand nicht von selbst:** War Energie in
+  der Batterie, die kein Zähler gemeldet hatte (etwa weil sie vor dem letzten Update geladen wurde),
+  blieben die Kosten der gespeicherten Energie bei 0. Die Integration nimmt diese Energie jetzt mit dem
+  aktuellen Strompreis auf – wie beim ersten Start – und verrechnet sie, sobald der Batteriezähler sie
+  später meldet.
+
 ## [1.2.5] – 2026-12-02
 
 ### Neu
@@ -379,6 +388,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.6]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.6
 [1.2.5]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.5
 [1.2.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.4
 [1.2.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.3

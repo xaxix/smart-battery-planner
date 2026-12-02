@@ -136,3 +136,16 @@ def test_discharge_from_soc_while_counter_lags():
     assert t.savings_total < saved + 0.1 * 0.05 + 1e-9
     t.reset_savings()
     assert t.savings_total == 0 and t.discharged_kwh > 0
+
+
+def test_unreported_energy_is_valued_at_current_price():
+    """SoC shows energy no counter reported: add it at today's price, settle later."""
+    t = SavingsTracker()
+    _update(t, 0.0, 0.0, 0.40, 0.05, fresh=False)  # init (empty pools seeded)
+    t.grid_pool_kwh = t.grid_pool_cost = 0.0
+    _update(t, 0.0, 0.0, 0.40, 0.70, fresh=False)  # charged before, nothing reported
+    assert t.grid_pool_kwh > 1.2 and abs(t.stored_energy_cost - 0.40) < 1e-9
+    booked = t.ahead_kwh
+    assert booked > 1.2
+    _update(t, 1.0, 0.0, 0.40, 0.70, fresh=True)  # counter catches up: no double booking
+    assert abs(t.ahead_kwh - (booked - 1.0)) < 1e-9 and t.charged_pv_kwh == 0
