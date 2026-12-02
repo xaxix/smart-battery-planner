@@ -44,6 +44,7 @@ const TEXT = {
     show_kpis: "Kennzahlen zeigen",
     show_soc_axis: "Achse für Ladestand (%) zeigen",
     show_stored_cost: "Kosten gespeicherte Energie zeigen",
+    show_past_actions: "Vergangene Aktionen zeigen (schraffiert)",
     storedCost: "Kosten gespeicherte Energie",
     color_stored_cost: "Kosten gespeicherte Energie",
     color_price: "Preis",
@@ -93,6 +94,7 @@ const TEXT = {
     show_kpis: "Show key figures",
     show_soc_axis: "Show state of charge axis (%)",
     show_stored_cost: "Show cost of stored energy",
+    show_past_actions: "Show past actions (hatched)",
     storedCost: "Cost of stored energy",
     color_stored_cost: "Cost of stored energy",
     color_price: "Price",
@@ -121,7 +123,9 @@ const DEFAULT_COLORS = {
   load: "#78909c",
   stored_cost: "#d81b60",
 };
-const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45 };
+const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45, past_c: 0.7, past_d: 0.7, past_f: 0.7 };
+// Action sensor state -> plan code (for the actions of the past).
+const STATE_CODES = { charge: "c", hold: "h", discharge: "d", feed_in: "f" };
 // Plan action code -> color key / visibility option.
 const ACTION_KEYS = { c: "charge", d: "discharge", f: "feed_in" };
 const DEFAULT_OPTIONS = {
@@ -136,6 +140,7 @@ const DEFAULT_OPTIONS = {
   show_kpis: true,
   show_soc_axis: false,
   show_stored_cost: false,
+  show_past_actions: false,
 };
 
 // Accept "#rrggbb", any CSS color string or [r, g, b] (color picker).
@@ -209,6 +214,17 @@ function smoothPath(points, yMin, yMax) {
     d += `C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
   }
   return d;
+}
+
+// State of a recorder history (minimal response) at ms, or undefined.
+function stateAt(history, ms) {
+  let state;
+  for (const row of history || []) {
+    const t = row.lu !== undefined ? row.lu * 1000 : Date.parse(row.last_updated || row.last_changed);
+    if (t > ms) break;
+    state = row.s !== undefined ? row.s : row.state;
+  }
+  return state;
 }
 
 // Average a recorder history (step function) into buckets [start, start+size).
@@ -292,6 +308,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     this._fill = { h: colors.price, c: colors.charge, d: colors.discharge, f: colors.feed_in, past: colors.past };
     this._history = null;
     this._historyAt = 0;
+    this._uid = `sbp${Math.random().toString(36).slice(2, 8)}`;
     this._render();
   }
 
@@ -354,7 +371,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (!fc || !fc.day_start || this._historyLoading) return;
     if (Date.now() - this._historyAt < HISTORY_REFRESH_MS) return;
     const costId = this._config.show_stored_cost ? fc.sc_entity : null;
-    const ids = [...new Set([fc.soc_entity, fc.soc_raw, costId, ...(fc.pv_entities || [])])].filter(
+    const actionId = this._config.show_past_actions ? this._config.entity : null;
+    const ids = [...new Set([fc.soc_entity, fc.soc_raw, costId, actionId, ...(fc.pv_entities || [])])].filter(
       (id) => id && this._hass.states[id],
     );
     if (!ids.length || typeof this._hass.callWS !== "function") return;
@@ -588,6 +606,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const planVisible = visible.filter((s) => s.plan !== undefined);
     const timeAxis = this._drawTimeAxis(g);
     const parts = [
+      ...this._hatchDefs(),
       ...this._drawAxes(g),
       ...this._drawPrices(g, visible),
       ...this._drawPvActual(g, hist),
@@ -621,7 +640,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     for (let i = 0; i < past.length; i++) {
       const start = past[i] * 1000;
       const end = i + 1 < past.length ? past[i + 1] * 1000 : fc.t[0] * 1000;
-      slots.push({ start, end, price: fc.past.p[i], code: "past" });
+      slots.push({ start, end, price: fc.past.p[i], code: this._pastCode(start, end) });
     }
     fc.t.forEach((v, i) => {
       slots.push({
@@ -634,6 +653,22 @@ class SmartBatteryPlannerCard extends HTMLElement {
       });
     });
     return slots;
+  }
+
+  // Past slot: hatched action color if the past actions are shown, else plain grey.
+  _pastCode(start, end) {
+    if (!this._config.show_past_actions || !this._history) return "past";
+    const code = STATE_CODES[stateAt(this._history[this._config.entity], (start + end) / 2)];
+    return code && code !== "h" && this._showsAction(code) ? `past_${code}` : "past";
+  }
+
+  // Diagonal hatching for past actions: action color stripes on the grey of the past.
+  _hatchDefs() {
+    if (!this._config.show_past_actions) return [];
+    const patterns = Object.entries(ACTION_KEYS).map(([code, key]) =>
+      `<pattern id="${this._uid}-past_${code}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
+      + `<rect width="6" height="6" fill="${this._colors.past}"/><rect width="2.5" height="6" fill="${this._colors[key]}"/></pattern>`);
+    return [`<defs>${patterns.join("")}</defs>`];
   }
 
   _chartWindow(fc, slots, now) {
@@ -708,7 +743,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
       }
       d += `L${g.x(visible[j].end)},${base}Z`;
       const code = visible[i].code;
-      parts.push(`<path d="${d}" fill="${this._fill[code]}" opacity="${PRICE_OPACITY[code]}"/>`);
+      const fill = code.startsWith("past_") ? `url(#${this._uid}-${code})` : this._fill[code];
+      parts.push(`<path d="${d}" fill="${fill}" opacity="${PRICE_OPACITY[code]}"/>`);
       i = j + 1;
     }
     if (g.pMin < 0) {
@@ -876,8 +912,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const sw = (color) => `<i style="background:${color}"></i>`;
     const lines = [
       `<b>${ctx.hourFmt.format(new Date(s.start))}–${ctx.hourFmt.format(new Date(s.end))}</b>`,
-      `${sw(this._fill[s.code])}${t.price}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
+      `${sw(this._swatch(s.code))}${t.price}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
     ];
+    if (s.code.startsWith("past_")) lines.push(`${sw(this._swatch(s.code))}${t.actions[s.code.slice(5)]}`);
     if (s.plan === undefined) return lines.concat(this._tipHistory(ctx, s));
     lines.push(`${sw(this._fill[s.code])}${t.actions[s.action]}`);
     if (cfg.show_soc) {
@@ -890,6 +927,10 @@ class SmartBatteryPlannerCard extends HTMLElement {
       lines.push(`${sw(col.stored_cost)}${t.storedCost}: ${fmtNum(sc * 100, 1)} ct/kWh`);
     }
     return lines;
+  }
+
+  _swatch(code) {
+    return code.startsWith("past_") ? this._fill[code.slice(5)] : this._fill[code];
   }
 
   _tipHistory(ctx, s) {
@@ -991,7 +1032,7 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
         flatten: true,
         title: t.display,
         schema: ["show_charge", "show_discharge", "show_feed_in", "show_pv_forecast", "show_pv_actual", "show_soc",
-          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost"].map(toggle),
+          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost", "show_past_actions"].map(toggle),
       },
       {
         type: "expandable",

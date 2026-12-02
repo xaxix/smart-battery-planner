@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.4] – 2026-12-02
+
+### Neu
+- **Im Diagramm sehen, wann heute schon geladen und entladen wurde.** Im grauen Vergangenheitsbereich
+  sind die Zeiten, in denen die Batterie aus dem Netz geladen, das Haus versorgt oder PV eingespeist hat,
+  jetzt schraffiert in der Farbe der Aktion markiert – gut zu unterscheiden vom Plan rechts daneben. In
+  der Seitenleiste ist das immer an; in der Dashboard-Karte schaltest du es im Karteneditor unter
+  *Anzeige → Vergangene Aktionen zeigen* ein.
+
 ## [1.2.3] – 2026-12-01
 
 ### Neu
@@ -346,6 +355,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.4
 [1.2.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.3
 [1.2.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.2
 [1.2.1]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.1

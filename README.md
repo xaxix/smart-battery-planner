@@ -218,8 +218,9 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 - **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
   gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad
-  und Treffsicherheit der PV-Prognose – darunter die Dashboard-Karte mit Plan, Verlauf und den Kosten der
-  gespeicherten Energie.
+  und Treffsicherheit der PV-Prognose – darunter die Dashboard-Karte mit Plan, Verlauf, den Kosten der
+  gespeicherten Energie und – schraffiert im grauen Vergangenheitsbereich – wann heute geladen, entladen
+  oder eingespeist wurde.
 - **Verlauf & Planung:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
   Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
   Ersparnis, mit Summenzeilen. Vergangenes stammt aus dem Verlauf von Home Assistant (Standard:
@@ -246,7 +247,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 <p align="center"><img src="assets/panel-history.png" alt="Verlauf und Planung in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, Energie, Durchschnittspreis und Ersparnis; vergangene Zeilen oben, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit/Planung und Aktionen" width="720"></p>
 
-<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV, Ladestand und Kosten der gespeicherten Energie" width="720"></p>
+<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV, Ladestand, Kosten der gespeicherten Energie und schraffiert den heutigen Aktionen" width="720"></p>
 
 ## Dashboard-Karte
 
@@ -288,6 +289,7 @@ show_soc: true              # Ladestand (Verlauf und Plan)
 show_kpis: true             # Kennzahlen über dem Diagramm
 show_soc_axis: false        # eigene Achse für den Ladestand (%)
 show_stored_cost: false     # Kosten der gespeicherten Energie (ct/kWh, Plan)
+show_past_actions: false    # heutige Aktionen im Vergangenheitsbereich, schraffiert
 colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g, b]
   price: "#90caf9"
   charge: "#1e88e5"

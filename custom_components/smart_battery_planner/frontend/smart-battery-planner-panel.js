@@ -632,7 +632,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const entry = this._entry();
     if (customElements.get("smart-battery-planner-card") && entry.action) {
       const card = document.createElement("smart-battery-planner-card");
-      card.setConfig({ entity: entry.action, show_stored_cost: true });
+      card.setConfig({ entity: entry.action, show_stored_cost: true, show_past_actions: true });
       card.hass = this._hass;
       holder.appendChild(card);
       this._card = card;
