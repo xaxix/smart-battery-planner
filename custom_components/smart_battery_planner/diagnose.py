@@ -28,6 +28,8 @@ from .const import (
     CONF_LEARNING_DAYS,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
+    CONF_SOC_ENTITY,
+    CONF_SOC_FALLBACK,
     CONF_USE_MEASURED_EFFICIENCY,
     CONF_WAKE_PULSE,
     DEFAULT_EFFICIENCY,
@@ -57,6 +59,8 @@ HISTORY_POOR = 0.2
 NEW_SENSOR_GRACE = 86400  # first value more than a day after the window start: new sensor
 LOW_LOAD_SHARE = 0.5  # learned average below half the base load looks wrong
 MIN_PROFILE_HOURS = 72
+COUNTER_STALE_S = 3 * 3600  # battery counter unchanged this long ...
+COUNTER_SOC_MOVE = 0.15  # ... while the state of charge moved this much
 LOW_EFFICIENCY = 0.7  # measured round trip below this: counters probably miss something
 POOL_MISMATCH = 0.25  # of capacity: computed content vs. state of charge
 
@@ -262,15 +266,64 @@ def _state_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     source = data.soc_source if data else "sensor"
     if data is None or data.soc is None:
         checks.append(_check("state", "soc_missing", "error"))
+    elif source == "fallback":
+        entity = coordinator.options.get(CONF_SOC_FALLBACK)
+        checks.append(
+            _check(
+                "state",
+                "soc_fallback",
+                "warn",
+                soc=round(data.soc * 100),
+                **_named(coordinator, entity),
+            )
+        )
     elif source != "sensor":
         checks.append(_check("state", "soc_source", "warn", source=source))
     else:
-        checks.append(_check("state", "soc_ok", "ok", soc=round(data.soc * 100)))
+        entity = coordinator.options.get(CONF_SOC_ENTITY)
+        checks.append(
+            _check(
+                "state", "soc_ok", "ok", soc=round(data.soc * 100), **_named(coordinator, entity)
+            )
+        )
     if data is None or data.prices_until is None:
         checks.append(_check("state", "prices_missing", "error"))
     else:
         checks.append(_check("state", "prices_ok", "ok", until=_local(data.prices_until)))
     return checks
+
+
+def _first(value: Any) -> str | None:
+    entities = _entities(value)
+    return entities[0] if entities else None
+
+
+def _named(coordinator: SmartBatteryCoordinator, entity_id: str | None) -> dict[str, Any]:
+    """Entity id and its display name for a check text."""
+    state = coordinator.hass.states.get(entity_id) if entity_id else None
+    name = state.attributes.get("friendly_name") if state else None
+    return {"entity": entity_id or "–", "name": name or entity_id or "–"}
+
+
+def counter_check(
+    name: dict[str, Any], since: Any, soc_then: float | None, soc_now: float | None, now: Any
+) -> Check | None:
+    """The battery's own energy counter stands still although the battery charged or discharged."""
+    if since is None or soc_then is None or soc_now is None:
+        return None
+    if (now - since).total_seconds() < COUNTER_STALE_S or abs(
+        soc_now - soc_then
+    ) < COUNTER_SOC_MOVE:
+        return None
+    return _check(
+        "money",
+        "counter_stale",
+        "warn",
+        **name,
+        since=_local(since),
+        soc_from=round(soc_then * 100),
+        soc_to=round(soc_now * 100),
+    )
 
 
 def _logged_result(log: list[dict[str, Any]]) -> str | None:
@@ -285,9 +338,11 @@ def wake_check(
 ) -> Check | None:
     """Wake-up after connection loss: what happened, or a hint when it could help."""
     when = None if last is None else _local(last)
-    if enabled and result == "failed":
+    if enabled and not online and result == "failed":
         return _check("state", "wake_failed", "warn", attempts=attempts, last=when)
     if enabled and when is not None:
+        if result == "failed":
+            return _check("state", "wake_past_failed", "info", last=when)
         return _check("state", "wake_done", "ok" if result == "woke" else "info", last=when)
     if not enabled and has_switch and not online:
         return _check("state", "wake_hint", "info")
@@ -392,6 +447,15 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         )
     ]
     if counters:
+        seen = coordinator.counter_seen
+        if stale := counter_check(
+            _named(coordinator, _first(options.get(CONF_CHARGE_ENERGY))),
+            seen[0] if seen else None,
+            seen[1] if seen else None,
+            None if data is None else data.soc,
+            dt_util.utcnow(),
+        ):
+            checks.append(stale)
         checks.append(stored_check(tracker, content, params.capacity_kwh))
         checks.append(savings_check(tracker, bool(options.get(CONF_GRID_CHARGE_ENERGY))))
     if data is not None and data.load_next_24h is not None:

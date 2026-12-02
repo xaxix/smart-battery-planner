@@ -98,6 +98,9 @@ class SavingsTracker:
     charged_pv_kwh: float = 0.0
     discharged_kwh: float = 0.0
     grid_charge_cost: float = 0.0
+    # Grid energy booked before the battery's own counter showed it (cloud counters
+    # may update rarely, e.g. once a day); settled when that counter catches up.
+    ahead_kwh: float = 0.0
     initialized: bool = False
     efficiency: EfficiencyEstimator = field(default_factory=EfficiencyEstimator)
 
@@ -149,13 +152,11 @@ class SavingsTracker:
 
         if soc is not None:
             self.efficiency.update(soc * 100, charged_total, discharged_total, capacity_kwh)
-        if d_charge > 0:
-            grid_part = (
-                min(d_charge, d_grid)
-                if d_grid is not None
-                else (d_charge if grid_charging_active else 0.0)
-            )
-            self._charge(grid_part, d_charge - grid_part, price, feed_in_price)
+        grid_part, pv_part = self._split_charge(
+            d_charge, d_grid, grid_charging_active, capacity_kwh
+        )
+        if grid_part > 0 or pv_part > 0:
+            self._charge(grid_part, pv_part, price, feed_in_price)
         if d_discharge > 0 and price is not None:
             self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
 
@@ -164,6 +165,26 @@ class SavingsTracker:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
             self.pv_pool_kwh = self.pv_pool_cost = 0.0
+            self.ahead_kwh = 0.0
+
+    def _split_charge(
+        self, d_charge: float, d_grid: float | None, grid_active: bool, capacity_kwh: float
+    ) -> tuple[float, float]:
+        """Charged energy of this update as (from grid, from PV)."""
+        if d_grid is not None and d_grid > 0 and d_charge <= 1e-6:
+            # The battery counter lags behind: book the measured grid energy now.
+            self.ahead_kwh = min(capacity_kwh, self.ahead_kwh + d_grid)
+            return d_grid, 0.0
+        covered = min(d_charge, self.ahead_kwh)  # already booked from the grid counter
+        self.ahead_kwh -= covered
+        d_charge -= covered
+        if d_charge <= 0:
+            return 0.0, 0.0
+        if d_grid is not None:
+            grid = min(d_charge, d_grid)
+        else:
+            grid = d_charge if grid_active else 0.0
+        return grid, d_charge - grid
 
     def _roll_day(self, today: date) -> None:
         day = today.isoformat()

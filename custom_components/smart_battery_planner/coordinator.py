@@ -196,6 +196,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._last_soc: tuple[float, datetime] | None = None
         self._once_started = False  # charge_once: the cheap window has begun
         self.wake = WakeMonitor()
+        self._counter_value: float | None = None
+        self.counter_seen: tuple[datetime, float | None] | None = None
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
@@ -665,6 +667,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         return [a or b for a, b in zip(flags, extra, strict=True)]
 
     def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
+        charged = self._sum_states(self.options.get(CONF_CHARGE_ENERGY))
+        if charged is not None and (self._counter_value is None or charged != self._counter_value):
+            # Time and SoC of the last change of the battery's own counter (diagnosis).
+            self._counter_value = charged
+            self.counter_seen = (dt_util.utcnow(), data.soc)
         self.tracker.update(
             today=dt_util.now().date(),
             charged_total=self._sum_states(self.options.get(CONF_CHARGE_ENERGY)),

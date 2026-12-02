@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.5] – 2026-12-02
+
+### Behoben
+- **Kosten der gespeicherten Energie blieben bei 0, obwohl die Batterie aus dem Netz geladen hatte:**
+  Manche Batterien (z. B. EcoFlow über die Cloud) aktualisieren ihren Zähler für geladene Energie nur
+  selten, etwa einmal am Tag. Was der Zähler für Netzladen (z. B. eine Mess-Steckdose vor der Batterie)
+  misst, zählt jetzt sofort – auch für die Ersparnis. Holt der Batteriezähler später auf, wird nichts
+  doppelt gezählt. Die *Diagnose* weist auf so einen trägen Zähler hin.
+- **Diagnose meldete „0 Weck-Impulse haben die Batterie nicht zurückgeholt“, obwohl sie Werte lieferte:**
+  Ein alter, erfolgloser Weckversuch erscheint jetzt nur noch als Info, solange die Batterie wieder
+  antwortet.
+
+### Geändert
+- **Diagnose nennt den Ladestand-Sensor beim Namen:** Du siehst, ob der Wert vom Haupt-Sensor oder vom
+  zweiten Sensor kommt und von welchem Gerät.
+
 ## [1.2.4] – 2026-12-02
 
 ### Neu
@@ -355,6 +371,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.5]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.5
 [1.2.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.4
 [1.2.3]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.3
 [1.2.2]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.2

@@ -7,12 +7,14 @@ from datetime import UTC, datetime, timedelta
 from custom_components.smart_battery_planner.const import DOMAIN, Action
 from custom_components.smart_battery_planner.diagnose import (
     charge_analysis,
+    counter_check,
     efficiency_check,
     history_check,
     history_level,
     profile_check,
     savings_check,
     stored_check,
+    wake_check,
 )
 from custom_components.smart_battery_planner.planner import BatteryParams, PlannedSlot
 from custom_components.smart_battery_planner.tracker import SavingsTracker
@@ -131,3 +133,28 @@ def test_history_tells_new_sensor_apart() -> None:
     broken = history_check("pv_power_entity", "sensor.inv", gaps, since, end, 28)
     assert broken["id"] == "history" and broken["level"] == "warn"
     assert history_check("x", "sensor.x", [], since, end, 28)["level"] == "error"
+
+
+def test_old_failed_wake_is_no_current_warning() -> None:
+    """A failed attempt from the past while values arrive again is only info."""
+    past = wake_check(True, True, True, 0, "failed", T0)
+    assert past["id"] == "wake_past_failed" and past["level"] == "info"
+    assert wake_check(True, True, False, 3, "failed", T0)["id"] == "wake_failed"
+
+
+def test_counter_stale() -> None:
+    name = {"entity": "sensor.charge", "name": "Charge"}
+    stale = counter_check(name, T0, 0.46, 0.74, T0 + timedelta(hours=4))
+    assert stale["id"] == "counter_stale" and stale["params"]["soc_from"] == 46
+    assert counter_check(name, T0, 0.46, 0.50, T0 + timedelta(hours=4)) is None
+    assert counter_check(name, T0, 0.46, 0.74, T0 + timedelta(hours=1)) is None
+
+
+def test_lagging_battery_counter_books_grid_energy_once() -> None:
+    """Grid energy counts at once; the late counter jump does not count it twice."""
+    tracker = SavingsTracker()
+    assert tracker._split_charge(0.0, None, False, 4.0) == (0.0, 0.0)  # noqa: SLF001
+    assert tracker._split_charge(0.0, 1.2, True, 4.0) == (1.2, 0.0)  # noqa: SLF001
+    assert tracker.ahead_kwh == 1.2
+    grid, pv = tracker._split_charge(1.6, 0.0, False, 4.0)  # noqa: SLF001 - counter catches up
+    assert grid == 0.0 and round(pv, 3) == 0.4 and tracker.ahead_kwh == 0.0
