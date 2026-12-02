@@ -10,6 +10,9 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   selten, etwa einmal am Tag. Was der Zähler für Netzladen (z. B. eine Mess-Steckdose vor der Batterie)
   misst, zählt jetzt sofort – auch für die Ersparnis. Holt der Batteriezähler später auf, wird nichts
   doppelt gezählt. Die *Diagnose* weist auf so einen trägen Zähler hin.
+- **Gemessener Wirkungsgrad wird mit selten aktualisierten Zählern nicht mehr verfälscht:** Gemessen
+  wird nur noch, wenn die Zähler der Batterie gerade frisch sind. Ältere Zwischenstände werden nach dem
+  Update einmalig verworfen; die Messung beginnt neu.
 - **Diagnose meldete „0 Weck-Impulse haben die Batterie nicht zurückgeholt“, obwohl sie Werte lieferte:**
   Ein alter, erfolgloser Weckversuch erscheint jetzt nur noch als Info, solange die Batterie wieder
   antwortet.

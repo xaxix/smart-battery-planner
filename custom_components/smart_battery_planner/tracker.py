@@ -101,6 +101,8 @@ class SavingsTracker:
     # Grid energy booked before the battery's own counter showed it (cloud counters
     # may update rarely, e.g. once a day); settled when that counter catches up.
     ahead_kwh: float = 0.0
+    # 1: efficiency anchors are only taken with fresh counters (older ones are dropped)
+    anchors_version: int = 0
     initialized: bool = False
     efficiency: EfficiencyEstimator = field(default_factory=EfficiencyEstimator)
 
@@ -131,8 +133,13 @@ class SavingsTracker:
         soc: float | None,
         capacity_kwh: float,
         min_soc: float,
+        counters_fresh: bool = True,
     ) -> None:
-        """Process new counter readings (kWh totals)."""
+        """Process new counter readings (kWh totals).
+
+        ``counters_fresh``: the battery counters changed recently - only then do
+        they belong to the current state of charge (efficiency measurement).
+        """
         self._roll_day(today)
         if charged_total is None or discharged_total is None:
             return
@@ -150,7 +157,7 @@ class SavingsTracker:
         self.last_discharged = discharged_total
         self.last_grid_charged = grid_charged_total
 
-        if soc is not None:
+        if soc is not None and counters_fresh:
             self.efficiency.update(soc * 100, charged_total, discharged_total, capacity_kwh)
         grid_part, pv_part = self._split_charge(
             d_charge, d_grid, grid_charging_active, capacity_kwh
@@ -291,10 +298,13 @@ class SavingsTracker:
             return cls()
         eff_data = data.get("efficiency") or {}
         known = {k: v for k, v in data.items() if k in {f.name for f in fields(cls)}}
+        fresh_anchors = int(data.get("anchors_version", 0)) >= 1
         known["efficiency"] = EfficiencyEstimator(
-            anchors=dict(eff_data.get("anchors", {})),
+            # Anchors of older versions may hold counter values of hours ago.
+            anchors=dict(eff_data.get("anchors", {})) if fresh_anchors else {},
             samples=list(eff_data.get("samples", [])),
         )
+        known["anchors_version"] = 1
         return cls(**known)
 
 

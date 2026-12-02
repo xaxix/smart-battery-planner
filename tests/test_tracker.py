@@ -7,7 +7,7 @@ from custom_components.smart_battery_planner.tracker import SavingsTracker
 DAY = date(2026, 11, 29)
 
 
-def _update(t, charged, discharged, price, soc, grid=False):
+def _update(t, charged, discharged, price, soc, grid=False, fresh=True):
     t.update(
         today=DAY,
         charged_total=charged,
@@ -20,6 +20,7 @@ def _update(t, charged, discharged, price, soc, grid=False):
         soc=soc,
         capacity_kwh=2.0,
         min_soc=0.0,
+        counters_fresh=fresh,
     )
 
 
@@ -109,3 +110,13 @@ def test_project_stored_cost_continues_while_battery_not_empty() -> None:
     slots = [_slot(0.50, 0.5, battery_out=1.0), _slot(0.50, 0.3, battery_out=0.5)]
     values = project_stored_cost(tracker, slots, feed_in_price=0.0, efficiency=0.85, min_soc=0.1)
     assert [round(v, 4) for v in values] == [0.30, 0.30, 0.30]
+
+
+def test_efficiency_waits_for_fresh_counters():
+    """A counter that was not updated for hours does not belong to the current SoC."""
+    t = SavingsTracker()
+    _update(t, 0.0, 0.0, 0.3, 0.2, fresh=False)
+    _update(t, 0.0, 0.0, 0.3, 0.2, fresh=False)
+    assert t.efficiency.anchors == {}
+    old = SavingsTracker.from_dict({"efficiency": {"anchors": {"20": [1.0, 1.0]}}})
+    assert old.efficiency.anchors == {} and old.anchors_version == 1

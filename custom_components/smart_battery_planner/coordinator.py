@@ -119,6 +119,7 @@ from .wake import WakeMonitor
 _LOGGER = logging.getLogger(__name__)
 
 WAKE_LOG_KEEP = timedelta(days=35)
+COUNTER_FRESH = timedelta(minutes=15)  # battery counter belongs to the current SoC
 PV_ISSUE_LOW = 0.7  # measured / forecast outside this range: hint to check the setup
 PV_ISSUE_HIGH = 1.3
 
@@ -684,6 +685,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             soc=None if data.soc_source == "assumed" else data.soc,
             capacity_kwh=params.capacity_kwh,
             min_soc=params.min_soc,
+            counters_fresh=self.counter_seen is not None
+            and dt_util.utcnow() - self.counter_seen[0] <= COUNTER_FRESH,
         )
         self._schedule_save()
 
