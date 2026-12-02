@@ -649,6 +649,11 @@
       "pv_forecast_accuracy": {
         "name": "PV forecast accuracy"
       }
+    },
+    "button": {
+      "reset_savings": {
+        "name": "Reset savings"
+      }
     }
   },
   "issues": {

@@ -158,3 +158,13 @@ def test_lagging_battery_counter_books_grid_energy_once() -> None:
     assert tracker.ahead_kwh == 1.2
     grid, pv = tracker._split_charge(1.6, 0.0, False, 4.0)  # noqa: SLF001 - counter catches up
     assert grid == 0.0 and round(pv, 3) == 0.4 and tracker.ahead_kwh == 0.0
+
+
+async def test_reset_savings_button(hass: HomeAssistant) -> None:
+    entry = await _setup(hass)
+    entry.runtime_data.tracker.savings_pv = 1.5
+    button = next(
+        s.entity_id for s in hass.states.async_all("button") if s.entity_id.endswith("savings")
+    )
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    assert entry.runtime_data.tracker.savings_total == 0

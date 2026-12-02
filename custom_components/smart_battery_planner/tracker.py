@@ -30,6 +30,7 @@ from typing import Any, Protocol
 
 MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
 MAX_SAMPLES = 10
+AHEAD_CAP = 3  # x capacity: booked ahead of a lagging counter at most
 POOL_TOLERANCE = 0.15  # of capacity: pools may exceed the SoC content by this much
 MIN_VALID_EFFICIENCY = 0.5
 MAX_VALID_EFFICIENCY = 1.0
@@ -101,6 +102,10 @@ class SavingsTracker:
     # Grid energy booked before the battery's own counter showed it (cloud counters
     # may update rarely, e.g. once a day); settled when that counter catches up.
     ahead_kwh: float = 0.0
+    # Discharge booked from the falling state of charge while the battery's
+    # discharge counter stood still; settled when that counter catches up.
+    out_ahead_kwh: float = 0.0
+    last_soc_value: float | None = None
     # 1: efficiency anchors are only taken with fresh counters (older ones are dropped)
     anchors_version: int = 0
     initialized: bool = False
@@ -164,6 +169,7 @@ class SavingsTracker:
         )
         if grid_part > 0 or pv_part > 0:
             self._charge(grid_part, pv_part, price, feed_in_price)
+        d_discharge = self._discharged_now(d_discharge, soc, counters_fresh, capacity_kwh)
         if d_discharge > 0 and price is not None:
             self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
 
@@ -172,7 +178,6 @@ class SavingsTracker:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
             self.pv_pool_kwh = self.pv_pool_cost = 0.0
-            self.ahead_kwh = 0.0
 
     def _split_charge(
         self, d_charge: float, d_grid: float | None, grid_active: bool, capacity_kwh: float
@@ -180,7 +185,7 @@ class SavingsTracker:
         """Charged energy of this update as (from grid, from PV)."""
         if d_grid is not None and d_grid > 0 and d_charge <= 1e-6:
             # The battery counter lags behind: book the measured grid energy now.
-            self.ahead_kwh = min(capacity_kwh, self.ahead_kwh + d_grid)
+            self.ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.ahead_kwh + d_grid)
             return d_grid, 0.0
         covered = min(d_charge, self.ahead_kwh)  # already booked from the grid counter
         self.ahead_kwh -= covered
@@ -192,6 +197,26 @@ class SavingsTracker:
         else:
             grid = d_charge if grid_active else 0.0
         return grid, d_charge - grid
+
+    def _discharged_now(
+        self, d_discharge: float, soc: float | None, fresh: bool, capacity_kwh: float
+    ) -> float:
+        """Discharged energy of this update; from the SoC while the counter lags."""
+        drop = 0.0
+        if soc is not None:
+            if self.last_soc_value is not None:
+                drop = max(0.0, self.last_soc_value - soc) * capacity_kwh
+            self.last_soc_value = soc
+        if d_discharge <= 1e-6 and not fresh and drop > 0:
+            self.out_ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.out_ahead_kwh + drop)
+            return drop
+        covered = min(d_discharge, self.out_ahead_kwh)  # already booked from the SoC
+        self.out_ahead_kwh -= covered
+        return d_discharge - covered
+
+    def reset_savings(self) -> None:
+        """Start counting the savings from zero (energy statistics stay)."""
+        self.savings_grid = self.savings_pv = self.savings_today = 0.0
 
     def _roll_day(self, today: date) -> None:
         day = today.isoformat()

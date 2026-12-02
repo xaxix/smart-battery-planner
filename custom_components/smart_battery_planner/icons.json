@@ -74,6 +74,11 @@
       "discharged": {
         "default": "mdi:battery-minus"
       }
+    },
+    "button": {
+      "reset_savings": {
+        "default": "mdi:restore"
+      }
     }
   }
 }

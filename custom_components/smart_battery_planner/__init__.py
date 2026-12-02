@@ -21,7 +21,12 @@ PANEL_URL = f"/{DOMAIN}/smart-battery-planner-panel.js"
 PANEL_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-panel.js"
 PANEL_PATH = "smart-battery-planner"
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SELECT,
+    Platform.SENSOR,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> bool:

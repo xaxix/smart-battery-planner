@@ -43,6 +43,7 @@ fließen hier ein.
 - [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend)
 - [Die Batterie entlädt, obwohl der Plan „Halten“ zeigt](#die-batterie-entlädt-obwohl-der-plan-halten-zeigt)
 - [Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt](#ersparnis-bleibt-bei-0-oder-der-wirkungsgrad-fehlt)
+- [Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0](#die-ersparnis-wirkt-zu-hoch-oder-die-kosten-der-gespeicherten-energie-stehen-auf-0)
 - [Bei negativen Börsenpreisen wird nicht geladen](#bei-negativen-börsenpreisen-wird-nicht-geladen)
 - [Ich habe mehrere Batterien an einem Zähler](#ich-habe-mehrere-batterien-an-einem-zähler)
 
@@ -518,6 +519,17 @@ Prognose*) – Sensoren in kWh, die nur ansteigen.
 - **Wirkungsgrad:** Ein Messwert entsteht, wenn die Batterie einen Ladestand erneut erreicht und
   dazwischen mindestens die halbe nutzbare Kapazität geladen und entladen hat – meist nach ein bis zwei
   vollen Zyklen. Bis dahin plant die Integration mit dem eingetragenen Wirkungsgrad.
+
+### Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0
+
+Meist aktualisiert die Batterie ihre Zähler für geladene und entladene Energie nur selten – die
+EcoFlow-Cloud zum Beispiel einmal am Tag um Mitternacht. Die *Diagnose* zeigt das unter *Gespeicherte
+Energie & Ersparnis*. Die Integration gleicht das aus: Netzladen zählt sofort über den Zähler für
+Netzladen (z. B. die Mess-Steckdose vor der Batterie), Entladen über den sinkenden Ladestand.
+
+> **Tipp:** Waren die Werte durch eine frühere Einrichtung verfälscht, setze sie mit dem Knopf
+> **„Ersparnis zurücksetzen“** (Gerät *Smart Battery Planner* → Einstellungen) auf null. Die gespeicherte
+> Energie und ihre Kosten bleiben erhalten.
 
 ### Bei negativen Börsenpreisen wird nicht geladen
 

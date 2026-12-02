@@ -120,3 +120,19 @@ def test_efficiency_waits_for_fresh_counters():
     assert t.efficiency.anchors == {}
     old = SavingsTracker.from_dict({"efficiency": {"anchors": {"20": [1.0, 1.0]}}})
     assert old.efficiency.anchors == {} and old.anchors_version == 1
+
+
+def test_discharge_from_soc_while_counter_lags():
+    """A stale discharge counter: the falling SoC books the energy now, once."""
+    t = SavingsTracker()
+    _update(t, 0.0, 0.0, 0.3, 0.80, fresh=False)  # init
+    _update(t, 0.0, 0.0, 0.3, 0.80, fresh=False)
+    t.grid_pool_kwh, t.grid_pool_cost = 1.0, 0.2
+    _update(t, 0.0, 0.0, 0.5, 0.60, fresh=False)  # 20 % of 2 kWh out at 50 ct
+    assert abs(t.discharged_kwh - 0.4) < 1e-9 and t.savings_total > 0
+    saved = t.savings_total
+    _update(t, 0.0, 0.45, 0.1, 0.60, fresh=True)  # counter catches up with 0.45 kWh
+    assert abs(t.discharged_kwh - 0.45) < 1e-9 and t.out_ahead_kwh == 0
+    assert t.savings_total < saved + 0.1 * 0.05 + 1e-9
+    t.reset_savings()
+    assert t.savings_total == 0 and t.discharged_kwh > 0

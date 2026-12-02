@@ -649,6 +649,11 @@
       "pv_forecast_accuracy": {
         "name": "PV-Prognose Treffsicherheit"
       }
+    },
+    "button": {
+      "reset_savings": {
+        "name": "Ersparnis zurücksetzen"
+      }
     }
   },
   "issues": {

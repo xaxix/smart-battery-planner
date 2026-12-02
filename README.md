@@ -384,6 +384,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `sensor.*_aktueller_preis` | Strompreis jetzt |
 | `sensor.*_kosten_gespeicherte_energie` | Was die Energie in der Batterie im Schnitt gekostet hat |
 | `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt und heute |
+| `button.*_ersparnis_zurucksetzen` | Ersparnis ab jetzt neu zählen (z. B. nach einer geänderten Einrichtung) |
 | `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Ersparnis nach Herkunft der Energie |
 | `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
 | `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad |
@@ -462,7 +463,10 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
 - **Ersparnis:** Geladene Energie kommt mit ihren Kosten in einen „Topf“ (Netz: Preis beim Laden, PV:
   Einspeisevergütung). Beim Entladen gilt: `entladene kWh × aktueller Preis − Kosten der verbrauchten
   Energie` (inklusive Verluste). Der Topf wird laufend mit dem Ladestand abgeglichen, damit verpasste
-  Zählerstände die Kosten der gespeicherten Energie nicht verfälschen.
+  Zählerstände die Kosten der gespeicherten Energie nicht verfälschen. Aktualisiert die Batterie ihre
+  Zähler nur selten (manche Cloud-Geräte einmal am Tag), zählt Netzladen sofort über den Zähler für
+  Netzladen und Entladen über den sinkenden Ladestand; springt der Batteriezähler später, wird damit
+  verrechnet.
 - **PV-Prognose-Abgleich:** Die Prognose jeder Stunde wird mit der gemessenen PV-Erzeugung verglichen.
   Nach 7 Tagen mit Messwerten wird je Tagesstunde der Median von *gemessen ÷ Prognose* der letzten
   4 Wochen angewendet (begrenzt auf 0,5–1,5). Nicht gezählt werden Stunden mit voller Batterie (die

@@ -380,6 +380,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._schedule_save()
         await self.async_refresh()
 
+    async def async_reset_savings(self) -> None:
+        """Savings start from zero; the stored energy and its cost stay."""
+        self.tracker.reset_savings()
+        self._schedule_save()
+        self.async_update_listeners()
+
     @callback
     def _async_on_slot(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_refresh(), eager_start=False)

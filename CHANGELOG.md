@@ -4,22 +4,27 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 ## [1.2.5] – 2026-12-02
 
+### Neu
+- **Knopf „Ersparnis zurücksetzen“:** Waren die Ersparnis-Werte durch eine frühere Einrichtung
+  verfälscht, zählst du sie damit ab jetzt neu. Die gespeicherte Energie und ihre Kosten bleiben.
+
+### Geändert
+- **Diagnose nennt den Ladestand-Sensor beim Namen:** Du siehst, ob der Wert vom Haupt-Sensor oder vom
+  zweiten Sensor kommt und von welchem Gerät.
+
 ### Behoben
 - **Kosten der gespeicherten Energie blieben bei 0, obwohl die Batterie aus dem Netz geladen hatte:**
   Manche Batterien (z. B. EcoFlow über die Cloud) aktualisieren ihren Zähler für geladene Energie nur
   selten, etwa einmal am Tag. Was der Zähler für Netzladen (z. B. eine Mess-Steckdose vor der Batterie)
   misst, zählt jetzt sofort – auch für die Ersparnis. Holt der Batteriezähler später auf, wird nichts
-  doppelt gezählt. Die *Diagnose* weist auf so einen trägen Zähler hin.
+  doppelt gezählt. Ebenso zählt Entladen sofort über den sinkenden Ladestand – mit dem Strompreis zu
+  dieser Zeit statt dem von Mitternacht. Die *Diagnose* weist auf so einen trägen Zähler hin.
 - **Gemessener Wirkungsgrad wird mit selten aktualisierten Zählern nicht mehr verfälscht:** Gemessen
   wird nur noch, wenn die Zähler der Batterie gerade frisch sind. Ältere Zwischenstände werden nach dem
   Update einmalig verworfen; die Messung beginnt neu.
 - **Diagnose meldete „0 Weck-Impulse haben die Batterie nicht zurückgeholt“, obwohl sie Werte lieferte:**
   Ein alter, erfolgloser Weckversuch erscheint jetzt nur noch als Info, solange die Batterie wieder
   antwortet.
-
-### Geändert
-- **Diagnose nennt den Ladestand-Sensor beim Namen:** Du siehst, ob der Wert vom Haupt-Sensor oder vom
-  zweiten Sensor kommt und von welchem Gerät.
 
 ## [1.2.4] – 2026-12-02
 
