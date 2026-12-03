@@ -149,3 +149,12 @@ def test_unreported_energy_is_valued_at_current_price():
     assert booked > 1.2
     _update(t, 1.0, 0.0, 0.40, 0.70, fresh=True)  # counter catches up: no double booking
     assert abs(t.ahead_kwh - (booked - 1.0)) < 1e-9 and t.charged_pv_kwh == 0
+
+
+def test_soc_jitter_is_not_counted_twice():
+    """99 -> 100 -> 99 % while discharging books the percent only once."""
+    t = SavingsTracker()
+    for soc in (1.0, 0.99, 1.0, 0.99, 1.0, 0.99, 0.98):
+        _update(t, 0.0, 0.0, 0.5, soc, fresh=False)
+    # first update only initializes; from 99 % on: one step down to 98 % = 1 % of 2 kWh
+    assert abs(t.discharged_kwh - 0.02) < 1e-9

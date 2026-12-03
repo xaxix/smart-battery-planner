@@ -10,6 +10,8 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   blieben die Kosten der gespeicherten Energie bei 0. Die Integration nimmt diese Energie jetzt mit dem
   aktuellen Strompreis auf – wie beim ersten Start – und verrechnet sie, sobald der Batteriezähler sie
   später meldet.
+- **Entladen wurde bei schwankendem Ladestand etwas zu hoch gezählt:** Springt der Ladestand zwischen
+  zwei Werten hin und her (z. B. 99 → 100 → 99 %), zählt dieses Prozent nur noch einmal.
 
 ## [1.2.5] – 2026-12-02
 

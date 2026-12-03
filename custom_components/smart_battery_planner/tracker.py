@@ -31,6 +31,7 @@ from typing import Any, Protocol
 MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
 MAX_SAMPLES = 10
 AHEAD_CAP = 3  # x capacity: booked ahead of a lagging counter at most
+SOC_RISE = 0.015  # SoC rise that counts as charging (one 1 % step is jitter)
 POOL_TOLERANCE = 0.15  # of capacity: pools may exceed the SoC content by this much
 MIN_VALID_EFFICIENCY = 0.5
 MAX_VALID_EFFICIENCY = 1.0
@@ -206,9 +207,12 @@ class SavingsTracker:
         """Discharged energy of this update; from the SoC while the counter lags."""
         drop = 0.0
         if soc is not None:
-            if self.last_soc_value is not None:
-                drop = max(0.0, self.last_soc_value - soc) * capacity_kwh
-            self.last_soc_value = soc
+            ref = self.last_soc_value
+            if ref is None or soc < ref or soc - ref >= SOC_RISE:
+                # Falling: book the drop. Rising by a single step is jitter (99/100/99)
+                # and must not book the same percent twice; a real charge rises more.
+                drop = max(0.0, (ref or soc) - soc) * capacity_kwh
+                self.last_soc_value = soc
         if d_discharge <= 1e-6 and not fresh and drop > 0:
             self.out_ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.out_ahead_kwh + drop)
             return drop
