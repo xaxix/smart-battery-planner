@@ -49,6 +49,7 @@ from .const import (
     CONF_MAX_SOC,
     CONF_MIN_SOC,
     CONF_NEGATIVE_PRICE_CHARGE,
+    CONF_PV_FORECAST_ENTRY,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_SOC_ENTITY,
@@ -113,7 +114,7 @@ from .sources import (
     current_price,
     parse_price_attributes,
 )
-from .tracker import SavingsTracker
+from .tracker import EfficiencyEstimator, SavingsTracker
 from .wake import WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
@@ -220,6 +221,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Persisted tracker, learning data, mode and last state of charge."""
         self.tracker = SavingsTracker.from_dict(stored.get("tracker"))
         self.pv_correction.load(stored.get("pv_learning"))
+        self._reset_changed_measurements(stored.get("setup_keys"))
         self.wake_log = [dict(w) for w in stored.get("wake_log") or [] if isinstance(w, dict)]
         if self.wake_log:
             self.last_wake = dt_util.parse_datetime(self.wake_log[-1].get("t", ""))
@@ -363,6 +365,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             "mode": self.mode.value,
             "pv_learning": self.pv_correction.as_dict(),
             "wake_log": self.wake_log,
+            "setup_keys": self._setup_keys(),
         }
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
@@ -385,6 +388,40 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.tracker.reset_savings()
         self._schedule_save()
         self.async_update_listeners()
+
+    async def async_reset_efficiency(self) -> None:
+        """Measure the round-trip efficiency from scratch (e.g. other counters)."""
+        self.tracker.efficiency = EfficiencyEstimator()
+        self._schedule_save()
+        self.async_update_listeners()
+
+    async def async_reset_pv_learning(self) -> None:
+        """Compare the PV forecast with the production from scratch."""
+        self.pv_correction.reset()
+        ir.async_delete_issue(self.hass, DOMAIN, f"pv_forecast_off_{self.config_entry.entry_id}")
+        self._schedule_save()
+        self.async_update_listeners()
+
+    def _setup_keys(self) -> dict[str, list[str]]:
+        """Settings the measurements depend on; a change starts them anew."""
+
+        def entities(*keys: str) -> list[str]:
+            return sorted(e for k in keys for e in _as_list(self.options.get(k)))
+
+        return {
+            "efficiency": entities(CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY),
+            "pv_learning": entities(CONF_PV_PRODUCTION, CONF_PV_FORECAST_ENTRY),
+        }
+
+    def _reset_changed_measurements(self, stored_keys: dict[str, Any] | None) -> None:
+        """After the user swapped counters or PV sensors, old measurements no longer fit."""
+        if not stored_keys:
+            return  # first start with this version: nothing to compare
+        current = self._setup_keys()
+        if stored_keys.get("efficiency") != current["efficiency"]:
+            self.tracker.efficiency = EfficiencyEstimator()
+        if stored_keys.get("pv_learning") != current["pv_learning"]:
+            self.pv_correction.reset()
 
     @callback
     def _async_on_slot(self, _now: datetime) -> None:

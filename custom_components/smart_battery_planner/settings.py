@@ -315,6 +315,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_save)
     websocket_api.async_register_command(hass, ws_diagnose)
     websocket_api.async_register_command(hass, ws_timeline)
+    websocket_api.async_register_command(hass, ws_reset)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
@@ -466,3 +467,32 @@ def ws_timeline(
     rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
     planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
     connection.send_result(msg["id"], {"planned": planned, "wakes": coordinator.wake_log})
+
+
+RESETS = {
+    "savings": "async_reset_savings",
+    "efficiency": "async_reset_efficiency",
+    "pv_learning": "async_reset_pv_learning",
+}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/reset",
+        vol.Required("entry_id"): str,
+        vol.Required("what"): vol.In(list(RESETS)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_reset(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Start savings, efficiency measurement or PV comparison from scratch."""
+    entry = _entry(hass, msg["entry_id"])
+    coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
+    if coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Entry not loaded")
+        return
+    await getattr(coordinator, RESETS[msg["what"]])()
+    connection.send_result(msg["id"], {"reset": msg["what"]})

@@ -653,6 +653,12 @@
     "button": {
       "reset_savings": {
         "name": "Reset savings"
+      },
+      "reset_efficiency": {
+        "name": "Measure efficiency anew"
+      },
+      "reset_pv_learning": {
+        "name": "Compare PV forecast anew"
       }
     }
   },

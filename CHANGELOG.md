@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.7] – 2026-12-03
+
+### Neu
+- **Messungen neu beginnen – direkt in der Diagnose:** Unter *Diagnose* gibt es jetzt Knöpfe für
+  *Ersparnis zurücksetzen*, *Wirkungsgrad neu messen* und *PV-Prognose neu abgleichen*, jeweils mit
+  Sicherheitsabfrage. Praktisch, wenn alte Werte nach einer Umstellung nicht mehr passen.
+
+### Geändert
+- **Nach dem Wechsel von Sensoren startet die passende Messung von selbst neu:** Trägst du andere
+  Zähler für geladene und entladene Energie ein, misst die Integration den Wirkungsgrad neu; änderst du
+  PV-Erzeugung oder PV-Prognose, beginnt der Abgleich der Prognose von vorn.
+
 ## [1.2.6] – 2026-12-02
 
 ### Behoben
@@ -390,6 +402,7 @@ einen Einrichtungs-Assistenten mit – und jetzt eine eigene Seite in der Seiten
   Preis-Sensoren), PV-Prognose und gelerntem Verbrauch; herstellerneutrale Steuerung mit optionaler
   Nulleinspeisung; automatische Wirkungsgrad-Messung; Ersparnis-Auswertung.
 
+[1.2.7]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.7
 [1.2.6]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.6
 [1.2.5]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.5
 [1.2.4]: https://github.com/xaxix/smart-battery-planner/releases/tag/v1.2.4

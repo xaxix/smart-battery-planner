@@ -238,7 +238,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   (günstigster Preis, was eine kWh aus der Batterie dann kostet, erwarteter Verbrauch in den teuren
   Stunden) und prüft die Einrichtung: Liefern alle Sensoren Werte? Reicht ihr gespeicherter Verlauf für
   das Lernen? Wirkt der gelernte Verbrauch plausibel? Dazu Wirkungsgrad, gespeicherte Energie,
-  Ersparnis und PV-Prognose – jeweils mit einem Hinweis, was du ändern kannst.
+  Ersparnis und PV-Prognose – jeweils mit einem Hinweis, was du ändern kannst. Dort lassen sich auch
+  Ersparnis, Wirkungsgrad-Messung und PV-Prognose-Abgleich neu beginnen.
 - **Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration
   neu eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen →
   Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
@@ -385,6 +386,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `sensor.*_kosten_gespeicherte_energie` | Was die Energie in der Batterie im Schnitt gekostet hat |
 | `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt und heute |
 | `button.*_ersparnis_zurucksetzen` | Ersparnis ab jetzt neu zählen (z. B. nach einer geänderten Einrichtung) |
+| `button.*_wirkungsgrad_neu_messen`, `*_pv_prognose_neu_abgleichen` | Wirkungsgrad-Messung bzw. PV-Prognose-Abgleich neu beginnen – passiert auch automatisch, wenn du die zugehörigen Sensoren änderst |
 | `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Ersparnis nach Herkunft der Energie |
 | `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
 | `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad |

@@ -168,3 +168,41 @@ async def test_reset_savings_button(hass: HomeAssistant) -> None:
     )
     await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
     assert entry.runtime_data.tracker.savings_total == 0
+
+
+async def test_reset_from_panel(hass: HomeAssistant, hass_ws_client) -> None:
+    """The diagnosis resets savings, efficiency measurement and PV comparison."""
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator.tracker.savings_grid = 0.5
+    coordinator.tracker.efficiency.samples = [0.8, 0.82]
+    coordinator.pv_correction.learning.record_forecast("2026-12-01", {11: 0.4})
+    client = await hass_ws_client(hass)
+    for what in ("savings", "efficiency", "pv_learning"):
+        await client.send_json_auto_id(
+            {"type": f"{DOMAIN}/reset", "entry_id": entry.entry_id, "what": what}
+        )
+        assert (await client.receive_json())["result"] == {"reset": what}
+    assert coordinator.tracker.savings_total == 0
+    assert coordinator.tracker.efficiency.samples == []
+    assert coordinator.pv_correction.learning.forecast == {}
+    buttons = [s.entity_id for s in hass.states.async_all("button")]
+    assert len(buttons) == 3
+
+
+async def test_changed_sensors_start_measurements_anew(hass: HomeAssistant) -> None:
+    """Swapped counters or PV sensors: old measurements no longer apply."""
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    coordinator.tracker.efficiency.samples = [0.8, 0.82]
+    coordinator.pv_correction.learning.record_forecast("2026-12-01", {11: 0.4})
+    keys = coordinator._setup_keys()  # noqa: SLF001
+    coordinator._reset_changed_measurements(keys)  # noqa: SLF001 - unchanged: keep
+    assert coordinator.tracker.efficiency.samples
+    coordinator._reset_changed_measurements(  # noqa: SLF001
+        {"efficiency": ["sensor.old"], "pv_learning": keys["pv_learning"]}
+    )
+    assert coordinator.tracker.efficiency.samples == []
+    assert coordinator.pv_correction.learning.forecast
+    coordinator._reset_changed_measurements({**keys, "pv_learning": ["sensor.old"]})  # noqa: SLF001
+    assert coordinator.pv_correction.learning.forecast == {}

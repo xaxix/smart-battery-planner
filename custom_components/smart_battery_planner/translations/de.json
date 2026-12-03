@@ -653,6 +653,12 @@
     "button": {
       "reset_savings": {
         "name": "Ersparnis zurücksetzen"
+      },
+      "reset_efficiency": {
+        "name": "Wirkungsgrad neu messen"
+      },
+      "reset_pv_learning": {
+        "name": "PV-Prognose neu abgleichen"
       }
     }
   },

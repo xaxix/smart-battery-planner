@@ -78,6 +78,12 @@
     "button": {
       "reset_savings": {
         "default": "mdi:restore"
+      },
+      "reset_efficiency": {
+        "default": "mdi:battery-sync"
+      },
+      "reset_pv_learning": {
+        "default": "mdi:solar-power-variant"
       }
     }
   }

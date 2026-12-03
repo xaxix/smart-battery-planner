@@ -68,6 +68,12 @@ const TEXT = {
     diagnose: "Diagnose",
     diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
     refresh: "Neu prüfen",
+    resets: {
+      money: ["savings", "Ersparnis zurücksetzen", "Ersparnis gesamt, heute, durch günstiges Laden und durch PV auf 0 setzen? Die gespeicherte Energie und ihre Kosten bleiben."],
+      efficiency: ["efficiency", "Wirkungsgrad neu messen", "Alle bisherigen Messungen des Wirkungsgrads verwerfen? Bis zu neuen Messungen plant die Integration mit dem eingestellten Wert."],
+      pv: ["pv_learning", "PV-Prognose neu abgleichen", "Den bisherigen Abgleich der PV-Prognose verwerfen? Die automatische Anpassung startet nach 7 Tagen mit Messwerten neu."],
+    },
+    resetDone: "Erledigt.",
     yes: "an",
     no: "aus",
     pvAccuracy: "PV-Prognose",
@@ -207,6 +213,12 @@ const TEXT = {
     diagnose: "Diagnosis",
     diagIntro: "Checks the setup and explains why the plan does (not) charge from the grid. Values as of opening this tab.",
     refresh: "Check again",
+    resets: {
+      money: ["savings", "Reset savings", "Set savings total, today, by cheap charging and by PV to 0? The stored energy and its cost stay."],
+      efficiency: ["efficiency", "Measure efficiency anew", "Discard all efficiency measurements so far? Until new ones exist, planning uses the configured value."],
+      pv: ["pv_learning", "Compare PV forecast anew", "Discard the PV forecast comparison so far? The automatic adjustment starts again after 7 days with measurements."],
+    },
+    resetDone: "Done.",
     yes: "on",
     no: "off",
     pvAccuracy: "PV forecast",
@@ -566,6 +578,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .section h2 + .check { border-top: none; }
         .check ha-icon { flex: none; --mdc-icon-size: 20px; }
         .check span { min-width: 0; overflow-wrap: anywhere; }
+        .reset-row { display: flex; gap: 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--divider-color); }
+        .reset-row .muted { margin: 0; }
         .check.ok ha-icon { color: var(--success-color, #43a047); }
         .check.info ha-icon { color: var(--info-color, #039be5); }
         .check.warn ha-icon { color: var(--warning-color, #ffa600); }
@@ -708,12 +722,29 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       .map((g) => `<div class="section"><h2>${esc(t.diagGroups[g])}</h2>${checks
         .filter((c) => c.group === g)
         .map((c) => this._checkRow(c, labels))
-        .join("")}</div>`)
+        .join("")}${this._resetButton(g)}</div>`)
       .join("")}`;
+    main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
     main.querySelector(".refresh").addEventListener("click", () => {
       this._diagnosis = null;
       this._renderDiagnose(main);
     });
+  }
+
+  _resetButton(group) {
+    const reset = this._t.resets[group];
+    if (!reset) return "";
+    return `<div class="reset-row"><button class="chip reset" data-what="${reset[0]}" data-group="${group}">${esc(reset[1])}</button><span class="muted"></span></div>`;
+  }
+
+  async _reset(button, main) {
+    const [what, , question] = this._t.resets[button.dataset.group];
+    if (!window.confirm(question)) return;
+    button.disabled = true;
+    await this._hass.callWS({ type: `${DOMAIN}/reset`, entry_id: this._entryId, what });
+    button.nextElementSibling.textContent = this._t.resetDone;
+    this._diagnosis = null;
+    setTimeout(() => this._renderDiagnose(main), 800);
   }
 
   _checkRow(check, labels) {

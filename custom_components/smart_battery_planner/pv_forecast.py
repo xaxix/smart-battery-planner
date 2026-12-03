@@ -150,6 +150,11 @@ class PvForecastCorrector:
         )
         return sum_hourly(stats, day)
 
+    def reset(self) -> None:
+        """Forget all comparisons (e.g. after other panels or forecasts)."""
+        self.learning = PvLearning()
+        self.accuracy = PvAccuracy()
+
     def as_dict(self) -> dict[str, Any]:
         """Serialize."""
         return self.learning.as_dict()

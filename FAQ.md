@@ -527,9 +527,11 @@ EcoFlow-Cloud zum Beispiel einmal am Tag um Mitternacht. Die *Diagnose* zeigt da
 Energie & Ersparnis*. Die Integration gleicht das aus: Netzladen zählt sofort über den Zähler für
 Netzladen (z. B. die Mess-Steckdose vor der Batterie), Entladen über den sinkenden Ladestand.
 
-> **Tipp:** Waren die Werte durch eine frühere Einrichtung verfälscht, setze sie mit dem Knopf
-> **„Ersparnis zurücksetzen“** (Gerät *Smart Battery Planner* → Einstellungen) auf null. Die gespeicherte
-> Energie und ihre Kosten bleiben erhalten.
+> **Tipp:** Waren die Werte durch eine frühere Einrichtung verfälscht, setze sie unter **Battery Planner →
+> Diagnose → „Ersparnis zurücksetzen“** auf null (oder mit dem gleichnamigen Knopf beim Gerät). Die
+> gespeicherte Energie und ihre Kosten bleiben erhalten. Genauso beginnst du dort die Messung des
+> Wirkungsgrads oder den Abgleich der PV-Prognose neu – nach einem Wechsel der zugehörigen Sensoren
+> passiert das automatisch.
 
 ### Bei negativen Börsenpreisen wird nicht geladen
 
