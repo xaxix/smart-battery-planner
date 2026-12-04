@@ -385,9 +385,18 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     async def async_reset_savings(self) -> None:
         """Savings start from zero; the stored energy and its cost stay."""
-        self.tracker.reset_savings()
+        self.tracker.reset_savings(dt_util.utcnow().isoformat())
         self._schedule_save()
         self.async_update_listeners()
+
+    @property
+    def savings_since(self) -> datetime:
+        """Since when the savings count: last reset, else when the entry was set up."""
+        if self.tracker.savings_since and (
+            when := dt_util.parse_datetime(self.tracker.savings_since)
+        ):
+            return when
+        return self.config_entry.created_at
 
     async def async_reset_efficiency(self) -> None:
         """Measure the round-trip efficiency from scratch (e.g. other counters)."""

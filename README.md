@@ -384,7 +384,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade (siehe [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#was-bedeutet-der-lade-schwellenpreis)) |
 | `sensor.*_aktueller_preis` | Strompreis jetzt |
 | `sensor.*_kosten_gespeicherte_energie` | Was die Energie in der Batterie im Schnitt gekostet hat |
-| `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt und heute |
+| `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt (seit Einrichtung oder letztem Zurücksetzen, Attribut `last_reset`) und heute |
 | `button.*_ersparnis_zurucksetzen` | Ersparnis ab jetzt neu zählen (z. B. nach einer geänderten Einrichtung) |
 | `button.*_wirkungsgrad_neu_messen`, `*_pv_prognose_neu_abgleichen` | Wirkungsgrad-Messung bzw. PV-Prognose-Abgleich neu beginnen – passiert auch automatisch, wenn du die zugehörigen Sensoren änderst |
 | `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Ersparnis nach Herkunft der Energie |

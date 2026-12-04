@@ -8,6 +8,8 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 - **Messungen neu beginnen – direkt in der Diagnose:** Unter *Diagnose* gibt es jetzt Knöpfe für
   *Ersparnis zurücksetzen*, *Wirkungsgrad neu messen* und *PV-Prognose neu abgleichen*, jeweils mit
   Sicherheitsabfrage. Praktisch, wenn alte Werte nach einer Umstellung nicht mehr passen.
+- **Seit wann gespart wird:** Die Kachel *Ersparnis gesamt* in der Seitenleiste zeigt jetzt, seit wann
+  die Ersparnis zählt – seit der Einrichtung oder seit dem letzten Zurücksetzen.
 
 ### Geändert
 - **Nach dem Wechsel von Sensoren startet die passende Messung von selbst neu:** Trägst du andere

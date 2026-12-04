@@ -206,3 +206,20 @@ async def test_changed_sensors_start_measurements_anew(hass: HomeAssistant) -> N
     assert coordinator.pv_correction.learning.forecast
     coordinator._reset_changed_measurements({**keys, "pv_learning": ["sensor.old"]})  # noqa: SLF001
     assert coordinator.pv_correction.learning.forecast == {}
+
+
+async def test_savings_since(hass: HomeAssistant, hass_ws_client) -> None:
+    """The savings totals carry since when they count (setup, then last reset)."""
+    entry = await _setup(hass)
+    total = next(
+        s for s in hass.states.async_all("sensor") if s.entity_id.endswith("savings_total")
+    )
+    assert total.attributes["last_reset"] == entry.created_at.isoformat()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/reset", "entry_id": entry.entry_id, "what": "savings"}
+    )
+    await client.receive_json()
+    await hass.async_block_till_done()
+    total = hass.states.get(total.entity_id)
+    assert total.attributes["last_reset"] > entry.created_at.isoformat()

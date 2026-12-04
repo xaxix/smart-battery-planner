@@ -103,6 +103,7 @@ class SavingsTracker:
     # Grid energy booked before the battery's own counter showed it (cloud counters
     # may update rarely, e.g. once a day); settled when that counter catches up.
     ahead_kwh: float = 0.0
+    savings_since: str | None = None  # ISO time the savings started counting (last reset)
     # Discharge booked from the falling state of charge while the battery's
     # discharge counter stood still; settled when that counter catches up.
     out_ahead_kwh: float = 0.0
@@ -220,9 +221,10 @@ class SavingsTracker:
         self.out_ahead_kwh -= covered
         return d_discharge - covered
 
-    def reset_savings(self) -> None:
+    def reset_savings(self, since: str | None = None) -> None:
         """Start counting the savings from zero (energy statistics stay)."""
         self.savings_grid = self.savings_pv = self.savings_today = 0.0
+        self.savings_since = since
 
     def _roll_day(self, today: date) -> None:
         day = today.isoformat()

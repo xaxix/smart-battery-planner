@@ -22,6 +22,7 @@ const TEXT = {
     storedCostHint: "pro kWh in der Batterie",
     savingsToday: "Ersparnis heute",
     savingsTotal: "Ersparnis gesamt",
+    since: "seit {day}",
     efficiency: "Gemessener Wirkungsgrad",
     assistant: "Anlage & Assistent",
     assistantTitle: "Anlage geändert? Felder neu vorbelegen lassen",
@@ -167,6 +168,7 @@ const TEXT = {
     storedCostHint: "per kWh in the battery",
     savingsToday: "Savings today",
     savingsTotal: "Savings total",
+    since: "since {day}",
     efficiency: "Measured efficiency",
     assistant: "Installation & assistant",
     assistantTitle: "Installation changed? Pre-fill the fields again",
@@ -687,11 +689,20 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       tile(t.price, this._format(e.current_price)),
       tile(t.storedCost, this._format(e.stored_cost), t.storedCostHint),
       tile(t.savingsToday, this._format(e.savings_today)),
-      tile(t.savingsTotal, this._format(e.savings_total)),
+      tile(t.savingsTotal, this._format(e.savings_total), this._since(e.savings_total)),
       tile(t.efficiency, this._format(e.efficiency)),
       this._pvTile(e, tile),
     ].join("");
     this._renderModeSelect(tiles.querySelector(".mode"));
+  }
+
+  // "since 04.12.2026" from the last reset of the savings total.
+  _since(entityId) {
+    const state = entityId && this._hass.states[entityId];
+    const reset = state && state.attributes.last_reset;
+    if (!reset) return "";
+    const day = new Date(reset).toLocaleDateString(this._hass.locale?.language || undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
+    return fill(this._t.since, { day });
   }
 
   _pvTile(e, tile) {

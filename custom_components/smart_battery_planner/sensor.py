@@ -382,9 +382,12 @@ class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
 
     @property
     def last_reset(self) -> datetime | None:
-        """Daily savings reset at local midnight."""
-        if self.entity_description.key == "savings_today":
+        """Daily savings reset at local midnight; the totals since the last reset."""
+        key = self.entity_description.key
+        if key == "savings_today":
             return dt_util.start_of_local_day()
+        if key in ("savings_total", "savings_grid", "savings_pv"):
+            return self.coordinator.savings_since
         return None
 
     @property
