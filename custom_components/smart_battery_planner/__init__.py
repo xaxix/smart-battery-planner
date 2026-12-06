@@ -7,10 +7,11 @@ from pathlib import Path
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
 from . import settings
-from .const import DOMAIN
+from .const import DOMAIN, STORAGE_VERSION
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,7 +49,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> None:
-    """Remove the sidebar entry together with the last instance."""
+    """Delete the stored data; remove the sidebar entry together with the last instance."""
+    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
     if hass.config_entries.async_entries(DOMAIN) or not hass.data.pop(f"{DOMAIN}_panel", False):
         return
     from homeassistant.components.frontend import async_remove_panel  # noqa: PLC0415

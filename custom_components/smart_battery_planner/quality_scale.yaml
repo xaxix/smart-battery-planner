@@ -6,9 +6,7 @@ rules:
   appropriate-polling: done
   brands: done
   common-modules: done
-  config-flow-test-coverage:
-    status: todo
-    comment: config_flow.py is at 96 %; error and abort paths of the setup assistant are missing.
+  config-flow-test-coverage: done
   config-flow: done
   dependency-transparency:
     status: exempt
@@ -24,9 +22,7 @@ rules:
     comment: No custom conditions.
   docs-high-level-description: done
   docs-installation-instructions: done
-  docs-removal-instructions:
-    status: todo
-    comment: README has no section on removing the integration (entries, card resource, panel).
+  docs-removal-instructions: done
   entity-event-setup:
     status: exempt
     comment: Entities only follow the coordinator; listeners live in the coordinator.

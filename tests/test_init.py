@@ -323,3 +323,18 @@ async def test_grid_friendly_feed_in_morning(hass: HomeAssistant, freezer) -> No
     hass.states.async_set("sensor.pv1", "700", {"unit_of_measurement": "W"})
     await hass.async_block_till_done()
     assert set_value[-1].data["value"] == 700
+
+
+async def test_remove_deletes_stored_data(hass: HomeAssistant, hass_storage) -> None:
+    """Removing the integration leaves no stored data behind."""
+    hass.states.async_set("sensor.battery_soc", "50")
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTIONS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    key = f"{DOMAIN}.{entry.entry_id}"
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert key in hass_storage  # saved on unload
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert key not in hass_storage

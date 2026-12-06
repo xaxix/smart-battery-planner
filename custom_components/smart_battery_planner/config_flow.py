@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
@@ -792,9 +793,10 @@ class _FlowMixin:
 
     _own_entry_id: str | None = None
 
-    async def _async_next(self, done_step: str) -> ConfigFlowResult:
-        """What follows a completed step (linear in setup, menu in options)."""
-        raise NotImplementedError
+    # Provided by the config and the options flow: what follows a completed step (linear in
+    # setup, menu in options) and what follows the installation step.
+    _async_next: Callable[[str], Awaitable[ConfigFlowResult]]
+    _async_installation_done: Callable[[Installation], Awaitable[ConfigFlowResult]]
 
     async def async_step_installation(
         self, user_input: dict[str, Any] | None = None
@@ -809,9 +811,6 @@ class _FlowMixin:
             else:
                 self._data.pop(key, None)
         return await self._async_installation_done(installation_from(self._data))
-
-    async def _async_installation_done(self, installation: Installation) -> ConfigFlowResult:
-        raise NotImplementedError
 
     async def async_step_prices(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Price source."""

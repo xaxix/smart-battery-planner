@@ -31,7 +31,7 @@ genannt.
 [Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-battery-planner) · [Dashboard-Karte](#dashboard-karte) ·
 [Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
 [EcoFlow & Cloud-Batterien](#ecoflow-und-andere-cloud-batterien) ·
-[Wie gerechnet wird](#wie-gerechnet-wird) · [Begriffe](#begriffe)
+[Wie gerechnet wird](#wie-gerechnet-wird) · [Entfernen](#entfernen) · [Begriffe](#begriffe)
 
 ## Was sie macht
 
@@ -503,6 +503,21 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
 
 </details>
 
+## Entfernen
+
+1. *Einstellungen → Geräte & Dienste →* „Smart Battery Planner“ → beim Eintrag Menü ⋮ → **Löschen**.
+   Bei mehreren Batterien jeden Eintrag einzeln. Mit dem letzten verschwindet auch die Seite
+   **Battery Planner** aus der Seitenleiste. Gelernter Verbrauch, Ersparnis und Wirkungsgrad werden mit
+   gelöscht.
+2. Karten „Smart Battery Planner“ aus deinen Dashboards entfernen und Automationen anpassen, die
+   Sensoren der Integration nutzen.
+3. In HACS (ab Home Assistant 2026.11: *Einstellungen → Marketplace*) „Smart Battery Planner“ → Menü ⋮ →
+   **Entfernen**, dann Home Assistant neu starten.
+
+Beim Löschen schaltet die Integration das Laden aus dem Netz ab. Die Ausgangsleistung des
+Wechselrichters bleibt auf dem zuletzt eingestellten Wert – stell sie bei Bedarf in der App des
+Herstellers oder in Home Assistant wieder ein.
+
 ## Begriffe
 
 | Begriff | Bedeutung |
@@ -561,7 +576,9 @@ cheapest" that returns to automatic afterwards; and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
 stored energy. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
-[CHANGELOG](CHANGELOG.md). Questions and experiences are welcome in the
+[CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
+(the sidebar page and the stored data go with the last one), remove the cards from your dashboards,
+then remove it in HACS and restart. Questions and experiences are welcome in the
 [Home Assistant Community thread](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
 
 ## Development

@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.8] – 2026-12-06
+
+### Behoben
+- **Beim Löschen bleiben keine Daten zurück:** Löschst du eine Batterie unter *Geräte & Dienste*,
+  verschwinden jetzt auch ihr gelernter Verbrauch, die Ersparnis und der gemessene Wirkungsgrad.
+  Richtest du sie später neu ein, beginnt sie sauber von vorn.
+
 ## [1.2.7] – 2026-12-03
 
 ### Neu
