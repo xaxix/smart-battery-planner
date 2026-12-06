@@ -52,11 +52,7 @@ rules:
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
-  log-when-unavailable:
-    status: todo
-    comment: >-
-      A missing price source or state of charge is only logged at debug level; log once at info when it
-      goes missing and once when it is back.
+  log-when-unavailable: done
   parallel-updates: done
   reauthentication-flow:
     status: exempt
@@ -78,11 +74,11 @@ rules:
     comment: Service integration without discoverable devices.
   docs-data-update: done
   docs-examples:
-    status: todo
-    comment: The FAQ describes automations in words only; add YAML automation examples.
+    status: done
+    comment: FAQ section "Beispiel-Automationen" with copy-ready YAML automations.
   docs-known-limitations:
-    status: todo
-    comment: Decide how to document limitations (the project docs avoid limitation lists so far).
+    status: done
+    comment: FAQ section "Gut zu wissen".
   docs-supported-devices: done
   docs-supported-functions: done
   docs-troubleshooting: done
@@ -93,8 +89,10 @@ rules:
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default:
-    status: todo
-    comment: Check which less used entities (e.g. planning efficiency, target SoC) can be disabled by default.
+    status: done
+    comment: >-
+      Break-even price, planning efficiency and load forecast are disabled by default; the card and
+      the sidebar panel do not need them.
   entity-translations: done
   exception-translations:
     status: exempt

@@ -199,6 +199,7 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
     ),
     SmartBatterySensorDescription(
         key="break_even_price",
+        entity_registry_enabled_default=False,
         suggested_display_precision=3,
         unit_fn=_price_unit,
         value_fn=_break_even,
@@ -262,6 +263,7 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
     ),
     SmartBatterySensorDescription(
         key="planning_efficiency",
+        entity_registry_enabled_default=False,
         native_unit_of_measurement=PERCENTAGE,
         entity_category=EntityCategory.DIAGNOSTIC,
         suggested_display_precision=1,
@@ -278,6 +280,7 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
     ),
     SmartBatterySensorDescription(
         key="load_forecast",
+        entity_registry_enabled_default=False,
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=2,

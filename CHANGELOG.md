@@ -8,6 +8,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 - **Ausfälle stehen im Protokoll:** Fallen Preisquelle, PV-Prognose oder Ladestand-Sensor aus, steht das
   jetzt einmal im Home-Assistant-Protokoll – und noch einmal, sobald sie wieder da sind. So siehst du
   hinterher, wann z. B. die Cloud-Batterie nicht erreichbar war.
+- **Aufgeräumtere Geräteseite bei neuen Einrichtungen:** *Lade-Schwellenpreis*, *Wirkungsgrad für
+  Planung* und *Verbrauchsprognose 24 h* sind bei einer neuen Einrichtung zunächst ausgeschaltet. Wer
+  sie braucht, schaltet sie auf der Geräteseite ein. Bei bestehenden Einrichtungen bleibt alles, wie
+  es ist.
 
 ### Behoben
 - **Beim Löschen bleiben keine Daten zurück:** Löschst du eine Batterie unter *Geräte & Dienste*,

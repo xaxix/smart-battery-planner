@@ -382,7 +382,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `sensor.*_nachstes_netzladen` | Beginn des nächsten geplanten Netzladens |
 | `sensor.*_ladestand_planung` | Ladestand, mit dem die Integration plant – vom Ladestand-Sensor, vom zweiten Sensor oder geschätzt (Attribut `source`) |
 | `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
-| `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade (siehe [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#was-bedeutet-der-lade-schwellenpreis)) |
+| `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade – standardmäßig aus (siehe [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#was-bedeutet-der-lade-schwellenpreis)) |
 | `sensor.*_aktueller_preis` | Strompreis jetzt |
 | `sensor.*_kosten_gespeicherte_energie` | Was die Energie in der Batterie im Schnitt gekostet hat |
 | `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt (seit Einrichtung oder letztem Zurücksetzen, Attribut `last_reset`) und heute |
@@ -390,11 +390,14 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `button.*_wirkungsgrad_neu_messen`, `*_pv_prognose_neu_abgleichen` | Wirkungsgrad-Messung bzw. PV-Prognose-Abgleich neu beginnen – passiert auch automatisch, wenn du die zugehörigen Sensoren änderst |
 | `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Ersparnis nach Herkunft der Energie |
 | `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
-| `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad |
-| `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung |
+| `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad (der zweite standardmäßig aus) |
+| `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung (die Verbrauchsprognose standardmäßig aus) |
 | `sensor.*_pv_prognose_treffsicherheit` | Gemessene PV-Energie in % der Prognose (letzte Wochen); Attribute: gesammelte Tage, ob die Anpassung aktiv ist, Korrektur je Tagesstunde |
 
-Der Teil `*` ist der Name deiner Instanz, z. B. `smart_battery_planner`.
+Der Teil `*` ist der Name deiner Instanz, z. B. `smart_battery_planner`. Sensoren, die standardmäßig aus
+sind, schaltest du bei Bedarf unter *Einstellungen → Geräte & Dienste → Smart Battery Planner →*
+Sensor anklicken → Zahnrad → **Aktiviert** ein (gilt für neue Einrichtungen; vorhandene
+Sensoren bleiben, wie sie sind).
 
 ## Mehrere Batterien / Systeme
 

@@ -52,7 +52,9 @@ async def test_two_instances_share_household(hass: HomeAssistant) -> None:
     assert hass.states.get("sensor.battery_a_action") is not None
     assert hass.states.get("sensor.battery_b_action") is not None
     # 300 W base load * 24 h * 50 %
-    assert float(hass.states.get("sensor.battery_a_consumption_forecast_24_h").state) == 3.6
+    assert entries[0].runtime_data.data.load_next_24h == 3.6
+    # Rarely used sensors are disabled by default.
+    assert hass.states.get("sensor.battery_a_consumption_forecast_24_h") is None
     # Each instance regulates only its share of the grid exchange.
     assert entries[0].runtime_data._grid_power() == 200
     # Unique ids differ per instance

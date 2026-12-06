@@ -36,6 +36,16 @@ fließen hier ein.
 - [Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?](#wie-sehe-ich-rückblickend-wann-geladen-entladen-oder-eingespeist-wurde)
 - [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
 
+**Beispiel-Automationen**
+- [Nachricht, wenn aus dem Netz geladen wird](#nachricht-wenn-aus-dem-netz-geladen-wird)
+- [Abends ankündigen, wann nachts geladen wird](#abends-ankündigen-wann-nachts-geladen-wird)
+- [Steckdose vor dem Ladegerät schalten](#steckdose-vor-dem-ladegerät-schalten)
+- [Nachricht, wenn die Batterie keinen Ladestand mehr liefert](#nachricht-wenn-die-batterie-keinen-ladestand-mehr-liefert)
+- [Ersparnis des Tages melden](#ersparnis-des-tages-melden)
+
+**Gut zu wissen**
+- [Was du von der Integration erwarten kannst](#gut-zu-wissen)
+
 **Wenn etwas nicht passt**
 - [Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
 - [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
@@ -289,7 +299,7 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 2. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
    [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
    und [„Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden).
-3. **Verbrauchsprognose 24 h** mit deinem üblichen Tagesverbrauch vergleichen.
+3. *Battery Planner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
 4. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
    laden. Danach zurück auf „Automatisch“ oder „Nur empfehlen“.
 
@@ -414,6 +424,136 @@ Jede geladene kWh merkt sich, was sie gekostet hat: Netzstrom den Preis beim Lad
 Einspeisevergütung (Standard 0 ct). Gibt die Batterie Energie ab, muss das Haus diese nicht zum
 aktuellen Preis kaufen. Die Ersparnis ist der Unterschied – inklusive der Speicherverluste. Sie wird
 getrennt nach *günstigem Laden* und *PV* ausgewiesen.
+
+---
+
+## Beispiel-Automationen
+
+Die Beispiele nutzen die Namen einer Instanz namens „Smart Battery Planner“. Heißt deine anders, passe
+den Teil `smart_battery_planner` an – die richtigen Namen findest du unter *Einstellungen → Geräte &
+Dienste → Smart Battery Planner*. `notify.notify` ersetzt du durch dein Handy, z. B.
+`notify.mobile_app_dein_handy`. Neue Automation anlegen, Menü ⋮ → **In YAML bearbeiten** und
+einfügen.
+
+### Nachricht, wenn aus dem Netz geladen wird
+
+Meldet den Beginn des Netzladens mit Preis und Ziel-Ladestand.
+
+```yaml
+alias: Batterie lädt aus dem Netz
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.smart_battery_planner_aus_netz_laden
+    to: "on"
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        Die Batterie lädt jetzt aus dem Netz für
+        {{ states('sensor.smart_battery_planner_aktueller_preis') }} €/kWh
+        bis {{ states('sensor.smart_battery_planner_ziel_ladestand') }} %.
+```
+
+### Abends ankündigen, wann nachts geladen wird
+
+Um 21 Uhr eine Nachricht, wenn in den nächsten zwölf Stunden geladen werden soll.
+
+```yaml
+alias: Netzladen ankündigen
+triggers:
+  - trigger: time
+    at: "21:00:00"
+conditions:
+  - condition: template
+    value_template: >-
+      {% set t = states('sensor.smart_battery_planner_nachstes_netzladen') | as_datetime %}
+      {{ t is not none and t < now() + timedelta(hours=12) }}
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        Heute Nacht lädt die Batterie ab
+        {{ as_local(states('sensor.smart_battery_planner_nachstes_netzladen') | as_datetime).strftime('%H:%M') }}
+        Uhr bis {{ states('sensor.smart_battery_planner_ziel_ladestand') }} %.
+```
+
+### Steckdose vor dem Ladegerät schalten
+
+Für Batterien ohne eigene Steuerung im Modus **„Nur empfehlen“**: Eine smarte Steckdose vor dem
+Ladegerät folgt der Empfehlung.
+
+```yaml
+alias: Ladegerät nach Plan
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.smart_battery_planner_aus_netz_laden
+actions:
+  - action: >-
+      switch.turn_{{ 'on' if is_state('binary_sensor.smart_battery_planner_aus_netz_laden', 'on') else 'off' }}
+    target:
+      entity_id: switch.ladegeraet
+```
+
+### Nachricht, wenn die Batterie keinen Ladestand mehr liefert
+
+Meldet sich, wenn die Integration seit 30 Minuten ohne echten Ladestand plant – etwa weil die Batterie
+leer ist und sich abgeschaltet hat oder die Cloud nicht erreichbar ist.
+
+```yaml
+alias: Batterie ohne Ladestand
+triggers:
+  - trigger: state
+    entity_id: sensor.smart_battery_planner_ladestand_planung
+    attribute: source
+    to:
+      - estimated
+      - assumed
+    for: "00:30:00"
+actions:
+  - action: notify.notify
+    data:
+      message: Die Batterie meldet seit 30 Minuten keinen Ladestand.
+```
+
+### Ersparnis des Tages melden
+
+Kurz vor Mitternacht die Ersparnis des Tages.
+
+```yaml
+alias: Ersparnis des Tages
+triggers:
+  - trigger: time
+    at: "23:55:00"
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        Die Batterie hat heute
+        {{ states('sensor.smart_battery_planner_ersparnis_heute') }} € gespart.
+```
+
+---
+
+## Gut zu wissen
+
+- **Geplant wird bis zum Ende der bekannten Preise.** Viele Anbieter veröffentlichen die Preise für
+  morgen erst am Nachmittag; bis dahin reicht der Plan nur bis Mitternacht. **Tipp:** Die Planung
+  rechnet für die Zeit danach mit einem vorsichtigen Restwert der gespeicherten Energie – du musst
+  nichts tun.
+- **Cloud-Zähler kommen manchmal erst später.** Manche Batterien melden geladene und entladene Energie
+  nur selten, teils einmal am Tag. Ersparnis und Wirkungsgrad stimmen dann erst, wenn der Zähler
+  nachgezogen hat. **Tipp:** Mit einer Mess-Steckdose vor Ladegerät bzw. Wechselrichter sind die Werte
+  sofort aktuell.
+- **Gesteuert wird über Home Assistant.** Die Integration schaltet die Schalter, Zahlenwerte und
+  Auswahlfelder, die die Integration deiner Batterie in Home Assistant anlegt. Was dort fehlt, kann sie
+  nicht steuern. **Tipp:** Ohne Steuerung gibt sie Empfehlungen, die du mit eigenen Automationen
+  umsetzt (siehe [Beispiel-Automationen](#beispiel-automationen)).
+- **Lernen braucht Verlauf.** Verbrauch, PV-Abgleich und Wirkungsgrad stützen sich auf den Verlauf in
+  Home Assistant. Neue Sensoren brauchen daher ein paar Tage. **Tipp:** *Battery Planner → Diagnose*
+  zeigt, wie viel Verlauf schon da ist.
+- **Eine Instanz je Batterie.** Mehrere Batterien richtest du jeweils als eigenen Eintrag ein; sie
+  teilen sich den Hauszähler (siehe
+  [Ich habe mehrere Batterien an einem Zähler](#ich-habe-mehrere-batterien-an-einem-zähler)).
 
 ---
 
