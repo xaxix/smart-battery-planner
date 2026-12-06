@@ -1,6 +1,7 @@
 """Integration tests: setup, planning, control, flow."""
 
 from datetime import timedelta
+import logging
 from unittest.mock import patch
 
 import pytest
@@ -338,3 +339,41 @@ async def test_remove_deletes_stored_data(hass: HomeAssistant, hass_storage) -> 
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+
+
+class _Lines(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__(logging.INFO)
+        self.lines: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(record.getMessage())
+
+    def count(self, text: str) -> int:
+        return sum(text in line for line in self.lines)
+
+
+async def test_missing_sources_logged_once(hass: HomeAssistant, freezer) -> None:
+    """A missing price source or state of charge is logged once, and once when it is back."""
+    log = _Lines()
+    logger = logging.getLogger("custom_components.smart_battery_planner")
+    logger.addHandler(log)
+    logger.setLevel(logging.INFO)
+    MockConfigEntry(domain="tibber").add_to_hass(hass)  # but the action is missing
+    hass.states.async_set("sensor.battery_soc", "unavailable")
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTIONS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    for _ in range(3):
+        freezer.tick(timedelta(minutes=20))
+        await coordinator.async_refresh()
+    assert log.count("price source unavailable") == 1
+    assert log.count("state of charge unavailable") == 1
+    hass.states.async_set("sensor.battery_soc", "50")
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert log.count("state of charge available again") == 1
+    logger.removeHandler(log)
+    logger.setLevel(logging.NOTSET)

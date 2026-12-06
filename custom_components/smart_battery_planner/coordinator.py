@@ -187,6 +187,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._prices: PriceSeries = []
+        self._unavailable: set[str] = set()
         self._prices_fetched: datetime | None = None
         self._prices_ok_since: datetime = dt_util.utcnow()
         self._pv: PriceSeries = []
@@ -532,6 +533,15 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     # --- data refresh ---------------------------------------------------------------
 
+    def _availability(self, source: str, available: bool, detail: object = "") -> None:
+        """Log once (info) when a source goes missing and once when it is back."""
+        if not available and source not in self._unavailable:
+            self._unavailable.add(source)
+            _LOGGER.info("%s: %s unavailable %s", self.config_entry.title, source, detail)
+        elif available and source in self._unavailable:
+            self._unavailable.discard(source)
+            _LOGGER.info("%s: %s available again", self.config_entry.title, source)
+
     async def _async_refresh_sources(self, now: datetime) -> None:
         await self._async_refresh_prices(now)
         if self._pv_fetched is None or now - self._pv_fetched >= PV_FORECAST_REFRESH_INTERVAL:
@@ -539,7 +549,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             try:
                 self._pv_raw = await async_fetch_pv_forecast(self.hass, self.options)
             except SourceError as err:
-                _LOGGER.debug("PV forecast update failed: %s", err)
+                self._availability("PV forecast", False, f"({err})")
+            else:
+                self._availability("PV forecast", True)
         await self._async_refresh_pv_correction(now)
         if self._profile_fetched is None or now - self._profile_fetched >= PROFILE_REFRESH_INTERVAL:
             self._profile_fetched = now
@@ -606,7 +618,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         try:
             self._prices = await async_fetch_prices(self.hass, self.options)
         except SourceError as err:
-            _LOGGER.debug("Price update failed: %s", err)
+            self._availability("price source", False, f"({err})")
             self._prices_fetched = now - interval + PRICE_RETRY_INTERVAL
             if now - self._prices_ok_since > PRICE_ISSUE_AFTER:
                 ir.async_create_issue(
@@ -620,11 +632,15 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 )
             return
         self._prices_fetched = self._prices_ok_since = now
+        self._availability("price source", True)
         ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     def _resolve_soc(self, now: datetime) -> tuple[float | None, str]:
         """Real reading, else energy balance estimate, else briefly the last value."""
         soc, source, reported = self._read_soc(now)
+        self._availability(
+            "state of charge", soc is not None, f"({self.options.get(CONF_SOC_ENTITY)})"
+        )
         if soc is not None:
             self._soc_seen = True
             self._last_soc = (soc, now)
