@@ -10,6 +10,11 @@ Ablauf befolgen. Ist der Skill in der Sitzung nicht geladen, dessen `SKILL.md` u
 direkt aus dem Repo lesen.
 
 ## Entwicklung
+- **Home Assistant Quality Scale:** Beim Programmieren den Skill **`ha-integration`** (Plugin
+  `ha-integration@xaxix-skills`, gleiches Marketplace) befolgen; ist er nicht geladen, dessen
+  `SKILL.md` und `references/quality-scale.md` direkt aus dem Repo lesen. Stand jeder Regel in
+  `custom_components/smart_battery_planner/quality_scale.yaml` pflegen (bei jeder Änderung, die eine Regel
+  berührt) und mit `check_quality_scale.py` aus dem Skill prüfen. Ziel: Silber, dann Gold.
 - Tests: `pip install -r requirements_test.txt && pytest` (alle müssen grün sein).
 - Lint/Format: `ruff check custom_components tests` und `ruff format custom_components tests`.
 - Übersetzungen: `translations/de.json` und `en.json` vollständig halten; `strings.json` == `en.json`

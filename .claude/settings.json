@@ -1,10 +1,14 @@
 {
   "extraKnownMarketplaces": {
     "xaxix-skills": {
-      "source": { "source": "github", "repo": "xaxix/claude-skills" }
+      "source": {
+        "source": "github",
+        "repo": "xaxix/claude-skills"
+      }
     }
   },
   "enabledPlugins": {
-    "repo-docs@xaxix-skills": true
+    "repo-docs@xaxix-skills": true,
+    "ha-integration@xaxix-skills": true
   }
 }

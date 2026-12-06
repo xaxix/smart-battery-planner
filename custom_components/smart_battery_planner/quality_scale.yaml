@@ -1,0 +1,124 @@
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration registers no custom service actions.
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow-test-coverage:
+    status: todo
+    comment: config_flow.py is at 96 %; error and abort paths of the setup assistant are missing.
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: No external requirements (requirements is empty).
+  docs-actions:
+    status: exempt
+    comment: No custom service actions.
+  docs-triggers:
+    status: exempt
+    comment: No custom triggers.
+  docs-conditions:
+    status: exempt
+    comment: No custom conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions:
+    status: todo
+    comment: README has no section on removing the integration (entries, card resource, panel).
+  entity-event-setup:
+    status: exempt
+    comment: Entities only follow the coordinator; listeners live in the coordinator.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure:
+    status: done
+    comment: >-
+      No device connection; the config flow checks that the selected entities exist, report numbers and
+      use the expected units.
+  test-before-setup:
+    status: exempt
+    comment: >-
+      Calculated integration on top of other Home Assistant entities. Missing sources are handled at
+      runtime (fallback sensor, estimate, repair issue for missing prices) instead of failing setup.
+  unique-config-entry:
+    status: done
+    comment: The state of charge entity is the unique ID; the same battery cannot be added twice.
+
+  # Silver
+  action-exceptions:
+    status: done
+    comment: No custom actions; select and button entities only call validated internal methods.
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable:
+    status: todo
+    comment: >-
+      A missing price source or state of charge is only logged at debug level; log once at info when it
+      goes missing and once when it is back.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: No authentication.
+  test-coverage:
+    status: todo
+    comment: 91 % overall; below 95 % in __init__.py, sources.py, diagnose.py, controller.py, diagnostics.py.
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery-update-info:
+    status: exempt
+    comment: Service integration without network devices.
+  discovery:
+    status: exempt
+    comment: Service integration without discoverable devices.
+  docs-data-update: done
+  docs-examples:
+    status: todo
+    comment: The FAQ describes automations in words only; add YAML automation examples.
+  docs-known-limitations:
+    status: todo
+    comment: Decide how to document limitations (the project docs avoid limitation lists so far).
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: One static service device per config entry.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: todo
+    comment: Check which less used entities (e.g. planning efficiency, target SoC) can be disabled by default.
+  entity-translations: done
+  exception-translations:
+    status: exempt
+    comment: The integration raises no Home Assistant exceptions to the user.
+  icon-translations: done
+  reconfiguration-flow:
+    status: exempt
+    comment: >-
+      Config entry data is empty; every setting lives in the options and can be changed in the options
+      flow and the sidebar panel.
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: One static service device per config entry.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No external dependencies.
+  inject-websession:
+    status: exempt
+    comment: No HTTP requests of its own.
+  strict-typing:
+    status: todo
+    comment: mypy --strict reports 66 findings (mostly missing type parameters and Any returns).
