@@ -4,6 +4,7 @@
 [![HACS](https://github.com/xaxix/smart-battery-planner/actions/workflows/hacs.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/hacs.yml)
 [![Tests](https://github.com/xaxix/smart-battery-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/tests.yml)
 [![CodeFactor](https://www.codefactor.io/repository/github/xaxix/smart-battery-planner/badge)](https://www.codefactor.io/repository/github/xaxix/smart-battery-planner)
+[![Quality Scale: Bronze (selbst eingeschätzt)](https://img.shields.io/badge/Quality%20Scale-Bronze%20%C2%B7%20selbst%20eingesch%C3%A4tzt-cd7f32)](#qualitätsstufe)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/xaxix/smart-battery-planner)](https://github.com/xaxix/smart-battery-planner/releases)
 [![Community Forum](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-41BDF5?logo=home-assistant&logoColor=white)](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
@@ -582,6 +583,21 @@ then remove it in HACS and restart. Questions and experiences are welcome in the
 [Home Assistant Community thread](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
 
 ## Development
+
+### Qualitätsstufe
+
+Home Assistant bewertet Integrationen mit der
+[Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/) (Bronze, Silber,
+Gold, Platin). Eingestuft werden dort nur Integrationen, die zu Home Assistant selbst gehören – für
+Integrationen aus HACS gibt es keine offizielle Einstufung. Das Abzeichen oben ist deshalb unsere
+**eigene Einschätzung**: Wir richten uns nach denselben Regeln und halten den Stand jeder Regel in
+[`quality_scale.yaml`](custom_components/smart_battery_planner/quality_scale.yaml) fest – erfüllt, offen
+oder mit Begründung nicht zutreffend. Nächstes Ziel: Silber.
+
+*Self-assessed: Home Assistant only grades core integrations; we follow the same rules and track each
+one in `quality_scale.yaml`.*
+
+### Tests
 
 ```bash
 pip install -r requirements_test.txt
