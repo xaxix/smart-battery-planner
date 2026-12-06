@@ -277,7 +277,7 @@ class SavingsTracker:
         pool_total = self.grid_pool_kwh + self.pv_pool_kwh
         if pool_total <= 1e-9:
             # No known origin (e.g. pools were reset): treat like PV energy.
-            saving = energy_out * price - needed_in * 0.0
+            saving = energy_out * price
             self.savings_pv += saving
             self.savings_today += saving
             return
