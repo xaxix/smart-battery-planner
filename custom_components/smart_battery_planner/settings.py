@@ -14,6 +14,12 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    require_admin,
+    websocket_command,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
@@ -318,12 +324,10 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_reset)
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
-@websocket_api.require_admin
+@websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
+@require_admin
 @callback
-def ws_entries(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+def ws_entries(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """All instances with the entities the panel shows."""
     entries = [
         {
@@ -347,13 +351,11 @@ def ws_entries(
     connection.send_result(msg["id"], {"entries": entries})
 
 
-@websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/settings", vol.Required("entry_id"): str}
-)
-@websocket_api.require_admin
-@websocket_api.async_response
+@websocket_command({vol.Required("type"): f"{DOMAIN}/settings", vol.Required("entry_id"): str})
+@require_admin
+@async_response
 async def ws_settings(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Form schema, current values and translation paths of every group."""
     if (entry := _entry(hass, msg["entry_id"])) is None:
@@ -377,7 +379,7 @@ async def ws_settings(
     connection.send_result(msg["id"], {"sections": groups})
 
 
-@websocket_api.websocket_command(
+@websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/save",
         vol.Required("entry_id"): str,
@@ -385,11 +387,9 @@ async def ws_settings(
         vol.Required("data"): dict,
     }
 )
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_save(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+@require_admin
+@async_response
+async def ws_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """Validate and store one group; the entry reloads with the new settings."""
     if (entry := _entry(hass, msg["entry_id"])) is None:
         connection.send_error(msg["id"], "not_found", "Entry not found")
@@ -419,18 +419,16 @@ async def ws_save(
     connection.send_result(msg["id"], {"errors": {}})
 
 
-@websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/diagnose", vol.Required("entry_id"): str}
-)
-@websocket_api.require_admin
-@websocket_api.async_response
+@websocket_command({vol.Required("type"): f"{DOMAIN}/diagnose", vol.Required("entry_id"): str})
+@require_admin
+@async_response
 async def ws_diagnose(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Setup checks and the explanation of the current plan."""
     entry = _entry(hass, msg["entry_id"])
     coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
-    if coordinator is None:
+    if entry is None or coordinator is None:
         connection.send_error(msg["id"], "not_found", "Entry not loaded")
         return
     fields = await source_fields(hass, entry)
@@ -449,14 +447,10 @@ def plan_rules(options: dict[str, Any], charge_once: bool) -> Rules:
     )
 
 
-@websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/timeline", vol.Required("entry_id"): str}
-)
-@websocket_api.require_admin
+@websocket_command({vol.Required("type"): f"{DOMAIN}/timeline", vol.Required("entry_id"): str})
+@require_admin
 @callback
-def ws_timeline(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """Planned blocks with reasons, and the wake-up attempts."""
     entry = _entry(hass, msg["entry_id"])
     coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
@@ -476,18 +470,16 @@ RESETS = {
 }
 
 
-@websocket_api.websocket_command(
+@websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/reset",
         vol.Required("entry_id"): str,
         vol.Required("what"): vol.In(list(RESETS)),
     }
 )
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_reset(
-    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
-) -> None:
+@require_admin
+@async_response
+async def ws_reset(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """Start savings, efficiency measurement or PV comparison from scratch."""
     entry = _entry(hass, msg["entry_id"])
     coordinator = getattr(entry, "runtime_data", None) if entry is not None else None

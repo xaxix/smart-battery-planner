@@ -646,10 +646,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self._last_soc = (soc, now)
             # Re-anchor only on a new report (or another source), so an old value
             # can not hide the drift.
-            anchor = (source, reported)
-            if self._estimator is not None and reported is not None and anchor != self._soc_anchor:
-                self._estimator.reset(soc, reported)
-                self._soc_anchor = anchor
+            if self._estimator is not None and reported is not None:
+                anchor = (source, reported)
+                if anchor != self._soc_anchor:
+                    self._estimator.reset(soc, reported)
+                    self._soc_anchor = anchor
             return soc, source
         if self._estimator is not None and (est := self._estimator.estimate(now)) is not None:
             return est, "estimated"
@@ -693,13 +694,15 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._apply_grid_friendly(data, slots, params)
 
     @staticmethod
-    def _charging_phases(flags: list[bool], plan: Plan, slots: list) -> list[bool]:
+    def _charging_phases(flags: list[bool], plan: Plan, slots: list[Slot]) -> list[bool]:
         """'When charging, fill up': planned charging blocks, grown to the whole cheap period."""
         planned = [p.action is Action.CHARGE for p in plan.slots]
         blocks = extend_blocks(planned, [slot.price for slot in slots])
         return [f or b for f, b in zip(flags, blocks, strict=True)]
 
-    def _charge_once_flags(self, slots: list, soc: float, params: BatteryParams) -> list[bool]:
+    def _charge_once_flags(
+        self, slots: list[Slot], soc: float, params: BatteryParams
+    ) -> list[bool]:
         """Cheapest window long enough to fill the battery once."""
         energy = max(0.0, params.max_soc - soc) * params.capacity_kwh / params.eta
         # One slot of headroom: the current slot is partly over, charging ramps up.
@@ -721,7 +724,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self._once_started = self._once_done = False
             self._schedule_save()
 
-    def _fill_flags(self, slots: list) -> list[bool]:
+    def _fill_flags(self, slots: list[Slot]) -> list[bool]:
         """Slots of phases that must end with a full battery (rules of the strategy)."""
         flags = [self._force_charge(s.price) for s in slots]
         mode = self.options.get(CONF_CHEAP_FILL, CheapFill.OFF)

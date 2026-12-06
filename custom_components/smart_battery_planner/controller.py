@@ -192,7 +192,7 @@ class BatteryController:
         """Switch grid charging on for a moment (wakes some batteries); True if sent."""
         entity_id = self.charge_switch
         state = self.hass.states.get(entity_id) if entity_id else None
-        if state is None or state.state != STATE_OFF:
+        if entity_id is None or state is None or state.state != STATE_OFF:
             return False  # already on (charging) or switch not reachable
         self._pulse_until = time.monotonic() + seconds
         await self._async_call(

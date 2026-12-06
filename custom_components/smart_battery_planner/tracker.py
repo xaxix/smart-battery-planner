@@ -23,6 +23,7 @@ median is used, which is robust against outliers.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, fields
 from datetime import date
 from statistics import median
@@ -382,7 +383,7 @@ def _average(kwh: float, cost: float) -> float | None:
 
 def project_stored_cost(
     tracker: SavingsTracker,
-    slots: list[_PlanSlot],
+    slots: Sequence[_PlanSlot],
     *,
     feed_in_price: float,
     efficiency: float,

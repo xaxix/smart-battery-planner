@@ -53,7 +53,9 @@ def _use_after(slots: list[PlannedSlot], index: int) -> PlannedSlot | None:
     return max(later, key=lambda s: s.price) if later else None
 
 
-def _charge_reason(block: list[PlannedSlot], use: PlannedSlot | None, rules: Rules) -> dict:
+def _charge_reason(
+    block: list[PlannedSlot], use: PlannedSlot | None, rules: Rules
+) -> dict[str, Any]:
     low = min(s.price for s in block)
     if rules.charge_once:
         return {"id": "charge_once"}
@@ -66,7 +68,9 @@ def _charge_reason(block: list[PlannedSlot], use: PlannedSlot | None, rules: Rul
     return {"id": "charge_fill"}
 
 
-def _hold_reason(block: list[PlannedSlot], use: PlannedSlot | None, min_soc: float) -> dict:
+def _hold_reason(
+    block: list[PlannedSlot], use: PlannedSlot | None, min_soc: float
+) -> dict[str, Any]:
     if block[0].soc_start <= min_soc + EMPTY:
         return {"id": "hold_empty"}
     if use is not None:
@@ -81,7 +85,7 @@ def block_reason(
     params: BatteryParams,
     rules: Rules,
     stored_cost: float | None,
-) -> dict:
+) -> dict[str, Any]:
     """Why the plan does what it does in slots[start:end]."""
     block = slots[start:end]
     action = block[0].action

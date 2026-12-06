@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.recorder import get_instance
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
@@ -63,13 +64,14 @@ class SourceError(HomeAssistantError):
 
 
 def _to_datetime(value: Any) -> datetime | None:
+    result: datetime | None
     if isinstance(value, datetime):
         result = value
     elif isinstance(value, str):
         result = dt_util.parse_datetime(value)
-        if result is None:
-            return None
     else:
+        return None
+    if result is None:
         return None
     if result.tzinfo is None:
         result = result.replace(tzinfo=dt_util.get_default_time_zone())
@@ -121,7 +123,7 @@ def parse_price_attributes(attributes: dict[str, Any], factor: float) -> PriceSe
             start = next((_to_datetime(item[k]) for k in _START_KEYS if k in item), None)
             end = next((_to_datetime(item[k]) for k in _END_KEYS if k in item), None)
             raw = next((item[k] for k in _PRICE_KEYS if k in item), None)
-            if start is None or start in seen:
+            if start is None or start in seen or raw is None:
                 continue
             try:
                 price = float(raw) * factor
@@ -169,7 +171,8 @@ async def _async_tibber(hass: HomeAssistant, home: str | None) -> PriceSeries:
         blocking=True,
         return_response=True,
     )
-    homes: dict[str, list[dict[str, Any]]] = (response or {}).get("prices", {})
+    data: Any = response or {}
+    homes: dict[str, list[dict[str, Any]]] = data.get("prices", {})
     if not homes:
         return []
     entries = homes.get(home) if home else None
@@ -188,10 +191,10 @@ async def _async_nordpool(hass: HomeAssistant, entry_id: str | None) -> PriceSer
     if not hass.services.has_service("nordpool", "get_prices_for_date"):
         raise SourceError("Nord Pool integration is not loaded")
     if not entry_id:
-        entries = hass.config_entries.async_entries("nordpool")
-        if not entries:
+        configured = hass.config_entries.async_entries("nordpool")
+        if not configured:
             raise SourceError("No Nord Pool config entry")
-        entry_id = entries[0].entry_id
+        entry_id = configured[0].entry_id
     today = dt_util.now().date()
     points: list[tuple[datetime, datetime | None, float]] = []
     for day in (today, today + timedelta(days=1)):
@@ -207,7 +210,8 @@ async def _async_nordpool(hass: HomeAssistant, entry_id: str | None) -> PriceSer
             if day == today:
                 raise SourceError(f"Nord Pool request failed: {err}") from err
             continue  # tomorrow not published yet
-        for entries in (response or {}).values():
+        areas: Any = response or {}
+        for entries in areas.values():
             if not isinstance(entries, list):
                 continue
             for item in entries:
@@ -420,7 +424,7 @@ async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any])
 
 def build_profile(
     profile: LoadProfile,
-    stats: dict[str, list[dict[str, Any]]],
+    stats: Mapping[str, Sequence[Mapping[str, Any]]],
     signs: dict[str, float],
     grid: str,
     now: datetime,

@@ -32,6 +32,7 @@ from .const import (
 )
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import SmartBatteryEntity
+from .planner import PlannedSlot
 from .pv_learning import MIN_DAYS
 from .tracker import project_stored_cost
 
@@ -72,7 +73,8 @@ def _target_soc(c: SmartBatteryCoordinator) -> float | None:
     """Planned SoC at the end of the current or next charge block."""
     for block in c.data.plan.blocks():
         if block["action"] is Action.CHARGE:
-            return round(block["soc_end"] * 100, 1)
+            soc_end: float = block["soc_end"]
+            return round(soc_end * 100, 1)
     return None
 
 
@@ -150,7 +152,7 @@ def _own_entity_id(c: SmartBatteryCoordinator, key: str) -> str | None:
     return er.async_get(c.hass).async_get_entity_id("sensor", DOMAIN, unique_id)
 
 
-def _stored_cost(c: SmartBatteryCoordinator, slots: list) -> list[float | None]:
+def _stored_cost(c: SmartBatteryCoordinator, slots: list[PlannedSlot]) -> list[float | None]:
     """Planned average cost of the stored energy (per slot start + plan end)."""
     values = project_stored_cost(
         c.tracker,
@@ -162,7 +164,7 @@ def _stored_cost(c: SmartBatteryCoordinator, slots: list) -> list[float | None]:
     return [None if v is None else round(v, 4) for v in values]
 
 
-def _slot_hours(slot: Any) -> float:
+def _slot_hours(slot: PlannedSlot) -> float:
     """Slot duration in hours."""
     return (slot.end - slot.start).total_seconds() / 3600
 

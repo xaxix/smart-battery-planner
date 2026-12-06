@@ -447,8 +447,10 @@ def _tibber_power(cands: list[_Candidate]) -> tuple[str | None, str | None]:
 def _number_max(hass: HomeAssistant, entity_id: str | None) -> float | None:
     if not entity_id or (state := hass.states.get(entity_id)) is None:
         return None
+    if (raw := state.attributes.get("max")) is None:
+        return None
     try:
-        value = float(state.attributes.get("max"))
+        value = float(raw)
     except (TypeError, ValueError):
         return None
     unit = state.attributes.get("unit_of_measurement")

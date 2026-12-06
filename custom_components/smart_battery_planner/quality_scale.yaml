@@ -115,5 +115,7 @@ rules:
     status: exempt
     comment: No HTTP requests of its own.
   strict-typing:
-    status: todo
-    comment: mypy --strict reports 66 findings (mostly missing type parameters and Any returns).
+    status: done
+    comment: >-
+      mypy --strict passes without findings (configured in pyproject.toml, checked in CI); custom
+      integrations are not listed in core's .strict-typing file.

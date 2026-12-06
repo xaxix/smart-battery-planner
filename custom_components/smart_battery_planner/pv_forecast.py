@@ -7,13 +7,14 @@ production of the past days from the long term statistics.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 import logging
 from typing import Any
 
-from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -165,7 +166,7 @@ class PvForecastCorrector:
         self.evaluate(dt_util.now().date().isoformat())
 
 
-def sum_hourly(stats: dict[str, list[dict[str, Any]]], day: str) -> dict[int, float]:
+def sum_hourly(stats: Mapping[str, Sequence[Mapping[str, Any]]], day: str) -> dict[int, float]:
     """Sum hourly means of all entities per local hour of ``day``."""
     hours: dict[int, float] = {}
     for rows in stats.values():

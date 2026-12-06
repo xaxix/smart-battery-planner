@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import math
+from typing import Any
 
 from .const import Action
 
@@ -98,9 +99,9 @@ class Plan:
         """Slot that is active now (first slot)."""
         return self.slots[0] if self.slots else None
 
-    def blocks(self) -> list[dict]:
+    def blocks(self) -> list[dict[str, Any]]:
         """Compress the slot list into contiguous action blocks."""
-        result: list[dict] = []
+        result: list[dict[str, Any]] = []
         for slot in self.slots:
             if result and result[-1]["action"] == slot.action:
                 block = result[-1]
@@ -126,7 +127,8 @@ class Plan:
         """Start of the next block with the given action (excluding the current one)."""
         for block in self.blocks()[1:]:
             if block["action"] == action:
-                return block["start"]
+                start: datetime = block["start"]
+                return start
         return None
 
 

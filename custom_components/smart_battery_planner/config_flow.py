@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -267,7 +267,7 @@ def schema_defaults(schema: vol.Schema) -> dict[str, Any]:
     return {
         str(marker): marker.default()
         for marker in schema.schema
-        if isinstance(marker, vol.Marker) and marker.default is not vol.UNDEFINED
+        if isinstance(marker, vol.Optional | vol.Required) and callable(marker.default)
     }
 
 
@@ -290,10 +290,10 @@ def _number(minimum: float, maximum: float, step: float, unit: str | None = None
 
 
 def _entity(domains: list[str], device_class: str | list[str] | None = None) -> EntitySelector:
-    config: dict[str, Any] = {"domain": domains}
+    config = EntitySelectorConfig(domain=domains)
     if device_class:
         config["device_class"] = device_class
-    return EntitySelector(EntitySelectorConfig(**config))
+    return EntitySelector(config)
 
 
 POWER_SENSOR = _entity(["sensor"], "power")
@@ -617,7 +617,7 @@ WATT_UNITS = frozenset({"W"})
 
 
 def _check_unit(
-    hass: HomeAssistant, entity_ids: str | list[str] | None, allowed: frozenset, error: str
+    hass: HomeAssistant, entity_ids: str | list[str] | None, allowed: frozenset[str], error: str
 ) -> str | None:
     """Return the error key if an entity reports a unit that is not allowed."""
     if not entity_ids:
@@ -746,6 +746,9 @@ class _FlowMixin:
 
     hass: HomeAssistant
     _data: dict[str, Any]
+    # Provided by the config and the options flow classes of Home Assistant.
+    async_show_form: Callable[..., ConfigFlowResult]
+    add_suggested_values_to_schema: Callable[[vol.Schema, Mapping[str, Any] | None], vol.Schema]
 
     def _merge(self, keys: vol.Schema, user_input: dict[str, Any]) -> None:
         for marker in keys.schema:
@@ -772,7 +775,7 @@ class _FlowMixin:
         schema: vol.Schema,
         errors: dict[str, str] | None = None,
         placeholders: dict[str, str] | None = None,
-    ):
+    ) -> ConfigFlowResult:
         errors = dict(errors or {})
         suggestions = schema_defaults(schema) | self._data
         schema = sectioned(schema)
@@ -784,9 +787,9 @@ class _FlowMixin:
         for key in [k for k in errors if k != "base" and k not in visible]:
             # Never attach an error to a field the user can not see.
             errors["base"] = errors.pop(key)
-        return self.async_show_form(  # type: ignore[attr-defined]
+        return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(schema, suggestions),  # type: ignore[attr-defined]
+            data_schema=self.add_suggested_values_to_schema(schema, suggestions),
             errors=errors,
             description_placeholders=placeholders,
         )
