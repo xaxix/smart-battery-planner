@@ -79,6 +79,9 @@ const TEXT = {
     no: "aus",
     pvAccuracy: "PV-Prognose",
     pvLearning: "lernt: {days}/{needed} Tage",
+    effLearning: "misst: {samples}/{needed}",
+    effCycle: "nächste Messung: {progress} %",
+    effSamples: "aus {samples} Messungen",
     pvMeasured: "gemessen / Prognose",
     diagGroups: {
       charge: "Laden aus dem Netz – warum (nicht)?",
@@ -226,6 +229,9 @@ const TEXT = {
     no: "off",
     pvAccuracy: "PV forecast",
     pvLearning: "learning: {days}/{needed} days",
+    effLearning: "measuring: {samples}/{needed}",
+    effCycle: "next measurement: {progress} %",
+    effSamples: "from {samples} measurements",
     pvMeasured: "measured / forecast",
     diagGroups: {
       charge: "Charging from the grid – why (not)?",
@@ -692,7 +698,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       tile(t.storedCost, this._format(e.stored_cost), t.storedCostHint),
       tile(t.savingsToday, this._format(e.savings_today)),
       tile(t.savingsTotal, this._format(e.savings_total), this._since(e.savings_total)),
-      tile(t.efficiency, this._format(e.efficiency)),
+      this._efficiencyTile(e, tile),
       this._pvTile(e, tile),
     ].join("");
     this._renderModeSelect(tiles.querySelector(".mode"));
@@ -705,6 +711,19 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (!reset) return "";
     const day = new Date(reset).toLocaleDateString(this._hass.locale?.language || undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
     return fill(this._t.since, { day });
+  }
+
+  _efficiencyTile(e, tile) {
+    const t = this._t;
+    const state = e.efficiency && this._hass.states[e.efficiency];
+    const a = state ? state.attributes : {};
+    if (!state || a.progress === undefined) return tile(t.efficiency, this._format(e.efficiency));
+    const samples = (a.samples || []).length;
+    const needed = a.samples_needed ?? 2;
+    if (samples >= needed) return tile(t.efficiency, this._format(e.efficiency), fill(t.effSamples, { samples }));
+    const cycle = fill(t.effCycle, { progress: a.progress });
+    const known = !["unknown", "unavailable"].includes(state.state);
+    return tile(t.efficiency, fill(t.effLearning, { samples, needed }), known ? `${this._format(e.efficiency)} · ${cycle}` : cycle);
   }
 
   _pvTile(e, tile) {

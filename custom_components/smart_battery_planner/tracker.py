@@ -46,6 +46,8 @@ class EfficiencyEstimator:
 
     anchors: dict[str, list[float]] = field(default_factory=dict)
     samples: list[float] = field(default_factory=list)
+    # How far the running cycle got towards the next sample (0..1).
+    progress: float = 0.0
 
     @property
     def value(self) -> float | None:
@@ -70,21 +72,25 @@ class EfficiencyEstimator:
         current = [charged_total, discharged_total]
         if pv_total is not None:
             current.append(pv_total)
+        threshold = max(0.05, usable_kwh * MIN_THROUGHPUT_FRACTION)
         anchor = self.anchors.get(key)
         if anchor is None or len(anchor) != len(current):
             self.anchors[key] = current
+            self.progress = self._progress(current, threshold)
             return None
         energy_in = charged_total - anchor[0]
         energy_out = discharged_total - anchor[1]
         if energy_in < 0 or energy_out < 0:
             # Counter reset: start over.
             self.anchors = {key: current}
+            self.progress = 0.0
             return None
-        threshold = max(0.05, usable_kwh * MIN_THROUGHPUT_FRACTION)
         if energy_in < threshold or energy_out < threshold:
+            self.progress = self._progress(current, threshold)
             return None
         # Every anchor shares this interval; start fresh to keep samples independent.
         self.anchors = {key: current}
+        self.progress = 0.0
         if pv_total is not None and pv_total - anchor[2] > PV_MAX_SHARE * energy_in:
             return None  # PV distorted this cycle
         sample = energy_out / energy_in
@@ -93,6 +99,19 @@ class EfficiencyEstimator:
         self.samples.append(round(sample, 4))
         del self.samples[:-MAX_SAMPLES]
         return sample
+
+    def _progress(self, current: list[float], threshold: float) -> float:
+        """Share of the throughput needed for a sample, best of all anchors.
+
+        A sample also needs the battery back at the anchor's state of charge, so
+        100 % means: waiting for that state of charge.
+        """
+        best = 0.0
+        for anchor in self.anchors.values():
+            if len(anchor) == len(current):
+                done = min(current[0] - anchor[0], current[1] - anchor[1])
+                best = max(best, done / threshold)
+        return round(min(1.0, best), 2)
 
 
 @dataclass(slots=True)
@@ -416,6 +435,7 @@ class SavingsTracker:
             # Anchors of older versions may hold counter values of hours ago.
             anchors=dict(eff_data.get("anchors", {})) if fresh_anchors else {},
             samples=list(eff_data.get("samples", [])),
+            progress=float(eff_data.get("progress", 0.0)) if fresh_anchors else 0.0,
         )
         known["anchors_version"] = 1
         return cls(**known)

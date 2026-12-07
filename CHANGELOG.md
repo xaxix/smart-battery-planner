@@ -11,6 +11,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Zähler der Batterie, weil auch die Verluste im Ladegerät mitzählen, und klappt auch, wenn die Batterie
   ihre Zähler nicht mehr meldet. Durchläufe mit nennenswerter Sonne werden übersprungen. Die bisherige
   Messung beginnt dabei einmal neu.
+- **Fortschritt der Wirkungsgrad-Messung:** Solange noch gemessen wird, zeigt die Kachel *Gemessener
+  Wirkungsgrad* in der Seitenleiste, wie viele Messungen schon vorliegen und wie weit die nächste ist –
+  z. B. „misst: 1/2“ und „nächste Messung: 60 %“. Bei 100 % fehlt nur noch, dass die Batterie wieder
+  auf den Ladestand vom Beginn kommt.
 
 ### Behoben
 - **Wirkungsgrad blieb nach Neustarts unbekannt oder unplausibel:** Nach einem Neustart von Home

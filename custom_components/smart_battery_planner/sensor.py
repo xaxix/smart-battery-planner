@@ -261,7 +261,11 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
             if c.tracker.efficiency.value is None
             else round(c.tracker.efficiency.value * 100, 1)
         ),
-        attr_fn=lambda c: {"samples": [round(s * 100, 1) for s in c.tracker.efficiency.samples]},
+        attr_fn=lambda c: {
+            "samples": [round(s * 100, 1) for s in c.tracker.efficiency.samples],
+            "samples_needed": 2,
+            "progress": round(c.tracker.efficiency.progress * 100),
+        },
     ),
     SmartBatterySensorDescription(
         key="planning_efficiency",
@@ -360,6 +364,7 @@ class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
             "plan",
             "forecast",
             "samples",
+            "progress",
             "factors",
             "next_charge",
             "next_discharge",

@@ -141,3 +141,26 @@ async def test_restart_does_not_count_the_old_counter(hass: HomeAssistant, hass_
     coordinator = entry.runtime_data
     assert coordinator.counter_seen == (dt_util.parse_datetime(seen), 0.64)
     assert "40" not in coordinator.tracker.efficiency.anchors
+
+
+def test_progress_of_the_running_cycle() -> None:
+    estimator = EfficiencyEstimator()
+    estimator.update(50, 0.0, 0.0, 2.0)
+    assert estimator.progress == 0.0
+    estimator.update(90, 0.8, 0.0, 2.0)  # charged, nothing discharged yet
+    assert estimator.progress == 0.0
+    estimator.update(60, 0.8, 0.5, 2.0)
+    assert estimator.progress == 0.5
+    estimator.update(50, 1.2, 1.1, 2.0)  # back at 50 %: sample taken
+    assert estimator.samples == [0.9167]
+    assert estimator.progress == 0.0
+    estimator.update(40, 1.2, 1.4, 2.0)  # new anchor at 40 %, only 0.3 out since 50 %
+    assert estimator.progress == 0.0
+
+
+def test_progress_survives_restart() -> None:
+    tracker = SavingsTracker(anchors_version=1)
+    tracker.efficiency.update(50, 0.0, 0.0, 2.0)
+    tracker.efficiency.update(60, 0.8, 0.5, 2.0)
+    restored = SavingsTracker.from_dict(tracker.as_dict())
+    assert restored.efficiency.progress == 0.5
