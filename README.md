@@ -229,9 +229,10 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   Ersparnis, mit Summenzeilen. Vergangenes stammt aus dem Verlauf von Home Assistant (Standard:
   10 Tage), Kommendes aus dem aktuellen Plan: geplante Zeilen tragen ein Uhr-Symbol, sind farbig
   hinterlegt und durch die Linie *Jetzt* getrennt; darunter steht jeweils der **Grund**, z. B.
-  „Günstig laden für die teuren Stunden ab 18:00“. Zeitraum *Gestern*, *Heute*, *Morgen*, *7 Tage* oder
-  *30 Tage*; filtern nach *Vergangenheit* / *Planung*, nach Aktion oder *Nur mit Energiefluss*,
-  sortieren per Klick auf jede Spalte. Aufweckversuche erscheinen als eigene Zeilen.
+  „Günstig laden für die teuren Stunden ab 18:00“. Zeitraum *Letzte 30 Tage*, *Letzte 7 Tage*,
+  *Gestern*, *Heute*, *Morgen*, *Nächste 2 Tage* oder ein eigener *Zeitraum* (von–bis); filtern
+  nach *Vergangenheit* / *Planung*, nach Aktion oder *Nur mit Energiefluss*, sortieren per Klick auf
+  jede Spalte. Aufweckversuche erscheinen als eigene Zeilen.
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
   Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
   *PV & Prognose*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit

@@ -38,7 +38,9 @@ const TEXT = {
     sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert", assumed: "Angenommen: leer (kein Wert)" },
     history: "Verlauf & Planung",
     actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken" },
-    ranges: { yesterday: "Gestern", today: "Heute", tomorrow: "Morgen", week: "7 Tage", month: "30 Tage" },
+    ranges: { month: "Letzte 30 Tage", week: "Letzte 7 Tage", yesterday: "Gestern", today: "Heute", tomorrow: "Morgen", next2: "Nächste 2 Tage", custom: "Zeitraum" },
+    rangeFrom: "Von",
+    rangeTo: "Bis",
     scopes: { past: "Vergangenheit", plan: "Planung" },
     onlyEnergy: "Nur mit Energiefluss",
     columns: { start: "Beginn", end: "Ende", duration: "Dauer", action: "Aktion", soc: "Ladestand",
@@ -188,7 +190,9 @@ const TEXT = {
     sources: { sensor: "Sensor", fallback: "Second sensor", estimated: "Estimated", stale: "Last value", assumed: "Assumed: empty (no value)" },
     history: "History & plan",
     actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV", w: "Wake up" },
-    ranges: { yesterday: "Yesterday", today: "Today", tomorrow: "Tomorrow", week: "7 days", month: "30 days" },
+    ranges: { month: "Last 30 days", week: "Last 7 days", yesterday: "Yesterday", today: "Today", tomorrow: "Tomorrow", next2: "Next 2 days", custom: "Date range" },
+    rangeFrom: "From",
+    rangeTo: "To",
     scopes: { past: "Past", plan: "Plan" },
     onlyEnergy: "Only with energy flow",
     columns: { start: "Start", end: "End", duration: "Duration", action: "Action", soc: "State of charge",
@@ -335,15 +339,31 @@ const ACTION_CODES = { charge: "c", hold: "h", discharge: "d", feed_in: "f" };
 const ACTION_COLORS = { c: "#1e88e5", h: "#90caf9", d: "#fb8c00", f: "#26a69a", w: "#9e9e9e" };
 const DAY_MS = 86400000;
 
-// [start, end] of a range; today and tomorrow reach into the plan.
-const rangeWindow = function rangeWindow(range) {
+// Local "YYYY-MM-DD" of a time (value of a date input) and back to local midnight.
+const dateValue = function dateValue(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const dateStart = function dateStart(value) {
+  const [y, m, d] = String(value).split("-").map(Number);
+  return new Date(y, m - 1, d).getTime();
+};
+
+// [start, end] of a range; today, tomorrow and the next days reach into the plan.
+// "custom": whole days from..to (date input values, swapped if reversed).
+const rangeWindow = function rangeWindow(range, from, to) {
   const now = Date.now();
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
   const today = midnight.getTime();
+  if (range === "custom" && from && to) {
+    const [a, b] = [dateStart(from), dateStart(to)].sort((x, y) => x - y);
+    return [a, dateStart(dateValue(b + 1.5 * DAY_MS))]; // end of day b, DST-safe
+  }
   const windows = {
     yesterday: [today - DAY_MS, today],
     tomorrow: [today + DAY_MS, today + 2 * DAY_MS],
+    next2: [now, now + 2 * DAY_MS],
     week: [now - 7 * DAY_MS, now],
     month: [now - 30 * DAY_MS, now],
   };
@@ -565,6 +585,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
         .chips { display: flex; flex-wrap: wrap; gap: 6px; }
         .chip { font: inherit; font-size: .9em; line-height: 1.2; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer; }
+        .dates { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9em; }
+        .dates input { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); color-scheme: light dark; }
         .chip.on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
         .chip .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
         .table-wrap { overflow-x: auto; background: var(--card-background-color); border-radius: 12px; box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.12)); }
@@ -860,7 +882,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   async _renderHistory(main) {
     const t = this._t;
     this._hist = this._hist || {
-      range: "today", actions: new Set(ACTIONS), scopes: new Set(["past", "plan"]), onlyEnergy: false, sort: "start", desc: false,
+      range: "today", from: dateValue(Date.now() - 7 * DAY_MS), to: dateValue(Date.now()), actions: new Set(ACTIONS), scopes: new Set(["past", "plan"]), onlyEnergy: false, sort: "start", desc: false,
     };
     const h = this._hist;
     const chips = (items, active) =>
@@ -868,6 +890,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const actions = ACTIONS.filter((c) => c !== "w" || (h.rows || []).some((r) => r.code === "w"));
     main.innerHTML = `<div class="controls">
         <div class="chips range">${chips(Object.entries(t.ranges), (k) => k === h.range)}</div>
+        ${h.range === "custom" ? `<div class="dates"><label>${esc(t.rangeFrom)} <input type="date" class="from" value="${h.from}"></label>
+          <label>${esc(t.rangeTo)} <input type="date" class="to" value="${h.to}"></label></div>` : ""}
         <div class="chips scope">${chips(Object.entries(t.scopes), (k) => h.scopes.has(k))}</div>
         <div class="chips act-filter">${chips(actions.map((c) => [c, this._actionLabel(c), ACTION_COLORS[c]]), (k) => h.actions.has(k))}</div>
         <div class="chips energy">${chips([["energy", t.onlyEnergy]], () => h.onlyEnergy)}</div>
@@ -875,12 +899,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       <div class="muted">${esc(t.historyHint)}</div>`;
     const toggle = (set, key) => (set.has(key) ? set.delete(key) : set.add(key));
     main.querySelectorAll(".range .chip").forEach((b) => b.addEventListener("click", () => { h.range = b.dataset.key; h.rows = null; this._renderHistory(main); }));
+    main.querySelectorAll(".dates input").forEach((input) => input.addEventListener("change", () => {
+      if (!input.value) return;
+      h[input.classList.contains("from") ? "from" : "to"] = input.value;
+      this._renderHistory(main);
+    }));
     main.querySelectorAll(".scope .chip").forEach((b) => b.addEventListener("click", () => { toggle(h.scopes, b.dataset.key); this._renderHistory(main); }));
     main.querySelectorAll(".act-filter .chip").forEach((b) => b.addEventListener("click", () => { toggle(h.actions, b.dataset.key); this._renderHistory(main); }));
     main.querySelector(".energy .chip").addEventListener("click", () => { h.onlyEnergy = !h.onlyEnergy; this._renderHistory(main); });
-    if (!h.rows || h.rowsFor !== `${this._entryId}:${h.range}`) {
-      h.rows = await this._loadTimeline(h.range);
-      h.rowsFor = `${this._entryId}:${h.range}`;
+    const rowsFor = `${this._entryId}:${h.range}${h.range === "custom" ? `:${h.from}:${h.to}` : ""}`;
+    if (!h.rows || h.rowsFor !== rowsFor) {
+      h.rows = await this._loadTimeline(...rangeWindow(h.range, h.from, h.to));
+      h.rowsFor = rowsFor;
       if (h.rows.some((r) => r.code === "w")) return this._renderHistory(main);
     }
     this._renderHistoryTable(main.querySelector(".table-wrap"));
@@ -891,8 +921,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   }
 
   // Past rows from the recorder, planned rows and wake-ups from the integration.
-  async _loadTimeline(range) {
-    const [start, end] = rangeWindow(range);
+  async _loadTimeline(start, end) {
     const now = Date.now();
     let timeline = { planned: [], wakes: [] };
     try {

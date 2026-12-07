@@ -15,6 +15,14 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Wirkungsgrad* in der Seitenleiste, wie viele Messungen schon vorliegen und wie weit die nächste ist –
   z. B. „misst: 1/2“ und „nächste Messung: 60 %“. Bei 100 % fehlt nur noch, dass die Batterie wieder
   auf den Ladestand vom Beginn kommt.
+- **Verlauf & Planung: eigener Zeitraum und die nächsten 2 Tage:** Neben den festen Zeiträumen gibt es
+  jetzt *Nächste 2 Tage* (der ganze Plan ab jetzt) und *Zeitraum*, mit dem du Beginn und Ende per Datum
+  wählst – z. B. „vom 1. bis 5. Dezember“.
+
+### Geändert
+- **Klarere Zeitraum-Knöpfe in Verlauf & Planung:** *7 Tage* und *30 Tage* heißen jetzt *Letzte 7 Tage*
+  und *Letzte 30 Tage* und stehen vorne, sodass die Knöpfe von der Vergangenheit bis in die Zukunft
+  geordnet sind.
 
 ### Behoben
 - **Wirkungsgrad blieb nach Neustarts unbekannt oder unplausibel:** Nach einem Neustart von Home
