@@ -652,13 +652,22 @@ sie trotzdem, regelt meist noch etwas anderes dieselbe Leistung:
 
 ### Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt
 
-Beide brauchen die **Energiezähler „geladen“ und „entladen“** der Batterie (Bereich *Messung &
-Prognose*) – Sensoren in kWh, die nur ansteigen.
+Die **Ersparnis** braucht die **Energiezähler „geladen“ und „entladen“** der Batterie (Bereich
+*Messung & Prognose*) – Sensoren in kWh, die nur ansteigen. Sie zählt, sobald die Batterie nach der
+Einrichtung Energie abgibt.
 
-- **Ersparnis** zählt, sobald die Batterie nach der Einrichtung Energie abgibt.
-- **Wirkungsgrad:** Ein Messwert entsteht, wenn die Batterie einen Ladestand erneut erreicht und
-  dazwischen mindestens die halbe nutzbare Kapazität geladen und entladen hat – meist nach ein bis zwei
-  vollen Zyklen. Bis dahin plant die Integration mit dem eingetragenen Wirkungsgrad.
+Den **Wirkungsgrad** misst die Integration bevorzugt an deinen **Mess-Steckdosen**: Sind
+*AC-Ladeleistung der Batterie* (Steckdose vor dem Ladegerät) und *Wechselrichter-Ausgangsleistung*
+eingetragen, vergleicht sie, was aus dem Netz hineingeht und was am Wechselrichter wieder herauskommt –
+abzüglich der PV-Erzeugung. Das ist genauer als die Zähler der Batterie, die Verluste im Ladegerät oft
+nicht mitzählen. Ohne Steckdosen nutzt sie die Energiezähler der Batterie.
+
+- Ein Messwert entsteht, wenn die Batterie einen Ladestand erneut erreicht und dazwischen mindestens die
+  halbe nutzbare Kapazität geladen und entladen hat – meist nach ein bis zwei vollen Zyklen.
+- Durchläufe mit nennenswerter Sonne (mehr als ein Zehntel der geladenen Energie) werden übersprungen,
+  weil sich PV- und Batteriestrom am Wechselrichter nicht sauber trennen lassen. Im Winter geht es daher
+  meist schneller als im Sommer.
+- Bis zum zweiten Messwert plant die Integration mit dem eingetragenen Wirkungsgrad.
 
 ### Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0
 

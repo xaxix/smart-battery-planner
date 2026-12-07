@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.2.9] – 2026-12-07
+
+### Neu
+- **Wirkungsgrad aus deinen Mess-Steckdosen:** Hast du *AC-Ladeleistung der Batterie* (Steckdose vor
+  dem Ladegerät) und *Wechselrichter-Ausgangsleistung* eingetragen, misst die Integration den
+  Wirkungsgrad jetzt selbst an diesen Steckdosen – ganz ohne dein Zutun. Das ist ehrlicher als die
+  Zähler der Batterie, weil auch die Verluste im Ladegerät mitzählen, und klappt auch, wenn die Batterie
+  ihre Zähler nicht mehr meldet. Durchläufe mit nennenswerter Sonne werden übersprungen. Die bisherige
+  Messung beginnt dabei einmal neu.
+
+### Behoben
+- **Wirkungsgrad blieb nach Neustarts unbekannt oder unplausibel:** Nach einem Neustart von Home
+  Assistant zählte der alte Stand der Batteriezähler fälschlich als frische Änderung. Das ist behoben.
+
 ## [1.2.8] – 2026-12-06
 
 ### Geändert

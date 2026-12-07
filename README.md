@@ -187,7 +187,9 @@ Was du dabei erwarten kannst:
   Grundlast (Standard 300 W).
 - **Wirkungsgrad:** Der erste Messwert entsteht, sobald die Batterie einen Ladestand wieder erreicht und
   dazwischen mindestens die halbe Kapazität geladen und entladen hat – meist nach ein bis zwei vollen
-  Zyklen. Bis dahin gilt der eingetragene Wert (Standard 85 %).
+  Zyklen. Mit Mess-Steckdosen misst die Integration an der Steckdose statt an den Zählern der Batterie
+  ([FAQ](FAQ.md#ersparnis-bleibt-bei-0-oder-der-wirkungsgrad-fehlt)). Bis dahin gilt der eingetragene
+  Wert (Standard 85 %).
 - **Ersparnis:** zählt ab der Einrichtung, sobald Energie aus der Batterie kommt.
 
 ## Modi und Aktionen
@@ -482,7 +484,10 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
   AC-Ladeleistung, aus den stündlichen Mittelwerten des Verlaufs. Stunden, in denen einer dieser Werte
   fehlt, werden ausgelassen.
 - **Wirkungsgrad:** Erreicht die Batterie einen Ladestand erneut, ergibt `entladen ÷ geladen` im
-  Zeitraum dazwischen den echten Gesamtwirkungsgrad. Verwendet wird der Median der letzten Messungen.
+  Zeitraum dazwischen den echten Gesamtwirkungsgrad. Mit *AC-Ladeleistung der Batterie* und
+  *Wechselrichter-Ausgangsleistung* zählt die Integration selbst an den Steckdosen mit (Ausgang minus
+  PV-Erzeugung; Durchläufe mit nennenswerter Sonne werden übersprungen), sonst nimmt sie die
+  Energiezähler der Batterie. Verwendet wird der Median der letzten Messungen.
 - **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach
   einem Aussetzer wieder vorliegt.
 - **Ladestand bei Verbindungsabbrüchen:** Liefern Haupt- und zweiter Sensor einen Wert, gilt der zuletzt

@@ -36,6 +36,8 @@ SOC_RISE = 0.015  # SoC rise that counts as charging (one 1 % step is jitter)
 POOL_TOLERANCE = 0.15  # of capacity: pools may exceed the SoC content by this much
 MIN_VALID_EFFICIENCY = 0.5
 MAX_VALID_EFFICIENCY = 1.0
+# AC measurement: PV energy may be at most this share of the charged energy.
+PV_MAX_SHARE = 0.1
 
 
 @dataclass(slots=True)
@@ -56,25 +58,36 @@ class EfficiencyEstimator:
         charged_total: float,
         discharged_total: float,
         usable_kwh: float,
+        pv_total: float | None = None,
     ) -> float | None:
-        """Feed new readings; return a new sample if one was completed."""
+        """Feed new readings; return a new sample if one was completed.
+
+        ``pv_total``: PV energy so far, for measurements on the AC side - a sample
+        is only valid while PV hardly contributed (it would charge the battery
+        unmeasured or pass through the inverter).
+        """
         key = str(round(soc_percent))
+        current = [charged_total, discharged_total]
+        if pv_total is not None:
+            current.append(pv_total)
         anchor = self.anchors.get(key)
-        if anchor is None:
-            self.anchors[key] = [charged_total, discharged_total]
+        if anchor is None or len(anchor) != len(current):
+            self.anchors[key] = current
             return None
         energy_in = charged_total - anchor[0]
         energy_out = discharged_total - anchor[1]
         if energy_in < 0 or energy_out < 0:
             # Counter reset: start over.
-            self.anchors = {key: [charged_total, discharged_total]}
+            self.anchors = {key: current}
             return None
         threshold = max(0.05, usable_kwh * MIN_THROUGHPUT_FRACTION)
         if energy_in < threshold or energy_out < threshold:
             return None
-        sample = energy_out / energy_in
         # Every anchor shares this interval; start fresh to keep samples independent.
-        self.anchors = {key: [charged_total, discharged_total]}
+        self.anchors = {key: current}
+        if pv_total is not None and pv_total - anchor[2] > PV_MAX_SHARE * energy_in:
+            return None  # PV distorted this cycle
+        sample = energy_out / energy_in
         if not MIN_VALID_EFFICIENCY <= sample <= MAX_VALID_EFFICIENCY:
             return None
         self.samples.append(round(sample, 4))
@@ -112,6 +125,8 @@ class SavingsTracker:
     # 1: efficiency anchors are only taken with fresh counters (older ones are dropped)
     anchors_version: int = 0
     initialized: bool = False
+    # Energy measured on the AC side (smart plugs): charged in, battery out, PV (kWh).
+    ac_totals: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
     efficiency: EfficiencyEstimator = field(default_factory=EfficiencyEstimator)
 
     @property
@@ -142,13 +157,24 @@ class SavingsTracker:
         capacity_kwh: float,
         min_soc: float,
         counters_fresh: bool = True,
+        ac_efficiency: bool = False,
     ) -> None:
         """Process new counter readings (kWh totals).
 
         ``counters_fresh``: the battery counters changed recently - only then do
         they belong to the current state of charge (efficiency measurement).
+        ``ac_efficiency``: measure the efficiency from the AC totals (smart plugs)
+        instead of the battery counters.
         """
         self._roll_day(today)
+        self._measure_efficiency(
+            soc,
+            charged_total,
+            discharged_total,
+            capacity_kwh,
+            ac=ac_efficiency,
+            fresh=counters_fresh,
+        )
         if charged_total is None or discharged_total is None:
             return
         if not self.initialized:
@@ -165,8 +191,6 @@ class SavingsTracker:
         self.last_discharged = discharged_total
         self.last_grid_charged = grid_charged_total
 
-        if soc is not None and counters_fresh:
-            self.efficiency.update(soc * 100, charged_total, discharged_total, capacity_kwh)
         grid_part, pv_part = self._split_charge(
             d_charge, d_grid, grid_charging_active, capacity_kwh
         )
@@ -183,6 +207,30 @@ class SavingsTracker:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
             self.pv_pool_kwh = self.pv_pool_cost = 0.0
+
+    def _measure_efficiency(
+        self,
+        soc: float | None,
+        charged_total: float | None,
+        discharged_total: float | None,
+        capacity_kwh: float,
+        *,
+        ac: bool,
+        fresh: bool,
+    ) -> None:
+        """Feed the efficiency estimator from the AC totals or the battery counters."""
+        if soc is None:
+            return
+        if ac:
+            energy_in, energy_out, pv = self.ac_totals
+            self.efficiency.update(soc * 100, energy_in, energy_out, capacity_kwh, pv)
+        elif (
+            fresh
+            and self.initialized
+            and charged_total is not None
+            and discharged_total is not None
+        ):
+            self.efficiency.update(soc * 100, charged_total, discharged_total, capacity_kwh)
 
     def _split_charge(
         self, d_charge: float, d_grid: float | None, grid_active: bool, capacity_kwh: float
@@ -344,6 +392,13 @@ class SavingsTracker:
         self.grid_pool_cost += missing * price
         if not fresh:
             self.ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.ahead_kwh + missing)
+
+    def add_ac(self, energy_in: float, energy_out: float, pv: float) -> None:
+        """Add energy measured on the AC side (kWh)."""
+        self.ac_totals = [
+            round(total + delta, 6)
+            for total, delta in zip(self.ac_totals, (energy_in, energy_out, pv), strict=True)
+        ]
 
     def as_dict(self) -> dict[str, Any]:
         """Serialize."""

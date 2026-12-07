@@ -1,0 +1,143 @@
+"""Efficiency measured with smart plugs (AC side) and counters after a restart."""
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from custom_components.smart_battery_planner.ac_meter import AcMeter
+from custom_components.smart_battery_planner.diagnose import efficiency_check
+from custom_components.smart_battery_planner.tracker import EfficiencyEstimator, SavingsTracker
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from .test_cov_coordinator import _setup
+from .test_init import _flat_tibber
+
+T0 = datetime(2026, 12, 7, 0, 0, tzinfo=dt_util.UTC)
+AC = {
+    "battery_ac_charge_power_entity": ["sensor.charger_w"],
+    "pv_power_entity": ["sensor.inverter_w"],
+    "pv_production_entity": ["sensor.pv_w"],
+}
+
+
+def test_meter_integrates_battery_share_only() -> None:
+    """Charging power in; inverter output minus PV out; long gaps are skipped."""
+    meter = AcMeter()
+    assert meter.sample(T0, 1000, 0, 0) == (0.0, 0.0, 0.0)  # first sample
+    assert meter.sample(T0 + timedelta(minutes=30), 0, 600, 100) == (0.5, 0.0, 0.0)
+    energy_in, energy_out, pv = meter.sample(T0 + timedelta(hours=1), 0, 0, 0)
+    assert (energy_in, round(energy_out, 3), round(pv, 3)) == (0.0, 0.25, 0.05)
+    assert meter.sample(T0 + timedelta(hours=3), 0, 0, 0) == (0.0, 0.0, 0.0)  # gap
+    assert meter.sample(T0 + timedelta(hours=3), 0, 0, 0) == (0.0, 0.0, 0.0)  # same time
+
+
+def _cycle(pv_during: float) -> float | None:
+    """Charge 2.5 kWh from 30 %, discharge 2.1 kWh back to 30 %."""
+    estimator = EfficiencyEstimator()
+    estimator.update(30, 0.0, 0.0, 4.0, 0.0)
+    estimator.update(90, 2.5, 0.0, 4.0, 0.0)
+    return estimator.update(30, 2.5, 2.1, 4.0, pv_during)
+
+
+def test_sample_only_without_much_pv() -> None:
+    """A cycle counts while PV stayed below 10 % of the charged energy."""
+    assert _cycle(0.1) == pytest.approx(0.84)
+    assert _cycle(0.5) is None
+
+
+def test_anchor_of_other_kind_is_replaced() -> None:
+    """Anchors from the battery counters are not compared with AC totals."""
+    estimator = EfficiencyEstimator(anchors={"30": [100.0, 90.0]})
+    assert estimator.update(30, 0.0, 0.0, 4.0, 0.0) is None
+    assert estimator.anchors["30"] == [0.0, 0.0, 0.0]
+
+
+def test_tracker_measures_from_ac_totals_without_battery_counters() -> None:
+    """With plugs the efficiency needs no battery counters."""
+    tracker = SavingsTracker()
+    common = {
+        "today": T0.date(),
+        "charged_total": None,
+        "discharged_total": None,
+        "grid_charged_total": None,
+        "grid_charging_active": False,
+        "price": 0.3,
+        "feed_in_price": 0.0,
+        "efficiency": 0.85,
+        "capacity_kwh": 4.0,
+        "min_soc": 0.05,
+        "ac_efficiency": True,
+    }
+    tracker.update(soc=0.3, **common)
+    tracker.add_ac(2.5, 0.0, 0.0)
+    tracker.update(soc=0.9, **common)
+    tracker.add_ac(0.0, 2.0, 0.0)
+    tracker.update(soc=0.3, **common)
+    assert tracker.efficiency.samples == [0.8]
+    assert SavingsTracker.from_dict(tracker.as_dict()).ac_totals == [2.5, 2.0, 0.0]
+
+
+def test_diagnosis_names_the_plugs() -> None:
+    """Learning with plugs has its own explanation; no counters needed."""
+    check = efficiency_check([], 0.85, True, False, 4.0, ac=True)
+    assert check["id"] == "eff_learning_ac"
+    assert efficiency_check([], 0.85, True, False, 4.0)["id"] == "eff_no_counters"
+
+
+async def _set(hass: HomeAssistant, entity_id: str, value: str) -> None:
+    unit = "%" if entity_id == "sensor.battery_soc" else "W"
+    hass.states.async_set(entity_id, value, {"unit_of_measurement": unit})
+    await hass.async_block_till_done()
+
+
+async def test_coordinator_measures_with_plugs(hass: HomeAssistant, freezer) -> None:
+    """Power changes of the plugs are integrated and the cycle gives a sample."""
+    freezer.move_to("2026-12-07T01:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    for entity in ("sensor.charger_w", "sensor.inverter_w", "sensor.pv_w"):
+        hass.states.async_set(entity, "0", {"unit_of_measurement": "W"})
+    await _set(hass, "sensor.battery_soc", "30")
+    entry = await _setup(hass, {**AC, "soc_estimate": False})
+    coordinator = entry.runtime_data
+
+    await _set(hass, "sensor.charger_w", "1250")
+    freezer.tick(timedelta(minutes=60))
+    await _set(hass, "sensor.charger_w", "1250.0")
+    freezer.tick(timedelta(minutes=60))
+    await _set(hass, "sensor.charger_w", "0")
+    await _set(hass, "sensor.battery_soc", "90")
+    await coordinator.async_refresh()
+
+    await _set(hass, "sensor.inverter_w", "700")
+    for _ in range(3):
+        freezer.tick(timedelta(minutes=60))
+        await _set(hass, "sensor.pv_w", "0.1")
+        await _set(hass, "sensor.pv_w", "0")
+    await _set(hass, "sensor.inverter_w", "0")
+    await _set(hass, "sensor.battery_soc", "30")
+    await coordinator.async_refresh()
+    assert coordinator.tracker.efficiency.samples == [0.84]
+    assert coordinator._setup_keys()["efficiency"][0] == "ac"
+
+
+async def test_restart_does_not_count_the_old_counter(hass: HomeAssistant, hass_storage) -> None:
+    """After a restart the repeated old total is no counter change."""
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "40", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.charged", "312.68", {"unit_of_measurement": "kWh"})
+    hass.states.async_set("sensor.discharged", "305.66", {"unit_of_measurement": "kWh"})
+    seen = "2026-12-03T22:59:41+00:00"
+    options = {
+        "charge_energy_entity": "sensor.charged",
+        "discharge_energy_entity": "sensor.discharged",
+    }
+    entry = await _setup(hass, options)
+    await hass.config_entries.async_unload(entry.entry_id)
+    key = f"smart_battery_planner.{entry.entry_id}"
+    hass_storage[key]["data"]["counter"] = {"v": 312.68, "t": seen, "soc": 0.64}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert coordinator.counter_seen == (dt_util.parse_datetime(seen), 0.64)
+    assert "40" not in coordinator.tracker.efficiency.anchors

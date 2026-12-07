@@ -350,12 +350,12 @@ async def test_energy_counters_units_and_counter_change(hass: HomeAssistant, fre
     assert coordinator.tracker.last_charged == pytest.approx(1.5)
     assert coordinator.tracker.last_discharged == pytest.approx(2.0)
     assert coordinator.tracker.last_grid_charged is None  # not a number
-    first = coordinator.counter_seen
-    assert first == (dt_util.utcnow(), 0.5)
+    # The first value after a start is no change (cloud devices repeat their old total).
+    assert coordinator.counter_seen is None
 
     freezer.tick(timedelta(minutes=5))
     await coordinator.async_refresh()
-    assert coordinator.counter_seen == first  # counter unchanged
+    assert coordinator.counter_seen is None  # counter unchanged
 
     hass.states.async_set("sensor.charged", "1600", {"unit_of_measurement": "Wh"})
     hass.states.async_set("sensor.battery_soc", "55", {"unit_of_measurement": "%"})

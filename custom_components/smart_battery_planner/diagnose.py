@@ -371,17 +371,25 @@ def _pv_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
 
 
 def efficiency_check(
-    samples: list[float], configured: float, use_measured: bool, counters: bool, capacity: float
+    samples: list[float],
+    configured: float,
+    use_measured: bool,
+    counters: bool,
+    capacity: float,
+    ac: bool = False,
 ) -> Check:
-    """Measured round-trip efficiency: available, plausible, used?"""
+    """Measured round-trip efficiency: available, plausible, used?
+
+    ``ac``: measured with the smart plugs (AC charging, inverter output) instead
+    of the battery's counters.
+    """
     base = {"configured": round(configured * 100)}
-    if not counters:
+    if not (counters or ac):
         return _check("efficiency", "eff_no_counters", "info", **base)
     if len(samples) < 2:
         threshold = round(max(0.05, capacity * MIN_THROUGHPUT_FRACTION), 1)
-        return _check(
-            "efficiency", "eff_learning", "info", **base, samples=len(samples), kwh=threshold
-        )
+        key = "eff_learning_ac" if ac else "eff_learning"
+        return _check("efficiency", key, "info", **base, samples=len(samples), kwh=threshold)
     value = sorted(samples)[len(samples) // 2]
     params = {
         **base,
@@ -444,6 +452,7 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
             bool(options.get(CONF_USE_MEASURED_EFFICIENCY, True)),
             counters,
             params.capacity_kwh,
+            ac=bool(options.get(CONF_BATTERY_AC_CHARGE_POWER) and options.get(CONF_PV_POWER)),
         )
     ]
     if counters:
