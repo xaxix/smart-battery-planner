@@ -2,7 +2,7 @@
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.smart_battery_planner import CARD_URL
+from custom_components.smart_battery_planner import CARD_URL, PRICE_CARD_URL
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -34,3 +34,8 @@ async def test_card_is_served(hass: HomeAssistant, hass_client) -> None:
     body = await response.text()
     assert "customElements.define" in body
     assert "smart-battery-planner-card" in body
+
+    response = await client.get(PRICE_CARD_URL)
+    assert response.status == 200
+    body = await response.text()
+    assert "smart-battery-planner-price-card" in body

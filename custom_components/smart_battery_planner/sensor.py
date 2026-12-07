@@ -141,6 +141,10 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         "s": [round(s.soc_start * 100, 1) for s in slots] + [round(slots[-1].soc_end * 100, 1)],
         "pv": [round(s.pv_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
         "l": [round(s.load_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
+        # PV surplus going to the grid (kW) and its price: what extra consumption
+        # costs while the battery cannot take the sun anyway ("cheap times" card).
+        "ex": [round(s.grid_export_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
+        "fi": round(float(c.options.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100, 4),
         "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
     }

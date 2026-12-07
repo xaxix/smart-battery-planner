@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.0] – 2026-12-07
+
+### Neu
+- **Karte „Günstige Zeiten“ – wann waschen?** Eine neue Dashboard-Karte zeigt den Strompreis jetzt
+  (günstig, mittel oder teuer), sagt dir, ob du jetzt starten oder besser warten solltest, und listet
+  die günstigsten Zeitfenster für die gewählte Laufzeit – z. B. „Besser warten: ab 12:00 rund 10 ct ☀,
+  spart etwa 0,33 € bei 2 h“. Sonnenstrom, den die Batterie nicht mehr aufnehmen kann, zählt dabei mit
+  deiner Einspeisevergütung. Hinzufügen über *Karte hinzufügen → Smart Battery Planner – Günstige
+  Zeiten*.
+
 ## [1.2.9] – 2026-12-07
 
 ### Neu

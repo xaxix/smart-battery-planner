@@ -1,0 +1,459 @@
+/*
+ * Smart Battery Planner "cheap times" card: the price right now, whether waiting
+ * pays off and the cheapest windows for an appliance with a chosen run time.
+ * Data: attribute "forecast" of the integration's "Action" sensor. PV surplus the
+ * battery cannot take (it would go to the grid) counts at the feed-in price.
+ */
+{ // block scope: nothing leaks into the page (the other card uses its own names)
+const CARD_TYPE = "smart-battery-planner-price-card";
+const HOUR_MS = 3600000;
+const WAIT_MIN = 0.02; // waiting must save at least this much per kWh (2 ct)
+const WAIT_COST = 0.001; // per hour of waiting, for the ranking only (0.1 ct/h)
+const DEFAULTS = { durations: "1, 2, 3", power: 1, count: 3 };
+
+const TEXT = {
+  de: {
+    name: "Smart Battery Planner – Günstige Zeiten",
+    description: "Strompreis jetzt und die günstigsten Zeitfenster, z. B. zum Waschen.",
+    priceNow: "Strompreis jetzt",
+    levels: { low: "günstig", mid: "mittel", high: "teuer" },
+    good: "Jetzt ist ein guter Zeitpunkt",
+    goodDetail: "Günstiger wird es bis {until} nicht nennenswert.",
+    wait: "Besser warten",
+    waitDetail: "Ab {start} rund {price} – spart etwa {money} bei {hours} h.",
+    windows: "Günstigste Zeiten für {hours} h",
+    today: "heute",
+    tomorrow: "morgen",
+    sun: "mit Sonnenstrom",
+    charging: "Batterie lädt dann auch aus dem Netz",
+    saves: "spart {money}",
+    legend: "☀ Sonnenstrom, den die Batterie nicht mehr aufnimmt · 🔋 Batterie lädt aus dem Netz",
+    noPlan: "Noch kein Plan vorhanden (keine Preise?).",
+    noWindow: "Die bekannten Preise reichen nicht für {hours} h.",
+    noEntity: "Entität nicht gefunden",
+    wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ der Integration wählen.",
+    entity: "Aktions-Sensor",
+    title: "Titel",
+    durations: "Laufzeiten zur Auswahl (Stunden, z. B. 1, 2, 3)",
+    power: "Leistung des Geräts (kW)",
+    count: "Anzahl Zeitfenster",
+  },
+  en: {
+    name: "Smart Battery Planner – Cheap times",
+    description: "Electricity price now and the cheapest time windows, e.g. for the laundry.",
+    priceNow: "Price now",
+    levels: { low: "cheap", mid: "medium", high: "expensive" },
+    good: "Now is a good time",
+    goodDetail: "It will not get noticeably cheaper until {until}.",
+    wait: "Better wait",
+    waitDetail: "From {start} about {price} – saves around {money} for {hours} h.",
+    windows: "Cheapest times for {hours} h",
+    today: "today",
+    tomorrow: "tomorrow",
+    sun: "with solar power",
+    charging: "the battery also charges from the grid then",
+    saves: "saves {money}",
+    legend: "☀ solar power the battery cannot take · 🔋 battery charges from the grid",
+    noPlan: "No plan yet (no prices?).",
+    noWindow: "The known prices do not cover {hours} h.",
+    noEntity: "Entity not found",
+    wrongEntity: "provides no plan data. Please select the integration's \"Action\" sensor in the card settings.",
+    entity: "Action sensor",
+    title: "Title",
+    durations: "Run times to choose from (hours, e.g. 1, 2, 3)",
+    power: "Appliance power (kW)",
+    count: "Number of time windows",
+  },
+};
+
+const lang = function lang(hass) {
+  const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
+  return l.toLowerCase().startsWith("de") ? "de" : "en";
+};
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
+
+const findPlannerEntity = function findPlannerEntity(hass) {
+  return Object.keys(hass.states).find(
+    (id) => id.startsWith("sensor.") && hass.states[id].attributes.forecast !== undefined,
+  );
+};
+
+// The plan lives on the "Action" sensor; another sensor of the same device works too.
+const resolvePlanState = function resolvePlanState(hass, entityId) {
+  const state = hass.states[entityId];
+  if (!state || state.attributes.forecast !== undefined) return state;
+  const device = hass.entities && hass.entities[entityId] && hass.entities[entityId].device_id;
+  if (!device) return state;
+  const sibling = Object.keys(hass.entities).find(
+    (id) => hass.entities[id].device_id === device && hass.states[id] && hass.states[id].attributes.forecast !== undefined,
+  );
+  return sibling ? hass.states[sibling] : state;
+};
+
+// "1, 2, 3" or [1, 2, 3] -> run times in hours (0.25 .. 12).
+const parseDurations = function parseDurations(value) {
+  const list = Array.isArray(value) ? value : String(value ?? DEFAULTS.durations).split(/[,;\s]+/);
+  const hours = list.map((v) => Number(String(v).replace(",", "."))).filter((h) => h >= 0.25 && h <= 12);
+  return hours.length ? [...new Set(hours)] : [1, 2, 3];
+};
+
+// Plan slots -> segments with the effective price for an appliance of powerKw.
+const segments = function segments(fc, powerKw) {
+  const feedIn = Number(fc.fi) || 0;
+  return fc.t.map((t, i) => {
+    const sun = Math.min(1, Math.max(0, Number((fc.ex || [])[i]) || 0) / powerKw);
+    return {
+      s: t * 1000,
+      e: (i + 1 < fc.t.length ? fc.t[i + 1] : fc.end) * 1000,
+      price: fc.p[i],
+      eff: sun * feedIn + (1 - sun) * fc.p[i],
+      sun,
+      charge: (fc.a || "")[i] === "c",
+    };
+  });
+};
+
+// Time-weighted average over [start, end]; null if the plan does not cover it.
+const average = function average(segs, start, end) {
+  let sum = 0;
+  let sun = 0;
+  let covered = 0;
+  let charge = false;
+  for (const g of segs) {
+    const part = Math.min(end, g.e) - Math.max(start, g.s);
+    if (part <= 0) continue;
+    sum += g.eff * part;
+    sun += g.sun * part;
+    covered += part;
+    charge = charge || g.charge;
+  }
+  if (covered < end - start - 1000) return null;
+  return { start, end, avg: sum / covered, sun: sun / covered, charge };
+};
+
+// Cheapest non-overlapping windows of the given length, starting now or at a slot start.
+// A small charge per hour of waiting ranks today's window before an equal one tomorrow.
+const cheapest = function cheapest(segs, now, hours, count) {
+  const length = hours * HOUR_MS;
+  const starts = [now, ...segs.map((g) => g.s).filter((s) => s > now)];
+  const rank = (w) => w.avg + ((w.start - now) / HOUR_MS) * WAIT_COST;
+  const options = starts
+    .map((s) => average(segs, s, s + length))
+    .filter(Boolean)
+    .sort((a, b) => rank(a) - rank(b));
+  const chosen = [];
+  for (const w of options) {
+    if (chosen.length >= count) break;
+    if (chosen.every((c) => w.end <= c.start || w.start >= c.end)) chosen.push(w);
+  }
+  return chosen;
+};
+
+// Cheap / medium / expensive compared with the next 24 hours.
+const level = function level(segs, now, value) {
+  const prices = segs.filter((g) => g.e > now && g.s < now + 24 * HOUR_MS).map((g) => g.eff).sort((a, b) => a - b);
+  if (prices.length < 3) return "mid";
+  const third = (q) => prices[Math.min(prices.length - 1, Math.floor(prices.length * q))];
+  if (value <= third(1 / 3)) return "low";
+  return value >= third(2 / 3) ? "high" : "mid";
+};
+
+// Color of an effective price on the band: green (cheapest) .. red (dearest).
+const bandColor = function bandColor(value, min, max) {
+  const t = max > min ? (value - min) / (max - min) : 0.5;
+  return `hsl(${Math.round(120 * (1 - t))}, 62%, 48%)`;
+};
+
+const STYLE = `
+  ha-card { display: block; padding: 16px; }
+  .title { font-size: 1.2em; font-weight: 500; margin-bottom: 8px; }
+  .now { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .now .label { color: var(--secondary-text-color); width: 100%; font-size: .9em; }
+  .now .value { font-size: 2em; font-weight: 500; line-height: 1.1; }
+  .badge { font-size: .85em; padding: 2px 10px; border-radius: 12px; color: #fff; }
+  .badge.low { background: var(--success-color, #43a047); }
+  .badge.mid { background: var(--warning-color, #ffa000); }
+  .badge.high { background: var(--error-color, #e53935); }
+  .verdict { margin: 12px 0; padding: 10px 12px; border-radius: 10px; border-left: 4px solid; }
+  .verdict.good { border-color: var(--success-color, #43a047); background: rgba(67, 160, 71, .12); }
+  .verdict.wait { border-color: var(--warning-color, #ffa000); background: rgba(255, 160, 0, .14); }
+  .verdict strong { display: block; }
+  .verdict span { font-size: .92em; }
+  .band { position: relative; height: 22px; border-radius: 6px; overflow: hidden; display: flex; }
+  .band i { display: block; height: 100%; }
+  .band .win { position: absolute; top: 0; bottom: 0; border: 2px solid var(--primary-text-color); border-radius: 5px; box-sizing: border-box; }
+  .band .win b { position: absolute; top: 1px; left: 3px; font-size: 11px; line-height: 16px; color: #fff; text-shadow: 0 0 2px #000; }
+  .ticks { position: relative; height: 16px; font-size: .75em; color: var(--secondary-text-color); }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+  .chip { font: inherit; font-size: .9em; padding: 5px 12px; border-radius: 16px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer; }
+  .chip.on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .head { font-size: .9em; color: var(--secondary-text-color); margin: 10px 0 2px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--divider-color); }
+  li:last-child { border-bottom: none; }
+  .rank { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-color); color: var(--text-primary-color, #fff); font-size: .8em; display: flex; align-items: center; justify-content: center; flex: none; }
+  .when { flex: 1; }
+  .when small { display: block; color: var(--secondary-text-color); }
+  .price { text-align: right; font-weight: 500; white-space: nowrap; }
+  .price small { display: block; font-weight: 400; color: var(--secondary-text-color); }
+  .legend, .empty { font-size: .8em; color: var(--secondary-text-color); margin-top: 8px; }
+`;
+
+class SmartBatteryPlannerPriceCard extends HTMLElement {
+  static getStubConfig(hass) {
+    return { entity: findPlannerEntity(hass) || "" };
+  }
+
+  static getConfigElement() {
+    return document.createElement(`${CARD_TYPE}-editor`);
+  }
+
+  setConfig(config) {
+    if (!config || !config.entity) throw new Error("entity is required");
+    this._config = { ...DEFAULTS, ...config };
+    this._durations = parseDurations(this._config.durations);
+    if (!this._durations.includes(this._hours)) this._hours = this._storedHours();
+    this._key = null;
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  getCardSize() {
+    return 5;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  _storedHours() {
+    let stored = null;
+    try {
+      stored = Number(window.localStorage.getItem(`${CARD_TYPE}:hours`));
+    } catch (err) {
+      // no storage (private mode): use the default
+    }
+    if (this._durations.includes(stored)) return stored;
+    return this._durations.includes(2) ? 2 : this._durations[0];
+  }
+
+  _choose(hours) {
+    this._hours = hours;
+    try {
+      window.localStorage.setItem(`${CARD_TYPE}:hours`, String(hours));
+    } catch (err) {
+      // remembering the choice is a convenience only
+    }
+    this._key = null;
+    this._render();
+  }
+
+  _render() {
+    if (!this._hass || !this._config || !this.shadowRoot) return;
+    const state = resolvePlanState(this._hass, this._config.entity);
+    // Re-render when the plan changes, every minute and on a new choice only.
+    const key = `${state ? state.last_updated : ""}|${Math.floor(Date.now() / 60000)}|${this._hours}|${lang(this._hass)}`;
+    if (key === this._key) return;
+    this._key = key;
+    const t = TEXT[lang(this._hass)];
+    const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${title}${this._body(state, t)}</ha-card>`;
+    this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => this._choose(Number(b.dataset.hours))));
+  }
+
+  _body(state, t) {
+    if (!state) return `<div class="empty">${esc(t.noEntity)}: ${esc(this._config.entity)}</div>`;
+    const fc = state.attributes.forecast;
+    if (fc === undefined) return `<div class="empty">${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}</div>`;
+    if (!fc || !fc.t || !fc.t.length) return `<div class="empty">${esc(t.noPlan)}</div>`;
+    const now = Math.max(Date.now(), fc.t[0] * 1000);
+    const segs = segments(fc, Math.max(0.1, Number(this._config.power) || DEFAULTS.power));
+    const ctx = { t, fc, now, segs, hours: this._hours, cur: fc.cur || "EUR" };
+    ctx.windows = cheapest(segs, now, this._hours, Math.min(5, Math.max(1, Number(this._config.count) || DEFAULTS.count)));
+    ctx.current = average(segs, now, now + this._hours * HOUR_MS);
+    return this._nowBlock(ctx) + this._verdict(ctx) + this._band(ctx) + this._chips(ctx) + this._list(ctx)
+      + `<div class="legend">${esc(t.legend)}</div>`;
+  }
+
+  _nowBlock(ctx) {
+    const seg = ctx.segs.find((g) => g.s <= ctx.now && g.e > ctx.now) || ctx.segs[0];
+    const lvl = level(ctx.segs, ctx.now, seg.eff);
+    const sun = seg.sun >= 0.3 ? " ☀" : "";
+    return `<div class="now"><span class="label">${esc(ctx.t.priceNow)}</span>
+      <span class="value">${this._ct(seg.eff)}${sun}</span><span class="badge ${lvl}">${esc(ctx.t.levels[lvl])}</span></div>`;
+  }
+
+  _verdict(ctx) {
+    const best = ctx.windows[0];
+    if (!best || !ctx.current) return "";
+    const t = ctx.t;
+    const gain = ctx.current.avg - best.avg;
+    if (best.start <= ctx.now || gain < WAIT_MIN) {
+      const until = this._when(ctx.segs[ctx.segs.length - 1].e, ctx.now);
+      return `<div class="verdict good"><strong>${esc(t.good)}</strong><span>${esc(fill(t.goodDetail, { until }))}</span></div>`;
+    }
+    const money = this._money(gain * this._power() * ctx.hours, ctx.cur);
+    const detail = fill(t.waitDetail, { start: this._when(best.start, ctx.now), price: this._ct(best.avg) + (best.sun >= 0.3 ? " ☀" : ""), money, hours: this._num(ctx.hours) });
+    return `<div class="verdict wait"><strong>${esc(t.wait)}</strong><span>${esc(detail)}</span></div>`;
+  }
+
+  // Price band from now to the end of the known prices, best windows outlined.
+  _band(ctx) {
+    const start = ctx.now;
+    const end = ctx.segs[ctx.segs.length - 1].e;
+    const span = Math.max(1, end - start);
+    const visible = ctx.segs.filter((g) => g.e > start);
+    const effs = visible.map((g) => g.eff);
+    const [min, max] = [Math.min(...effs), Math.max(...effs)];
+    const pct = (ms) => ((Math.min(end, Math.max(start, ms)) - start) / span) * 100;
+    const cells = visible.map((g) => `<i style="width:${pct(g.e) - pct(g.s)}%;background:${bandColor(g.eff, min, max)}"></i>`).join("");
+    const wins = ctx.windows.map((w, i) => `<div class="win" style="left:${pct(w.start)}%;width:${pct(w.end) - pct(w.start)}%"><b>${i + 1}</b></div>`).join("");
+    return `<div class="band">${cells}${wins}</div><div class="ticks">${this._ticks(start, end, pct)}</div>`;
+  }
+
+  _ticks(start, end, pct) {
+    const step = end - start > 30 * HOUR_MS ? 6 * HOUR_MS : 3 * HOUR_MS;
+    const ticks = [];
+    for (let ms = Math.ceil(start / step) * step; ms < end; ms += step) {
+      const p = pct(ms);
+      if (p > 6 && p < 94) ticks.push(`<span style="left:${p}%">${esc(this._time(ms))}</span>`);
+    }
+    return ticks.join("");
+  }
+
+  _chips(ctx) {
+    return `<div class="chips">${this._durations.map((h) => `<button class="chip ${h === ctx.hours ? "on" : ""}" data-hours="${h}">${esc(this._num(h))} h</button>`).join("")}</div>`;
+  }
+
+  _list(ctx) {
+    const t = ctx.t;
+    if (!ctx.windows.length) return `<div class="empty">${esc(fill(t.noWindow, { hours: this._num(ctx.hours) }))}</div>`;
+    const rows = ctx.windows.map((w, i) => {
+      const notes = [w.sun >= 0.3 ? `☀ ${t.sun}` : "", w.charge ? `🔋 ${t.charging}` : ""].filter(Boolean).join(" · ");
+      const gain = ctx.current ? (ctx.current.avg - w.avg) * this._power() * ctx.hours : 0;
+      const saves = gain >= 0.01 ? `<small>${esc(fill(t.saves, { money: this._money(gain, ctx.cur) }))}</small>` : "";
+      return `<li><span class="rank">${i + 1}</span><span class="when">${esc(this._range(w, ctx.now))}${notes ? `<small>${esc(notes)}</small>` : ""}</span>
+        <span class="price">${this._ct(w.avg)}${saves}</span></li>`;
+    }).join("");
+    return `<div class="head">${esc(fill(t.windows, { hours: this._num(ctx.hours) }))}</div><ol>${rows}</ol>`;
+  }
+
+  _power() {
+    return Math.max(0.1, Number(this._config.power) || DEFAULTS.power);
+  }
+
+  _locale() {
+    return (this._hass.locale && this._hass.locale.language) || this._hass.language || undefined;
+  }
+
+  _timeZone() {
+    return (this._hass.config && this._hass.config.time_zone) || undefined;
+  }
+
+  _time(ms) {
+    return new Date(ms).toLocaleTimeString(this._locale(), { hour: "2-digit", minute: "2-digit", timeZone: this._timeZone() });
+  }
+
+  _day(ms) {
+    return new Date(ms).toLocaleDateString("en-CA", { timeZone: this._timeZone() });
+  }
+
+  // Whole days between the local dates of now and ms.
+  _days(ms, now) {
+    return Math.round((Date.parse(this._day(ms)) - Date.parse(this._day(now))) / 86400000);
+  }
+
+  // "13:15" today, "morgen 03:00" on the next day, weekday and time after that.
+  _when(ms, now) {
+    const days = this._days(ms, now);
+    if (days <= 0) return this._time(ms);
+    if (days === 1) return `${TEXT[lang(this._hass)].tomorrow} ${this._time(ms)}`;
+    return new Date(ms).toLocaleString(this._locale(), { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: this._timeZone() });
+  }
+
+  _range(w, now) {
+    const today = this._days(w.start, now) <= 0 ? `${TEXT[lang(this._hass)].today} ` : "";
+    return `${today}${this._when(w.start, now)}–${this._time(w.end)}`;
+  }
+
+  _num(v) {
+    return Number(v).toLocaleString(this._locale(), { maximumFractionDigits: 2 });
+  }
+
+  _ct(price) {
+    return `${Number(price * 100).toLocaleString(this._locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ct`;
+  }
+
+  _money(value, currency) {
+    try {
+      return value.toLocaleString(this._locale(), { style: "currency", currency });
+    } catch (err) {
+      return `${value.toFixed(2)} ${currency}`;
+    }
+  }
+}
+
+// Keep the YAML short: options that equal the default are not stored.
+const compactConfig = function compactConfig(value) {
+  const config = { ...value };
+  for (const [key, def] of Object.entries(DEFAULTS)) {
+    if (config[key] === def || config[key] === "" || config[key] === undefined) delete config[key];
+  }
+  return config;
+};
+
+class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    const t = TEXT[lang(this._hass)];
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => t[s.name] || s.name;
+      this._form.addEventListener("value-changed", (ev) => {
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: compactConfig(ev.detail.value) }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.data = { ...DEFAULTS, ...this._config };
+    this._form.schema = [
+      { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
+      { name: "title", selector: { text: {} } },
+      { name: "durations", selector: { text: {} } },
+      { name: "power", selector: { number: { min: 0.1, max: 11, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },
+      { name: "count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
+    ];
+  }
+}
+
+if (!customElements.get(CARD_TYPE)) {
+  customElements.define(CARD_TYPE, SmartBatteryPlannerPriceCard);
+  customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerPriceCardEditor);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: CARD_TYPE,
+    name: TEXT.de.name,
+    description: `${TEXT.de.description} / ${TEXT.en.description}`,
+    preview: true,
+    documentationURL: "https://github.com/xaxix/smart-battery-planner",
+  });
+}
+}

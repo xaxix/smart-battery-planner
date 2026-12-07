@@ -7,7 +7,12 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
-from custom_components.smart_battery_planner import CARD_URL, PANEL_PATH, PANEL_URL
+from custom_components.smart_battery_planner import (
+    CARD_URL,
+    PANEL_PATH,
+    PANEL_URL,
+    PRICE_CARD_URL,
+)
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.components.frontend import (
     DATA_EXTRA_MODULE_URL,
@@ -54,6 +59,7 @@ async def test_card_and_panel_registered_once(hass: HomeAssistant) -> None:
     version = (await async_get_integration(hass, DOMAIN)).version
 
     assert f"{CARD_URL}?v={version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
+    assert f"{PRICE_CARD_URL}?v={version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
     panel = hass.data[DATA_PANELS][PANEL_PATH]
     assert panel.require_admin is True
     assert panel.sidebar_title == "Battery Planner"
@@ -63,7 +69,10 @@ async def test_card_and_panel_registered_once(hass: HomeAssistant) -> None:
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    assert url_changes == [("added", f"{CARD_URL}?v={version}")]
+    assert url_changes == [
+        ("added", f"{CARD_URL}?v={version}"),
+        ("added", f"{PRICE_CARD_URL}?v={version}"),
+    ]
     assert PANEL_PATH in hass.data[DATA_PANELS]
 
 

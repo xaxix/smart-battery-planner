@@ -18,6 +18,8 @@ _LOGGER = logging.getLogger(__name__)
 
 CARD_URL = f"/{DOMAIN}/smart-battery-planner-card.js"
 CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-card.js"
+PRICE_CARD_URL = f"/{DOMAIN}/smart-battery-planner-price-card.js"
+PRICE_CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-price-card.js"
 PANEL_URL = f"/{DOMAIN}/smart-battery-planner-panel.js"
 PANEL_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-panel.js"
 PANEL_PATH = "smart-battery-planner"
@@ -105,11 +107,13 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         await hass.http.async_register_static_paths(
             [
                 StaticPathConfig(CARD_URL, str(CARD_FILE), cache_headers=False),
+                StaticPathConfig(PRICE_CARD_URL, str(PRICE_CARD_FILE), cache_headers=False),
                 StaticPathConfig(PANEL_URL, str(PANEL_FILE), cache_headers=False),
             ]
         )
         # Version in the URL so browsers pick up a new card after an update.
         add_extra_js_url(hass, f"{CARD_URL}?v={version}")
+        add_extra_js_url(hass, f"{PRICE_CARD_URL}?v={version}")
     except (ImportError, KeyError, RuntimeError) as err:
         _LOGGER.warning("Dashboard card could not be registered: %s", err)
         return

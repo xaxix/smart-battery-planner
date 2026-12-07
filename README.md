@@ -61,6 +61,8 @@ genannt.
   Einrichtung prüft.
 - **Eigene Dashboard-Karte** mit Strompreisen, Plan, PV und Ladestand in einem Diagramm – wird
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
+- **Karte „Günstige Zeiten“:** zeigt den Strompreis jetzt und wann Waschen, Spülen oder Trocknen am
+  wenigsten kostet – inklusive Sonnenstrom, den die Batterie nicht mehr aufnehmen kann.
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
   Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter – siehe
   [EcoFlow und andere Cloud-Batterien](#ecoflow-und-andere-cloud-batterien).
@@ -309,6 +311,35 @@ colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g
 ```
 
 Bei mehreren Batterien eine Karte pro Instanz anlegen.
+
+### Karte „Günstige Zeiten“
+
+Für die Frage „Wasche ich jetzt oder warte ich besser?“: *Karte hinzufügen →* „Smart Battery Planner –
+Günstige Zeiten“ und wieder den Sensor **„Aktion“** wählen.
+
+<p align="center"><img src="assets/price-card-preview.png" alt="Karte Günstige Zeiten: Strompreis jetzt 25,2 ct (mittel), Empfehlung Besser warten ab 12:00 mit Sonnenstrom, farbiges Preisband mit den drei besten Zeitfenstern, Auswahl 1 h, 2 h, 3 h und die Liste der günstigsten Zeiten" width="420"></p>
+
+- **Preis jetzt** mit Einordnung *günstig*, *mittel* oder *teuer* im Vergleich zu den nächsten 24 Stunden.
+- **Empfehlung:** *Jetzt ist ein guter Zeitpunkt* – oder *Besser warten* mit Startzeit, Preis und
+  ungefährer Ersparnis.
+- **Preisband** von jetzt bis zum Ende der bekannten Preise (grün = günstig, rot = teuer) mit den
+  besten Zeitfenstern.
+- **Laufzeit wählen** (z. B. 1 h, 2 h, 3 h) – die Karte sucht Zeitfenster, die für die ganze Laufzeit
+  günstig sind, nicht nur für eine Viertelstunde. Bei fast gleichem Preis kommt das frühere Fenster
+  zuerst: Wegen 0,2 ct wartet niemand bis morgen.
+- **☀ Sonnenstrom:** Würde laut Plan PV-Strom ins Netz gehen, weil die Batterie ihn nicht aufnehmen
+  kann, zählt er mit deiner Einspeisevergütung – so viel kostet er dich tatsächlich. PV-Strom, der
+  sonst in die Batterie ginge, zählt dagegen zum normalen Preis, denn er fehlt dir später.
+- **🔋** markiert Zeiten, in denen die Batterie selbst aus dem Netz lädt – dort ist Strom ohnehin günstig.
+
+```yaml
+type: custom:smart-battery-planner-price-card
+entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
+title: Wann waschen?        # optional
+durations: 1, 2, 3          # Laufzeiten zur Auswahl in Stunden
+power: 1                    # Leistung des Geräts in kW (für Sonnenstrom und Ersparnis)
+count: 3                    # Anzahl Zeitfenster (1–5)
+```
 
 <details>
 <summary>Weitere Dashboard-Elemente (Modus, Ersparnis pro Monat)</summary>
@@ -584,7 +615,9 @@ history, learned consumption, efficiency and stored energy; several PV forecasts
 corrected per hour of the day from the measured production; a one-off mode "charge full once when
 cheapest" that returns to automatic afterwards; and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
-stored energy. See the
+stored energy, plus a "cheap times" card (`custom:smart-battery-planner-price-card`) that shows the
+price now, whether waiting pays off and the cheapest windows for a chosen run time – solar surplus the
+battery cannot take counts at the feed-in price. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
 (the sidebar page and the stored data go with the last one), remove the cards from your dashboards,
