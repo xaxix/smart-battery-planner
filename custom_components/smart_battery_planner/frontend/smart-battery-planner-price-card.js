@@ -38,6 +38,7 @@ const TEXT = {
     entity: "Aktions-Sensor",
     title: "Titel",
     durations: "Laufzeiten zur Auswahl (Stunden, z. B. 1, 2, 3)",
+    default_hours: "Vorausgewählte Laufzeit (Stunden, leer = zuletzt gewählte)",
     power: "Leistung des Geräts (kW)",
     count: "Anzahl Zeitfenster",
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
@@ -65,6 +66,7 @@ const TEXT = {
     entity: "Action sensor",
     title: "Title",
     durations: "Run times to choose from (hours, e.g. 1, 2, 3)",
+    default_hours: "Preselected run time (hours, empty = last chosen)",
     power: "Appliance power (kW)",
     count: "Number of time windows",
     monochrome: "Black and white (for e-ink displays)",
@@ -95,6 +97,12 @@ const resolvePlanState = function resolvePlanState(hass, entityId) {
     (id) => hass.entities[id].device_id === device && hass.states[id] && hass.states[id].attributes.forecast !== undefined,
   );
   return sibling ? hass.states[sibling] : state;
+};
+
+// Optional preselected run time ("2" or 2; empty -> none).
+const presetHours = function presetHours(value) {
+  const hours = Number(String(value ?? "").replace(",", "."));
+  return hours >= 0.25 && hours <= 12 ? hours : null;
 };
 
 // "1, 2, 3" or [1, 2, 3] -> run times in hours (0.25 .. 12).
@@ -237,7 +245,12 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     if (!config || !config.entity) throw new Error("entity is required");
     this._config = { ...DEFAULTS, ...config };
     this._durations = parseDurations(this._config.durations);
-    if (!this._durations.includes(this._hours)) this._hours = this._storedHours();
+    const preset = presetHours(this._config.default_hours);
+    if (preset && !this._durations.includes(preset)) this._durations = [...this._durations, preset].sort((a, b) => a - b);
+    // A configured preset wins on every load (wall tablets, e-ink); otherwise the last choice.
+    if (preset && preset !== this._preset) this._hours = preset;
+    else if (!this._durations.includes(this._hours)) this._hours = preset || this._storedHours();
+    this._preset = preset;
     this._key = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
@@ -469,6 +482,7 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
       { name: "title", selector: { text: {} } },
       { name: "durations", selector: { text: {} } },
+      { name: "default_hours", selector: { number: { min: 0.25, max: 12, step: 0.25, mode: "box", unit_of_measurement: "h" } } },
       { name: "power", selector: { number: { min: 0.1, max: 11, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },
       { name: "count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
       { name: "monochrome", selector: { boolean: {} } },

@@ -330,6 +330,8 @@ Günstige Zeiten“ und wieder den Sensor **„Aktion“** wählen.
 - **Laufzeit wählen** (z. B. 1 h, 2 h, 3 h) – die Karte sucht Zeitfenster, die für die ganze Laufzeit
   günstig sind, nicht nur für eine Viertelstunde. Bei fast gleichem Preis kommt das frühere Fenster
   zuerst: Wegen 0,2 ct wartet niemand bis morgen.
+  Die Karte merkt sich die zuletzt gewählte Laufzeit. Mit *Vorausgewählte Laufzeit* startet sie
+  stattdessen immer mit derselben, praktisch für Wandtablets und E-Ink-Displays.
 - **☀ Sonnenstrom:** Würde laut Plan PV-Strom ins Netz gehen, weil die Batterie ihn nicht aufnehmen
   kann, zählt er mit deiner Einspeisevergütung – so viel kostet er dich tatsächlich. PV-Strom, der
   sonst in die Batterie ginge, zählt dagegen zum normalen Preis, denn er fehlt dir später.
@@ -342,6 +344,7 @@ type: custom:smart-battery-planner-price-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
 title: Wann waschen?        # optional
 durations: 1, 2, 3          # Laufzeiten zur Auswahl in Stunden
+default_hours: 2            # optional: vorausgewählte Laufzeit (sonst die zuletzt gewählte)
 power: 1                    # Leistung des Geräts in kW (für Sonnenstrom und Ersparnis)
 count: 3                    # Anzahl Zeitfenster (1–5)
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays

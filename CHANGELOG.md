@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.1] – unveröffentlicht
+
+### Neu
+- **„Günstige Zeiten“ startet mit deiner Laufzeit:** In den Karteneinstellungen gibt es jetzt
+  *Vorausgewählte Laufzeit*. Trägst du z. B. 2 ein, zeigt die Karte beim Öffnen immer die Zeitfenster
+  für 2 Stunden – ideal für Wandtablets und E-Ink-Displays. Leer gelassen merkt sie sich wie bisher
+  die zuletzt gewählte Laufzeit.
+
 ## [1.3.0] – 2026-12-07
 
 ### Neu
