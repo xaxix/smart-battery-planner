@@ -88,10 +88,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: notes
+      - name: Build the zip HACS installs (hacs.json "zip_release"; GitHub counts its downloads)
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          cd custom_components/smart_battery_planner
+          zip -q -r -X ../../smart_battery_planner.zip . -x "__pycache__/*" "*.pyc"
+          cd ../..
+          unzip -p smart_battery_planner.zip manifest.json | python3 -c "import json,sys,os; v=json.load(sys.stdin)['version']; assert 'v'+v == os.environ['TAG'], v"
+          unzip -l smart_battery_planner.zip | tail -1
       - name: Create draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+          gh release create "$TAG" smart_battery_planner.zip --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
           echo "Draft: $(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"

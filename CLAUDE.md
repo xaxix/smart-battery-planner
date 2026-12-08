@@ -64,6 +64,8 @@ direkt aus dem Repo lesen.
   entsteht beim Veröffentlichen des Entwurfs auf dem geprüften Commit). Der Workflow prüft Tag = Manifest-Version, Commit auf `main`, CHANGELOG-Abschnitt, lizard/bandit, Tests, hassfest,
   HACS und legt dann einen **Entwurf** an; der Nutzer veröffentlicht ihn. Release-Text kommt aus dem
   CHANGELOG (`.github/scripts/release_notes.py`, hängt „Nach dem Update Home Assistant neu starten.“ an).
+  Der Workflow hängt `smart_battery_planner.zip` an (Inhalt von `custom_components/smart_battery_planner`);
+  HACS installiert diese Zip-Datei (`hacs.json`: `zip_release`), GitHub zählt so die Downloads je Version.
   Nie Tags verschieben oder löschen, keine Releases direkt anlegen oder veröffentlichen, keine
   Repo-Einstellungen ändern. Nach dem Lauf prüfen und dem Nutzer den Link zum Entwurf geben.
 - Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
