@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.1] – unveröffentlicht
+## [1.3.1] – 2026-12-08
 
 ### Neu
 - **„Günstige Zeiten“ startet mit deiner Laufzeit:** In den Karteneinstellungen gibt es jetzt
