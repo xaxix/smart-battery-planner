@@ -12,6 +12,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   deiner Einspeisevergütung. Hinzufügen über *Karte hinzufügen → Smart Battery Planner – Günstige
   Zeiten*. Für E-Ink-Displays gibt es die Einstellung *Schwarz-Weiß*: ohne Farben und Grautöne, das
   Preisband dann weiß (günstig), schraffiert (mittel) und schwarz (teuer).
+- **Schwarz-Weiß auch für die große Karte:** Im Karteneditor unter *Anzeige* gibt es jetzt
+  *Schwarz-Weiß (für E-Ink-Displays)*. Die geplanten Aktionen erscheinen dann als Muster – Laden
+  schwarz, Entladen schraffiert, Einspeisen gepunktet –, Ladestand, PV, Verbrauch und Kosten der
+  gespeicherten Energie unterscheiden sich durch ihr Strichmuster.
 
 ## [1.2.9] – 2026-12-07
 

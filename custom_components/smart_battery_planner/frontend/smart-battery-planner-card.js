@@ -45,6 +45,7 @@ const TEXT = {
     show_soc_axis: "Achse für Ladestand (%) zeigen",
     show_stored_cost: "Kosten gespeicherte Energie zeigen",
     show_past_actions: "Vergangene Aktionen zeigen (schraffiert)",
+    monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
     storedCost: "Kosten gespeicherte Energie",
     color_stored_cost: "Kosten gespeicherte Energie",
     color_price: "Preis",
@@ -95,6 +96,7 @@ const TEXT = {
     show_soc_axis: "Show state of charge axis (%)",
     show_stored_cost: "Show cost of stored energy",
     show_past_actions: "Show past actions (hatched)",
+    monochrome: "Black and white (for e-ink displays)",
     storedCost: "Cost of stored energy",
     color_stored_cost: "Cost of stored energy",
     color_price: "Price",
@@ -124,6 +126,17 @@ const DEFAULT_COLORS = {
   stored_cost: "#d81b60",
 };
 const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45, past_c: 0.7, past_d: 0.7, past_f: 0.7 };
+// Black and white (e-ink): patterns instead of hues, line styles instead of colors.
+const MONO_COLORS = Object.fromEntries(Object.keys(DEFAULT_COLORS).map((key) => [key, "#000"]));
+const MONO_FILL = {
+  h: "#fff",
+  c: "#000",
+  d: "repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 5px)",
+  f: "radial-gradient(#000 1px, #fff 1.3px) 0 0 / 4px 4px",
+  past: "#fff",
+};
+const MONO_DASH = { pv: "1 3", load: "8 3 2 3", stored_cost: "2 2" };
+const MONO_COST_WIDTH = 3.5; // thick and finely dashed: unlike the dashed SoC plan
 // Action sensor state -> plan code (for the actions of the past).
 const STATE_CODES = { charge: "c", hold: "h", discharge: "d", feed_in: "f" };
 // Plan action code -> color key / visibility option.
@@ -141,6 +154,7 @@ const DEFAULT_OPTIONS = {
   show_soc_axis: false,
   show_stored_cost: false,
   show_past_actions: false,
+  monochrome: false,
 };
 
 // Accept "#rrggbb", any CSS color string or [r, g, b] (color picker).
@@ -272,6 +286,16 @@ function bucketAverage(history, start, end, size, factor) {
   return result;
 }
 
+// Black and white: a white outline under every line keeps it visible on black areas.
+function withHalo(part) {
+  if (!/^<(path|polyline)\b/.test(part) || !part.includes('fill="none"')) return [part];
+  const halo = part
+    .replace(/ stroke="[^"]*"/, ' stroke="#fff"')
+    .replace(/ stroke-width="([\d.]+)"/, (m, w) => ` stroke-width="${Number(w) + 3}"`)
+    .replace(/ stroke-dasharray="[^"]*"/, "");
+  return [halo, part];
+}
+
 // The plan lives on the "Action" sensor. If another sensor of the same device
 // was selected, use the Action sensor of that device instead.
 function resolvePlanState(hass, entityId) {
@@ -303,9 +327,12 @@ class SmartBatteryPlannerCard extends HTMLElement {
       throw new Error("entity is required");
     }
     this._config = { ...DEFAULT_OPTIONS, ...config };
-    const colors = resolveColors(config.colors);
+    this._mono = this._config.monochrome === true;
+    const colors = this._mono ? { ...MONO_COLORS } : resolveColors(config.colors);
     this._colors = colors;
-    this._fill = { h: colors.price, c: colors.charge, d: colors.discharge, f: colors.feed_in, past: colors.past };
+    this._fill = this._mono
+      ? { ...MONO_FILL }
+      : { h: colors.price, c: colors.charge, d: colors.discharge, f: colors.feed_in, past: colors.past };
     this._history = null;
     this._historyAt = 0;
     this._uid = `sbp${Math.random().toString(36).slice(2, 8)}`;
@@ -427,6 +454,12 @@ class SmartBatteryPlannerCard extends HTMLElement {
                white-space: nowrap; display: none; z-index: 1; }
         .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
         .empty { color: var(--secondary-text-color); padding: 24px 0; }
+        ha-card.mono { --primary-text-color: #000; --secondary-text-color: #000; --divider-color: #000;
+          --card-background-color: #fff; --ha-card-background: #fff; --ha-card-box-shadow: none;
+          background: #fff; color: #000; box-shadow: none; border: 1px solid #000; }
+        .mono .kpi .value.accent { color: #000; text-decoration: underline; }
+        .mono .sw { border: 1px solid #000; box-sizing: border-box; }
+        .legend svg { display: inline-block; width: 18px; height: 6px; overflow: visible; }
       </style>
       <ha-card>
         <div class="title"></div>
@@ -442,6 +475,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const t = this._t();
     const root = this.shadowRoot;
     const state = resolvePlanState(this._hass, this._config.entity);
+    root.querySelector("ha-card").classList.toggle("mono", this._mono);
     const title = root.querySelector(".title");
     title.textContent = this._config.title || "";
     title.style.display = this._config.title ? "" : "none";
@@ -526,11 +560,18 @@ class SmartBatteryPlannerCard extends HTMLElement {
   _legend(t, hasHistoryPv, hasHistorySoc) {
     const cfg = this._config;
     const col = this._colors;
-    const items = [`<span><i class="sw" style="background:${col.price};opacity:.8"></i>${t.price}</span>`];
+    const items = [this._mono
+      ? `<span><i class="sw" style="background:#fff"></i>${t.price}</span>`
+      : `<span><i class="sw" style="background:${col.price};opacity:.8"></i>${t.price}</span>`];
     for (const code of ["c", "d", "f"]) {
       if (this._showsAction(code)) {
         items.push(`<span><i class="sw" style="background:${this._fill[code]}"></i>${t.actions[code]}</span>`);
       }
+    }
+    if (this._mono) {
+      items.push(...this._monoLegendLines(t, hasHistoryPv, hasHistorySoc));
+      this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
+      return;
     }
     if (cfg.show_pv_forecast) {
       items.push(`<span><i class="ln" style="border-color:${col.pv_forecast}"></i>${t.pvForecast}</span>`);
@@ -551,6 +592,20 @@ class SmartBatteryPlannerCard extends HTMLElement {
       items.push(`<span><i class="ln" style="border-color:${col.stored_cost}"></i>${t.storedCost}</span>`);
     }
     this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
+  }
+
+  // Legend lines in black and white: the same dash patterns as in the chart.
+  _monoLegendLines(t, hasHistoryPv, hasHistorySoc) {
+    const cfg = this._config;
+    const line = (dash, label, width = 2) =>
+      `<span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="#000" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>${label}</span>`;
+    return [
+      cfg.show_pv_forecast || hasHistoryPv ? line(MONO_DASH.pv, t.pvForecast + (hasHistoryPv ? ` / ${t.pvActual}` : "")) : "",
+      cfg.show_soc ? line("5 3", t.socPlan) : "",
+      hasHistorySoc ? line("", t.soc, 2.5) : "",
+      cfg.show_load ? line(MONO_DASH.load, t.load, 1.5) : "",
+      cfg.show_stored_cost ? line(MONO_DASH.stored_cost, t.storedCost, MONO_COST_WIDTH) : "",
+    ].filter(Boolean);
   }
 
   _showsAction(code) {
@@ -625,7 +680,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     svg.setAttribute("height", String(g.height));
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", this._config.title || t.name);
-    svg.innerHTML = parts.join("");
+    svg.innerHTML = (this._mono ? parts.flatMap(withHalo) : parts).join("");
     container.insertBefore(svg, container.firstChild);
     this._legend(t, Boolean(hist.pv), Boolean(hist.soc));
     this._interact(svg, container, {
@@ -664,11 +719,28 @@ class SmartBatteryPlannerCard extends HTMLElement {
 
   // Diagonal hatching for past actions: action color stripes on the grey of the past.
   _hatchDefs() {
+    if (this._mono) return [this._monoDefs()];
     if (!this._config.show_past_actions) return [];
     const patterns = Object.entries(ACTION_KEYS).map(([code, key]) =>
       `<pattern id="${this._uid}-past_${code}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
       + `<rect width="6" height="6" fill="${this._colors.past}"/><rect width="2.5" height="6" fill="${this._colors[key]}"/></pattern>`);
     return [`<defs>${patterns.join("")}</defs>`];
+  }
+
+  // Patterns for the price areas in black and white: discharge hatched, feed-in dotted.
+  _monoDefs() {
+    const id = (code) => `${this._uid}-mono_${code}`;
+    return `<defs><pattern id="${id("d")}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">`
+      + `<rect width="5" height="5" fill="#fff"/><rect width="2" height="5" fill="#000"/></pattern>`
+      + `<pattern id="${id("f")}" width="4" height="4" patternUnits="userSpaceOnUse">`
+      + `<rect width="4" height="4" fill="#fff"/><circle cx="2" cy="2" r="1" fill="#000"/></pattern></defs>`;
+  }
+
+  // Price area fill in black and white; past actions look like planned ones.
+  _monoPriceFill(code) {
+    const action = code.startsWith("past_") ? code.slice(5) : code;
+    if (action === "d" || action === "f") return `url(#${this._uid}-mono_${action})`;
+    return action === "c" ? "#000" : "#fff";
   }
 
   _chartWindow(fc, slots, now) {
@@ -710,7 +782,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const parts = [];
     for (const v of niceTicks(g.pMin, g.pMax, 4)) {
       const y = g.yP(v);
-      parts.push(`<line x1="${g.m.l}" x2="${g.width - g.m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)"/>`);
+      const dash = this._mono ? ' stroke-dasharray="1 3"' : "";
+      parts.push(`<line x1="${g.m.l}" x2="${g.width - g.m.r}" y1="${y}" y2="${y}" stroke="var(--divider-color)"${dash}/>`);
       parts.push(`<text x="${g.m.l - 6}" y="${y + 4}" text-anchor="end">${fmtNum(v, 0)}</text>`);
     }
     parts.push(`<text x="${g.m.l - 6}" y="${g.m.t - 4}" text-anchor="end">ct/kWh</text>`);
@@ -743,8 +816,12 @@ class SmartBatteryPlannerCard extends HTMLElement {
       }
       d += `L${g.x(visible[j].end)},${base}Z`;
       const code = visible[i].code;
-      const fill = code.startsWith("past_") ? `url(#${this._uid}-${code})` : this._fill[code];
-      parts.push(`<path d="${d}" fill="${fill}" opacity="${PRICE_OPACITY[code]}"/>`);
+      if (this._mono) {
+        parts.push(`<path d="${d}" fill="${this._monoPriceFill(code)}" stroke="#000" stroke-width="1"/>`);
+      } else {
+        const fill = code.startsWith("past_") ? `url(#${this._uid}-${code})` : this._fill[code];
+        parts.push(`<path d="${d}" fill="${fill}" opacity="${PRICE_OPACITY[code]}"/>`);
+      }
       i = j + 1;
     }
     if (g.pMin < 0) {
@@ -762,6 +839,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     });
     if (pts.length < 2) return [];
     const line = smoothPath(pts, g.m.t, g.bottom);
+    if (this._mono) return [`<path d="${line}" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="${MONO_DASH.pv}"/>`];
     return [
       `<path d="${line}L${pts[pts.length - 1][0]},${g.bottom}L${pts[0][0]},${g.bottom}Z" fill="${this._colors.pv_actual}" opacity="0.25"/>`,
       `<path d="${line}" fill="none" stroke="${this._colors.pv_actual}" stroke-width="2"/>`,
@@ -775,7 +853,8 @@ class SmartBatteryPlannerCard extends HTMLElement {
     let run = [];
     const flushRun = () => {
       if (run.length > 1) {
-        parts.push(`<path d="${smoothPath(run, g.m.t, g.bottom)}" fill="none" stroke="${this._colors.pv_forecast}" stroke-width="2"/>`);
+        const dash = this._mono ? ` stroke-dasharray="${MONO_DASH.pv}"` : "";
+        parts.push(`<path d="${smoothPath(run, g.m.t, g.bottom)}" fill="none" stroke="${this._colors.pv_forecast}" stroke-width="2"${dash}/>`);
       }
       run = [];
     };
@@ -794,7 +873,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
   _drawLoad(g, fc, planVisible) {
     if (!this._config.show_load) return [];
     const pts = planVisible.map((s) => [g.x((s.start + s.end) / 2), g.yK(fc.l[s.plan] || 0)]);
-    return [`<path d="${smoothPath(pts, g.m.t, g.bottom)}" fill="none" stroke="${this._colors.load}" stroke-width="1.5" stroke-dasharray="2 3"/>`];
+    return [`<path d="${smoothPath(pts, g.m.t, g.bottom)}" fill="none" stroke="${this._colors.load}" stroke-width="1.5" stroke-dasharray="${this._mono ? MONO_DASH.load : "2 3"}"/>`];
   }
 
   // State of charge: actual (solid) + plan (dashed).
@@ -836,7 +915,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
     let pts = [];
     const flush = () => {
       if (pts.length > 1) {
-        parts.push(`<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${this._colors.stored_cost}" stroke-width="2"/>`);
+        const width = this._mono ? MONO_COST_WIDTH : 2;
+        const style = this._mono ? ` stroke-dasharray="${MONO_DASH.stored_cost}"` : "";
+        parts.push(`<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${this._colors.stored_cost}" stroke-width="${width}"${style}/>`);
       }
       pts = [];
     };
@@ -863,7 +944,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
         const y = g.yP(v * 100);
         pts.push([g.x(g.t0 + i * g.slotMs), y], [g.x(g.t0 + (i + 1) * g.slotMs), y]);
       }
-      return `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="2" opacity="0.6"/>`;
+      const width = this._mono ? MONO_COST_WIDTH : 2;
+      const style = this._mono ? ` stroke-dasharray="${MONO_DASH.stored_cost}"` : ` opacity="0.6"`;
+      return `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${color}" stroke-width="${width}"${style}/>`;
     });
   }
 
@@ -898,9 +981,10 @@ class SmartBatteryPlannerCard extends HTMLElement {
   _drawNow(g, now, t) {
     if (now < g.t0 || now > g.t1) return [];
     const nx = g.x(now);
+    const color = this._mono ? "#000" : "#1e88e5";
     return [
-      `<line x1="${nx}" x2="${nx}" y1="${g.m.t}" y2="${g.bottom}" stroke="#1e88e5" stroke-width="1.5"/>`,
-      `<rect x="${nx - 8}" y="${g.m.t}" width="16" height="40" rx="3" fill="#1e88e5"/>`,
+      `<line x1="${nx}" x2="${nx}" y1="${g.m.t}" y2="${g.bottom}" stroke="${color}" stroke-width="1.5"/>`,
+      `<rect x="${nx - 8}" y="${g.m.t}" width="16" height="40" rx="3" fill="${color}"/>`,
       `<text transform="translate(${nx + 4},${g.m.t + 20}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${t.now}</text>`,
     ];
   }
@@ -1032,7 +1116,7 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
         flatten: true,
         title: t.display,
         schema: ["show_charge", "show_discharge", "show_feed_in", "show_pv_forecast", "show_pv_actual", "show_soc",
-          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost", "show_past_actions"].map(toggle),
+          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost", "show_past_actions", "monochrome"].map(toggle),
       },
       {
         type: "expandable",

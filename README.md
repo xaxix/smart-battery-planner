@@ -278,7 +278,9 @@ Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Kar
 
 **Anpassen:** Im Karteneditor legst du unter **„Anzeige“** fest, welche Elemente erscheinen, und unter
 **„Farben“** die Farbe jedes Elements. Ausgeblendete Aktionen erscheinen als normale Preisfläche. Ohne
-Änderung bleibt alles wie oben gezeigt. Dieselben Optionen gehen auch per YAML:
+Änderung bleibt alles wie oben gezeigt. Für **E-Ink-Displays** gibt es *Schwarz-Weiß*: Die Aktionen
+erscheinen dann als Muster (Laden schwarz, Entladen schraffiert, Einspeisen gepunktet), die Linien
+unterscheiden sich durch ihr Strichmuster. Dieselben Optionen gehen auch per YAML:
 
 ```yaml
 type: custom:smart-battery-planner-card
@@ -297,6 +299,7 @@ show_kpis: true             # Kennzahlen über dem Diagramm
 show_soc_axis: false        # eigene Achse für den Ladestand (%)
 show_stored_cost: false     # Kosten der gespeicherten Energie (ct/kWh, Plan)
 show_past_actions: false    # heutige Aktionen im Vergangenheitsbereich, schraffiert
+monochrome: false           # Schwarz-Weiß für E-Ink-Displays (Farben werden dann ignoriert)
 colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g, b]
   price: "#90caf9"
   charge: "#1e88e5"
