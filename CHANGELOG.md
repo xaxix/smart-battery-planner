@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.2] – unveröffentlicht
+## [1.3.2] – 2026-12-08
 
 ### Geändert
 - **Verständlichere Kachel „Gemessener Wirkungsgrad“:** Statt „misst: 1/2“ steht dort vor der ersten
