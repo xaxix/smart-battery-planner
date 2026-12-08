@@ -21,6 +21,22 @@ Sie passt zu jeder Batterie, die sich in Home Assistant anzeigen lässt – vom 
 bis zum Hybrid-Wechselrichter. Hersteller wie EcoFlow, Tibber oder Shelly werden hier nur als Beispiele
 genannt.
 
+<p align="center">
+  <a href="#seitenleiste-batterieplaner"><img src="assets/panel-preview.png" alt="Seitenleiste Batterieplaner: Kacheln mit Aktion, Ladestand, Strompreis, Ersparnis und Wirkungsgrad, darunter das Diagramm mit Preisen, geplantem Laden und Entladen, PV-Prognose und Ladestand" width="860"></a><br>
+  <b>Seite „Batterieplaner“ in der Seitenleiste</b> – Plan, Ersparnis, Wirkungsgrad, Verlauf und Diagnose
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><a href="#dashboard-karte"><img src="assets/card-preview.png" alt="Dashboard-Karte Batterieplan mit Preisen, Plan, PV und Ladestand" width="420"></a></td>
+    <td align="center" width="50%"><a href="#karte-günstige-zeiten"><img src="assets/price-card-preview.png" alt="Karte Günstige Zeiten: Strompreis jetzt, Empfehlung und die günstigsten Zeitfenster" width="300"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Karte „Batterieplan“</b><br>Preise, Plan, PV und Ladestand fürs Dashboard</td>
+    <td align="center"><b>Karte „Günstige Zeiten“</b><br>Wann lohnt sich Waschen oder Spülen?</td>
+  </tr>
+</table>
+
 *English summary below.* · [FAQ & empfohlene Einstellungen](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) · [Änderungen je Version (CHANGELOG)](CHANGELOG.md) · [Forum: Fragen & Erfahrungen](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>

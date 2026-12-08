@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.2] – unveröffentlicht
+
+### Geändert
+- **Verständlichere Kachel „Gemessener Wirkungsgrad“:** Statt „misst: 1/2“ steht dort vor der ersten
+  Messung „wird gemessen“ mit dem Fortschritt. Danach zeigt die Kachel den Messwert und darunter z. B.
+  „vorläufig (1 von 2 Messungen) · nächste zu 40 % fertig“ – genutzt wird der Messwert ab der zweiten
+  Messung. Fährst du mit der Maus über die Kachel, erklärt sie, wann eine Messung fertig ist.
+
 ## [1.3.1] – 2026-12-08
 
 ### Neu

@@ -81,8 +81,10 @@ const TEXT = {
     no: "aus",
     pvAccuracy: "PV-Prognose",
     pvLearning: "lernt: {days}/{needed} Tage",
-    effLearning: "misst: {samples}/{needed}",
-    effCycle: "nächste Messung: {progress} %",
+    effMeasuring: "wird gemessen",
+    effFirst: "erste Messung zu {progress} % fertig",
+    effPending: "vorläufig ({samples} von {needed} Messungen) · nächste zu {progress} % fertig",
+    effHint: "Eine Messung ist fertig, wenn die Batterie mindestens die halbe Kapazität geladen und wieder entladen hat und beim selben Ladestand ankommt. Ab {needed} Messungen plant die Integration mit dem gemessenen Wert, bis dahin mit dem eingestellten.",
     effSamples: "aus {samples} Messungen",
     pvMeasured: "gemessen / Prognose",
     diagGroups: {
@@ -233,8 +235,10 @@ const TEXT = {
     no: "off",
     pvAccuracy: "PV forecast",
     pvLearning: "learning: {days}/{needed} days",
-    effLearning: "measuring: {samples}/{needed}",
-    effCycle: "next measurement: {progress} %",
+    effMeasuring: "being measured",
+    effFirst: "first measurement {progress} % done",
+    effPending: "preliminary ({samples} of {needed} measurements) · next one {progress} % done",
+    effHint: "A measurement is complete once the battery has charged and discharged at least half its capacity and is back at the same state of charge. From {needed} measurements on, the integration plans with the measured value; until then with the configured one.",
     effSamples: "from {samples} measurements",
     pvMeasured: "measured / forecast",
     diagGroups: {
@@ -710,8 +714,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const e = this._entry();
     const soc = e.soc && this._hass.states[e.soc];
     const source = soc && soc.attributes.source;
-    const tile = (label, value, extra = "") =>
-      `<div class="tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
+    const tile = (label, value, extra = "", hint = "") =>
+      `<div class="tile"${hint ? ` title="${esc(hint)}"` : ""}><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
     tiles.innerHTML = [
       tile(t.action, this._format(e.action)),
       `<div class="tile mode"><div class="label">${esc(t.mode)}</div></div>`,
@@ -743,9 +747,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const samples = (a.samples || []).length;
     const needed = a.samples_needed ?? 2;
     if (samples >= needed) return tile(t.efficiency, this._format(e.efficiency), fill(t.effSamples, { samples }));
-    const cycle = fill(t.effCycle, { progress: a.progress });
+    // Fewer samples than needed: the planner still uses the configured value.
+    const hint = fill(t.effHint, { needed });
     const known = !["unknown", "unavailable"].includes(state.state);
-    return tile(t.efficiency, fill(t.effLearning, { samples, needed }), known ? `${this._format(e.efficiency)} · ${cycle}` : cycle);
+    if (!known || !samples) return tile(t.efficiency, t.effMeasuring, fill(t.effFirst, { progress: a.progress }), hint);
+    return tile(t.efficiency, this._format(e.efficiency), fill(t.effPending, { samples, needed, progress: a.progress }), hint);
   }
 
   _pvTile(e, tile) {

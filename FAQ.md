@@ -667,9 +667,11 @@ nicht mitzählen. Ohne Steckdosen nutzt sie die Energiezähler der Batterie.
 - Durchläufe mit nennenswerter Sonne (mehr als ein Zehntel der geladenen Energie) werden übersprungen,
   weil sich PV- und Batteriestrom am Wechselrichter nicht sauber trennen lassen. Im Winter geht es daher
   meist schneller als im Sommer.
-- Den Stand siehst du in der Seitenleiste auf der Kachel *Gemessener Wirkungsgrad*: „misst: 1/2“ und
-  „nächste Messung: 60 %“. Bei 100 % fehlt nur noch, dass die Batterie wieder auf den Ladestand vom
-  Beginn kommt.
+- Den Stand siehst du in der Seitenleiste auf der Kachel *Gemessener Wirkungsgrad*. Vor der ersten
+  Messung steht dort „wird gemessen“ und z. B. „erste Messung zu 60 % fertig“. Nach der ersten Messung
+  steht dort ihr Wert mit „vorläufig (1 von 2 Messungen)“ – genutzt wird er ab der zweiten – und wie weit
+  die nächste ist.
+  Bei 100 % fehlt nur noch, dass die Batterie wieder auf den Ladestand vom Beginn kommt.
 - Bis zum zweiten Messwert plant die Integration mit dem eingetragenen Wirkungsgrad.
 
 ### Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0
