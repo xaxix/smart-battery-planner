@@ -29,7 +29,7 @@ genannt.
 
 **Inhalt:** [Was sie macht](#was-sie-macht) · [Was du brauchst](#was-du-brauchst) ·
 [Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
-[Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-battery-planner) · [Dashboard-Karte](#dashboard-karte) ·
+[Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-batterieplaner) · [Dashboard-Karte](#dashboard-karte) ·
 [Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
 [EcoFlow & Cloud-Batterien](#ecoflow-und-andere-cloud-batterien) ·
 [Wie gerechnet wird](#wie-gerechnet-wird) · [Entfernen](#entfernen) · [Begriffe](#begriffe)
@@ -55,7 +55,7 @@ genannt.
 - **Zeigt die Ersparnis** in Euro – heute, gesamt und getrennt nach *günstigem Netzladen* und *PV*.
 - **Misst den echten Wirkungsgrad** der Batterie automatisch.
 - **Eigene Seite in der Seitenleiste:** Übersicht mit Diagramm, Ladestand, Ersparnis und Modus, eine
-  Tabelle *Verlauf & Planung* (was die Batterie wann gemacht hat und was sie als Nächstes vorhat – mit
+  Tabelle *Verlauf & Plan* (was die Batterie wann gemacht hat und was sie als Nächstes vorhat – mit
   Begründung), alle Einstellungen nach Themen
   geordnet und eine **Diagnose**, die erklärt, warum (nicht) aus dem Netz geladen wird, und die
   Einrichtung prüft.
@@ -153,7 +153,7 @@ einfach ein, was vorhanden ist.
 
 <p align="center"><img src="assets/setup.svg" alt="Typische Installation: 1 Hauptzähler liefert die Netzleistung; 2 Mess-Steckdose vor der Batterie liefert Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie; 3 Mess-Steckdose am Wechselrichter liefert die Wechselrichter-Ausgangsleistung; 4 Batterie liefert Ladestand, Energiezähler und Ladeleistung; 5 Wechselrichter liefert PV-Erzeugung, Entladeleistung, Modus-Auswahl und zweiten Ladestand; 6 Stromtarif liefert die Preisquelle; 7 PV-Prognose" width="900"></p>
 
-**Später ändern:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet
+**Später ändern:** *Einstellungen → Geräte & Dienste → Smart Batterieplaner → Konfigurieren* öffnet
 ein Menü mit allen Bereichen. Bereich wählen, anpassen, im Menü **Speichern** wählen. Unter
 **Anlage & Assistent** lassen sich die Fragen zur Anlage erneut beantworten; die neu erkannten Werte
 prüfst du in den Bereichen und speicherst sie dann.
@@ -216,9 +216,9 @@ Der Plan besteht aus **Aktionen** je Viertelstunde (Sensor `sensor.*_aktion`):
 | **Entladen** | Die Batterie versorgt das Haus. |
 | **PV einspeisen** | Nur mit netzdienlichem Laden: PV-Strom geht zuerst ins Netz, die Batterie wird später geladen. |
 
-## Seitenleiste „Battery Planner“
+## Seitenleiste „Batterieplaner“
 
-Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintrag **Battery Planner**
+Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintrag **Batterieplaner** (bei englischer Sprache *Battery planner*)
 (für Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
 
 - **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
@@ -226,7 +226,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   und Treffsicherheit der PV-Prognose (beide mit Fortschritt, solange noch gemessen wird) – darunter die Dashboard-Karte mit Plan, Verlauf, den Kosten der
   gespeicherten Energie und – schraffiert im grauen Vergangenheitsbereich – wann heute geladen, entladen
   oder eingespeist wurde.
-- **Verlauf & Planung:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
+- **Verlauf & Plan:** eine Liste aller Abschnitte mit gleicher Aktion – Beginn, Ende, Dauer, Aktion,
   Ladestand von → bis, aus dem Netz und aus PV geladene sowie entladene Energie, Ø Strompreis und
   Ersparnis, mit Summenzeilen. Vergangenes stammt aus dem Verlauf von Home Assistant (Standard:
   10 Tage), Kommendes aus dem aktuellen Plan: geplante Zeilen tragen ein Uhr-Symbol, sind farbig
@@ -254,14 +254,14 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 <p align="center"><img src="assets/panel-history.png" alt="Verlauf und Planung in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, Energie, Durchschnittspreis und Ersparnis; vergangene Zeilen oben, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit/Planung und Aktionen" width="720"></p>
 
-<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Battery Planner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV, Ladestand, Kosten der gespeicherten Energie und schraffiert den heutigen Aktionen" width="720"></p>
+<p align="center"><img src="assets/panel-preview.png" alt="Seitenleiste Batterieplaner: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm mit Preisen, Plan, PV, Ladestand, Kosten der gespeicherten Energie und schraffiert den heutigen Aktionen" width="720"></p>
 
 ## Dashboard-Karte
 
 Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Karte hinzufügen →*
-„Smart Battery Planner“ wählen und den Sensor **„Aktion“** deiner Instanz auswählen.
+„Batterieplan (Smart Battery Planner)“ wählen und den Sensor **„Aktion“** deiner Instanz auswählen.
 
-<p align="center"><img src="assets/card-preview.png" alt="Smart Battery Planner Karte" width="720"></p>
+<p align="center"><img src="assets/card-preview.png" alt="Karte Batterieplan" width="720"></p>
 
 - **Strompreise** als Flächen vom heutigen Tag bis zum Ende der bekannten Preise. Vergangene Preise
   sind blass; in der Zukunft zeigt die Farbe die **geplante Aktion**.
@@ -317,8 +317,8 @@ Bei mehreren Batterien eine Karte pro Instanz anlegen.
 
 ### Karte „Günstige Zeiten“
 
-Für die Frage „Wasche ich jetzt oder warte ich besser?“: *Karte hinzufügen →* „Smart Battery Planner –
-Günstige Zeiten“ und wieder den Sensor **„Aktion“** wählen.
+Für die Frage „Wasche ich jetzt oder warte ich besser?“: *Karte hinzufügen →* „Günstige Zeiten (Smart Battery
+Planner)“ und wieder den Sensor **„Aktion“** wählen.
 
 <p align="center"><img src="assets/price-card-preview.png" alt="Karte Günstige Zeiten: Strompreis jetzt 25,2 ct (mittel), Empfehlung Besser warten ab 12:00 mit Sonnenstrom, farbiges Preisband mit den drei besten Zeitfenstern, Auswahl 1 h, 2 h, 3 h und die Liste der günstigsten Zeiten" width="420"></p>
 
@@ -438,7 +438,7 @@ Ladestand neu gerechnet; scheint die Sonne weniger als vorhergesagt, lädt die B
 | `sensor.*_pv_prognose_treffsicherheit` | Gemessene PV-Energie in % der Prognose (letzte Wochen); Attribute: gesammelte Tage, ob die Anpassung aktiv ist, Korrektur je Tagesstunde |
 
 Der Teil `*` ist der Name deiner Instanz, z. B. `smart_battery_planner`. Sensoren, die standardmäßig aus
-sind, schaltest du bei Bedarf unter *Einstellungen → Geräte & Dienste → Smart Battery Planner →*
+sind, schaltest du bei Bedarf unter *Einstellungen → Geräte & Dienste → Smart Batterieplaner →*
 Sensor anklicken → Zahnrad → **Aktiviert** ein (gilt für neue Einrichtungen; vorhandene
 Sensoren bleiben, wie sie sind).
 
@@ -557,9 +557,9 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
 
 1. *Einstellungen → Geräte & Dienste →* „Smart Battery Planner“ → beim Eintrag Menü ⋮ → **Löschen**.
    Bei mehreren Batterien jeden Eintrag einzeln. Mit dem letzten verschwindet auch die Seite
-   **Battery Planner** aus der Seitenleiste. Gelernter Verbrauch, Ersparnis und Wirkungsgrad werden mit
+   **Batterieplaner** aus der Seitenleiste. Gelernter Verbrauch, Ersparnis und Wirkungsgrad werden mit
    gelöscht.
-2. Karten „Smart Battery Planner“ aus deinen Dashboards entfernen und Automationen anpassen, die
+2. Karten „Batterieplan“ und „Günstige Zeiten“ aus deinen Dashboards entfernen und Automationen anpassen, die
    Sensoren der Integration nutzen.
 3. In HACS (ab Home Assistant 2026.11: *Einstellungen → Marketplace*) „Smart Battery Planner“ → Menü ⋮ →
    **Entfernen**, dann Home Assistant neu starten.
@@ -617,7 +617,7 @@ tracking (cheap grid charging vs. PV), several batteries on one meter, robust st
 devices such as EcoFlow Delta/River with PowerStream (fallback sensor, stale-value detection,
 energy-balance estimate exposed as a planning state-of-charge sensor, planning without any state of
 charge, optional wake-up pulse for batteries that switch off when empty, zero export through the
-micro inverter), a sidebar page "Battery Planner" with overview, a filterable and sortable
+micro inverter), a sidebar page "Battery planner" with overview, a filterable and sortable
 history and plan table (what the battery did and what it will do next, with a reason for each planned block), all settings grouped by topic and a
 diagnosis tab that explains why the plan does (not) charge from the grid and checks sensors, their
 history, learned consumption, efficiency and stored energy; several PV forecasts summed up and

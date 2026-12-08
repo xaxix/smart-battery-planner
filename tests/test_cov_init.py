@@ -12,6 +12,7 @@ from custom_components.smart_battery_planner import (
     PANEL_PATH,
     PANEL_URL,
     PRICE_CARD_URL,
+    _sidebar_title,
 )
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.components.frontend import (
@@ -62,7 +63,7 @@ async def test_card_and_panel_registered_once(hass: HomeAssistant) -> None:
     assert f"{PRICE_CARD_URL}?v={version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
     panel = hass.data[DATA_PANELS][PANEL_PATH]
     assert panel.require_admin is True
-    assert panel.sidebar_title == "Battery Planner"
+    assert panel.sidebar_title == "Battery planner"
     assert panel.config["_panel_custom"]["module_url"] == f"{PANEL_URL}?v={version}"
 
     # A reload must not register card or panel a second time (that would raise).
@@ -144,3 +145,11 @@ async def test_diagnostics(hass: HomeAssistant, hass_client) -> None:
     assert diag["controller"]["last_action"] == coordinator.controller.last_action
     assert isinstance(diag["load_profile"], dict)
     assert isinstance(diag["tracker"], dict)
+
+
+def test_sidebar_title_follows_language(hass: HomeAssistant) -> None:
+    """German servers get a German sidebar entry, all others the English one."""
+    hass.config.language = "de"
+    assert _sidebar_title(hass) == "Batterieplaner"
+    hass.config.language = "fr"
+    assert _sidebar_title(hass) == "Battery planner"

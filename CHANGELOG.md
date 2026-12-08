@@ -10,6 +10,12 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   für 2 Stunden – ideal für Wandtablets und E-Ink-Displays. Leer gelassen merkt sie sich wie bisher
   die zuletzt gewählte Laufzeit.
 
+### Geändert
+- **Verständlichere Namen:** Der Eintrag in der Seitenleiste heißt jetzt *Batterieplaner* (bei
+  englischer Sprache *Battery planner*), der Reiter *Verlauf & Planung* heißt *Verlauf & Plan*. Beim
+  Hinzufügen einer Karte findest du *Batterieplan (Smart Battery Planner)* und *Günstige Zeiten (Smart
+  Battery Planner)* – jetzt in deiner Sprache. Vorhandene Karten im Dashboard bleiben unverändert.
+
 ## [1.3.0] – 2026-12-07
 
 ### Neu

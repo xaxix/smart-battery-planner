@@ -184,10 +184,10 @@ Die Integration stellt den Modus dann passend zur geplanten Aktion um.
 
 ### Wie ändere ich Einstellungen später?
 
-Am einfachsten über die Seitenleiste: **Battery Planner → Einstellungen** zeigt alle Felder auf einer
+Am einfachsten über die Seitenleiste: **Batterieplaner → Einstellungen** zeigt alle Felder auf einer
 Seite, nach Themen geordnet (Batterie, Laden aus dem Netz, Entladen & Wechselrichter, Stromzähler &
 Verbrauch, PV & Prognose, Strompreis, Strategie); jeder Bereich wird einzeln gespeichert. Alternativ:
-*Einstellungen → Geräte & Dienste → Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen
+*Einstellungen → Geräte & Dienste → Smart Batterieplaner → Konfigurieren* öffnet ein Menü mit allen
 Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. **Anlage & Assistent**
 stellt die Fragen zur Anlage erneut und erkennt die Entitäten neu. Selten benötigte Felder
 stehen im eingeklappten Abschnitt **„Erweitert“**, die Netzsignal-Einstellungen im Bereich *Strategie*
@@ -291,7 +291,7 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 
 ### Wie prüfe ich, ob alles richtig läuft?
 
-1. **Diagnose öffnen:** *Battery Planner → Diagnose* prüft Sensoren, ihren Verlauf, den gelernten
+1. **Diagnose öffnen:** *Batterieplaner → Diagnose* prüft Sensoren, ihren Verlauf, den gelernten
    Verbrauch, Wirkungsgrad und PV-Prognose und erklärt den aktuellen Plan – jeweils mit einem Hinweis,
    was du ändern kannst.
 1. **Karte ansehen:** Sind Preise, PV-Prognose und Ladestand zu sehen? Liegen die geplanten Ladezeiten
@@ -299,7 +299,7 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 2. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
    [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
    und [„Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden).
-3. *Battery Planner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
+3. *Batterieplaner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
 4. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
    laden. Danach zurück auf „Automatisch“ oder „Nur empfehlen“.
 
@@ -320,7 +320,7 @@ PV-Prognose.
 
 ### Warum lädt die Batterie heute Nacht nicht aus dem Netz?
 
-Die Antwort steht unter **Battery Planner → Diagnose → „Laden aus dem Netz – warum (nicht)?“** – mit
+Die Antwort steht unter **Batterieplaner → Diagnose → „Laden aus dem Netz – warum (nicht)?“** – mit
 den Zahlen des aktuellen Plans. Die häufigsten Gründe:
 
 - **Der Preisunterschied ist zu klein.** Eine kWh aus der Batterie kostet
@@ -408,7 +408,7 @@ des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
 
 ### Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?
 
-In der Seitenleiste unter **Battery Planner → Verlauf & Planung**. Jede Zeile ist ein Abschnitt mit
+In der Seitenleiste unter **Batterieplaner → Verlauf & Plan**. Jede Zeile ist ein Abschnitt mit
 gleicher Aktion – mit Ladestand, geladener (Netz und PV) und entladener Energie, Ø Strompreis und
 Ersparnis. Unter der Linie *Jetzt* folgt der Plan: geplante Zeilen mit Uhr-Symbol und dem Grund, warum
 die Batterie dann lädt, hält oder entlädt. Mit *Vergangenheit* und *Planung* blendest du einen Teil
@@ -549,7 +549,7 @@ actions:
   nicht steuern. **Tipp:** Ohne Steuerung gibt sie Empfehlungen, die du mit eigenen Automationen
   umsetzt (siehe [Beispiel-Automationen](#beispiel-automationen)).
 - **Lernen braucht Verlauf.** Verbrauch, PV-Abgleich und Wirkungsgrad stützen sich auf den Verlauf in
-  Home Assistant. Neue Sensoren brauchen daher ein paar Tage. **Tipp:** *Battery Planner → Diagnose*
+  Home Assistant. Neue Sensoren brauchen daher ein paar Tage. **Tipp:** *Batterieplaner → Diagnose*
   zeigt, wie viel Verlauf schon da ist.
 - **Eine Instanz je Batterie.** Mehrere Batterien richtest du jeweils als eigenen Eintrag ein; sie
   teilen sich den Hauszähler (siehe
@@ -628,7 +628,7 @@ AC-Ladeleistung der Batterie*. Damit die Rechnung stimmt:
 - Bei **Wechselrichter-Ausgangsleistung** stehen alle Wechselrichter, die ins Haus speisen.
 - Bei **AC-Ladeleistung** steht, was Batterien aus der Steckdose ziehen.
 - Alle diese Sensoren haben einen **Verlauf** in Home Assistant. Stunden, in denen einer fehlt, lässt
-  die Integration beim Lernen aus. Wie viel Verlauf vorhanden ist, zeigt *Battery Planner → Diagnose →
+  die Integration beim Lernen aus. Wie viel Verlauf vorhanden ist, zeigt *Batterieplaner → Diagnose →
   Verlauf für das Lernen*. Hat ein Sensor gar keinen Verlauf (z. B. eine lange nicht verfügbare
   Mess-Steckdose), wähle einen anderen Sensor für denselben Wert – etwa die Ausgangsleistung, die der
   Wechselrichter selbst meldet.
@@ -679,7 +679,7 @@ EcoFlow-Cloud zum Beispiel einmal am Tag um Mitternacht. Die *Diagnose* zeigt da
 Energie & Ersparnis*. Die Integration gleicht das aus: Netzladen zählt sofort über den Zähler für
 Netzladen (z. B. die Mess-Steckdose vor der Batterie), Entladen über den sinkenden Ladestand.
 
-> **Tipp:** Waren die Werte durch eine frühere Einrichtung verfälscht, setze sie unter **Battery Planner →
+> **Tipp:** Waren die Werte durch eine frühere Einrichtung verfälscht, setze sie unter **Batterieplaner →
 > Diagnose → „Ersparnis zurücksetzen“** auf null (oder mit dem gleichnamigen Knopf beim Gerät). Die
 > gespeicherte Energie und ihre Kosten bleiben erhalten. Genauso beginnst du dort die Messung des
 > Wirkungsgrads oder den Abgleich der PV-Prognose neu – nach einem Wechsel der zugehörigen Sensoren

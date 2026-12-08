@@ -8,7 +8,7 @@ const CARD_TYPE = "smart-battery-planner-card";
 
 const TEXT = {
   de: {
-    name: "Smart Battery Planner",
+    name: "Batterieplan",
     description: "Strompreise, geplante Aktionen, PV und Ladestand in einem Diagramm.",
     price: "Preis",
     soc: "Ladestand",
@@ -59,7 +59,7 @@ const TEXT = {
     color_load: "Verbrauch",
   },
   en: {
-    name: "Smart Battery Planner",
+    name: "Battery plan",
     description: "Electricity prices, planned actions, PV and state of charge in one chart.",
     price: "Price",
     soc: "State of charge",
@@ -1146,14 +1146,25 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
   }
 }
 
+// Card picker names follow the browser's Home Assistant language (no hass yet at load).
+const pickerLang = function pickerLang() {
+  let l = "";
+  try {
+    l = document.querySelector("home-assistant")?.hass?.language || JSON.parse(window.localStorage.getItem("selectedLanguage") || "null") || "";
+  } catch (err) {
+    l = "";
+  }
+  return String(l || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+};
+
 if (!customElements.get(CARD_TYPE)) {
   customElements.define(CARD_TYPE, SmartBatteryPlannerCard);
   customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerCardEditor);
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: CARD_TYPE,
-    name: TEXT.de.name,
-    description: `${TEXT.de.description} / ${TEXT.en.description}`,
+    name: `${TEXT[pickerLang()].name} (Smart Battery Planner)`,
+    description: TEXT[pickerLang()].description,
     preview: true,
     documentationURL: "https://github.com/xaxix/smart-battery-planner",
   });

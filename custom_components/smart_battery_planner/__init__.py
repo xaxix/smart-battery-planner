@@ -60,6 +60,12 @@ async def async_remove_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry
     async_remove_panel(hass, PANEL_PATH)
 
 
+def _sidebar_title(hass: HomeAssistant) -> str:
+    """Sidebar entry in the server language (custom panels have no translations)."""
+    language = str(hass.config.language or "en").lower()
+    return "Batterieplaner" if language.startswith("de") else "Battery planner"
+
+
 async def _async_register_panel(hass: HomeAssistant) -> None:
     """Sidebar page with overview and settings (admins only), plus its websocket API."""
     if not hass.data.get(f"{DOMAIN}_ws"):
@@ -84,7 +90,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
             frontend_url_path=PANEL_PATH,
             webcomponent_name="smart-battery-planner-panel",
             module_url=f"{PANEL_URL}?v={version}",
-            sidebar_title="Battery Planner",
+            sidebar_title=_sidebar_title(hass),
             sidebar_icon="mdi:home-battery",
             require_admin=True,
         )

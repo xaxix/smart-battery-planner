@@ -44,7 +44,7 @@ direkt aus dem Repo lesen.
   (Schritt- und Abschnittstitel ebenfalls von dort).
 - Version: `custom_components/smart_battery_planner/manifest.json`.
 - Prüfungen: die Befehle unter *Entwicklung* plus `check_docs.py` aus dem Skill.
-- Vorschaubilder Seitenleiste: `assets/panel-preview.png` (Übersicht), `assets/panel-history.png` (Verlauf & Planung),
+- Vorschaubilder Seitenleiste: `assets/panel-preview.png` (Übersicht), `assets/panel-history.png` (Verlauf & Plan),
   `assets/panel-diagnose.png` (Diagnose).
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
   `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;

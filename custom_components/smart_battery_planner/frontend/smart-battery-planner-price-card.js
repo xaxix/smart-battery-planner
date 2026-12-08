@@ -16,7 +16,7 @@ const CHARGE_MARK = { color: "🔋", mono: "↯" };
 
 const TEXT = {
   de: {
-    name: "Smart Battery Planner – Günstige Zeiten",
+    name: "Günstige Zeiten",
     description: "Strompreis jetzt und die günstigsten Zeitfenster, z. B. zum Waschen.",
     priceNow: "Strompreis jetzt",
     levels: { low: "günstig", mid: "mittel", high: "teuer" },
@@ -44,7 +44,7 @@ const TEXT = {
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
   },
   en: {
-    name: "Smart Battery Planner – Cheap times",
+    name: "Cheapest times",
     description: "Electricity price now and the cheapest time windows, e.g. for the laundry.",
     priceNow: "Price now",
     levels: { low: "cheap", mid: "medium", high: "expensive" },
@@ -490,14 +490,25 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
   }
 }
 
+// Card picker names follow the browser's Home Assistant language (no hass yet at load).
+const pickerLang = function pickerLang() {
+  let l = "";
+  try {
+    l = document.querySelector("home-assistant")?.hass?.language || JSON.parse(window.localStorage.getItem("selectedLanguage") || "null") || "";
+  } catch (err) {
+    l = "";
+  }
+  return String(l || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
+};
+
 if (!customElements.get(CARD_TYPE)) {
   customElements.define(CARD_TYPE, SmartBatteryPlannerPriceCard);
   customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerPriceCardEditor);
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: CARD_TYPE,
-    name: TEXT.de.name,
-    description: `${TEXT.de.description} / ${TEXT.en.description}`,
+    name: `${TEXT[pickerLang()].name} (Smart Battery Planner)`,
+    description: TEXT[pickerLang()].description,
     preview: true,
     documentationURL: "https://github.com/xaxix/smart-battery-planner",
   });

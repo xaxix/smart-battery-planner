@@ -9,7 +9,7 @@ const INTEGRATION_URL = `/config/integrations/integration/${DOMAIN}`;
 
 const TEXT = {
   de: {
-    title: "Battery Planner",
+    title: "Batterieplaner",
     overview: "Übersicht",
     settings: "Einstellungen",
     instance: "Instanz",
@@ -36,7 +36,7 @@ const TEXT = {
     noCard: "Die Karte ist noch nicht geladen – Seite bitte neu laden.",
     loading: "Lädt …",
     sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert", assumed: "Angenommen: leer (kein Wert)" },
-    history: "Verlauf & Planung",
+    history: "Verlauf & Plan",
     actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken" },
     ranges: { month: "Letzte 30 Tage", week: "Letzte 7 Tage", yesterday: "Gestern", today: "Heute", tomorrow: "Morgen", next2: "Nächste 2 Tage", custom: "Zeitraum" },
     rangeFrom: "Von",
@@ -161,7 +161,7 @@ const TEXT = {
     },
   },
   en: {
-    title: "Battery Planner",
+    title: "Battery planner",
     overview: "Overview",
     settings: "Settings",
     instance: "Instance",
