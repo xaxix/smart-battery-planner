@@ -10,7 +10,8 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   die günstigsten Zeitfenster für die gewählte Laufzeit – z. B. „Besser warten: ab 12:00 rund 10 ct ☀,
   spart etwa 0,33 € bei 2 h“. Sonnenstrom, den die Batterie nicht mehr aufnehmen kann, zählt dabei mit
   deiner Einspeisevergütung. Hinzufügen über *Karte hinzufügen → Smart Battery Planner – Günstige
-  Zeiten*.
+  Zeiten*. Für E-Ink-Displays gibt es die Einstellung *Schwarz-Weiß*: ohne Farben und Grautöne, das
+  Preisband dann weiß (günstig), schraffiert (mittel) und schwarz (teuer).
 
 ## [1.2.9] – 2026-12-07
 

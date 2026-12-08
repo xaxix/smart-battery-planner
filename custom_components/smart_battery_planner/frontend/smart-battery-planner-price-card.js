@@ -9,7 +9,10 @@ const CARD_TYPE = "smart-battery-planner-price-card";
 const HOUR_MS = 3600000;
 const WAIT_MIN = 0.02; // waiting must save at least this much per kWh (2 ct)
 const WAIT_COST = 0.001; // per hour of waiting, for the ranking only (0.1 ct/h)
-const DEFAULTS = { durations: "1, 2, 3", power: 1, count: 3 };
+const DEFAULTS = { durations: "1, 2, 3", power: 1, count: 3, monochrome: false };
+// Grid charging marker: an emoji in color, a plain text glyph in black and white
+// (color emoji turn into washed-out gray on e-ink displays).
+const CHARGE_MARK = { color: "🔋", mono: "↯" };
 
 const TEXT = {
   de: {
@@ -27,7 +30,7 @@ const TEXT = {
     sun: "mit Sonnenstrom",
     charging: "Batterie lädt dann auch aus dem Netz",
     saves: "spart {money}",
-    legend: "☀ Sonnenstrom, den die Batterie nicht mehr aufnimmt · 🔋 Batterie lädt aus dem Netz",
+    legend: "☀ Sonnenstrom, den die Batterie nicht mehr aufnimmt · {charge} Batterie lädt aus dem Netz",
     noPlan: "Noch kein Plan vorhanden (keine Preise?).",
     noWindow: "Die bekannten Preise reichen nicht für {hours} h.",
     noEntity: "Entität nicht gefunden",
@@ -37,6 +40,7 @@ const TEXT = {
     durations: "Laufzeiten zur Auswahl (Stunden, z. B. 1, 2, 3)",
     power: "Leistung des Geräts (kW)",
     count: "Anzahl Zeitfenster",
+    monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
   },
   en: {
     name: "Smart Battery Planner – Cheap times",
@@ -53,7 +57,7 @@ const TEXT = {
     sun: "with solar power",
     charging: "the battery also charges from the grid then",
     saves: "saves {money}",
-    legend: "☀ solar power the battery cannot take · 🔋 battery charges from the grid",
+    legend: "☀ solar power the battery cannot take · {charge} battery charges from the grid",
     noPlan: "No plan yet (no prices?).",
     noWindow: "The known prices do not cover {hours} h.",
     noEntity: "Entity not found",
@@ -63,6 +67,7 @@ const TEXT = {
     durations: "Run times to choose from (hours, e.g. 1, 2, 3)",
     power: "Appliance power (kW)",
     count: "Number of time windows",
+    monochrome: "Black and white (for e-ink displays)",
   },
 };
 
@@ -160,10 +165,14 @@ const level = function level(segs, now, value) {
   return value >= third(2 / 3) ? "high" : "mid";
 };
 
-// Color of an effective price on the band: green (cheapest) .. red (dearest).
-const bandColor = function bandColor(value, min, max) {
+// Fill of an effective price on the band: green (cheapest) .. red (dearest); in
+// black and white: white (cheap third), hatched (middle) and black (dear third).
+const HATCH = "repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 6px)";
+const bandFill = function bandFill(value, min, max, mono) {
   const t = max > min ? (value - min) / (max - min) : 0.5;
-  return `hsl(${Math.round(120 * (1 - t))}, 62%, 48%)`;
+  if (!mono) return `hsl(${Math.round(120 * (1 - t))}, 62%, 48%)`;
+  if (t < 1 / 3) return "#fff";
+  return t < 2 / 3 ? HATCH : "#000";
 };
 
 const STYLE = `
@@ -200,6 +209,19 @@ const STYLE = `
   .price { text-align: right; font-weight: 500; white-space: nowrap; }
   .price small { display: block; font-weight: 400; color: var(--secondary-text-color); }
   .legend, .empty { font-size: .8em; color: var(--secondary-text-color); margin-top: 8px; }
+  /* Black and white for e-ink: no color, no gray, patterns instead of hues. */
+  ha-card.mono { --primary-text-color: #000; --secondary-text-color: #000; --divider-color: #000; --primary-color: #000;
+    --text-primary-color: #fff; --card-background-color: #fff; --ha-card-background: #fff; --ha-card-box-shadow: none;
+    background: #fff; color: #000; box-shadow: none; border: 1px solid #000; }
+  .mono .badge { color: #000; background: #fff; border: 2px solid #000; }
+  .mono .badge.mid { border-style: dashed; }
+  .mono .badge.high { color: #fff; background: #000; }
+  .mono .verdict { background: #fff; border: 2px solid #000; border-left-width: 6px; }
+  .mono .verdict.good { border-left-width: 2px; }
+  .mono .band { border: 2px solid #000; height: 24px; }
+  .mono .band .win { border-width: 3px; box-shadow: inset 0 0 0 2px #fff; }
+  .mono .band .win b { color: #000; background: #fff; text-shadow: none; padding: 0 2px; border-radius: 2px; }
+  .mono .ticks { height: 18px; }
 `;
 
 class SmartBatteryPlannerPriceCard extends HTMLElement {
@@ -265,7 +287,8 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     this._key = key;
     const t = TEXT[lang(this._hass)];
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${title}${this._body(state, t)}</ha-card>`;
+    const mono = this._mono() ? ' class="mono"' : "";
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}>${title}${this._body(state, t)}</ha-card>`;
     this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => this._choose(Number(b.dataset.hours))));
   }
 
@@ -280,7 +303,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     ctx.windows = cheapest(segs, now, this._hours, Math.min(5, Math.max(1, Number(this._config.count) || DEFAULTS.count)));
     ctx.current = average(segs, now, now + this._hours * HOUR_MS);
     return this._nowBlock(ctx) + this._verdict(ctx) + this._band(ctx) + this._chips(ctx) + this._list(ctx)
-      + `<div class="legend">${esc(t.legend)}</div>`;
+      + `<div class="legend">${esc(fill(t.legend, { charge: this._chargeMark() }))}</div>`;
   }
 
   _nowBlock(ctx) {
@@ -314,7 +337,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     const effs = visible.map((g) => g.eff);
     const [min, max] = [Math.min(...effs), Math.max(...effs)];
     const pct = (ms) => ((Math.min(end, Math.max(start, ms)) - start) / span) * 100;
-    const cells = visible.map((g) => `<i style="width:${pct(g.e) - pct(g.s)}%;background:${bandColor(g.eff, min, max)}"></i>`).join("");
+    const cells = visible.map((g) => `<i style="width:${pct(g.e) - pct(g.s)}%;background:${bandFill(g.eff, min, max, this._mono())}"></i>`).join("");
     const wins = ctx.windows.map((w, i) => `<div class="win" style="left:${pct(w.start)}%;width:${pct(w.end) - pct(w.start)}%"><b>${i + 1}</b></div>`).join("");
     return `<div class="band">${cells}${wins}</div><div class="ticks">${this._ticks(start, end, pct)}</div>`;
   }
@@ -337,13 +360,21 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     const t = ctx.t;
     if (!ctx.windows.length) return `<div class="empty">${esc(fill(t.noWindow, { hours: this._num(ctx.hours) }))}</div>`;
     const rows = ctx.windows.map((w, i) => {
-      const notes = [w.sun >= 0.3 ? `☀ ${t.sun}` : "", w.charge ? `🔋 ${t.charging}` : ""].filter(Boolean).join(" · ");
+      const notes = [w.sun >= 0.3 ? `☀ ${t.sun}` : "", w.charge ? `${this._chargeMark()} ${t.charging}` : ""].filter(Boolean).join(" · ");
       const gain = ctx.current ? (ctx.current.avg - w.avg) * this._power() * ctx.hours : 0;
       const saves = gain >= 0.01 ? `<small>${esc(fill(t.saves, { money: this._money(gain, ctx.cur) }))}</small>` : "";
       return `<li><span class="rank">${i + 1}</span><span class="when">${esc(this._range(w, ctx.now))}${notes ? `<small>${esc(notes)}</small>` : ""}</span>
         <span class="price">${this._ct(w.avg)}${saves}</span></li>`;
     }).join("");
     return `<div class="head">${esc(fill(t.windows, { hours: this._num(ctx.hours) }))}</div><ol>${rows}</ol>`;
+  }
+
+  _mono() {
+    return this._config.monochrome === true;
+  }
+
+  _chargeMark() {
+    return this._mono() ? CHARGE_MARK.mono : CHARGE_MARK.color;
   }
 
   _power() {
@@ -440,6 +471,7 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
       { name: "durations", selector: { text: {} } },
       { name: "power", selector: { number: { min: 0.1, max: 11, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },
       { name: "count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
+      { name: "monochrome", selector: { boolean: {} } },
     ];
   }
 }

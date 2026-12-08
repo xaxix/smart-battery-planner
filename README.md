@@ -331,6 +331,8 @@ Günstige Zeiten“ und wieder den Sensor **„Aktion“** wählen.
   kann, zählt er mit deiner Einspeisevergütung – so viel kostet er dich tatsächlich. PV-Strom, der
   sonst in die Batterie ginge, zählt dagegen zum normalen Preis, denn er fehlt dir später.
 - **🔋** markiert Zeiten, in denen die Batterie selbst aus dem Netz lädt – dort ist Strom ohnehin günstig.
+- **Schwarz-Weiß für E-Ink-Displays:** Mit der Option *Schwarz-Weiß* kommt die Karte ohne Farben und
+  Grautöne aus. Das Preisband zeigt günstig weiß, mittel schraffiert und teuer schwarz, statt 🔋 steht ↯.
 
 ```yaml
 type: custom:smart-battery-planner-price-card
@@ -339,6 +341,7 @@ title: Wann waschen?        # optional
 durations: 1, 2, 3          # Laufzeiten zur Auswahl in Stunden
 power: 1                    # Leistung des Geräts in kW (für Sonnenstrom und Ersparnis)
 count: 3                    # Anzahl Zeitfenster (1–5)
+monochrome: false           # Schwarz-Weiß für E-Ink-Displays
 ```
 
 <details>
