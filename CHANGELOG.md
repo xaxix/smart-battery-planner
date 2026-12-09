@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.3] – unveröffentlicht
+## [1.3.3] – 2026-12-09
 
 ### Neu
 - **„Günstige Zeiten“ für E-Ink- und Wanddisplays anpassen:** In den Karteneinstellungen stellst du
