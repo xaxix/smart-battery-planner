@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.3] – unveröffentlicht
+
+### Neu
+- **„Günstige Zeiten“ für E-Ink- und Wanddisplays anpassen:** In den Karteneinstellungen stellst du
+  jetzt die *Schriftgröße* und die *Größe des aktuellen Preises* in Prozent ein – z. B. 140 %, damit die
+  Karte aus ein paar Metern lesbar ist. Auf Displays ohne Touch blendest du die Laufzeit-Knöpfe aus; die
+  Karte zeigt dann die *Vorausgewählte Laufzeit*. Auch der Zeitstrahl und die Erklärung der Symbole
+  lassen sich ausblenden.
+
 ## [1.3.2] – 2026-12-08
 
 ### Geändert

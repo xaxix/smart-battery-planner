@@ -354,6 +354,10 @@ Planner)“ und wieder den Sensor **„Aktion“** wählen.
 - **🔋** markiert Zeiten, in denen die Batterie selbst aus dem Netz lädt – dort ist Strom ohnehin günstig.
 - **Schwarz-Weiß für E-Ink-Displays:** Mit der Option *Schwarz-Weiß* kommt die Karte ohne Farben und
   Grautöne aus. Das Preisband zeigt günstig weiß, mittel schraffiert und teuer schwarz, statt 🔋 steht ↯.
+- **Anpassen für Wand- und E-Ink-Displays:** *Schriftgröße* und *Größe des aktuellen Preises* in Prozent
+  machen die Karte aus der Entfernung lesbar. Ohne Touch blendest du die Laufzeit-Knöpfe aus und legst
+  die Laufzeit über *Vorausgewählte Laufzeit* fest. Zeitstrahl und Symbol-Erklärung lassen sich
+  ebenfalls ausblenden.
 
 ```yaml
 type: custom:smart-battery-planner-price-card
@@ -364,6 +368,11 @@ default_hours: 2            # optional: vorausgewählte Laufzeit (sonst die zule
 power: 1                    # Leistung des Geräts in kW (für Sonnenstrom und Ersparnis)
 count: 3                    # Anzahl Zeitfenster (1–5)
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays
+font_size: 100              # Schriftgröße in % (z. B. 140 für E-Ink-Displays)
+price_size: 100             # Größe des aktuellen Preises in %
+hide_durations: false       # Laufzeit-Knöpfe ausblenden (Displays ohne Touch)
+hide_timeline: false        # Zeitstrahl (Preisband) ausblenden
+hide_legend: false          # Erklärung der Symbole ausblenden
 ```
 
 <details>

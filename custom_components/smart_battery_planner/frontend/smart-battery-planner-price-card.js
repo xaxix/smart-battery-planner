@@ -9,7 +9,10 @@ const CARD_TYPE = "smart-battery-planner-price-card";
 const HOUR_MS = 3600000;
 const WAIT_MIN = 0.02; // waiting must save at least this much per kWh (2 ct)
 const WAIT_COST = 0.001; // per hour of waiting, for the ranking only (0.1 ct/h)
-const DEFAULTS = { durations: "1, 2, 3", power: 1, count: 3, monochrome: false };
+const DEFAULTS = {
+  durations: "1, 2, 3", power: 1, count: 3, monochrome: false,
+  font_size: 100, price_size: 100, hide_durations: false, hide_timeline: false, hide_legend: false,
+};
 // Grid charging marker: an emoji in color, a plain text glyph in black and white
 // (color emoji turn into washed-out gray on e-ink displays).
 const CHARGE_MARK = { color: "🔋", mono: "↯" };
@@ -42,6 +45,11 @@ const TEXT = {
     power: "Leistung des Geräts (kW)",
     count: "Anzahl Zeitfenster",
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
+    font_size: "Schriftgröße (%)",
+    price_size: "Größe des aktuellen Preises (%)",
+    hide_durations: "Laufzeit-Auswahl ausblenden (z. B. ohne Touch)",
+    hide_timeline: "Zeitstrahl ausblenden",
+    hide_legend: "Erklärung der Symbole ausblenden",
   },
   en: {
     name: "Cheapest times",
@@ -70,6 +78,11 @@ const TEXT = {
     power: "Appliance power (kW)",
     count: "Number of time windows",
     monochrome: "Black and white (for e-ink displays)",
+    font_size: "Font size (%)",
+    price_size: "Size of the current price (%)",
+    hide_durations: "Hide run time buttons (e.g. without touch)",
+    hide_timeline: "Hide timeline",
+    hide_legend: "Hide symbol explanation",
   },
 };
 
@@ -188,7 +201,7 @@ const STYLE = `
   .title { font-size: 1.2em; font-weight: 500; margin-bottom: 8px; }
   .now { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
   .now .label { color: var(--secondary-text-color); width: 100%; font-size: .9em; }
-  .now .value { font-size: 2em; font-weight: 500; line-height: 1.1; }
+  .now .value { font-size: calc(2em * var(--p, 1)); font-weight: 500; line-height: 1.1; }
   .badge { font-size: .85em; padding: 2px 10px; border-radius: 12px; color: #fff; }
   .badge.low { background: var(--success-color, #43a047); }
   .badge.mid { background: var(--warning-color, #ffa000); }
@@ -198,11 +211,11 @@ const STYLE = `
   .verdict.wait { border-color: var(--warning-color, #ffa000); background: rgba(255, 160, 0, .14); }
   .verdict strong { display: block; }
   .verdict span { font-size: .92em; }
-  .band { position: relative; height: 22px; border-radius: 6px; overflow: hidden; display: flex; }
+  .band { position: relative; height: calc(22px * var(--s, 1)); border-radius: 6px; overflow: hidden; display: flex; }
   .band i { display: block; height: 100%; }
   .band .win { position: absolute; top: 0; bottom: 0; border: 2px solid var(--primary-text-color); border-radius: 5px; box-sizing: border-box; }
-  .band .win b { position: absolute; top: 1px; left: 3px; font-size: 11px; line-height: 16px; color: #fff; text-shadow: 0 0 2px #000; }
-  .ticks { position: relative; height: 16px; font-size: .75em; color: var(--secondary-text-color); }
+  .band .win b { position: absolute; top: 1px; left: 3px; font-size: calc(11px * var(--s, 1)); line-height: calc(16px * var(--s, 1)); color: #fff; text-shadow: 0 0 2px #000; }
+  .ticks { position: relative; height: calc(16px * var(--s, 1)); font-size: .75em; color: var(--secondary-text-color); }
   .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
   .chip { font: inherit; font-size: .9em; padding: 5px 12px; border-radius: 16px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer; }
@@ -211,7 +224,7 @@ const STYLE = `
   ol { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--divider-color); }
   li:last-child { border-bottom: none; }
-  .rank { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-color); color: var(--text-primary-color, #fff); font-size: .8em; display: flex; align-items: center; justify-content: center; flex: none; }
+  .rank { width: calc(22px * var(--s, 1)); height: calc(22px * var(--s, 1)); border-radius: 50%; background: var(--primary-color); color: var(--text-primary-color, #fff); font-size: .8em; display: flex; align-items: center; justify-content: center; flex: none; }
   .when { flex: 1; }
   .when small { display: block; color: var(--secondary-text-color); }
   .price { text-align: right; font-weight: 500; white-space: nowrap; }
@@ -226,10 +239,10 @@ const STYLE = `
   .mono .badge.high { color: #fff; background: #000; }
   .mono .verdict { background: #fff; border: 2px solid #000; border-left-width: 6px; }
   .mono .verdict.good { border-left-width: 2px; }
-  .mono .band { border: 2px solid #000; height: 24px; }
+  .mono .band { border: 2px solid #000; height: calc(24px * var(--s, 1)); }
   .mono .band .win { border-width: 3px; box-shadow: inset 0 0 0 2px #fff; }
   .mono .band .win b { color: #000; background: #fff; text-shadow: none; padding: 0 2px; border-radius: 2px; }
-  .mono .ticks { height: 18px; }
+  .mono .ticks { height: calc(18px * var(--s, 1)); }
 `;
 
 class SmartBatteryPlannerPriceCard extends HTMLElement {
@@ -301,7 +314,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     const t = TEXT[lang(this._hass)];
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
     const mono = this._mono() ? ' class="mono"' : "";
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}>${title}${this._body(state, t)}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}${this._sizeStyle()}>${title}${this._body(state, t)}</ha-card>`;
     this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => this._choose(Number(b.dataset.hours))));
   }
 
@@ -315,8 +328,10 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     const ctx = { t, fc, now, segs, hours: this._hours, cur: fc.cur || "EUR" };
     ctx.windows = cheapest(segs, now, this._hours, Math.min(5, Math.max(1, Number(this._config.count) || DEFAULTS.count)));
     ctx.current = average(segs, now, now + this._hours * HOUR_MS);
-    return this._nowBlock(ctx) + this._verdict(ctx) + this._band(ctx) + this._chips(ctx) + this._list(ctx)
-      + `<div class="legend">${esc(fill(t.legend, { charge: this._chargeMark() }))}</div>`;
+    const c = this._config;
+    const legend = c.hide_legend === true ? "" : `<div class="legend">${esc(fill(t.legend, { charge: this._chargeMark() }))}</div>`;
+    return this._nowBlock(ctx) + this._verdict(ctx) + (c.hide_timeline === true ? "" : this._band(ctx))
+      + (c.hide_durations === true ? "" : this._chips(ctx)) + this._list(ctx) + legend;
   }
 
   _nowBlock(ctx) {
@@ -380,6 +395,17 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
         <span class="price">${this._ct(w.avg)}${saves}</span></li>`;
     }).join("");
     return `<div class="head">${esc(fill(t.windows, { hours: this._num(ctx.hours) }))}</div><ol>${rows}</ol>`;
+  }
+
+  // Font size and price size in percent; nothing is added at 100 % (unchanged look).
+  _sizeStyle() {
+    const pct = (key) => Math.min(400, Math.max(50, Number(this._config[key]) || 100)) / 100;
+    const s = pct("font_size");
+    const p = pct("price_size");
+    const parts = [];
+    if (s !== 1) parts.push(`font-size:${s * 100}%`, `--s:${s}`);
+    if (p !== 1) parts.push(`--p:${p}`);
+    return parts.length ? ` style="${parts.join(";")}"` : "";
   }
 
   _mono() {
@@ -486,6 +512,11 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
       { name: "power", selector: { number: { min: 0.1, max: 11, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },
       { name: "count", selector: { number: { min: 1, max: 5, step: 1, mode: "box" } } },
       { name: "monochrome", selector: { boolean: {} } },
+      { name: "font_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
+      { name: "price_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
+      { name: "hide_durations", selector: { boolean: {} } },
+      { name: "hide_timeline", selector: { boolean: {} } },
+      { name: "hide_legend", selector: { boolean: {} } },
     ];
   }
 }
