@@ -28,12 +28,18 @@ genannt.
 
 <table align="center">
   <tr>
-    <td align="center" width="50%"><a href="#dashboard-karte"><img src="assets/card-preview.png" alt="Dashboard-Karte Batterieplan mit Preisen, Plan, PV und Ladestand" width="420"></a></td>
-    <td align="center" width="50%"><a href="#karte-günstige-zeiten"><img src="assets/price-card-preview.png" alt="Karte Günstige Zeiten: Strompreis jetzt, Empfehlung und die günstigsten Zeitfenster" width="300"></a></td>
+    <td align="center" width="50%"><a href="#karte-energiefluss"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: das Haus mit seinem Verbrauch, darum PV, Netz und Batterie mit Leistung und laufenden Punkten in Flussrichtung" width="320"></a></td>
+    <td align="center" width="50%"><a href="#karte-günstige-zeiten"><img src="assets/price-card-preview.png" alt="Karte Günstige Zeiten: Strompreis jetzt, Empfehlung und die günstigsten Zeitfenster" width="320"></a></td>
   </tr>
   <tr>
-    <td align="center"><b>Karte „Batterieplan“</b><br>Preise, Plan, PV und Ladestand fürs Dashboard</td>
+    <td align="center"><b>Karte „Energiefluss“</b><br>Was passiert gerade, woher kommt der Strom?</td>
     <td align="center"><b>Karte „Günstige Zeiten“</b><br>Wann lohnt sich Waschen oder Spülen?</td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><a href="#dashboard-karte"><img src="assets/card-preview.png" alt="Dashboard-Karte Batterieplan mit Preisen, Plan, PV und Ladestand" width="660"></a></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><b>Karte „Batterieplan“</b><br>Preise, Plan, PV und Ladestand fürs Dashboard</td>
   </tr>
 </table>
 
