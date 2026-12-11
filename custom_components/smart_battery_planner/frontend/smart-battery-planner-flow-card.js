@@ -12,6 +12,22 @@
 const CARD_TYPE = "smart-battery-planner-flow-card";
 const IDLE_KW = 0.02; // below this a line counts as idle (20 W)
 const DEFAULTS = { monochrome: false, font_size: 100, hide_share: false, hide_details: false };
+// Layout: the house in the middle of PV (top), grid (bottom left) and battery (bottom right).
+const NODES = {
+  pv: { x: 180, y: 34, r: 24 },
+  house: { x: 180, y: 134, r: 40 },
+  grid: { x: 56, y: 212, r: 28 },
+  battery: { x: 304, y: 212, r: 28 },
+};
+// Connections: positive power flows from a to b.
+const EDGES = [
+  { key: "pvHouse", a: "pv", b: "house" },
+  { key: "gridHouse", a: "grid", b: "house" },
+  { key: "batteryHouse", a: "battery", b: "house" },
+  { key: "pvGrid", a: "pv", b: "grid" },
+  { key: "pvBattery", a: "pv", b: "battery" },
+  { key: "gridBattery", a: "grid", b: "battery" },
+];
 const COLORS = { pv: "#f2a900", grid: "#4f7fd1", battery: "#3a9a4a", house: "var(--primary-text-color)" };
 
 const TEXT = {
@@ -28,6 +44,7 @@ const TEXT = {
     importing: "Bezug",
     exporting: "Einspeisung",
     charging: "lädt",
+    holding: "hält",
     discharging: "liefert",
     share: "Haus versorgt aus",
     price: "Preis jetzt",
@@ -59,6 +76,7 @@ const TEXT = {
     importing: "import",
     exporting: "export",
     charging: "charging",
+    holding: "holding",
     discharging: "supplying",
     share: "House supplied by",
     price: "Price now",
@@ -144,31 +162,70 @@ const readPowers = function readPowers(hass, live) {
   };
 };
 
-// Flows around the house (kW, >= 0 unless noted) from the live sensors.
+// Split what enters the house wiring (PV, battery output, grid import) over what
+// leaves it (house, battery charger, export): the charger takes grid first, the
+// export PV first. All kW, >= 0.
+const splitFlows = function splitFlows(pvIn, batteryOut, net, charge) {
+  const imp = Math.max(0, net);
+  const exp = Math.max(0, -net);
+  const gridToBattery = Math.min(charge, imp);
+  const pvToCharger = Math.min(charge - gridToBattery, pvIn);
+  const pvToGrid = Math.min(exp, pvIn - pvToCharger);
+  const batteryToGrid = Math.min(exp - pvToGrid, batteryOut);
+  return {
+    pvToHouse: Math.max(0, pvIn - pvToCharger - pvToGrid),
+    batteryToHouse: Math.max(0, batteryOut - batteryToGrid),
+    gridToHouse: Math.max(0, imp - gridToBattery),
+    gridToBattery,
+    pvToCharger,
+    pvToGrid,
+    batteryToGrid,
+  };
+};
+
+// Flows between PV, grid, battery and house from the live sensors.
 const computeFlows = function computeFlows(hass, live) {
   const r = readPowers(hass, live);
   if (r === null) return null;
   const { net, hasOut, out, charge, pv } = r;
-  const pvToBattery = hasOut ? Math.max(0, pv - out) : 0;
+  const pvToBatteryDc = hasOut ? Math.max(0, pv - out) : 0; // PV straight into the battery
   const batteryOut = hasOut ? Math.max(0, out - pv) : 0;
-  const pvIn = pv - pvToBattery; // PV entering the house wiring
-  const house = Math.max(0, net + (hasOut ? out : pv) - charge);
+  const s = splitFlows(pv - pvToBatteryDc, batteryOut, net, charge);
+  const pvToBattery = pvToBatteryDc + s.pvToCharger;
   return {
     net,
     pv,
-    house,
-    battery: batteryOut - charge - pvToBattery, // positive: supplies, negative: charges
+    house: Math.max(0, net + (hasOut ? out : pv) - charge),
+    battery: s.batteryToHouse + s.batteryToGrid - pvToBattery - s.gridToBattery, // + supplies, - charges
     hasBattery: hasOut || (live.charge || []).length > 0,
     hasPv: (live.pv || []).length > 0,
-    sources: { pv: pvIn, battery: batteryOut, grid: Math.max(0, net) },
+    edges: {
+      pvHouse: s.pvToHouse,
+      gridHouse: s.gridToHouse,
+      batteryHouse: s.batteryToHouse,
+      pvBattery: pvToBattery,
+      pvGrid: s.pvToGrid,
+      gridBattery: s.gridToBattery - s.batteryToGrid, // + grid to battery, - battery to grid
+    },
+    sources: { pv: s.pvToHouse, battery: s.batteryToHouse, grid: s.gridToHouse },
   };
 };
 
-// Shares of the house supply (proportional mixing of what flows into the house).
+// Shares of the house supply.
 const supplyShares = function supplyShares(sources) {
   const total = sources.pv + sources.battery + sources.grid;
   if (total < IDLE_KW) return null;
   return { pv: sources.pv / total, battery: sources.battery / total, grid: sources.grid / total };
+};
+
+// Whole percentages that add up to 100 (largest remainders get the rest).
+const wholePercents = function wholePercents(shares) {
+  const raw = shares.map((v) => v * 100);
+  const result = raw.map(Math.floor);
+  const order = raw.map((v, i) => [v - Math.floor(v), i]).sort((x, y) => y[0] - x[0]);
+  const missing = 100 - result.reduce((a, v) => a + v, 0);
+  for (let k = 0; k < missing; k += 1) result[order[k % order.length][1]] += 1;
+  return result;
 };
 
 // Cheap / medium / expensive compared with the next 24 hours of the plan.
@@ -208,11 +265,11 @@ const STYLE = `
   .flow .label { font-size: 12px; fill: var(--secondary-text-color); }
   .flow .value { font-size: 13px; font-weight: 500; }
   .flow .big { font-size: 17px; font-weight: 500; }
+  .flow .edge { font-size: 11px; font-weight: 500; fill: var(--primary-text-color); paint-order: stroke; stroke: var(--card-background-color, #fff); stroke-width: 5px; stroke-linejoin: round; }
   .flow .node { fill: var(--card-background-color, #fff); stroke-width: 2.5; }
   .flow .line { fill: none; stroke-width: 3; stroke-linecap: round; }
   .flow .line.idle { stroke: var(--divider-color, #ccc); stroke-dasharray: 2 6; }
   .flow .line.run { stroke-dasharray: 6 8; animation: sbp-flow 1s linear infinite; }
-  .flow .line.run.rev { animation-direction: reverse; }
   @keyframes sbp-flow { to { stroke-dashoffset: -14; } }
   @media (prefers-reduced-motion: reduce) { .flow .line.run { animation: none; } }
   .share { margin-top: 8px; }
@@ -281,6 +338,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     if (fc === undefined) return `<div class="empty">${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}</div>`;
     const live = (fc && fc.live) || {};
     const flows = computeFlows(this._hass, live);
+    this._action = state.state;
     const soc = this._number(fc && fc.soc_entity);
     let html = this._head(state, t);
     html += flows ? this._diagram(flows, soc, t) : `<div class="empty">${esc(t.noPower)}</div>`;
@@ -297,37 +355,52 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
 
   _diagram(f, soc, t) {
     const color = (key) => (this._mono() ? "#000" : COLORS[key]);
-    const parts = [];
-    // Lines first (below the nodes): towards the house means "in".
-    if (f.hasPv) parts.push(this._line("M180 60 L180 88", f.pv, f.pv >= 0, color("pv")));
-    parts.push(this._line("M82 130 L138 130", f.net, f.net >= 0, color("grid")));
-    if (f.hasBattery) parts.push(this._line("M278 130 L222 130", f.battery, f.battery >= 0, color("battery")));
-    if (f.hasPv) parts.push(this._node(180, 34, 24, color("pv"), this._sun(180, 34), t.pv, this._kw(f.pv), true));
-    parts.push(this._node(50, 130, 30, color("grid"), this._pylon(50, 130), t.grid, this._gridText(f.net, t)));
+    const show = (key) => (key !== "pv" || f.hasPv) && (key !== "battery" || f.hasBattery);
+    // Lines first (below the nodes), each drawn in the direction the power flows.
+    const lines = EDGES.filter((e) => show(e.a) && show(e.b)).map((e) => this._edge(e, f.edges[e.key], color(e.a === "house" ? e.b : e.a)));
+    const n = NODES;
+    const parts = [...lines.map((l) => l.line), ...lines.map((l) => l.label)];
+    if (f.hasPv) parts.push(this._node(n.pv, color("pv"), this._sun(n.pv.x, n.pv.y), t.pv, this._kw(f.pv), true));
+    parts.push(this._node(n.grid, color("grid"), this._pylon(n.grid.x, n.grid.y), t.grid, this._gridText(f.net, t)));
     if (f.hasBattery || soc !== null) {
-      parts.push(this._node(310, 130, 30, color("battery"), this._battery(310, 130, soc), soc === null ? t.battery : `${t.battery} ${Math.round(soc)} %`, this._batteryText(f, t)));
+      const label = soc === null ? t.battery : `${t.battery} ${Math.round(soc)} %`;
+      parts.push(this._node(n.battery, color("battery"), this._battery(n.battery.x, n.battery.y, soc), label, this._batteryText(f, t)));
     }
-    parts.push(`<circle class="node" cx="180" cy="130" r="42" stroke="${this._mono() ? "#000" : "var(--primary-text-color)"}"/>
-      ${this._house(180, 118)}<text class="big" x="180" y="152" text-anchor="middle">${esc(this._kw(f.house))}</text>
-      <text class="label" x="180" y="190" text-anchor="middle">${esc(t.house)}</text>`);
-    return `<svg class="flow" viewBox="0 0 360 206" role="img" aria-label="${esc(t.share)}">${this._markers()}${parts.join("")}</svg>`;
+    const h = n.house;
+    parts.push(`<circle class="node" cx="${h.x}" cy="${h.y}" r="${h.r}" stroke="${this._mono() ? "#000" : "var(--primary-text-color)"}"/>
+      ${this._house(h.x, h.y - 10)}<text class="big" x="${h.x}" y="${h.y + 22}" text-anchor="middle">${esc(this._kw(f.house))}</text>
+      <text class="label" x="${h.x}" y="${h.y + h.r + 15}" text-anchor="middle">${esc(t.house)}</text>`);
+    return `<svg class="flow" viewBox="0 0 360 272" role="img" aria-label="${esc(t.share)}">${this._markers()}${parts.join("")}</svg>`;
   }
 
   _markers() {
     if (!this._mono()) return "";
-    return `<defs><marker id="sbp-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    return `<defs><marker id="sbp-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
       <path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker></defs>`;
   }
 
-  // A line from the outer node to the house; "inward" when power flows to the house.
-  _line(d, kw, inward, color) {
-    if (Math.abs(kw) < IDLE_KW) return `<path class="line idle" d="${d}"/>`;
-    const arrow = this._mono() ? (inward ? ' marker-end="url(#sbp-arrow)"' : ' marker-start="url(#sbp-arrow)"') : "";
-    return `<path class="line run${inward ? "" : " rev"}" d="${d}" stroke="${color}"${arrow}/>`;
+  // One connection: idle (dotted) or running from the giving to the receiving node, with its value.
+  _edge(edge, kw, color) {
+    const [from, to] = kw >= 0 ? [NODES[edge.a], NODES[edge.b]] : [NODES[edge.b], NODES[edge.a]];
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = Math.hypot(dx, dy);
+    const p = (node, sign) => `${(node.x + (sign * dx * (node.r + 3)) / len).toFixed(1)} ${(node.y + (sign * dy * (node.r + 3)) / len).toFixed(1)}`;
+    const d = `M${p(from, 1)} L${p(to, -1)}`;
+    if (Math.abs(kw) < IDLE_KW) return { line: `<path class="line idle" d="${d}"/>`, label: "" };
+    const arrow = this._mono() ? ' marker-end="url(#sbp-arrow)"' : "";
+    // The value sits on the middle of its line (with a halo), drawn above all lines.
+    const mx = (from.x + (dx * from.r) / len + to.x - (dx * to.r) / len) / 2;
+    const my = (from.y + (dy * from.r) / len + to.y - (dy * to.r) / len) / 2;
+    return {
+      line: `<path class="line run" d="${d}" stroke="${color}"${arrow}/>`,
+      label: `<text class="edge" x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" text-anchor="middle">${esc(this._kw(Math.abs(kw)))}</text>`,
+    };
   }
 
-  // Value and label below the node, or beside it (PV: its line leaves downwards).
-  _node(x, y, r, color, icon, label, value, beside = false) {
+  // Value and label below the node, or beside it (PV: its lines leave downwards).
+  _node(node, color, icon, label, value, beside = false) {
+    const { x, y, r } = node;
     const tx = beside ? x + r + 10 : x;
     const ty = beside ? y - 2 : y + r + 16;
     const anchor = beside ? "start" : "middle";
@@ -370,7 +443,8 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   }
 
   _batteryText(f, t) {
-    if (!f.hasBattery || Math.abs(f.battery) < IDLE_KW) return f.hasBattery ? this._kw(0) : "";
+    if (!f.hasBattery) return "";
+    if (Math.abs(f.battery) < IDLE_KW) return this._action === "hold" ? t.holding : this._kw(0);
     return `${this._kw(Math.abs(f.battery))} ${f.battery > 0 ? t.discharging : t.charging}`;
   }
 
@@ -385,7 +459,8 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const bar = keys.map((k) => `<i style="width:${(shares[k] * 100).toFixed(1)}%;background:${fills[k]}"></i>`).join("");
     const dot = (k) => `<b style="background:${fills[k]}${mono ? ";border:1px solid #000" : ""}"></b>`;
     const names = { pv: t.pv, battery: t.battery, grid: t.grid };
-    const legend = keys.map((k) => `<span>${dot(k)}${esc(names[k])} ${Math.round(shares[k] * 100)} %</span>`).join("");
+    const pct = wholePercents(keys.map((k) => shares[k]));
+    const legend = keys.map((k, i) => `<span>${dot(k)}${esc(names[k])} ${pct[i]} %</span>`).join("");
     return `<div class="share"><div class="cap">${esc(t.share)}</div><div class="bar">${bar}</div><div class="keys">${legend}</div></div>`;
   }
 

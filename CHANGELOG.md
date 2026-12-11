@@ -7,8 +7,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ### Neu
 - **Karte „Energiefluss“ – was passiert gerade?** Eine neue Dashboard-Karte zeigt auf einen Blick, was
   der Batterieplaner gerade macht (z. B. *Versorgt das Haus*) und woher der Strom kommt: in der Mitte
-  das Haus mit seinem Verbrauch, außen Netz, PV und Batterie mit Pfeilen und Leistung. Darunter siehst
-  du, welcher Anteil gerade aus PV, Batterie und Netz kommt – z. B. „Batterie 88 % · Netz 13 %“ –,
+  das Haus mit seinem Verbrauch, darum PV, Netz und Batterie. Bewegte Linien zeigen jeden Weg mit
+  Leistung – auch wenn PV oder Netz die Batterie direkt laden –, an der Batterie steht, ob sie lädt,
+  liefert oder hält. Darunter siehst du, welcher Anteil gerade aus PV, Batterie und Netz kommt – z. B.
+  „Batterie 88 % · Netz 12 %“ –,
   dazu Preis jetzt, Ladestand, Ersparnis heute und den nächsten Schritt. Hinzufügen über *Karte
   hinzufügen → Energiefluss (Smart Battery Planner)*; auch mit *Schwarz-Weiß* für E-Ink-Displays.
 

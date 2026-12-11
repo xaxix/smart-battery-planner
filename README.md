@@ -387,13 +387,15 @@ Statt einzelner Anzeigen für Ladestand, Netzbezug und Strompreis zeigt diese Ka
 gerade passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und den Sensor
 **„Aktion“** wählen.
 
-<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Versorgt das Haus“, in der Mitte das Haus mit 400 W Verbrauch, links das Netz mit 50 W Bezug, rechts die Batterie mit 350 W und 64 % Ladestand, oben PV mit 0 W; darunter der Balken „Haus versorgt aus“ Batterie 88 % und Netz 13 %, Preis jetzt, Ladestand, Ersparnis heute und der nächste Schritt" width="420"></p>
+<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Hält die Ladung“, in der Mitte das Haus mit 180 W Verbrauch; PV liefert 390 W, davon 60 W ins Haus und 330 W direkt in die Batterie, das Netz 120 W ins Haus; darunter der Balken „Haus versorgt aus“ PV 33 % und Netz 67 %, Preis jetzt, Ladestand, Ersparnis heute und der nächste Schritt" width="420"></p>
 
 - **Oben**, was der Batterieplaner gerade macht – z. B. *Lädt aus dem Netz* oder *Versorgt das Haus*,
   dazu der Modus, wenn er nicht auf *Automatisch* steht.
-- **In der Mitte** das Haus mit seinem Verbrauch, außen Netz, PV und Batterie. Die Linien zeigen, wohin
-  der Strom gerade fließt, die Zahlen wie viel: Netzbezug oder Einspeisung, PV-Erzeugung, ob die
-  Batterie lädt oder liefert, und ihren Ladestand.
+- **In der Mitte** das Haus mit seinem Verbrauch, im Dreieck darum PV, Netz und Batterie. Bewegte
+  Linien zeigen, wohin der Strom gerade fließt und wie viel – auch direkt, ohne Umweg über das Haus:
+  PV oder Netz laden die Batterie, PV oder Batterie speisen ins Netz ein. An den Punkten stehen
+  Netzbezug oder Einspeisung, PV-Erzeugung und ob die Batterie lädt, liefert oder *hält*, dazu ihr
+  Ladestand.
 - **Haus versorgt aus:** welcher Anteil des Verbrauchs gerade von PV, Batterie und Netz kommt.
 - **Unten** Preis jetzt (günstig, mittel, teuer), Ladestand, Ersparnis heute und was als Nächstes
   geplant ist.
