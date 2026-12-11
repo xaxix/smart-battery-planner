@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.4] – unveröffentlicht
+## [1.3.4] – 2026-12-11
 
 ### Neu
 - **Bilanz: Wie viel bringt die Planung wirklich?** Ein neuer Reiter *Bilanz* in der Seitenleiste
