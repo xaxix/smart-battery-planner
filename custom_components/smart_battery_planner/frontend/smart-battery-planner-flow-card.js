@@ -11,7 +11,9 @@
 { // block scope: nothing leaks into the page (the other cards use their own names)
 const CARD_TYPE = "smart-battery-planner-flow-card";
 const IDLE_KW = 0.02; // below this a line counts as idle (20 W)
-const DEFAULTS = { monochrome: false, font_size: 100, hide_share: false, hide_details: false };
+const DEFAULTS = { monochrome: false, font_size: 100, hide_share: false, hide_details: false, window_hours: 2 };
+const HOUR_MS = 3600000;
+const WAIT_COST = 0.001; // per hour of waiting, ranking only: of two equal windows the earlier wins
 // Layout: the house in the middle of PV (top), grid (bottom left) and battery (bottom right).
 const NODES = {
   pv: { x: 180, y: 34, r: 24 },
@@ -53,6 +55,10 @@ const TEXT = {
     savings: "Ersparnis heute",
     next: "Als Nächstes",
     nextAction: "{action} ab {time}",
+    window: "Günstigstes Zeitfenster ({hours} h)",
+    windowNow: "jetzt bis {end}",
+    windowPrice: "rund {price}",
+    window_hours: "Laufzeit für das günstigste Zeitfenster (Stunden)",
     noEntity: "Entität nicht gefunden",
     wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ der Integration wählen.",
     noPower: "Für den Energiefluss braucht die Integration die Netzleistung (Einstellungen → Messung & Prognose).",
@@ -61,7 +67,7 @@ const TEXT = {
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
     font_size: "Schriftgröße (%)",
     hide_share: "Balken „Haus versorgt aus“ ausblenden",
-    hide_details: "Preis, Ladestand und nächsten Schritt ausblenden",
+    hide_details: "Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden",
   },
   en: {
     name: "Energy flow",
@@ -85,6 +91,10 @@ const TEXT = {
     savings: "Savings today",
     next: "Next",
     nextAction: "{action} from {time}",
+    window: "Cheapest time window ({hours} h)",
+    windowNow: "now until {end}",
+    windowPrice: "about {price}",
+    window_hours: "Run time for the cheapest time window (hours)",
     noEntity: "Entity not found",
     wrongEntity: "provides no plan data. Please select the integration's \"Action\" sensor in the card settings.",
     noPower: "The energy flow needs the grid power sensor (Settings → Measurement & forecast).",
@@ -93,7 +103,7 @@ const TEXT = {
     monochrome: "Black and white (for e-ink displays)",
     font_size: "Font size (%)",
     hide_share: "Hide the \"House supplied by\" bar",
-    hide_details: "Hide price, state of charge and next step",
+    hide_details: "Hide price, state of charge, next step and time window",
   },
 };
 const NEXT_LABELS = {
@@ -218,6 +228,44 @@ const supplyShares = function supplyShares(sources) {
   return { pv: sources.pv / total, battery: sources.battery / total, grid: sources.grid / total };
 };
 
+// Plan slots with the price an appliance really pays: PV surplus that would go to
+// the grid costs the feed-in tariff (as in the "cheap times" card, 1 kW appliance).
+const segments = function segments(fc) {
+  const feedIn = Number(fc.fi) || 0;
+  return fc.t.map((t, i) => {
+    const sun = Math.min(1, Math.max(0, Number((fc.ex || [])[i]) || 0));
+    const end = (i + 1 < fc.t.length ? fc.t[i + 1] : fc.end) * 1000;
+    return { s: t * 1000, e: end, eff: sun * feedIn + (1 - sun) * fc.p[i], sun };
+  });
+};
+
+// Time-weighted average over [start, end]; null if the plan does not cover it.
+const average = function average(segs, start, end) {
+  let sum = 0;
+  let sun = 0;
+  let covered = 0;
+  for (const g of segs) {
+    const part = Math.min(end, g.e) - Math.max(start, g.s);
+    if (part <= 0) continue;
+    sum += g.eff * part;
+    sun += g.sun * part;
+    covered += part;
+  }
+  if (covered < end - start - 1000) return null;
+  return { start, end, avg: sum / covered, sun: sun / covered };
+};
+
+// Cheapest window of the given length, starting now or at a slot start.
+const cheapestWindow = function cheapestWindow(fc, hours) {
+  if (!fc || !fc.t || !fc.t.length || !fc.p) return null;
+  const segs = segments(fc);
+  const now = Date.now();
+  const length = hours * HOUR_MS;
+  const rank = (w) => w.avg + ((w.start - now) / HOUR_MS) * WAIT_COST;
+  const options = [now, ...segs.map((g) => g.s).filter((x) => x > now)].map((x) => average(segs, x, x + length)).filter(Boolean);
+  return options.reduce((best, w) => (best === null || rank(w) < rank(best) ? w : best), null);
+};
+
 // Whole percentages that add up to 100 (largest remainders get the rest).
 const wholePercents = function wholePercents(shares) {
   const raw = shares.map((v) => v * 100);
@@ -280,6 +328,7 @@ const STYLE = `
   .share .keys b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
   .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
   .details div { font-size: .85em; color: var(--secondary-text-color); }
+  .details .wide { grid-column: 1 / -1; }
   .details strong { display: block; font-size: 1.15em; font-weight: 500; color: var(--primary-text-color); }
   .empty { color: var(--secondary-text-color); }
   /* Black and white for e-ink: no color, no gray, no motion. */
@@ -476,8 +525,22 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     if (savings !== null) items.push([t.savings, this._money(savings, fc && fc.cur), ""]);
     const next = nextChange(fc);
     if (next) items.push([t.next, NEXT_LABELS[lang(this._hass)][next.code] || next.code, this._time(next.t)]);
+    const cheap = this._window(fc, t);
+    if (cheap) items.push(cheap);
     if (!items.length) return "";
-    return `<div class="details">${items.map(([label, value, extra]) => `<div>${esc(label)}<strong>${esc(value)}</strong>${extra ? esc(extra) : ""}</div>`).join("")}</div>`;
+    return `<div class="details">${items.map(([label, value, extra, wide]) => `<div${wide ? ' class="wide"' : ""}>${esc(label)}<strong>${esc(value)}</strong>${extra ? esc(extra) : ""}</div>`).join("")}</div>`;
+  }
+
+  // The cheapest window for an appliance, over the whole row.
+  _window(fc, t) {
+    const hours = Math.min(12, Math.max(0.25, Number(this._config.window_hours) || DEFAULTS.window_hours));
+    const w = cheapestWindow(fc, hours);
+    if (!w) return null;
+    const end = this._clock(w.end / 1000);
+    const when = w.start - Date.now() < 60000 ? fill(t.windowNow, { end }) : `${this._time(w.start / 1000)}–${end}`;
+    const price = `${(w.avg * 100).toFixed(1).replace(".", this._decimal())} ct${w.sun >= 0.3 ? " ☀" : ""}`;
+    const label = fill(t.window, { hours: String(hours).replace(".", this._decimal()) });
+    return [label, when, fill(t.windowPrice, { price }), true];
   }
 
   _number(entityId) {
@@ -498,6 +561,11 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   _money(value, currency) {
     const sign = { EUR: "€", USD: "$", GBP: "£" }[currency || "EUR"] || currency || "€";
     return `${value.toFixed(2).replace(".", this._decimal())} ${sign}`;
+  }
+
+  _clock(ts) {
+    const tz = this._hass.config && this._hass.config.time_zone;
+    return new Intl.DateTimeFormat(lang(this._hass), { hour: "2-digit", minute: "2-digit", timeZone: tz || undefined }).format(new Date(ts * 1000));
   }
 
   _time(ts) {
@@ -558,6 +626,7 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
       { name: "title", selector: { text: {} } },
       { name: "monochrome", selector: { boolean: {} } },
       { name: "font_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
+      { name: "window_hours", selector: { number: { min: 0.25, max: 12, step: 0.25, mode: "box", unit_of_measurement: "h" } } },
       { name: "hide_share", selector: { boolean: {} } },
       { name: "hide_details", selector: { boolean: {} } },
     ];

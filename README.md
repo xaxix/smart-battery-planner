@@ -387,7 +387,7 @@ Statt einzelner Anzeigen für Ladestand, Netzbezug und Strompreis zeigt diese Ka
 gerade passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und den Sensor
 **„Aktion“** wählen.
 
-<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Hält die Ladung“, in der Mitte das Haus mit 180 W Verbrauch; PV liefert 390 W, davon 60 W ins Haus und 330 W direkt in die Batterie, das Netz 120 W ins Haus; darunter der Balken „Haus versorgt aus“ PV 33 % und Netz 67 %, Preis jetzt, Ladestand, Ersparnis heute und der nächste Schritt" width="420"></p>
+<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Hält die Ladung“, in der Mitte das Haus mit 180 W Verbrauch; PV liefert 390 W, davon 60 W ins Haus und 330 W direkt in die Batterie, das Netz 120 W ins Haus; darunter der Balken „Haus versorgt aus“ PV 33 % und Netz 67 %, Preis jetzt, Ladestand, Ersparnis heute, der nächste Schritt und das günstigste Zeitfenster für 2 Stunden" width="420"></p>
 
 - **Oben**, was der Batterieplaner gerade macht – z. B. *Lädt aus dem Netz* oder *Versorgt das Haus*,
   dazu der Modus, wenn er nicht auf *Automatisch* steht.
@@ -397,8 +397,9 @@ gerade passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)
   Netzbezug oder Einspeisung, PV-Erzeugung und ob die Batterie lädt, liefert oder *hält*, dazu ihr
   Ladestand.
 - **Haus versorgt aus:** welcher Anteil des Verbrauchs gerade von PV, Batterie und Netz kommt.
-- **Unten** Preis jetzt (günstig, mittel, teuer), Ladestand, Ersparnis heute und was als Nächstes
-  geplant ist.
+- **Unten** Preis jetzt (günstig, mittel, teuer), Ladestand, Ersparnis heute, was als Nächstes
+  geplant ist, und das **günstigste Zeitfenster** für ein Gerät – gerechnet wie in der Karte
+  „Günstige Zeiten“, z. B. „Sa., 05:15–07:15 · rund 18,3 ct“ (Laufzeit einstellbar, Standard 2 h).
 
 Die Karte liest die Leistungssensoren aus den Einstellungen der Integration (Netzleistung,
 Wechselrichter-Ausgangsleistung, AC-Ladeleistung der Batterie, PV-Erzeugung) live – ohne eigene
@@ -412,7 +413,8 @@ title: Strom jetzt          # optional
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays
 font_size: 100              # Schriftgröße in %
 hide_share: false           # Balken „Haus versorgt aus“ ausblenden
-hide_details: false         # Preis, Ladestand und nächsten Schritt ausblenden
+window_hours: 2             # Laufzeit für das günstigste Zeitfenster in Stunden
+hide_details: false         # Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden
 ```
 
 <details>

@@ -11,7 +11,8 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Leistung – auch wenn PV oder Netz die Batterie direkt laden –, an der Batterie steht, ob sie lädt,
   liefert oder hält. Darunter siehst du, welcher Anteil gerade aus PV, Batterie und Netz kommt – z. B.
   „Batterie 88 % · Netz 12 %“ –,
-  dazu Preis jetzt, Ladestand, Ersparnis heute und den nächsten Schritt. Hinzufügen über *Karte
+  dazu Preis jetzt, Ladestand, Ersparnis heute, den nächsten Schritt und das günstigste Zeitfenster
+  für ein Gerät (wie in „Günstige Zeiten“, Laufzeit einstellbar). Hinzufügen über *Karte
   hinzufügen → Energiefluss (Smart Battery Planner)*; auch mit *Schwarz-Weiß* für E-Ink-Displays.
 
 ## [1.3.4] – 2026-12-11
