@@ -48,7 +48,8 @@ direkt aus dem Repo lesen.
   `assets/panel-diagnose.png` (Diagnose).
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
   `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;
-  Kartenvorschau `assets/card-preview.png`, Karte „Günstige Zeiten“ `assets/price-card-preview.png`.
+  Kartenvorschau `assets/card-preview.png`, Karte „Günstige Zeiten“ `assets/price-card-preview.png`,
+  Karte „Energiefluss“ `assets/flow-card-preview.png`.
 - CHANGELOG = Release-Text: nur, was Nutzer bemerken (Neues, geändertes Verhalten, behobene Probleme
   mit dem Symptom, nötige Schritte) – keine Tests, CI/Workflows, Refactorings oder Umsetzungsdetails.
   In Alltagssprache für Nutzer: zuerst fett der Nutzen bzw. das behobene Problem, dann in ein bis zwei

@@ -381,6 +381,38 @@ hide_timeline: false        # Zeitstrahl (Preisband) ausblenden
 hide_legend: false          # Erklärung der Symbole ausblenden
 ```
 
+### Karte „Energiefluss“
+
+Statt einzelner Anzeigen für Ladestand, Netzbezug und Strompreis zeigt diese Karte auf einen Blick, was
+gerade passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und den Sensor
+**„Aktion“** wählen.
+
+<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Versorgt das Haus“, in der Mitte das Haus mit 400 W Verbrauch, links das Netz mit 50 W Bezug, rechts die Batterie mit 350 W und 64 % Ladestand, oben PV mit 0 W; darunter der Balken „Haus versorgt aus“ Batterie 88 % und Netz 13 %, Preis jetzt, Ladestand, Ersparnis heute und der nächste Schritt" width="420"></p>
+
+- **Oben**, was der Batterieplaner gerade macht – z. B. *Lädt aus dem Netz* oder *Versorgt das Haus*,
+  dazu der Modus, wenn er nicht auf *Automatisch* steht.
+- **In der Mitte** das Haus mit seinem Verbrauch, außen Netz, PV und Batterie. Die Linien zeigen, wohin
+  der Strom gerade fließt, die Zahlen wie viel: Netzbezug oder Einspeisung, PV-Erzeugung, ob die
+  Batterie lädt oder liefert, und ihren Ladestand.
+- **Haus versorgt aus:** welcher Anteil des Verbrauchs gerade von PV, Batterie und Netz kommt.
+- **Unten** Preis jetzt (günstig, mittel, teuer), Ladestand, Ersparnis heute und was als Nächstes
+  geplant ist.
+
+Die Karte liest die Leistungssensoren aus den Einstellungen der Integration (Netzleistung,
+Wechselrichter-Ausgangsleistung, AC-Ladeleistung der Batterie, PV-Erzeugung) live – ohne eigene
+Einrichtung. Fehlt ein Sensor, lässt sie den passenden Teil weg. Auch hier gibt es *Schwarz-Weiß* für
+E-Ink-Displays (Pfeile statt Farben, ohne Bewegung) und eine *Schriftgröße*.
+
+```yaml
+type: custom:smart-battery-planner-flow-card
+entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
+title: Strom jetzt          # optional
+monochrome: false           # Schwarz-Weiß für E-Ink-Displays
+font_size: 100              # Schriftgröße in %
+hide_share: false           # Balken „Haus versorgt aus“ ausblenden
+hide_details: false         # Preis, Ladestand und nächsten Schritt ausblenden
+```
+
 <details>
 <summary>Weitere Dashboard-Elemente (Modus, Ersparnis pro Monat)</summary>
 
@@ -657,7 +689,9 @@ cheapest" that returns to automatic afterwards; and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
 stored energy, plus a "cheap times" card (`custom:smart-battery-planner-price-card`) that shows the
 price now, whether waiting pays off and the cheapest windows for a chosen run time – solar surplus the
-battery cannot take counts at the feed-in price. See the
+battery cannot take counts at the feed-in price – and an "energy flow" card
+(`custom:smart-battery-planner-flow-card`) that shows what the planner is doing right now and where
+the house gets its power from (grid, PV, battery). See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
 (the sidebar page and the stored data go with the last one), remove the cards from your dashboards,

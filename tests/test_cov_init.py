@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
 
 from custom_components.smart_battery_planner import (
     CARD_URL,
+    FLOW_CARD_URL,
     PANEL_PATH,
     PANEL_URL,
     PRICE_CARD_URL,
@@ -61,6 +62,7 @@ async def test_card_and_panel_registered_once(hass: HomeAssistant) -> None:
 
     assert f"{CARD_URL}?v={version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
     assert f"{PRICE_CARD_URL}?v={version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
+    assert f"{FLOW_CARD_URL}?v={version}" in hass.data[DATA_EXTRA_MODULE_URL].urls
     panel = hass.data[DATA_PANELS][PANEL_PATH]
     assert panel.require_admin is True
     assert panel.sidebar_title == "Battery planner"
@@ -73,6 +75,7 @@ async def test_card_and_panel_registered_once(hass: HomeAssistant) -> None:
     assert url_changes == [
         ("added", f"{CARD_URL}?v={version}"),
         ("added", f"{PRICE_CARD_URL}?v={version}"),
+        ("added", f"{FLOW_CARD_URL}?v={version}"),
     ]
     assert PANEL_PATH in hass.data[DATA_PANELS]
 

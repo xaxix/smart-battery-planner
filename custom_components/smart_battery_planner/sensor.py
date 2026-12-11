@@ -20,7 +20,10 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_BATTERY_AC_CHARGE_POWER,
     CONF_FEED_IN_PRICE,
+    CONF_GRID_EXPORT_POWER,
+    CONF_GRID_POWER,
     CONF_MIN_SOC,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
@@ -147,6 +150,27 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         "fi": round(float(c.options.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100, 4),
         "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
+        "live": _live_entities(c),
+    }
+
+
+def _entity_list(value: Any) -> list[str]:
+    if not value:
+        return []
+    return [value] if isinstance(value, str) else list(value)
+
+
+def _live_entities(c: SmartBatteryCoordinator) -> dict[str, Any]:
+    """Power sensors for the energy flow card (it reads them live)."""
+    opts = c.options
+    return {
+        "grid": _entity_list(opts.get(CONF_GRID_POWER)),
+        "export": _entity_list(opts.get(CONF_GRID_EXPORT_POWER)),
+        "out": _entity_list(opts.get(CONF_PV_POWER)),
+        "charge": _entity_list(opts.get(CONF_BATTERY_AC_CHARGE_POWER)),
+        "pv": _entity_list(opts.get(CONF_PV_PRODUCTION)),
+        "price": _own_entity_id(c, "current_price"),
+        "savings": _own_entity_id(c, "savings_today"),
     }
 
 
