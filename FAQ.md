@@ -35,6 +35,7 @@ fließen hier ein.
 - [Was zeigt die Linie „Kosten gespeicherte Energie“?](#was-zeigt-die-linie-kosten-gespeicherte-energie)
 - [Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?](#wie-sehe-ich-rückblickend-wann-geladen-entladen-oder-eingespeist-wurde)
 - [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
+- [Wie viel bringt die Planung wirklich?](#wie-viel-bringt-die-planung-wirklich)
 
 **Beispiel-Automationen**
 - [Nachricht, wenn aus dem Netz geladen wird](#nachricht-wenn-aus-dem-netz-geladen-wird)
@@ -424,6 +425,28 @@ Jede geladene kWh merkt sich, was sie gekostet hat: Netzstrom den Preis beim Lad
 Einspeisevergütung (Standard 0 ct). Gibt die Batterie Energie ab, muss das Haus diese nicht zum
 aktuellen Preis kaufen. Die Ersparnis ist der Unterschied – inklusive der Speicherverluste. Sie wird
 getrennt nach *günstigem Laden* und *PV* ausgewiesen.
+
+### Wie viel bringt die Planung wirklich?
+
+Das zeigt der Reiter **Bilanz** in der Seitenleiste. Oben stehen deine Stromkosten in drei Varianten,
+gemessen am Stromzähler und mit denselben Preisen gerechnet:
+
+- **Ohne Batterie:** was du gezahlt hättest, wenn das Haus allen Strom aus Netz und PV direkt nimmt.
+- **Batterie ohne Planung:** eine Batterie, die nur Sonnenstrom-Überschuss speichert und das Haus
+  versorgt, sobald sie kann – so arbeiten die meisten Batterien ab Werk.
+- **Mit Planung:** was tatsächlich passiert ist.
+
+Der Unterschied zwischen den letzten beiden ist der **Vorteil der Planung**. Im Winter kommt er fast
+nur vom günstigen Laden aus dem Netz, im Sommer auch davon, Sonnenstrom für die teuren Abendstunden
+aufzuheben. Die beiden ersten Varianten sind nachgerechnet, nicht gemessen: Grundlage sind dein
+gemessener Verbrauch, die PV-Erzeugung und die Leistung an den Mess-Steckdosen. Dafür braucht die
+Integration die *AC-Ladeleistung der Batterie* und die *Wechselrichter-Ausgangsleistung*.
+
+Darunter steht für jeden Monat, wie viel aus dem Netz und aus PV geladen, entladen und ins Netz
+eingespeist wurde und wie viel die Batterie gespart hat. Die Werte kommen aus der Langzeitstatistik
+von Home Assistant, reichen also bis zur Einrichtung der Integration zurück. Die Ersparnis in der
+Tabelle ist dieselbe wie auf den Kacheln; die Bilanz oben rechnet über den Stromzähler und kann davon
+um ein paar Cent abweichen.
 
 ---
 

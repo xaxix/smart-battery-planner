@@ -69,6 +69,20 @@ const TEXT = {
       wake_open: "Ergebnis noch offen",
     },
     diagnose: "Diagnose",
+    balance: "Bilanz",
+    balanceTitle: "Was bringt die Batterie?",
+    balanceSince: "Stromkosten seit {since}, gemessen am Stromzähler",
+    balanceNone: "Ohne Batterie",
+    balanceSimple: "Batterie ohne Planung (speichert nur Sonnenstrom)",
+    balanceActual: "Mit Planung (tatsächlich)",
+    balanceResult: "Die Batterie hat {saved} gespart, davon {gain} durch die Planung.",
+    balanceBehind: "Die Batterie hat {saved} gespart – die Planung lag dabei {gain} hinter einer Batterie ohne Planung.",
+    balanceNote: "„Ohne Batterie“ und „ohne Planung“ sind nachgerechnet: mit deinem gemessenen Verbrauch, deiner PV-Erzeugung und denselben Preisen. Energie, die am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats.",
+    balanceNeeds: "Für den Vergleich mit „ohne Batterie“ und „ohne Planung“ braucht die Integration die AC-Ladeleistung der Batterie und die Wechselrichter-Ausgangsleistung (Einstellungen → Messung & Prognose).",
+    balanceMonths: "Monate",
+    balanceEmpty: "Noch keine Daten – die Bilanz entsteht aus der Langzeitstatistik von Home Assistant.",
+    balanceError: "Die Bilanz konnte nicht berechnet werden (Langzeitstatistik nicht verfügbar).",
+    balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung" },
     diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
     refresh: "Neu prüfen",
     resets: {
@@ -223,6 +237,20 @@ const TEXT = {
       wake_open: "Result still open",
     },
     diagnose: "Diagnosis",
+    balance: "Balance",
+    balanceTitle: "What does the battery bring?",
+    balanceSince: "Electricity cost since {since}, measured at the grid meter",
+    balanceNone: "Without battery",
+    balanceSimple: "Battery without planning (stores solar power only)",
+    balanceActual: "With planning (actual)",
+    balanceResult: "The battery saved {saved}, of which {gain} came from the planning.",
+    balanceBehind: "The battery saved {saved} – the planning was {gain} behind a battery without planning.",
+    balanceNote: "“Without battery” and “without planning” are recalculated: with your measured consumption, your PV production and the same prices. Energy still in the battery at the end of a month counts at the month's average price.",
+    balanceNeeds: "To compare with “without battery” and “without planning”, the integration needs the battery's AC charging power and the inverter output power (Settings → Measurement & forecast).",
+    balanceMonths: "Months",
+    balanceEmpty: "No data yet – the balance is built from Home Assistant's long-term statistics.",
+    balanceError: "The balance could not be calculated (long-term statistics unavailable).",
+    balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning" },
     diagIntro: "Checks the setup and explains why the plan does (not) charge from the grid. Values as of opening this tab.",
     refresh: "Check again",
     resets: {
@@ -620,11 +648,20 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .check.info ha-icon { color: var(--info-color, #039be5); }
         .check.warn ha-icon { color: var(--warning-color, #ffa600); }
         .check.error ha-icon { color: var(--error-color, #db4437); }
+        .bal-row { display: grid; grid-template-columns: minmax(140px, 1.3fr) 2fr auto; gap: 10px; align-items: center; padding: 6px 0; }
+        .bal-row .bar { height: 12px; border-radius: 6px; background: var(--secondary-text-color); opacity: .35; }
+        .bal-row.actual .bar { background: var(--primary-color); opacity: 1; }
+        .bal-row .sum { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
+        @media (max-width: 480px) { .bal-row { grid-template-columns: 1fr auto; } .bal-row .bar { grid-column: 1 / -1; grid-row: 2; } }
+        .bal-result { font-size: 1.1em; font-weight: 500; margin-top: 10px; }
+        .bal-table th { cursor: default; }
+        .bal-table th:not(:first-child), .bal-table td:not(:first-child) { text-align: right; }
       </style>
       <div class="toolbar"><ha-menu-button></ha-menu-button><h1>${esc(t.title)}</h1><span class="picker"></span></div>
       <div class="tabs">
         <button data-tab="overview">${esc(t.overview)}</button>
         <button data-tab="history">${esc(t.history)}</button>
+        <button data-tab="balance">${esc(t.balance)}</button>
         <button data-tab="settings">${esc(t.settings)}</button>
         <button data-tab="diagnose">${esc(t.diagnose)}</button>
       </div>
@@ -653,6 +690,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (this._tab === "overview") this._renderOverview(main);
     else if (this._tab === "history") this._renderHistory(main);
     else if (this._tab === "diagnose") this._renderDiagnose(main);
+    else if (this._tab === "balance") this._renderBalance(main);
     else this._renderSettings(main);
   }
 
@@ -669,6 +707,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       this._entryId = ev.target.value;
       this._sections = null;
       this._diagnosis = null;
+      this._balance = null;
       this._render();
     });
   }
@@ -789,6 +828,67 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       this._diagnosis = null;
       this._renderDiagnose(main);
     });
+  }
+
+  // ---- balance --------------------------------------------------------------
+
+  async _renderBalance(main) {
+    const t = this._t;
+    if (!this._balance) {
+      main.innerHTML = `<div class="status">${esc(t.loading)}</div>`;
+      try {
+        this._balance = await this._hass.callWS({ type: `${DOMAIN}/balance`, entry_id: this._entryId });
+      } catch (err) {
+        if (this._tab === "balance") main.innerHTML = `<div class="hint"><span>${esc(t.balanceError)}</span></div>`;
+        return;
+      }
+      if (this._tab !== "balance") return;
+    }
+    const { months, comparable } = this._balance;
+    if (!months.length) {
+      main.innerHTML = `<div class="hint"><span>${esc(t.balanceEmpty)}</span></div>`;
+      return;
+    }
+    main.innerHTML = this._balanceSummary(months, comparable) + `<div class="table-wrap">${this._balanceTable(months)}</div>`;
+  }
+
+  _monthName(key, long = true) {
+    const [year, month] = key.split("-").map(Number);
+    return new Intl.DateTimeFormat(lang(this._hass), { month: long ? "long" : "short", year: "numeric" }).format(new Date(year, month - 1, 15));
+  }
+
+  _balanceSummary(months, comparable) {
+    const t = this._t;
+    const compared = months.filter((m) => m.cost_none !== undefined);
+    if (!comparable || !compared.length) return `<div class="section"><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(t.balanceNeeds)}</div></div>`;
+    const cur = this._currency();
+    const sum = (k) => compared.reduce((a, m) => a + (m[k] || 0), 0);
+    const rows = [["none", t.balanceNone, sum("cost_none")], ["simple", t.balanceSimple, sum("cost_simple")], ["actual", t.balanceActual, sum("cost_actual")]];
+    const top = Math.max(...rows.map((r) => Math.abs(r[2])), 0.01);
+    const bars = rows.map(([cls, label, value]) => `<div class="bal-row ${cls}"><span>${esc(label)}</span>
+      <div class="bar" style="width:${Math.max(2, (Math.abs(value) / top) * 100)}%"></div><span class="sum">${money(value, cur)}</span></div>`).join("");
+    const gain = sum("planning_gain");
+    const result = fill(gain >= 0 ? t.balanceResult : t.balanceBehind, { saved: money(sum("saved_battery"), cur), gain: money(Math.abs(gain), cur) });
+    const since = this._monthName(compared[compared.length - 1].month);
+    return `<div class="section"><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(fill(t.balanceSince, { since }))}</div>
+      ${bars}<div class="bal-result">${esc(result)}</div><div class="muted">${esc(t.balanceNote)}</div></div>`;
+  }
+
+  _balanceTable(months) {
+    const t = this._t;
+    const cur = this._currency();
+    const keys = ["month", "charged_grid", "charged_pv", "discharged", "export", "savings", "savings_grid", "savings_pv", "planning_gain"];
+    const value = (m, k) => (k === "savings" ? (m.savings_grid || 0) + (m.savings_pv || 0) : m[k]);
+    const cell = (m, k) => {
+      const v = value(m, k);
+      if (v === undefined || v === null) return "–";
+      return ["charged_grid", "charged_pv", "discharged", "export"].includes(k) ? kwh(v) : money(v, cur);
+    };
+    const row = (m) => `<tr><td>${esc(this._monthName(m.month))}</td>${keys.slice(1).map((k) => `<td>${cell(m, k)}</td>`).join("")}</tr>`;
+    const totals = Object.fromEntries(keys.slice(1).map((k) => [k, months.reduce((a, m) => a + (value(m, k) || 0), 0)]));
+    const foot = `<tr><td>${esc(t.totals)}</td>${keys.slice(1).map((k) => `<td>${cell(totals, k)}</td>`).join("")}</tr>`;
+    return `<table class="bal-table"><thead><tr>${keys.map((k) => `<th>${esc(t.balanceCols[k])}</th>`).join("")}</tr></thead>
+      <tbody>${months.map(row).join("")}</tbody><tfoot>${foot}</tfoot></table>`;
   }
 
   _resetButton(group) {

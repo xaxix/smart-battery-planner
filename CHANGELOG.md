@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.4] – unveröffentlicht
+
+### Neu
+- **Bilanz: Wie viel bringt die Planung wirklich?** Ein neuer Reiter *Bilanz* in der Seitenleiste
+  vergleicht deine Stromkosten *ohne Batterie*, mit einer *Batterie ohne Planung* (die nur Sonnenstrom
+  speichert) und *mit Planung* – z. B. „Die Batterie hat 1,15 € gespart, davon 1,03 € durch die
+  Planung.“ Darunter stehen je Monat die Summen: aus dem Netz und aus PV geladen, entladen, ins Netz
+  eingespeist und gespart. Die Zahlen kommen aus der Statistik von Home Assistant, du siehst sie also
+  sofort auch für die vergangenen Wochen.
+
 ## [1.3.3] – 2026-12-09
 
 ### Neu

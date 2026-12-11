@@ -204,6 +204,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.counter_seen: tuple[datetime, float | None] | None = None
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
+        self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
         self._once_done = False
         self._estimator: SocEstimator | None = None

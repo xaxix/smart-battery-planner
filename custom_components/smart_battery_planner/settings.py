@@ -9,6 +9,7 @@ every setup step the group touches and reloads the entry.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -24,8 +25,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er, selector
+from homeassistant.util import dt as dt_util
 
-from . import config_flow as cf
+from . import balance, config_flow as cf
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CAPACITY_KWH,
@@ -322,6 +324,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_diagnose)
     websocket_api.async_register_command(hass, ws_timeline)
     websocket_api.async_register_command(hass, ws_reset)
+    websocket_api.async_register_command(hass, ws_balance)
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
@@ -488,3 +491,43 @@ async def ws_reset(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
         return
     await getattr(coordinator, RESETS[msg["what"]])()
     connection.send_result(msg["id"], {"reset": msg["what"]})
+
+
+BALANCE_MAX_AGE = timedelta(minutes=15)
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/balance", vol.Required("entry_id"): str})
+@require_admin
+@async_response
+async def ws_balance(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Monthly balance from the long-term statistics (cached for a few minutes)."""
+    entry = _entry(hass, msg["entry_id"])
+    coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
+    price = entry and _entity_id(hass, entry, "sensor", "current_price")
+    if entry is None or coordinator is None or not price:
+        connection.send_error(msg["id"], "not_found", "Entry not loaded")
+        return
+    cached = coordinator.balance_cache
+    if cached is not None and dt_util.utcnow() - cached[0] < BALANCE_MAX_AGE:
+        connection.send_result(msg["id"], cached[1])
+        return
+    src = balance.sources(
+        coordinator.options,
+        price,
+        _entity_id(hass, entry, "sensor", "soc"),
+        coordinator.load_share,
+    )
+    sums = {
+        key: entity_id
+        for key in balance.SUM_KEYS
+        if (entity_id := _entity_id(hass, entry, "sensor", key))
+    }
+    try:
+        result = await balance.async_balance(hass, coordinator.battery_params(), src, sums)
+    except Exception as err:  # noqa: BLE001 - the recorder may be unavailable
+        connection.send_error(msg["id"], "unavailable", str(err))
+        return
+    coordinator.balance_cache = (dt_util.utcnow(), result)
+    connection.send_result(msg["id"], result)

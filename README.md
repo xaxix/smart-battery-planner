@@ -251,6 +251,12 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   *Gestern*, *Heute*, *Morgen*, *Nächste 2 Tage* oder ein eigener *Zeitraum* (von–bis); filtern
   nach *Vergangenheit* / *Planung*, nach Aktion oder *Nur mit Energiefluss*, sortieren per Klick auf
   jede Spalte. Aufweckversuche erscheinen als eigene Zeilen.
+- **Bilanz:** Was bringt die Batterie? Deine Stromkosten *ohne Batterie*, mit einer *Batterie ohne
+  Planung* (speichert nur Sonnenstrom) und *mit Planung* – gemessen am Stromzähler, mit denselben
+  Preisen nachgerechnet; daraus der *Vorteil der Planung*. Darunter je Monat: aus dem Netz und aus PV
+  geladen, entladen, ins Netz eingespeist, Ersparnis (davon Netzladen und PV) und Vorteil der Planung –
+  aus der Langzeitstatistik, ohne Wartezeit. Der Vergleich braucht die *AC-Ladeleistung der Batterie*
+  und die *Wechselrichter-Ausgangsleistung* ([FAQ](FAQ.md#wie-viel-bringt-die-planung-wirklich)).
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
   Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
   *PV & Prognose*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit
