@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.5] – unveröffentlicht
+## [1.3.5] – 2026-12-11
 
 ### Neu
 - **Karte „Energiefluss“ – was passiert gerade?** Eine neue Dashboard-Karte zeigt auf einen Blick, was
