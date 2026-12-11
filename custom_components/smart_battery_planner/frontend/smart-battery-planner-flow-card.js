@@ -328,7 +328,7 @@ const STYLE = `
   .share .keys b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
   .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
   .details div { font-size: .85em; color: var(--secondary-text-color); }
-  .details .wide { grid-column: 1 / -1; }
+  .details.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .details strong { display: block; font-size: 1.15em; font-weight: 500; color: var(--primary-text-color); }
   .empty { color: var(--secondary-text-color); }
   /* Black and white for e-ink: no color, no gray, no motion. */
@@ -523,12 +523,15 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     if (soc !== null) items.push([t.soc, `${Math.round(soc)} %`, ""]);
     const savings = this._number(live.savings);
     if (savings !== null) items.push([t.savings, this._money(savings, fc && fc.cur), ""]);
+    // What comes next, side by side: the next step and the cheapest window.
+    const later = [];
     const next = nextChange(fc);
-    if (next) items.push([t.next, NEXT_LABELS[lang(this._hass)][next.code] || next.code, this._time(next.t)]);
+    if (next) later.push([t.next, NEXT_LABELS[lang(this._hass)][next.code] || next.code, this._time(next.t)]);
     const cheap = this._window(fc, t);
-    if (cheap) items.push(cheap);
-    if (!items.length) return "";
-    return `<div class="details">${items.map(([label, value, extra, wide]) => `<div${wide ? ' class="wide"' : ""}>${esc(label)}<strong>${esc(value)}</strong>${extra ? esc(extra) : ""}</div>`).join("")}</div>`;
+    if (cheap) later.push(cheap);
+    const cell = ([label, value, extra]) => `<div>${esc(label)}<strong>${esc(value)}</strong>${extra ? esc(extra) : ""}</div>`;
+    const rows = [items.length ? `<div class="details">${items.map(cell).join("")}</div>` : "", later.length ? `<div class="details pair">${later.map(cell).join("")}</div>` : ""];
+    return rows.join("");
   }
 
   // The cheapest window for an appliance, over the whole row.
@@ -540,7 +543,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const when = w.start - Date.now() < 60000 ? fill(t.windowNow, { end }) : `${this._time(w.start / 1000)}–${end}`;
     const price = `${(w.avg * 100).toFixed(1).replace(".", this._decimal())} ct${w.sun >= 0.3 ? " ☀" : ""}`;
     const label = fill(t.window, { hours: String(hours).replace(".", this._decimal()) });
-    return [label, when, fill(t.windowPrice, { price }), true];
+    return [label, when, fill(t.windowPrice, { price })];
   }
 
   _number(entityId) {
