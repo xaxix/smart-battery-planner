@@ -11,26 +11,27 @@
 { // block scope: nothing leaks into the page (the other cards use their own names)
 const CARD_TYPE = "smart-battery-planner-flow-card";
 const IDLE_KW = 0.02; // below this a line counts as idle (20 W)
-const DEFAULTS = { monochrome: false, font_size: 100, hide_share: false, hide_details: false, window_hours: 2 };
+const DEFAULTS = { monochrome: false, font_size: 100, hide_background: false, hide_share: false, hide_details: false, window_hours: 2 };
 const HOUR_MS = 3600000;
 const WAIT_COST = 0.001; // per hour of waiting, ranking only: of two equal windows the earlier wins
-// Layout: the house in the middle of PV (top), grid (bottom left) and battery (bottom right).
+// Layout: the house in the middle, PV above, grid left, battery right; the direct
+// connections between the outer nodes curve around the house (control point c).
 const NODES = {
-  pv: { x: 180, y: 34, r: 24 },
-  house: { x: 180, y: 134, r: 40 },
-  grid: { x: 56, y: 212, r: 28 },
-  battery: { x: 304, y: 212, r: 28 },
+  pv: { x: 180, y: 42, r: 34 },
+  house: { x: 180, y: 140, r: 40 },
+  grid: { x: 48, y: 140, r: 34 },
+  battery: { x: 312, y: 140, r: 34 },
 };
 // Connections: positive power flows from a to b.
 const EDGES = [
   { key: "pvHouse", a: "pv", b: "house" },
   { key: "gridHouse", a: "grid", b: "house" },
   { key: "batteryHouse", a: "battery", b: "house" },
-  { key: "pvGrid", a: "pv", b: "grid" },
-  { key: "pvBattery", a: "pv", b: "battery" },
-  { key: "gridBattery", a: "grid", b: "battery" },
+  { key: "pvGrid", a: "pv", b: "grid", c: [52, 38] },
+  { key: "pvBattery", a: "pv", b: "battery", c: [308, 38] },
+  { key: "gridBattery", a: "grid", b: "battery", c: [180, 255] },
 ];
-const COLORS = { pv: "#f2a900", grid: "#4f7fd1", battery: "#3a9a4a", house: "var(--primary-text-color)" };
+const COLORS = { pv: "#f4b400", grid: "#5c7cfa", battery: "#2fb36b" };
 
 const TEXT = {
   de: {
@@ -47,6 +48,7 @@ const TEXT = {
     exporting: "Einspeisung",
     charging: "lädt",
     holding: "hält",
+    idle: "ruht",
     discharging: "liefert",
     share: "Haus versorgt aus",
     price: "Preis jetzt",
@@ -66,7 +68,8 @@ const TEXT = {
     title: "Titel",
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
     font_size: "Schriftgröße (%)",
-    hide_share: "Balken „Haus versorgt aus“ ausblenden",
+    hide_background: "Himmel im Hintergrund ausblenden",
+    hide_share: "Anteile „Haus versorgt aus“ ausblenden",
     hide_details: "Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden",
   },
   en: {
@@ -83,6 +86,7 @@ const TEXT = {
     exporting: "export",
     charging: "charging",
     holding: "holding",
+    idle: "idle",
     discharging: "supplying",
     share: "House supplied by",
     price: "Price now",
@@ -102,7 +106,8 @@ const TEXT = {
     title: "Title",
     monochrome: "Black and white (for e-ink displays)",
     font_size: "Font size (%)",
-    hide_share: "Hide the \"House supplied by\" bar",
+    hide_background: "Hide the sky background",
+    hide_share: "Hide the \"House supplied by\" shares",
     hide_details: "Hide price, state of charge, next step and time window",
   },
 };
@@ -308,24 +313,28 @@ const STYLE = `
   .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
   .head .action { font-size: 1.35em; font-weight: 500; }
   .head .mode { font-size: .85em; color: var(--secondary-text-color); }
-  svg.flow { display: block; width: 100%; height: auto; margin: 6px 0 2px; overflow: visible; }
-  .flow text { fill: var(--primary-text-color); font-family: inherit; }
-  .flow .label { font-size: 12px; fill: var(--secondary-text-color); }
-  .flow .value { font-size: 13px; font-weight: 500; }
-  .flow .big { font-size: 17px; font-weight: 500; }
-  .flow .edge { font-size: 11px; font-weight: 500; fill: var(--primary-text-color); paint-order: stroke; stroke: var(--card-background-color, #fff); stroke-width: 5px; stroke-linejoin: round; }
-  .flow .node { fill: var(--card-background-color, #fff); stroke-width: 2.5; }
-  .flow .line { fill: none; stroke-width: 3; stroke-linecap: round; }
-  .flow .line.idle { stroke: var(--divider-color, #ccc); stroke-dasharray: 2 6; }
-  .flow .line.run { stroke-dasharray: 6 8; animation: sbp-flow 1s linear infinite; }
-  @keyframes sbp-flow { to { stroke-dashoffset: -14; } }
-  @media (prefers-reduced-motion: reduce) { .flow .line.run { animation: none; } }
-  .share { margin-top: 8px; }
-  .share .cap { font-size: .85em; color: var(--secondary-text-color); margin-bottom: 4px; }
-  .share .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--divider-color, #ddd); }
-  .share .bar i { display: block; height: 100%; }
-  .share .keys { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .85em; margin-top: 4px; }
-  .share .keys b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  svg.flow { display: block; width: 100%; height: auto; margin: 8px 0 4px; color: var(--primary-text-color); }
+  svg.flow.night { color: #eef2ff; }
+  .flow text { fill: currentColor; font-family: inherit; }
+  .flow .value { font-size: 13px; font-weight: 600; }
+  .flow .state { font-size: 9.5px; opacity: .8; }
+  .flow .big { font-size: 15px; font-weight: 600; }
+  .flow .node { fill-opacity: .16; stroke-width: 2.5; }
+  .flow.night .node { fill-opacity: .28; }
+  .flow .house { fill: var(--card-background-color, #fff); stroke: none; }
+  .flow.night .house { fill: #1a2a52; }
+  .flow .ring { stroke: var(--divider-color, #ddd); }
+  .flow.night .ring { stroke: rgba(255,255,255,.18); }
+  .flow .icon, .flow .icon * { stroke: currentColor; stroke-width: 1.8; }
+  .flow .icon .solid { fill: currentColor; stroke: none; }
+  .flow .track { fill: none; stroke-width: 3; stroke-opacity: .3; stroke-linecap: round; }
+  .flow .track.solid { stroke-opacity: 1; stroke-width: 2.5; }
+  .flow .dot { filter: drop-shadow(0 0 3px currentColor); }
+  .flow .edge { font-size: 10.5px; font-weight: 600; paint-order: stroke; stroke: var(--card-background-color, #fff); stroke-width: 4px; stroke-linejoin: round; }
+  .flow.night .edge { stroke: #1a2a52; }
+  .share { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .85em; margin-top: 2px; }
+  .share .cap { color: var(--secondary-text-color); }
+  .share b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
   .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
   .details div { font-size: .85em; color: var(--secondary-text-color); }
   .details.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
@@ -335,8 +344,8 @@ const STYLE = `
   ha-card.mono { --primary-text-color: #000; --secondary-text-color: #000; --divider-color: #000;
     --card-background-color: #fff; --ha-card-background: #fff; --ha-card-box-shadow: none;
     background: #fff; color: #000; box-shadow: none; border: 1px solid #000; }
-  .mono .flow .line.run { animation: none; stroke-dasharray: none; }
-  .mono .share .bar { border: 2px solid #000; background: #fff; }
+  .mono .flow .node { fill-opacity: 1; }
+  .mono .flow .ring { stroke: #000; stroke-width: 2; }
 `;
 
 class SmartBatteryPlannerFlowCard extends HTMLElement {
@@ -403,114 +412,170 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   }
 
   _diagram(f, soc, t) {
-    const color = (key) => (this._mono() ? "#000" : COLORS[key]);
-    const show = (key) => (key !== "pv" || f.hasPv) && (key !== "battery" || f.hasBattery);
-    // Lines first (below the nodes), each drawn in the direction the power flows.
-    const lines = EDGES.filter((e) => show(e.a) && show(e.b)).map((e) => this._edge(e, f.edges[e.key], color(e.a === "house" ? e.b : e.a)));
+    const mono = this._mono();
+    const night = !mono && this._night(f);
+    const scene = !mono && this._config.hide_background !== true;
+    const color = (key) => (mono ? "#000" : COLORS[key]);
+    const show = (key) => (key !== "pv" || f.hasPv) && (key !== "battery" || f.hasBattery || soc !== null);
+    const edges = EDGES.filter((e) => show(e.a) && show(e.b) && Math.abs(f.edges[e.key]) >= IDLE_KW)
+      .map((e) => this._edge(e, f.edges[e.key], color(e.a === "house" ? e.b : e.a)));
     const n = NODES;
-    const parts = [...lines.map((l) => l.line), ...lines.map((l) => l.label)];
-    if (f.hasPv) parts.push(this._node(n.pv, color("pv"), this._sun(n.pv.x, n.pv.y), t.pv, this._kw(f.pv), true));
-    parts.push(this._node(n.grid, color("grid"), this._pylon(n.grid.x, n.grid.y), t.grid, this._gridText(f.net, t)));
-    if (f.hasBattery || soc !== null) {
-      const label = soc === null ? t.battery : `${t.battery} ${Math.round(soc)} %`;
-      parts.push(this._node(n.battery, color("battery"), this._battery(n.battery.x, n.battery.y, soc), label, this._batteryText(f, t)));
+    const nodes = [];
+    if (f.hasPv) nodes.push(this._node(n.pv, color("pv"), this._sun(n.pv.x, n.pv.y - 9), this._kw(f.pv), t.pv));
+    nodes.push(this._node(n.grid, color("grid"), this._pylon(n.grid.x, n.grid.y - 9), this._kw(Math.abs(f.net)), this._gridState(f.net, t)));
+    if (show("battery")) {
+      nodes.push(this._node(n.battery, color("battery"), this._battery(n.battery.x, n.battery.y - 9, soc), f.hasBattery ? this._kw(Math.abs(f.battery)) : "–", this._batteryState(f, soc, t)));
     }
-    const h = n.house;
-    parts.push(`<circle class="node" cx="${h.x}" cy="${h.y}" r="${h.r}" stroke="${this._mono() ? "#000" : "var(--primary-text-color)"}"/>
-      ${this._house(h.x, h.y - 10)}<text class="big" x="${h.x}" y="${h.y + 22}" text-anchor="middle">${esc(this._kw(f.house))}</text>
-      <text class="label" x="${h.x}" y="${h.y + h.r + 15}" text-anchor="middle">${esc(t.house)}</text>`);
-    return `<svg class="flow" viewBox="0 0 360 272" role="img" aria-label="${esc(t.share)}">${this._markers()}${parts.join("")}</svg>`;
+    nodes.push(this._houseNode(f, mono));
+    const cls = `flow${night ? " night" : ""}`;
+    return `<svg class="${cls}" viewBox="0 0 360 236" role="img" aria-label="${esc(t.share)}">${this._defs(mono)}
+      ${scene ? this._scene(night) : ""}${edges.map((e) => e.line).join("")}${nodes.join("")}${edges.map((e) => e.label).join("")}</svg>`;
   }
 
-  _markers() {
-    if (!this._mono()) return "";
-    return `<defs><marker id="sbp-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker></defs>`;
+  // Day or night for the background: the sun entity, else whether PV produces.
+  _night(f) {
+    const sun = this._hass.states["sun.sun"];
+    if (sun) return sun.state === "below_horizon";
+    return !f.hasPv || f.pv < IDLE_KW;
   }
 
-  // One connection: idle (dotted) or running from the giving to the receiving node, with its value.
+  _defs(mono) {
+    const arrow = `<marker id="sbp-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="${mono ? "#000" : "context-stroke"}"/></marker>`;
+    return `<defs>${arrow}
+      <linearGradient id="sbp-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ec5ff" stop-opacity=".35"/><stop offset="1" stop-color="#8ec5ff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="sbp-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1b3d"/><stop offset="1" stop-color="#243b6b"/></linearGradient>
+      <radialGradient id="sbp-glow"><stop offset="0" stop-color="#ffd54f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/></radialGradient></defs>`;
+  }
+
+  // Soft sky behind the diagram: light by day with a warm glow, dark blue with moon and stars by night.
+  _scene(night) {
+    if (!night) {
+      return `<rect x="0" y="0" width="360" height="236" rx="14" fill="url(#sbp-day)"/><circle cx="40" cy="34" r="46" fill="url(#sbp-glow)"/>`;
+    }
+    const stars = [[34, 30], [70, 18], [112, 40], [252, 22], [292, 52], [96, 210], [270, 206]]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity=".7"/>`).join("");
+    return `<rect x="0" y="0" width="360" height="236" rx="14" fill="url(#sbp-night)"/>${stars}
+      <path d="M330 18 a14 14 0 1 0 10 24 a11 11 0 1 1 -10 -24 z" fill="#f4f1de" opacity=".9"/>`;
+  }
+
+  // One running connection: a faint track, travelling dots (faster with more power) and its value.
   _edge(edge, kw, color) {
-    const [from, to] = kw >= 0 ? [NODES[edge.a], NODES[edge.b]] : [NODES[edge.b], NODES[edge.a]];
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const len = Math.hypot(dx, dy);
-    const p = (node, sign) => `${(node.x + (sign * dx * (node.r + 3)) / len).toFixed(1)} ${(node.y + (sign * dy * (node.r + 3)) / len).toFixed(1)}`;
-    const d = `M${p(from, 1)} L${p(to, -1)}`;
-    if (Math.abs(kw) < IDLE_KW) return { line: `<path class="line idle" d="${d}"/>`, label: "" };
-    const arrow = this._mono() ? ' marker-end="url(#sbp-arrow)"' : "";
-    // The value sits on the middle of its line (with a halo), drawn above all lines.
-    const mx = (from.x + (dx * from.r) / len + to.x - (dx * to.r) / len) / 2;
-    const my = (from.y + (dy * from.r) / len + to.y - (dy * to.r) / len) / 2;
-    return {
-      line: `<path class="line run" d="${d}" stroke="${color}"${arrow}/>`,
-      label: `<text class="edge" x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" text-anchor="middle">${esc(this._kw(Math.abs(kw)))}</text>`,
+    const [a, b] = kw >= 0 ? [NODES[edge.a], NODES[edge.b]] : [NODES[edge.b], NODES[edge.a]];
+    const c = edge.c ? { x: edge.c[0], y: edge.c[1] } : null;
+    const towards = (node, target) => {
+      const dx = target.x - node.x;
+      const dy = target.y - node.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: node.x + (dx * (node.r + 2)) / len, y: node.y + (dy * (node.r + 2)) / len };
     };
+    const p = towards(a, c || b);
+    const q = towards(b, c || a);
+    const fmt = (pt) => `${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+    const d = c ? `M${fmt(p)} Q${c.x} ${c.y} ${fmt(q)}` : `M${fmt(p)} L${fmt(q)}`;
+    const mid = c ? { x: 0.25 * p.x + 0.5 * c.x + 0.25 * q.x, y: 0.25 * p.y + 0.5 * c.y + 0.25 * q.y } : { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    // Values sit on curves; next to the short straight lines (clear of dots and arrows).
+    let lx = mid.x;
+    let ly = mid.y + 4;
+    let anchor = "middle";
+    if (!c && Math.abs(q.x - p.x) > Math.abs(q.y - p.y)) ly = mid.y - 8;
+    else if (!c) [lx, anchor] = [mid.x + 9, "start"];
+    const label = `<text class="edge" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${esc(this._kw(Math.abs(kw)))}</text>`;
+    if (this._mono() || this._still()) {
+      return { line: `<path class="track solid" d="${d}" stroke="${color}" marker-end="url(#sbp-arrow)"/>`, label };
+    }
+    const dur = Math.max(0.8, Math.min(5, 2.2 / Math.sqrt(Math.abs(kw) + 0.05)));
+    const dots = [0, 1, 2].map((k) => `<circle class="dot" r="3.6" fill="${color}" style="color:${color}">
+      <animateMotion dur="${dur.toFixed(2)}s" begin="-${((k * dur) / 3).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`).join("");
+    return { line: `<path class="track" d="${d}" stroke="${color}"/>${dots}`, label };
   }
 
-  // Value and label below the node, or beside it (PV: its lines leave downwards).
-  _node(node, color, icon, label, value, beside = false) {
+  _still() {
+    try {
+      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  // A filled circle with its symbol, value and state inside.
+  _node(node, color, icon, value, state) {
     const { x, y, r } = node;
-    const tx = beside ? x + r + 10 : x;
-    const ty = beside ? y - 2 : y + r + 16;
-    const anchor = beside ? "start" : "middle";
-    return `<circle class="node" cx="${x}" cy="${y}" r="${r}" stroke="${color}"/>${icon}
-      <text class="value" x="${tx}" y="${ty}" text-anchor="${anchor}">${esc(value)}</text>
-      <text class="label" x="${tx}" y="${ty + 15}" text-anchor="${anchor}">${esc(label)}</text>`;
+    const fill = this._mono() ? "#fff" : color;
+    return `<g class="node-g"><circle class="node" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}"/>${icon}
+      <text class="value" x="${x}" y="${y + 13}" text-anchor="middle">${esc(value)}</text>
+      <text class="state" x="${x}" y="${y + 25}" text-anchor="middle">${esc(state)}</text></g>`;
   }
 
-  // Simple drawn icons (no icon font inside SVG).
+  // The house: consumption inside, its ring colored by where the power comes from.
+  _houseNode(f, mono) {
+    const h = NODES.house;
+    const ringR = h.r + 4;
+    const circumference = 2 * Math.PI * ringR;
+    const shares = supplyShares(f.sources);
+    let offset = 0;
+    const segments = !shares || mono ? "" : ["pv", "battery", "grid"].filter((k) => shares[k] > 0.005).map((k) => {
+      const len = shares[k] * circumference;
+      const seg = `<circle cx="${h.x}" cy="${h.y}" r="${ringR}" fill="none" stroke="${COLORS[k]}" stroke-width="6"
+        stroke-dasharray="${len.toFixed(1)} ${circumference.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 ${h.x} ${h.y})"/>`;
+      offset += len;
+      return seg;
+    }).join("");
+    return `<circle class="ring" cx="${h.x}" cy="${h.y}" r="${ringR}" fill="none" stroke-width="6"/>${segments}
+      <circle class="house" cx="${h.x}" cy="${h.y}" r="${h.r}"/>${this._house(h.x, h.y - 12)}
+      <text class="big" x="${h.x}" y="${h.y + 20}" text-anchor="middle">${esc(this._kw(f.house))}</text>`;
+  }
+
+  // Simple drawn icons (no icon font inside SVG); they take the text color.
   _sun(x, y) {
     const rays = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
       const r = (a * Math.PI) / 180;
-      return `M${(x + Math.cos(r) * 10).toFixed(1)} ${(y + Math.sin(r) * 10).toFixed(1)} L${(x + Math.cos(r) * 14).toFixed(1)} ${(y + Math.sin(r) * 14).toFixed(1)}`;
+      return `M${(x + Math.cos(r) * 8).toFixed(1)} ${(y + Math.sin(r) * 8).toFixed(1)} L${(x + Math.cos(r) * 11).toFixed(1)} ${(y + Math.sin(r) * 11).toFixed(1)}`;
     }).join(" ");
-    return `<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="var(--primary-text-color)" stroke-width="2"/>
-      <path d="${rays}" stroke="var(--primary-text-color)" stroke-width="2" stroke-linecap="round"/>`;
+    return `<g class="icon"><circle cx="${x}" cy="${y}" r="5" fill="none"/><path d="${rays}" stroke-linecap="round"/></g>`;
   }
 
   _pylon(x, y) {
-    return `<path d="M${x - 9} ${y + 13} L${x} ${y - 13} L${x + 9} ${y + 13} M${x - 12} ${y - 5} L${x + 12} ${y - 5} M${x - 6} ${y + 3} L${x + 6} ${y + 3}"
-      fill="none" stroke="var(--primary-text-color)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return `<path class="icon" d="M${x - 7} ${y + 10} L${x} ${y - 10} L${x + 7} ${y + 10} M${x - 9} ${y - 4} L${x + 9} ${y - 4} M${x - 5} ${y + 2} L${x + 5} ${y + 2}"
+      fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
 
   _battery(x, y, soc) {
     const level = soc === null ? 0 : Math.max(0, Math.min(100, soc)) / 100;
-    const h = 22 * level;
-    return `<rect x="${x - 8}" y="${y - 12}" width="16" height="26" rx="2" fill="none" stroke="var(--primary-text-color)" stroke-width="2"/>
-      <rect x="${x - 4}" y="${y - 15}" width="8" height="3" fill="var(--primary-text-color)"/>
-      <rect x="${x - 6}" y="${(y + 12 - h).toFixed(1)}" width="12" height="${h.toFixed(1)}" fill="var(--primary-text-color)"/>`;
+    const h = 15 * level;
+    return `<g class="icon"><rect x="${x - 6}" y="${y - 9}" width="12" height="19" rx="2" fill="none"/>
+      <rect x="${x - 3}" y="${y - 11.5}" width="6" height="2.5" class="solid"/>
+      <rect x="${x - 4}" y="${(y + 8 - h).toFixed(1)}" width="8" height="${h.toFixed(1)}" class="solid"/></g>`;
   }
 
   _house(x, y) {
-    return `<path d="M${x - 13} ${y - 1} L${x} ${y - 13} L${x + 13} ${y - 1} M${x - 9} ${y - 4} L${x - 9} ${y + 11} L${x + 9} ${y + 11} L${x + 9} ${y - 4}"
-      fill="none" stroke="var(--primary-text-color)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    return `<path class="icon" d="M${x - 11} ${y - 1} L${x} ${y - 11} L${x + 11} ${y - 1} M${x - 8} ${y - 4} L${x - 8} ${y + 9} L${x + 8} ${y + 9} L${x + 8} ${y - 4}"
+      fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
 
-  _gridText(net, t) {
-    if (Math.abs(net) < IDLE_KW) return this._kw(0);
-    return `${this._kw(Math.abs(net))} ${net > 0 ? t.importing : t.exporting}`;
+  _gridState(net, t) {
+    if (Math.abs(net) < IDLE_KW) return t.grid;
+    return net > 0 ? t.importing : t.exporting;
   }
 
-  _batteryText(f, t) {
-    if (!f.hasBattery) return "";
-    if (Math.abs(f.battery) < IDLE_KW) return this._action === "hold" ? t.holding : this._kw(0);
-    return `${this._kw(Math.abs(f.battery))} ${f.battery > 0 ? t.discharging : t.charging}`;
+  _batteryState(f, soc, t) {
+    const pct = soc === null ? "" : `${Math.round(soc)} % · `;
+    if (!f.hasBattery) return soc === null ? t.battery : `${Math.round(soc)} %`;
+    if (Math.abs(f.battery) < IDLE_KW) return `${pct}${this._action === "hold" ? t.holding : t.idle}`;
+    return `${pct}${f.battery > 0 ? t.discharging : t.charging}`;
   }
 
+  // Where the house gets its power from, as a legend to the colored ring.
   _share(f, t) {
     const shares = supplyShares(f.sources);
     if (!shares) return "";
     const mono = this._mono();
-    const fills = mono
-      ? { pv: "radial-gradient(#000 1.2px, #fff 1.6px) 0 0 / 5px 5px", battery: "repeating-linear-gradient(45deg,#000 0 2px,#fff 2px 5px)", grid: "#000" }
-      : { pv: COLORS.pv, battery: COLORS.battery, grid: COLORS.grid };
     const keys = ["pv", "battery", "grid"].filter((k) => shares[k] > 0.005);
-    const bar = keys.map((k) => `<i style="width:${(shares[k] * 100).toFixed(1)}%;background:${fills[k]}"></i>`).join("");
-    const dot = (k) => `<b style="background:${fills[k]}${mono ? ";border:1px solid #000" : ""}"></b>`;
-    const names = { pv: t.pv, battery: t.battery, grid: t.grid };
     const pct = wholePercents(keys.map((k) => shares[k]));
+    const names = { pv: t.pv, battery: t.battery, grid: t.grid };
+    const dot = (k) => (mono ? "" : `<b style="background:${COLORS[k]}"></b>`);
     const legend = keys.map((k, i) => `<span>${dot(k)}${esc(names[k])} ${pct[i]} %</span>`).join("");
-    return `<div class="share"><div class="cap">${esc(t.share)}</div><div class="bar">${bar}</div><div class="keys">${legend}</div></div>`;
+    return `<div class="share"><span class="cap">${esc(t.share)}:</span>${legend}</div>`;
   }
 
   _details(fc, live, soc, t) {
@@ -630,6 +695,7 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
       { name: "monochrome", selector: { boolean: {} } },
       { name: "font_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
       { name: "window_hours", selector: { number: { min: 0.25, max: 12, step: 0.25, mode: "box", unit_of_measurement: "h" } } },
+      { name: "hide_background", selector: { boolean: {} } },
       { name: "hide_share", selector: { boolean: {} } },
       { name: "hide_details", selector: { boolean: {} } },
     ];

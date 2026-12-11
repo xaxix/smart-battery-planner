@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.6] – 2026-12-11
+
+### Geändert
+- **Neues Aussehen für die Karte „Energiefluss“:** PV, Netz und Batterie sind jetzt farbige Kreise
+  mit Leistung und Zustand darin, leuchtende Punkte wandern in Flussrichtung – umso schneller, je mehr
+  Strom fließt –, und der Ring um das Haus zeigt, woher der Strom gerade kommt. Dahinter liegt ein
+  Himmel, tagsüber hell und nachts mit Mond und Sternen; abschalten lässt er sich mit *Himmel im
+  Hintergrund ausblenden*. Schwarz-Weiß für E-Ink-Displays bleibt ohne Bewegung und Hintergrund.
+
 ## [1.3.5] – 2026-12-11
 
 ### Neu

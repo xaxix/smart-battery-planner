@@ -387,16 +387,19 @@ Statt einzelner Anzeigen für Ladestand, Netzbezug und Strompreis zeigt diese Ka
 gerade passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und den Sensor
 **„Aktion“** wählen.
 
-<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Hält die Ladung“, in der Mitte das Haus mit 180 W Verbrauch; PV liefert 390 W, davon 60 W ins Haus und 330 W direkt in die Batterie, das Netz 120 W ins Haus; darunter der Balken „Haus versorgt aus“ PV 33 % und Netz 67 %, Preis jetzt, Ladestand, Ersparnis heute, der nächste Schritt und das günstigste Zeitfenster für 2 Stunden" width="420"></p>
+<p align="center"><img src="assets/flow-card-preview.png" alt="Karte Energiefluss: oben „Hält die Ladung“, vor hellem Himmel das Haus mit 180 W Verbrauch und einem Ring zu einem Drittel gelb und zwei Dritteln blau; PV liefert 390 W, davon 60 W ins Haus und 330 W auf einem Bogen direkt in die Batterie, das Netz 120 W ins Haus; darunter „Haus versorgt aus: PV 33 % · Netz 67 %“, Preis jetzt, Ladestand, Ersparnis heute, der nächste Schritt und das günstigste Zeitfenster für 2 Stunden" width="420"></p>
 
 - **Oben**, was der Batterieplaner gerade macht – z. B. *Lädt aus dem Netz* oder *Versorgt das Haus*,
   dazu der Modus, wenn er nicht auf *Automatisch* steht.
-- **In der Mitte** das Haus mit seinem Verbrauch, im Dreieck darum PV, Netz und Batterie. Bewegte
-  Linien zeigen, wohin der Strom gerade fließt und wie viel – auch direkt, ohne Umweg über das Haus:
-  PV oder Netz laden die Batterie, PV oder Batterie speisen ins Netz ein. An den Punkten stehen
-  Netzbezug oder Einspeisung, PV-Erzeugung und ob die Batterie lädt, liefert oder *hält*, dazu ihr
-  Ladestand.
-- **Haus versorgt aus:** welcher Anteil des Verbrauchs gerade von PV, Batterie und Netz kommt.
+- **In der Mitte** das Haus mit seinem Verbrauch, darum PV, Netz und Batterie als farbige Kreise mit
+  Leistung und Zustand – z. B. „1,80 kW · Bezug“ oder „330 W · 52 % · lädt“. Leuchtende Punkte
+  wandern in Flussrichtung, umso schneller, je mehr Strom fließt – auch auf direktem Weg, ohne Umweg
+  über das Haus: PV oder Netz laden die Batterie, PV oder Batterie speisen ins Netz ein. An der
+  Batterie steht, ob sie lädt, liefert oder *hält*.
+- **Haus versorgt aus:** Der Ring um das Haus ist nach Herkunft eingefärbt; darunter steht, welcher
+  Anteil des Verbrauchs gerade von PV, Batterie und Netz kommt.
+- **Himmel im Hintergrund:** tagsüber hell, nachts dunkel mit Mond und Sternen (nach der Sonne in
+  Home Assistant); abschaltbar.
 - **Unten** Preis jetzt (günstig, mittel, teuer), Ladestand, Ersparnis heute, was als Nächstes
   geplant ist, und das **günstigste Zeitfenster** für ein Gerät – gerechnet wie in der Karte
   „Günstige Zeiten“, z. B. „Sa., 05:15–07:15 · rund 18,3 ct“ (Laufzeit einstellbar, Standard 2 h).
@@ -404,7 +407,7 @@ gerade passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)
 Die Karte liest die Leistungssensoren aus den Einstellungen der Integration (Netzleistung,
 Wechselrichter-Ausgangsleistung, AC-Ladeleistung der Batterie, PV-Erzeugung) live – ohne eigene
 Einrichtung. Fehlt ein Sensor, lässt sie den passenden Teil weg. Auch hier gibt es *Schwarz-Weiß* für
-E-Ink-Displays (Pfeile statt Farben, ohne Bewegung) und eine *Schriftgröße*.
+E-Ink-Displays (Pfeile statt Farben, ohne Bewegung und Hintergrund) und eine *Schriftgröße*.
 
 ```yaml
 type: custom:smart-battery-planner-flow-card
@@ -412,7 +415,8 @@ entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
 title: Strom jetzt          # optional
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays
 font_size: 100              # Schriftgröße in %
-hide_share: false           # Balken „Haus versorgt aus“ ausblenden
+hide_background: false      # Himmel im Hintergrund ausblenden
+hide_share: false           # Anteile „Haus versorgt aus“ ausblenden
 window_hours: 2             # Laufzeit für das günstigste Zeitfenster in Stunden
 hide_details: false         # Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden
 ```
