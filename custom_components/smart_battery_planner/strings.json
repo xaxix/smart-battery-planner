@@ -298,14 +298,16 @@
           "negative_price_charge": "Charge fully at negative prices",
           "cheap_fill": "Fill up when cheap",
           "load_margin": "Consumption margin",
-          "grid_friendly": "Grid friendly PV charging"
+          "grid_friendly": "Grid friendly PV charging",
+          "full_charge_days": "Regular full charge (days)"
         },
         "data_description": {
           "always_charge_price": "In every phase with prices at or below this value the battery is filled up to the maximum state of charge – in the cheapest slots of that phase, not necessarily right away. Leave empty to disable. Example: 5 ct/kWh.",
           "negative_price_charge": "In every phase of negative prices the battery is filled to the maximum state of charge, using the most negative slots first. Note: end-customer prices incl. fees and taxes (e.g. Tibber) are rarely negative.",
           "cheap_fill": "In addition to the cost optimisation, fill the battery to the maximum state of charge in cheap periods – charging uses the cheapest slots. “When charging, fill up”: every planned grid charging ends with a full battery. “Cheapest hours of the day”: in the cheapest hours of each day (number below). “Well below average”: when the price is at least the share set below under the average of the next 24 hours.",
           "load_margin": "The plan assumes this much more consumption than learned and charges accordingly – some reserve if consumption turns out higher. Example: 10 %.",
-          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control."
+          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
+          "full_charge_days": "Every this many days the battery is charged once up to the maximum state of charge – in the cheapest window of the known prices or with sun. LFP batteries only calibrate their state of charge close to 100 %; without an occasional full charge it drifts over time. A full charge in everyday use counts too. 0 = off. Example: 14 days."
         },
         "sections": {
           "advanced": {

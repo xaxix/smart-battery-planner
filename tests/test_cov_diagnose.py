@@ -67,6 +67,8 @@ def _coordinator(
         "last_wake": None,
         "soc_missing": lambda _d: False,
         "pv_correction": SimpleNamespace(accuracy=PvAccuracy(), active=False),
+        "full_charge_next": None,
+        "last_full": None,
     }
     values.update(extra)
     return SimpleNamespace(**values)

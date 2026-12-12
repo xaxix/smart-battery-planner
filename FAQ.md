@@ -352,6 +352,7 @@ Der Plan lädt genau so viel, wie sich nach Verlusten lohnt. Mehr Reserve bekomm
 | Einstellung | Wirkung |
 |---|---|
 | **Zuschlag auf den Verbrauch** | Der Plan rechnet z. B. mit 10 % mehr Verbrauch und lädt entsprechend mehr. |
+| **Regelmäßig voll laden** | Alle z. B. 14 Tage einmal voll laden, damit die Ladestandsanzeige stimmt (wichtig bei LFP-Batterien wie EcoFlow). |
 | **Voll laden, wenn günstig → Wenn laden, dann voll** | Wird ohnehin aus dem Netz geladen, dann bis zum maximalen Ladestand. |
 | **Voll laden, wenn günstig → Günstigste Stunden des Tages** | In den günstigsten Stunden jedes Tages voll laden – unabhängig vom absoluten Preis. |
 | **Voll laden, wenn günstig → Deutlich unter Durchschnitt** | Voll laden, wenn der Preis deutlich unter dem Durchschnitt der nächsten 24 Stunden liegt. |

@@ -19,6 +19,9 @@ from .const import Action
 
 SOC_STEPS = 100
 TERMINAL_QUANTILE = 0.0  # lowest known price
+TAIL = timedelta(hours=24)  # lookahead after the horizon (guessed day, see build_tail)
+TAIL_WEIGHT = 0.5  # the copy is a guess: half its value, half the conservative lowest price
+TAIL_MARGIN = 0.02  # and it must promise at least 2 ct/kWh more than it costs
 FILL_PENALTY = 10.0  # currency per kWh missing at a 'must be full' boundary
 _TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
 
@@ -296,6 +299,40 @@ def _planned_slot(slot: Slot, action: Action, sim: _Step, stored: float, cap: fl
     )
 
 
+def _terminal_value(ctx: _Ctx, terminal_price: float, tail: list[Slot] | None) -> list[float]:
+    """Cost-to-go after the horizon per state of charge (lower = more valuable).
+
+    Without a lookahead, energy left at the end counts at the lowest known price
+    (conservative). With one - the day after the horizon, guessed from the prices
+    of the day before at the same time of day (see ``build_tail``) - it is solved
+    backwards once, as in Akkudoktor-EOS: the first kWh covers the most expensive
+    hour, further ones cheaper hours, and energy beyond what the house needs is
+    worth no more than recharging it cheaply. The guess counts half (the other half
+    stays at the lowest known price) and its prices 2 ct lower: no speculative
+    buying at the end of an expensive day.
+    """
+    eta = ctx.params.eta
+    linear = [
+        -max(0.0, i * ctx.step - ctx.e_min) * eta * terminal_price for i in range(SOC_STEPS + 1)
+    ]
+    if not tail:
+        return linear
+    tail = [Slot(s.start, s.end, s.price - TAIL_MARGIN, s.load_kwh, s.pv_kwh) for s in tail]
+    tail_ctx = _Ctx(
+        slots=tail,
+        params=ctx.params,
+        e_min=ctx.e_min,
+        e_max=ctx.e_max,
+        step=ctx.step,
+        fractions=[1.0] * len(tail),
+        forced=[False] * len(tail),
+        allowed=ctx.allowed,
+        targets=set(),
+    )
+    tail_value = _backward_pass(tail_ctx, linear)[0]
+    return [lin + TAIL_WEIGHT * (val - lin) for lin, val in zip(linear, tail_value, strict=True)]
+
+
 def optimize(
     slots: list[Slot],
     params: BatteryParams,
@@ -304,6 +341,7 @@ def optimize(
     allowed_actions: tuple[Action, ...] = (Action.CHARGE, Action.HOLD, Action.DISCHARGE),
     force_charge: list[bool] | None = None,
     fill_by: set[int] | None = None,
+    tail: list[Slot] | None = None,
 ) -> Plan:
     """Find the cost minimal action per slot.
 
@@ -312,7 +350,8 @@ def optimize(
     allow charging. ``fill_by`` holds slot boundaries (index of the slot that
     starts there) at which the battery must be full, e.g. the end of a phase of
     negative prices: the optimizer then fills it in the cheapest way - usually
-    in the most negative slots - and as far as physically possible.
+    in the most negative slots - and as far as physically possible. ``tail``: the
+    guessed day after the horizon, to value the energy left at its end.
     """
     if not slots or params.capacity_kwh <= 0:
         return Plan()
@@ -340,15 +379,8 @@ def optimize(
         targets=fill_by or set(),
     )
 
-    # Energy left at the end of the horizon is valued conservatively (lowest
-    # known price): prices after the horizon are unknown, so the optimizer must
-    # not buy energy at the end just because the day was expensive. The plan is
-    # recomputed as soon as new prices are published.
     terminal_price = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
-    terminal_value = [
-        -max(0.0, i * step - e_min) * eta * terminal_price for i in range(SOC_STEPS + 1)
-    ]
-    values = _backward_pass(ctx, terminal_value)
+    values = _backward_pass(ctx, _terminal_value(ctx, terminal_price, tail))
 
     # Forward pass with the exact (continuous) state of charge.
     plan = Plan(terminal_price=terminal_price)
@@ -371,7 +403,7 @@ def optimize(
     if ctx.targets:
         # The fill penalty is a rule, not a price: report the economic value.
         plan.marginal_value = optimize(
-            slots, params, soc_now, now, allowed_actions, force_charge
+            slots, params, soc_now, now, allowed_actions, force_charge, tail=tail
         ).marginal_value
     else:
         pos = min(SOC_STEPS - 1, max(0, int(soc_now * cap / step)))
@@ -438,6 +470,46 @@ def build_slots(
             break
         gapless.append(slot)
     return gapless
+
+
+def fill_window_flags(slots: list[Slot], soc: float, params: BatteryParams) -> list[bool]:
+    """Cheapest window long enough to fill the battery once (from ``soc``)."""
+    energy = max(0.0, params.max_soc - soc) * params.capacity_kwh / params.eta
+    # One slot of headroom: the current slot is partly over, charging ramps up.
+    hours = energy / max(0.05, params.max_charge_kw) + max(s.hours for s in slots[:2])
+    return cheapest_window_flags(slots, hours)
+
+
+def build_tail(
+    prices: list[tuple[datetime, datetime, float]],
+    horizon_end: datetime,
+    load_kwh_per_hour: Callable[[datetime], float],
+    pv_series: list[tuple[datetime, datetime, float]],
+) -> list[Slot]:
+    """Guess the day after the horizon: each slot gets the price of the same time
+    one day earlier (two days if that is not known), the load profile and the PV
+    forecast - or yesterday's PV at that time if the forecast ends earlier."""
+    day = timedelta(days=1)
+    guessed: dict[datetime, tuple[datetime, float]] = {}
+    for days_back in (2, 1):  # one day back wins
+        for start, end, price in resample_prices(prices):
+            shifted = start + days_back * day
+            if horizon_end <= shifted < horizon_end + TAIL:
+                guessed[shifted] = (end + days_back * day, price)
+    covered = pv_series[-1][1] if pv_series else horizon_end
+    tail: list[Slot] = []
+    for start in sorted(guessed):
+        end, price = guessed[start]
+        if start != (tail[-1].end if tail else horizon_end):
+            break  # only a gapless continuation
+        hours = (end - start).total_seconds() / 3600
+        pv = (
+            energy_in_window(pv_series, start, end)
+            if end <= covered
+            else energy_in_window(pv_series, start - day, end - day)
+        )
+        tail.append(Slot(start, end, price, load_kwh_per_hour(start) * hours, pv))
+    return tail
 
 
 def grid_friendly_feed_in(

@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.7] – unveröffentlicht
+
+### Neu
+- **Regelmäßig voll laden:** Unter *Strategie* gibt es *Regelmäßig voll laden (Tage)*. Trägst du z. B.
+  14 ein, lädt die Batterie spätestens alle 14 Tage einmal ganz voll – im günstigsten Zeitfenster.
+  Viele Batterien (vor allem LFP, z. B. EcoFlow) gleichen ihre Ladestandsanzeige nur nahe 100 % ab;
+  ohne gelegentliches Vollladen zeigt sie mit der Zeit falsch an. Eine volle Ladung im Alltag zählt
+  mit. Die *Diagnose* zeigt, wann die Batterie zuletzt voll war und wann die nächste volle Ladung
+  fällig ist.
+
+### Geändert
+- **Die Batterie wird nicht mehr unnötig vor einem teuren Morgen geleert:** Solange die Preise für
+  morgen noch fehlen, schätzt der Planer sie aus denselben Uhrzeiten von heute und hebt Energie auf,
+  wenn sie morgen früh voraussichtlich mehr spart als heute Nachmittag. Gekauft wird für so eine
+  Schätzung nichts.
+
 ## [1.3.6] – 2026-12-11
 
 ### Geändert

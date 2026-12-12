@@ -169,6 +169,7 @@ STRATEGY_BLOCKS = {
     "cheap_fill_hours": "block_cheap_fill",
     "cheap_fill_percent": "block_cheap_fill",
     "load_margin": "block_load_margin",
+    "full_charge_days": "block_full_charge",
     "grid_friendly": "block_grid_friendly",
     "grid_signal": "block_grid_friendly",
     "grid_signal_entity": "block_grid_friendly",

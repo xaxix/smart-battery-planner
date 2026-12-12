@@ -178,6 +178,7 @@ def test_panel_strategy_blocks() -> None:
         "block_negative_prices",
         "block_cheap_fill",
         "block_load_margin",
+        "block_full_charge",
         "block_grid_friendly",
         "advanced",
     ]

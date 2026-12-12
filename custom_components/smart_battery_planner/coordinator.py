@@ -35,6 +35,7 @@ from .const import (
     CONF_DISCHARGE_ENERGY,
     CONF_EFFICIENCY,
     CONF_FEED_IN_PRICE,
+    CONF_FULL_CHARGE_DAYS,
     CONF_GRID_CHARGE_ENERGY,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_FRIENDLY,
@@ -64,6 +65,7 @@ from .const import (
     DEFAULT_CYCLE_COST,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
+    DEFAULT_FULL_CHARGE_DAYS,
     DEFAULT_GRID_FRIENDLY_RESERVE,
     DEFAULT_LOAD_MARGIN,
     DEFAULT_LOAD_SHARE,
@@ -95,10 +97,11 @@ from .planner import (
     Slot,
     below_average_flags,
     build_slots,
+    build_tail,
     cheapest_hours_flags,
-    cheapest_window_flags,
     energy_in_window,
     extend_blocks,
+    fill_window_flags,
     grid_friendly_feed_in,
     optimize,
     phase_ends,
@@ -205,6 +208,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
+        self.last_full: datetime | None = None  # last time the battery was full (calibration)
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
         self._once_done = False
         self._estimator: SocEstimator | None = None
@@ -240,6 +244,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self._last_soc = (float(value), when)
             if self._estimator is not None and dt_util.utcnow() - when <= SOC_STALE_MAX:
                 self._estimator.reset(float(value), when)
+        self.last_full = dt_util.parse_datetime(str(stored.get("last_full") or ""))
         try:
             self.mode = Mode(stored.get("mode", Mode.AUTO))
         except ValueError:
@@ -387,6 +392,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             "wake_log": self.wake_log,
             "setup_keys": self._setup_keys(),
         }
+        if self.last_full is not None:
+            data["last_full"] = self.last_full.isoformat()
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
         if self._counter_value is not None:
@@ -703,23 +710,37 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if data.soc is None or not self._prices:
             return
         margin = 1 + float(self.options.get(CONF_LOAD_MARGIN, DEFAULT_LOAD_MARGIN)) / 100
-        slots = build_slots(
-            self._prices, now, lambda when: self._load_kwh_per_hour(when) * margin, self._pv
-        )
+
+        def load(when: datetime) -> float:
+            return self._load_kwh_per_hour(when) * margin
+
+        slots = build_slots(self._prices, now, load, self._pv)
         if not slots:
             return
+        tail = build_tail(self._prices, slots[-1].end, load, self._pv)
         flags = self._fill_flags(slots)
         if self.mode is Mode.CHARGE_ONCE:
             once = self._charge_once_flags(slots, data.soc, params)
             flags = [a or b for a, b in zip(flags, once, strict=True)]
+        elif self.full_charge_due(now) and self.mode in (Mode.AUTO, Mode.RECOMMEND):
+            window = fill_window_flags(slots, data.soc, params)
+            flags = [a or b for a, b in zip(flags, window, strict=True)]
         data.plan = await self.hass.async_add_executor_job(
-            partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags))
+            partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags), tail=tail)
         )
         if self.options.get(CONF_CHEAP_FILL) == CheapFill.WHEN_CHARGING:
             charging = self._charging_phases(flags, data.plan, slots)
             if charging != flags:
                 data.plan = await self.hass.async_add_executor_job(
-                    partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(charging))
+                    partial(
+                        optimize,
+                        slots,
+                        params,
+                        data.soc,
+                        now,
+                        fill_by=phase_ends(charging),
+                        tail=tail,
+                    )
                 )
         self._apply_grid_friendly(data, slots, params)
 
@@ -734,10 +755,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self, slots: list[Slot], soc: float, params: BatteryParams
     ) -> list[bool]:
         """Cheapest window long enough to fill the battery once."""
-        energy = max(0.0, params.max_soc - soc) * params.capacity_kwh / params.eta
-        # One slot of headroom: the current slot is partly over, charging ramps up.
-        hours = energy / max(0.05, params.max_charge_kw) + max(s.hours for s in slots[:2])
-        flags = cheapest_window_flags(slots, hours)
+        flags = fill_window_flags(slots, soc, params)
         if flags[0]:
             self._once_started = True
         elif self._once_started:
@@ -753,6 +771,35 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self.mode = Mode.AUTO
             self._once_started = self._once_done = False
             self._schedule_save()
+
+    def _note_full(self, data: PlannerData, params: BatteryParams) -> None:
+        """Remember when the battery was last full; unknown history counts from now."""
+        now = dt_util.utcnow()
+        full = (
+            data.soc is not None
+            and data.soc_source != "assumed"
+            and data.soc >= params.max_soc - 0.01
+        )
+        if full or self.last_full is None:
+            self.last_full = now
+            self._schedule_save()
+
+    @property
+    def full_charge_days(self) -> int:
+        """Interval of the calibration full charge in days (0 = off)."""
+        return int(float(self.options.get(CONF_FULL_CHARGE_DAYS, DEFAULT_FULL_CHARGE_DAYS) or 0))
+
+    def full_charge_due(self, now: datetime) -> bool:
+        """A calibration full charge is due (interval since the last full battery passed)."""
+        due = self.full_charge_next
+        return due is not None and now >= due
+
+    @property
+    def full_charge_next(self) -> datetime | None:
+        """When the next calibration full charge is due, if enabled."""
+        if self.full_charge_days <= 0 or self.last_full is None:
+            return None
+        return self.last_full + timedelta(days=self.full_charge_days)
 
     def _fill_flags(self, slots: list[Slot]) -> list[bool]:
         """Slots of phases that must end with a full battery (rules of the strategy)."""
@@ -814,6 +861,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._finish_charge_once(data, params)
         data.action, data.status = self._decide(data)
         self._update_tracker(data, params)
+        self._note_full(data, params)
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
             await self.controller.async_apply(
                 data.action, self._grid_power(), self._pv_production()

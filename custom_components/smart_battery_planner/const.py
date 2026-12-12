@@ -54,6 +54,8 @@ CONF_INVERTER_PLUG: Final = "inverter_plug_device"
 CONF_PV_LEARN: Final = "pv_forecast_learning"  # compare forecast with production, correct it
 CONF_LOAD_MARGIN: Final = "load_margin"  # % added to the consumption forecast for planning
 DEFAULT_LOAD_MARGIN: Final = 0
+CONF_FULL_CHARGE_DAYS: Final = "full_charge_days"  # full charge every N days (calibration), 0 = off
+DEFAULT_FULL_CHARGE_DAYS: Final = 0
 CONF_CHEAP_FILL: Final = "cheap_fill"
 CONF_CHEAP_FILL_HOURS: Final = "cheap_fill_hours"
 DEFAULT_CHEAP_FILL_HOURS: Final = 3

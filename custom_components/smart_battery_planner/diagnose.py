@@ -141,7 +141,20 @@ def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         checks.append(_check("charge", "charge_no_soc", "error"))
         return checks
     checks.append(charge_analysis(data.plan.slots, coordinator.battery_params()))
+    if (full := full_charge_check(coordinator)) is not None:
+        checks.append(full)
     return checks
+
+
+def full_charge_check(coordinator: SmartBatteryCoordinator) -> Check | None:
+    """When the battery was last full and when the calibration full charge is due."""
+    due = coordinator.full_charge_next
+    if due is None or coordinator.last_full is None:
+        return None
+    params = {"last": coordinator.last_full.isoformat(), "days": coordinator.full_charge_days}
+    if coordinator.full_charge_due(dt_util.utcnow()):
+        return _check("charge", "full_charge_due", "info", **params)
+    return _check("charge", "full_charge_ok", "ok", **params, next=due.isoformat())
 
 
 # --- sensors, history, learned values -----------------------------------------------

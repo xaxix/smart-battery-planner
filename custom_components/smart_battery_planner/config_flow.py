@@ -63,6 +63,7 @@ from .const import (
     CONF_DISCHARGE_SWITCH,
     CONF_EFFICIENCY,
     CONF_FEED_IN_PRICE,
+    CONF_FULL_CHARGE_DAYS,
     CONF_GRID_CHARGE_ENERGY,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_FRIENDLY,
@@ -114,6 +115,7 @@ from .const import (
     DEFAULT_DISCHARGE_FIXED_W,
     DEFAULT_EFFICIENCY,
     DEFAULT_FEED_IN_PRICE,
+    DEFAULT_FULL_CHARGE_DAYS,
     DEFAULT_GRID_FRIENDLY_RESERVE,
     DEFAULT_LEARNING_DAYS,
     DEFAULT_LOAD_MARGIN,
@@ -478,6 +480,9 @@ def strategy_schema() -> vol.Schema:
             ),
             vol.Required(CONF_LOAD_MARGIN, default=DEFAULT_LOAD_MARGIN): _number(
                 0, 100, 1, PERCENTAGE
+            ),
+            vol.Required(CONF_FULL_CHARGE_DAYS, default=DEFAULT_FULL_CHARGE_DAYS): _number(
+                0, 90, 1, UnitOfTime.DAYS
             ),
             vol.Required(CONF_GRID_FRIENDLY, default=False): BooleanSelector(),
             vol.Required(CONF_GRID_SIGNAL, default=GridSignal.PRICE): SelectSelector(
