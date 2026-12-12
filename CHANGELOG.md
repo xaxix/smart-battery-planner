@@ -13,6 +13,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   fällig ist.
 
 ### Geändert
+- **Ein ungewöhnlicher Durchlauf verschiebt den Wirkungsgrad nicht mehr allein:** Der gemessene
+  Wirkungsgrad wird erst ab drei Messungen für die Planung genutzt und ist dann der Median der letzten
+  fünf. Bisher reichten zwei – ein langsamer Durchlauf über zwei Tage (z. B. 65 % statt 85 %) zog den
+  Wert auf 75 %, und die Batterie lud kaum noch aus dem Netz. Die *Diagnose* zeigt jetzt denselben Wert,
+  mit dem geplant wird.
 - **Die Batterie wird nicht mehr unnötig vor einem teuren Morgen geleert:** Solange die Preise für
   morgen noch fehlen, schätzt der Planer sie aus denselben Uhrzeiten von heute und hebt Energie auf,
   wenn sie morgen früh voraussichtlich mehr spart als heute Nachmittag. Gekauft wird für so eine

@@ -7,6 +7,7 @@ id into a sentence (de/en) and fills in the params. Levels: ok, info, warn, erro
 from __future__ import annotations
 
 from datetime import timedelta
+from statistics import median
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.recorder.statistics import statistics_during_period
@@ -40,7 +41,7 @@ from .const import (
 from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
 from .sources import pv_forecast_entries
-from .tracker import MIN_THROUGHPUT_FRACTION, SavingsTracker
+from .tracker import MIN_THROUGHPUT_FRACTION, SAMPLES_NEEDED, SAMPLES_WINDOW, SavingsTracker
 
 if TYPE_CHECKING:
     from .coordinator import SmartBatteryCoordinator
@@ -399,17 +400,26 @@ def efficiency_check(
     base = {"configured": round(configured * 100)}
     if not (counters or ac):
         return _check("efficiency", "eff_no_counters", "info", **base)
-    if len(samples) < 2:
+    if len(samples) < SAMPLES_NEEDED:
         threshold = round(max(0.05, capacity * MIN_THROUGHPUT_FRACTION), 1)
         key = "eff_learning_ac" if ac else "eff_learning"
-        return _check("efficiency", key, "info", **base, samples=len(samples), kwh=threshold)
-    value = sorted(samples)[len(samples) // 2]
+        return _check(
+            "efficiency",
+            key,
+            "info",
+            **base,
+            samples=len(samples),
+            needed=SAMPLES_NEEDED,
+            kwh=threshold,
+        )
+    recent = samples[-SAMPLES_WINDOW:]
+    value = median(recent)  # the same value the planning uses
     params = {
         **base,
         "value": round(value * 100, 1),
-        "samples": len(samples),
-        "low": round(min(samples) * 100),
-        "high": round(max(samples) * 100),
+        "samples": len(recent),
+        "low": round(min(recent) * 100),
+        "high": round(max(recent) * 100),
         "used": use_measured,
     }
     if value < LOW_EFFICIENCY:

@@ -146,8 +146,8 @@ const TEXT = {
       eff_no_counters: "Ohne Zähler für geladene und entladene Energie (Batterie → Erweitert) oder Mess-Steckdosen für „AC-Ladeleistung der Batterie“ und „Wechselrichter-Ausgangsleistung“ kann der Wirkungsgrad nicht gemessen werden – die Planung rechnet mit {configured} %.",
       full_charge_ok: "Regelmäßig voll laden: zuletzt voll am {last}, nächste volle Ladung spätestens am {next} (alle {days} Tage).",
       full_charge_due: "Regelmäßig voll laden: Die Batterie war seit {last} nicht mehr voll (alle {days} Tage). Eine volle Ladung ist im günstigsten Zeitfenster eingeplant.",
-      eff_learning: "Der Wirkungsgrad wird noch gemessen ({samples} von 2 Messungen). Eine Messung entsteht, wenn die Batterie mindestens {kwh} kWh geladen und entladen hat und wieder beim selben Ladestand ist. Bis dahin gilt {configured} %.",
-      eff_learning_ac: "Der Wirkungsgrad wird über die Mess-Steckdosen gemessen ({samples} von 2 Messungen): Strom aus der Steckdose in die Batterie („AC-Ladeleistung der Batterie“) und Strom ins Haus („Wechselrichter-Ausgangsleistung“ abzüglich PV). Eine Messung entsteht, wenn die Batterie mindestens {kwh} kWh geladen und entladen hat und wieder beim selben Ladestand ist; Durchläufe mit nennenswertem Solarstrom zählen nicht. Bis dahin gilt {configured} %.",
+      eff_learning: "Der Wirkungsgrad wird noch gemessen ({samples} von {needed} Messungen). Eine Messung entsteht, wenn die Batterie mindestens {kwh} kWh geladen und entladen hat und wieder beim selben Ladestand ist. Bis dahin gilt {configured} %.",
+      eff_learning_ac: "Der Wirkungsgrad wird über die Mess-Steckdosen gemessen ({samples} von {needed} Messungen): Strom aus der Steckdose in die Batterie („AC-Ladeleistung der Batterie“) und Strom ins Haus („Wechselrichter-Ausgangsleistung“ abzüglich PV). Eine Messung entsteht, wenn die Batterie mindestens {kwh} kWh geladen und entladen hat und wieder beim selben Ladestand ist; Durchläufe mit nennenswertem Solarstrom zählen nicht. Bis dahin gilt {configured} %.",
       eff_ok: "Gemessen: {value} % (aus {samples} Messungen, {low}–{high} %). Für die Planung genutzt: {used} – eingestellt sind {configured} %.",
       eff_low: "Gemessen nur {value} % (aus {samples} Messungen, {low}–{high} %). Das ist ungewöhnlich niedrig – oft zählen die Zähler für geladene und entladene Energie nicht dasselbe (z. B. einer misst AC, der andere DC). Für die Planung genutzt: {used}.",
       stored_ok: "In der Batterie: rechnerisch {grid} kWh aus dem Netz und {pv} kWh aus PV, im Mittel {cost} je kWh.",
@@ -317,8 +317,8 @@ const TEXT = {
       eff_no_counters: "Without counters for charged and discharged energy (Battery → Advanced) or smart plugs for “Battery AC charging power” and “Inverter output power” the efficiency cannot be measured – planning uses {configured} %.",
       full_charge_ok: "Regular full charge: last full on {last}, next full charge due by {next} (every {days} days).",
       full_charge_due: "Regular full charge: the battery has not been full since {last} (every {days} days). A full charge is planned in the cheapest window.",
-      eff_learning: "The efficiency is still being measured ({samples} of 2 measurements). A measurement is taken when the battery has charged and discharged at least {kwh} kWh and is back at the same state of charge. Until then {configured} % is used.",
-      eff_learning_ac: "The efficiency is measured with the smart plugs ({samples} of 2 measurements): energy from the socket into the battery (“Battery AC charging power”) and energy into the house (“Inverter output power” minus PV). A measurement is taken when the battery has charged and discharged at least {kwh} kWh and is back at the same state of charge; cycles with noticeable solar power do not count. Until then {configured} % is used.",
+      eff_learning: "The efficiency is still being measured ({samples} of {needed} measurements). A measurement is taken when the battery has charged and discharged at least {kwh} kWh and is back at the same state of charge. Until then {configured} % is used.",
+      eff_learning_ac: "The efficiency is measured with the smart plugs ({samples} of {needed} measurements): energy from the socket into the battery (“Battery AC charging power”) and energy into the house (“Inverter output power” minus PV). A measurement is taken when the battery has charged and discharged at least {kwh} kWh and is back at the same state of charge; cycles with noticeable solar power do not count. Until then {configured} % is used.",
       eff_ok: "Measured: {value} % (from {samples} measurements, {low}–{high} %). Used for planning: {used} – configured: {configured} %.",
       eff_low: "Measured only {value} % (from {samples} measurements, {low}–{high} %). That is unusually low – often the counters for charged and discharged energy do not count the same (e.g. one measures AC, the other DC). Used for planning: {used}.",
       stored_ok: "In the battery: {grid} kWh from the grid and {pv} kWh from PV (computed), on average {cost} per kWh.",
@@ -791,7 +791,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (!state || a.progress === undefined) return tile(t.efficiency, this._format(e.efficiency));
     const samples = (a.samples || []).length;
     const needed = a.samples_needed ?? 2;
-    if (samples >= needed) return tile(t.efficiency, this._format(e.efficiency), fill(t.effSamples, { samples }));
+    if (samples >= needed) return tile(t.efficiency, this._format(e.efficiency), fill(t.effSamples, { samples: Math.min(samples, a.window || samples) }));
     // Fewer samples than needed: the planner still uses the configured value.
     const hint = fill(t.effHint, { needed });
     const known = !["unknown", "unavailable"].includes(state.state);

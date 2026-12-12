@@ -164,3 +164,13 @@ def test_progress_survives_restart() -> None:
     tracker.efficiency.update(60, 0.8, 0.5, 2.0)
     restored = SavingsTracker.from_dict(tracker.as_dict())
     assert restored.efficiency.progress == 0.5
+
+
+def test_planning_value_needs_three_samples_and_uses_the_recent_median() -> None:
+    """One slow cycle does not move the planning efficiency on its own."""
+    est = EfficiencyEstimator(samples=[0.845, 0.648])
+    assert est.value == pytest.approx(0.7465) and est.planning_value is None
+    est.samples.append(0.84)
+    assert est.planning_value == pytest.approx(0.84)
+    est.samples[:] = [0.5, 0.5, 0.86, 0.88, 0.84, 0.65, 0.87]
+    assert est.recent == [0.86, 0.88, 0.84, 0.65, 0.87] and est.value == pytest.approx(0.86)

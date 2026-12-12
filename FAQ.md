@@ -693,10 +693,15 @@ nicht mitzählen. Ohne Steckdosen nutzt sie die Energiezähler der Batterie.
   meist schneller als im Sommer.
 - Den Stand siehst du in der Seitenleiste auf der Kachel *Gemessener Wirkungsgrad*. Vor der ersten
   Messung steht dort „wird gemessen“ und z. B. „erste Messung zu 60 % fertig“. Nach der ersten Messung
-  steht dort ihr Wert mit „vorläufig (1 von 2 Messungen)“ – genutzt wird er ab der zweiten – und wie weit
+  steht dort ihr Wert mit „vorläufig (1 von 3 Messungen)“ – genutzt wird er ab der dritten – und wie weit
   die nächste ist.
   Bei 100 % fehlt nur noch, dass die Batterie wieder auf den Ladestand vom Beginn kommt.
-- Bis zum zweiten Messwert plant die Integration mit dem eingetragenen Wirkungsgrad.
+- Bis zum dritten Messwert plant die Integration mit dem eingetragenen Wirkungsgrad, danach mit dem
+  Median der letzten fünf Messungen.
+- Einzelne Messungen können deutlich niedriger ausfallen, wenn die Batterie langsam über ein bis zwei
+  Tage entlädt: Wechselrichter arbeiten bei kleiner Leistung ungünstiger, und der Eigenverbrauch der
+  Geräte (bei EcoFlow Delta und PowerStream zusammen oft 10–15 W) zählt mit. Der Median fängt solche
+  Ausreißer ab.
 
 ### Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0
 

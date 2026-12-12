@@ -31,6 +31,11 @@ from typing import Any, Protocol
 
 MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
 MAX_SAMPLES = 10
+# Planning uses the measured efficiency from this many samples on: the median of the
+# most recent ones, so one unusual cycle (e.g. a slow discharge over two days with the
+# devices' own consumption adding up) does not shift the plan on its own.
+SAMPLES_NEEDED = 3
+SAMPLES_WINDOW = 5
 AHEAD_CAP = 3  # x capacity: booked ahead of a lagging counter at most
 SOC_RISE = 0.015  # SoC rise that counts as charging (one 1 % step is jitter)
 POOL_TOLERANCE = 0.15  # of capacity: pools may exceed the SoC content by this much
@@ -50,9 +55,19 @@ class EfficiencyEstimator:
     progress: float = 0.0
 
     @property
+    def recent(self) -> list[float]:
+        """The samples the value is taken from (the most recent ones)."""
+        return self.samples[-SAMPLES_WINDOW:]
+
+    @property
     def value(self) -> float | None:
-        """Median of the collected samples (0..1)."""
-        return median(self.samples) if self.samples else None
+        """Median of the most recent samples (0..1), also while still measuring."""
+        return median(self.recent) if self.samples else None
+
+    @property
+    def planning_value(self) -> float | None:
+        """The measured value once there are enough samples to plan with it."""
+        return self.value if len(self.samples) >= SAMPLES_NEEDED else None
 
     def update(
         self,

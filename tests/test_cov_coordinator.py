@@ -202,7 +202,7 @@ async def test_restore_wake_log_mode_and_soc_estimate(hass: HomeAssistant, hass_
 async def test_measured_efficiency_from_storage(
     hass: HomeAssistant, hass_storage, use_measured, expected
 ) -> None:
-    """Two stored efficiency samples are used for planning unless switched off."""
+    """Three stored efficiency samples are used for planning unless switched off."""
     _flat_tibber(hass, lambda i: 0.30)
     hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
     entry = MockConfigEntry(
@@ -215,7 +215,7 @@ async def test_measured_efficiency_from_storage(
     hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
         "version": 1,
         "key": f"{DOMAIN}.{entry.entry_id}",
-        "data": {"tracker": {"efficiency": {"samples": [0.88, 0.92]}}},
+        "data": {"tracker": {"efficiency": {"samples": [0.88, 0.92, 0.90]}}},
     }
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

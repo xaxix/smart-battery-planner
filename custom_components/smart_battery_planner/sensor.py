@@ -37,7 +37,7 @@ from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import SmartBatteryEntity
 from .planner import PlannedSlot
 from .pv_learning import MIN_DAYS
-from .tracker import project_stored_cost
+from .tracker import SAMPLES_NEEDED, SAMPLES_WINDOW, project_stored_cost
 
 PARALLEL_UPDATES = 0
 
@@ -291,7 +291,8 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
         ),
         attr_fn=lambda c: {
             "samples": [round(s * 100, 1) for s in c.tracker.efficiency.samples],
-            "samples_needed": 2,
+            "samples_needed": SAMPLES_NEEDED,
+            "window": SAMPLES_WINDOW,
             "progress": round(c.tracker.efficiency.progress * 100),
         },
     ),

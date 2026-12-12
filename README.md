@@ -611,7 +611,8 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
   Zeitraum dazwischen den echten Gesamtwirkungsgrad. Mit *AC-Ladeleistung der Batterie* und
   *Wechselrichter-Ausgangsleistung* zählt die Integration selbst an den Steckdosen mit (Ausgang minus
   PV-Erzeugung; Durchläufe mit nennenswerter Sonne werden übersprungen), sonst nimmt sie die
-  Energiezähler der Batterie. Verwendet wird der Median der letzten Messungen.
+  Energiezähler der Batterie. Geplant wird damit ab drei Messungen, mit dem Median der letzten fünf –
+  ein einzelner ungewöhnlicher Durchlauf verschiebt den Plan so nicht allein.
 - **Neuplanung:** alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach
   einem Aussetzer wieder vorliegt.
 - **Ladestand bei Verbindungsabbrüchen:** Liefern Haupt- und zweiter Sensor einen Wert, gilt der zuletzt

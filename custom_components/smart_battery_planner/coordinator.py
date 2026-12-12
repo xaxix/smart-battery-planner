@@ -559,12 +559,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def efficiency(self) -> float:
         """Round-trip efficiency used for planning (0..1)."""
         configured = float(self.options.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100
-        measured = self.tracker.efficiency.value
-        if (
-            self.options.get(CONF_USE_MEASURED_EFFICIENCY, True)
-            and measured is not None
-            and len(self.tracker.efficiency.samples) >= 2
-        ):
+        measured = self.tracker.efficiency.planning_value
+        if self.options.get(CONF_USE_MEASURED_EFFICIENCY, True) and measured is not None:
             return measured
         return configured
 

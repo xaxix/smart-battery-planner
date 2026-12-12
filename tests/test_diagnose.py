@@ -100,7 +100,13 @@ def test_efficiency_checks() -> None:
     assert learning["id"] == "eff_learning" and learning["params"]["kwh"] == 2.0
     ok = efficiency_check([0.86, 0.88, 0.84], 0.85, True, True, 4.0)
     assert ok["id"] == "eff_ok" and ok["params"]["value"] == 86.0
-    assert efficiency_check([0.6, 0.62], 0.85, False, True, 4.0)["id"] == "eff_low"
+    assert efficiency_check([0.6, 0.62, 0.61], 0.85, False, True, 4.0)["id"] == "eff_low"
+    # Two samples are not enough yet; the value is the median of the last five.
+    two = efficiency_check([0.845, 0.648], 0.85, True, True, 4.09)
+    assert two["id"] == "eff_learning" and two["params"]["needed"] == 3
+    recent = efficiency_check([0.5, 0.5, 0.86, 0.88, 0.84, 0.65, 0.87], 0.85, True, True, 4.0)
+    assert recent["params"]["value"] == 86.0 and recent["params"]["samples"] == 5
+    assert (recent["params"]["low"], recent["params"]["high"]) == (65, 88)
 
 
 def test_stored_energy_and_savings_checks() -> None:
