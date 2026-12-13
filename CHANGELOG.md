@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.7] – unveröffentlicht
+## [1.3.7] – 2026-12-13
 
 ### Neu
 - **Regelmäßig voll laden:** Unter *Strategie* gibt es *Regelmäßig voll laden (Tage)*. Trägst du z. B.
