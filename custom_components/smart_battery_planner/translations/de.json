@@ -707,12 +707,11 @@
     },
     "device_not_loaded": {
       "title": "{title}: Geräte-Integration „{name}“ nicht geladen",
-      "description": "Die Integration „{name}“, über die Smart Battery Planner Ladestand oder Steuerung bekommt, ist nicht geladen – oft nach einem Neustart von Home Assistant, wenn die Anmeldung bei der Hersteller-Cloud zu lange dauert. Solange fehlen Ladestand und Steuerung. Mit „Beheben“ wird sie neu geladen.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "„{name}“ neu laden",
-            "description": "Die Integration „{name}“ jetzt neu laden? Das entspricht Einstellungen → Geräte & Dienste → {name} → Neu laden."
+            "description": "Die Integration „{name}“, über die Smart Battery Planner Ladestand oder Steuerung bekommt, ist nicht geladen – oft nach einem Neustart von Home Assistant, wenn die Anmeldung bei der Hersteller-Cloud zu lange dauert. Solange fehlen Ladestand und Steuerung.\n\nJetzt neu laden?"
           }
         }
       }

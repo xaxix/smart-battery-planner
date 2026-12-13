@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.11] – unveröffentlicht
+## [1.3.11] – 2026-12-13
 
 ### Neu
 - **Hinweis, wenn die Batterie nicht tut, was geplant ist:** Soll die Batterie laden, an der Steckdose
