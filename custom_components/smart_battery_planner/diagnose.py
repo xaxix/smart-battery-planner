@@ -142,9 +142,22 @@ def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         checks.append(_check("charge", "charge_no_soc", "error"))
         return checks
     checks.append(charge_analysis(data.plan.slots, coordinator.battery_params()))
+    if (power := charge_power_check(coordinator)) is not None:
+        checks.append(power)
     if (full := full_charge_check(coordinator)) is not None:
         checks.append(full)
     return checks
+
+
+def charge_power_check(coordinator: SmartBatteryCoordinator) -> Check | None:
+    """The charge power cannot be set (device offline): with what the plan charges."""
+    if not coordinator.charge_power_unavailable:
+        return None
+    entity = coordinator.options.get(CONF_CHARGE_POWER_NUMBER)
+    if coordinator.charge_limit_kw is None:
+        return _check("charge", "charge_power_unavailable", "warn", entity=entity)
+    measured = round(coordinator.charge_limit_kw * 1000)
+    return _check("charge", "charge_power_measured", "warn", entity=entity, measured=measured)
 
 
 def full_charge_check(coordinator: SmartBatteryCoordinator) -> Check | None:

@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.10] – unveröffentlicht
+
+### Behoben
+- **Laden reichte nicht, wenn die Batterie offline war:** War die Batterie nicht erreichbar (z. B. EcoFlow
+  ohne WLAN), ließ sich ihre Ladeleistung nicht einstellen, und sie lud nur mit ihrer zuletzt gespeicherten
+  Leistung – oft 200 W statt 2400 W. Der Plan rechnete trotzdem mit voller Leistung und wählte ein zu
+  kurzes Zeitfenster. Jetzt misst die Integration die tatsächliche Ladeleistung an der Steckdose, plant
+  damit und lädt entsprechend länger; die *Diagnose* weist darauf hin
+  ([FAQ](FAQ.md#die-batterie-lädt-viel-langsamer-als-eingestellt)).
+
 ## [1.3.9] – 2026-12-13
 
 ### Geändert

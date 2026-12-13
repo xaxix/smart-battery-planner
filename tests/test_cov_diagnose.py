@@ -69,6 +69,8 @@ def _coordinator(
         "pv_correction": SimpleNamespace(accuracy=PvAccuracy(), active=False),
         "full_charge_next": None,
         "presence_config": None,
+        "charge_power_unavailable": False,
+        "charge_limit_kw": None,
         "last_full": None,
     }
     values.update(extra)

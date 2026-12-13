@@ -28,6 +28,7 @@ from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
+    CONF_CHARGE_POWER_NUMBER,
     CONF_CHEAP_FILL,
     CONF_CHEAP_FILL_HOURS,
     CONF_CHEAP_FILL_PERCENT,
@@ -124,6 +125,7 @@ from .tracker import EfficiencyEstimator, SavingsTracker
 from .wake import WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
+CHARGE_RATE_MIN_W = 50  # below this the plug sees no charging (standby)
 
 WAKE_LOG_KEEP = timedelta(days=35)
 COUNTER_FRESH = timedelta(minutes=15)  # battery counter belongs to the current SoC
@@ -213,6 +215,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
         self.last_full: datetime | None = None  # last time the battery was full (calibration)
+        # Charge power the battery really takes while its power setting cannot be changed
+        # (device offline): it charges with its last stored setting, the plan uses that.
+        self.charge_limit_kw: float | None = None
         # Long absence: the load forecast is the base load until this time (None: whole plan).
         self._away: tuple[bool, datetime | None] = (False, None)
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
@@ -538,6 +543,31 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return self.profile.base_load_kw * self.load_share
         return self.profile.kwh_per_hour(when) * self.load_share
 
+    def _max_charge_kw(self) -> float:
+        """Configured charge power, or the measured one while it cannot be set."""
+        configured = float(self.options.get(CONF_MAX_CHARGE_W, 0)) / 1000
+        if self.charge_limit_kw is not None and configured > 0:
+            return min(configured, self.charge_limit_kw)
+        return configured
+
+    @property
+    def charge_power_unavailable(self) -> bool:
+        """The battery's charge power setting is configured but cannot be changed now."""
+        number = self.options.get(CONF_CHARGE_POWER_NUMBER)
+        state = self.hass.states.get(number) if number else None
+        return bool(number) and (state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN))
+
+    def _observe_charge_rate(self) -> None:
+        """While the charge power cannot be set, learn the rate the plug measures."""
+        if not self.charge_power_unavailable:
+            self.charge_limit_kw = None
+            return
+        if self.controller.last_action is not Action.CHARGE:
+            return  # keep the last measured rate for planning
+        measured = self._sum_states(self.options.get(CONF_BATTERY_AC_CHARGE_POWER))
+        if measured is not None and measured >= CHARGE_RATE_MIN_W:
+            self.charge_limit_kw = round(measured / 1000, 3)
+
     @property
     def presence_config(self) -> PresenceConfig | None:
         """What counts as a long absence (None without a presence entity)."""
@@ -574,7 +604,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             capacity_kwh=float(opts[CONF_CAPACITY_KWH]),
             min_soc=float(opts.get(CONF_MIN_SOC, DEFAULT_MIN_SOC)) / 100,
             max_soc=float(opts.get(CONF_MAX_SOC, DEFAULT_MAX_SOC)) / 100,
-            max_charge_kw=float(opts.get(CONF_MAX_CHARGE_W, 0)) / 1000,
+            max_charge_kw=self._max_charge_kw(),
             max_discharge_kw=float(opts.get(CONF_MAX_DISCHARGE_W, 0)) / 1000,
             round_trip_efficiency=self.efficiency,
             cycle_cost=float(opts.get(CONF_CYCLE_COST, DEFAULT_CYCLE_COST)) / 100,
@@ -867,6 +897,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     async def _async_update_data(self) -> PlannerData:
         now = dt_util.utcnow()
         await self._async_refresh_sources(now)
+        self._observe_charge_rate()
         params = self.battery_params()
         data = PlannerData(efficiency=params.round_trip_efficiency)
         self._sample_powers(now)

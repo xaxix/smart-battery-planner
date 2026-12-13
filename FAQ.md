@@ -49,6 +49,7 @@ fließen hier ein.
 - [Was du von der Integration erwarten kannst](#gut-zu-wissen)
 
 **Wenn etwas nicht passt**
+- [Die Batterie lädt viel langsamer als eingestellt](#die-batterie-lädt-viel-langsamer-als-eingestellt)
 - [Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
 - [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
 - [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
@@ -632,6 +633,22 @@ actions:
 ---
 
 ## Wenn etwas nicht passt
+
+### Die Batterie lädt viel langsamer als eingestellt
+
+Meist ist die Batterie gerade **offline** (bei Cloud-Geräten wie EcoFlow: keine WLAN-Verbindung zur
+Batterie, auch wenn die App den Wechselrichter noch erreicht). Die Integration kann dann die
+Ladeleistung nicht einstellen; schaltet sie die Steckdose vor dem Ladegerät ein, lädt die Batterie mit
+ihrer **zuletzt gespeicherten** Leistung – oft nur dem Minimum, z. B. 200 W.
+
+Die Integration erkennt das: Sie misst die tatsächliche Ladeleistung an der Steckdose (*AC-Ladeleistung
+der Batterie*) und plant damit, lädt also entsprechend länger. Die *Diagnose* zeigt dann „Die
+Ladeleistung lässt sich gerade nicht einstellen … gemessenen 205 W“. Abhilfe:
+
+- Die Batterie wieder verbinden – z. B. an der Batterie kurz die IoT/WLAN-Taste drücken oder sie aus-
+  und wieder einschalten.
+- In der App des Herstellers die Ladeleistung **dauerhaft hoch** einstellen. Die Batterie merkt sich
+  den Wert, und bei künftigen Verbindungsabbrüchen lädt sie trotzdem schnell.
 
 ### Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten
 
