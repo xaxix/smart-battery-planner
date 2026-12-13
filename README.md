@@ -7,6 +7,7 @@
 [![Quality Scale: Platin-Regeln erfüllt](https://img.shields.io/badge/Quality%20Scale-Platin--Regeln%20erf%C3%BCllt-8e9aaf)](#qualitätsstufe)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/xaxix/smart-battery-planner)](https://github.com/xaxix/smart-battery-planner/releases)
+[![Downloads aktuelles Release](https://img.shields.io/github/downloads/xaxix/smart-battery-planner/latest/total?label=Downloads%20aktuelles%20Release)](https://github.com/xaxix/smart-battery-planner/releases/latest)
 [![Community Forum](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-41BDF5?logo=home-assistant&logoColor=white)](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
 
 **Dein Heimspeicher lädt, wenn Strom billig ist, und versorgt das Haus, wenn er teuer ist.**
