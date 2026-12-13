@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.9] – unveröffentlicht
+## [1.3.9] – 2026-12-13
 
 ### Geändert
 - **Zustände für lange Abwesenheit zum Auswählen:** Statt den Zustand von Hand einzutippen, wählst du
