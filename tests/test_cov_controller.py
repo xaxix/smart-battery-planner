@@ -279,19 +279,8 @@ async def test_charge_power_stays_at_maximum_with_a_switch(hass: HomeAssistant) 
     assert _values(calls) == [2400]  # nothing to change
     # Changed elsewhere (app) or back online with a lower value: set again right away.
     hass.states.async_set("number.charge", "200", {"min": 200, "max": 2400, "step": 100})
-    await ctrl.async_enforce_charge_power()
+    await ctrl.async_apply(Action.HOLD, force=True)
     assert _values(calls) == [2400, 2400]
     # Unloading switches charging off but keeps the power setting.
     await ctrl.async_release()
     assert _values(calls) == [2400, 2400]
-
-
-async def test_enforce_before_the_first_action_does_nothing(hass: HomeAssistant) -> None:
-    hass.states.async_set("number.charge", "200", {"min": 200, "max": 2400, "step": 100})
-    calls = async_mock_service(hass, "number", "set_value")
-    ctrl = BatteryController(
-        hass, {"charge_power_number": "number.charge", "max_charge_power": 2400}
-    )
-    assert not ctrl.keeps_charge_power  # without a switch the setting starts and stops charging
-    await ctrl.async_enforce_charge_power()
-    assert calls == []

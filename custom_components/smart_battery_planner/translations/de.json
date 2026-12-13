@@ -692,6 +692,30 @@
     "wake_failed": {
       "title": "Batterie von {title} wacht nicht auf",
       "description": "Die Batterie liefert keinen Ladestand, und drei kurze Ladeimpulse haben sie nicht zurückgeholt. Die Integration plant weiter, als wäre die Batterie leer. Bitte das Gerät und seine WLAN-Verbindung prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % (in der Integration und in der App des Herstellers) verhindert, dass sich die Batterie bei 0 % abschaltet."
+    },
+    "charge_no_power": {
+      "title": "{title}: Laden geplant, aber es fließt kein Strom",
+      "description": "Seit {minutes} Minuten soll die Batterie aus dem Netz laden, doch an der Steckdose vor dem Ladegerät („AC-Ladeleistung der Batterie“) fließt kaum Strom. Ist die Steckdose aus, das Ladegerät abgeschaltet oder die Batterie offline? Der Hinweis verschwindet, sobald wieder geladen wird."
+    },
+    "hold_discharging": {
+      "title": "{title}: Batterie soll halten, gibt aber Strom ab",
+      "description": "Seit {minutes} Minuten soll die Batterie ihre Ladung halten, doch der Wechselrichter gibt mehr ab, als die PV erzeugt. Meist hängt die Entladeleistung noch auf einem alten Wert, weil das Gerät offline war oder die Einstellung nicht angenommen hat. Der Hinweis verschwindet, sobald die Batterie wieder hält."
+    },
+    "control_failed": {
+      "title": "{title}: Steuerung schlägt fehl",
+      "description": "Seit {minutes} Minuten lassen sich diese Entitäten nicht steuern: {entities}. Die Batterie folgt dem Plan dann nicht. Bitte prüfen, ob das Gerät erreichbar ist und die Entitäten in Home Assistant funktionieren. Der Hinweis verschwindet, sobald die Steuerung wieder klappt."
+    },
+    "device_not_loaded": {
+      "title": "{title}: Geräte-Integration „{name}“ nicht geladen",
+      "description": "Die Integration „{name}“, über die Smart Battery Planner Ladestand oder Steuerung bekommt, ist nicht geladen – oft nach einem Neustart von Home Assistant, wenn die Anmeldung bei der Hersteller-Cloud zu lange dauert. Solange fehlen Ladestand und Steuerung. Mit „Beheben“ wird sie neu geladen.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "„{name}“ neu laden",
+            "description": "Die Integration „{name}“ jetzt neu laden? Das entspricht Einstellungen → Geräte & Dienste → {name} → Neu laden."
+          }
+        }
+      }
     }
   }
 }

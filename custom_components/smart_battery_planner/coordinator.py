@@ -93,6 +93,15 @@ from .const import (
     SignalMeaning,
 )
 from .controller import BatteryController
+from .health import (
+    DEVICE_GRACE,
+    FAILING_AFTER,
+    MISMATCH_AFTER,
+    Watchdog,
+    broken_device_entries,
+    charge_without_power,
+    holding_but_discharging,
+)
 from .planner import (
     BatteryParams,
     Plan,
@@ -218,6 +227,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         # Charge power the battery really takes while its power setting cannot be changed
         # (device offline): it charges with its last stored setting, the plan uses that.
         self.charge_limit_kw: float | None = None
+        self.watchdog = Watchdog()
+        self.health: dict[str, dict[str, Any]] = {}  # current problems (diagnosis)
+        self._health_issues: set[str] = set()
+        self._started = dt_util.utcnow()
         # Long absence: the load forecast is the base load until this time (None: whole plan).
         self._away: tuple[bool, datetime | None] = (False, None)
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
@@ -287,11 +300,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 )
             )
         self._register_feed_in_listener()
-        # Watch the charge power setting: set it again as soon as the device is back
-        # online or something else changed it (e.g. the app).
-        if number := self.options.get(CONF_CHARGE_POWER_NUMBER):
+        # Watch every controlled entity: set it again as soon as the device is back
+        # online or something else changed it (e.g. the manufacturer's app).
+        if controlled := self.controller.controlled_entities:
             self._unsubs.append(
-                async_track_state_change_event(self.hass, [number], self._async_on_charge_power)
+                async_track_state_change_event(self.hass, controlled, self._async_on_control)
             )
         # Re-plan right away when the state of charge becomes available again.
         soc_entities = [self.options[CONF_SOC_ENTITY]]
@@ -491,13 +504,20 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _async_on_slot(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_refresh(), eager_start=False)
 
-    async def _async_on_charge_power(self, event: Event[EventStateChangedData]) -> None:
-        new = event.data["new_state"]
-        if self.mode is Mode.RECOMMEND or new is None:
+    async def _async_on_control(self, event: Event[EventStateChangedData]) -> None:
+        """A controlled entity changed: bring it back to what the plan wants."""
+        old, new = event.data["old_state"], event.data["new_state"]
+        action = self.controller.last_action
+        if self.mode is Mode.RECOMMEND or action is None or new is None:
             return
         if new.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return
-        await self.controller.async_enforce_charge_power()
+        back = old is None or old.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        if not back and event.data["entity_id"] == self.controller.discharge_number:
+            return  # the regulated output changes all the time; only after an outage
+        await self.controller.async_apply(
+            action, self._grid_power(), self._pv_production(), force=back
+        )
 
     async def _async_on_grid(self, event: Event[EventStateChangedData]) -> None:
         if self.mode is Mode.RECOMMEND:
@@ -931,6 +951,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         data.action, data.status = self._decide(data)
         self._update_tracker(data, params)
         self._note_full(data, params)
+        self._check_health(data, params, now)
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
             await self.controller.async_apply(
                 data.action, self._grid_power(), self._pv_production()
@@ -993,6 +1014,99 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     async def _async_end_wake_pulse(self, _now: datetime) -> None:
         await self.controller.async_end_pulse()
+
+    # --- health: plan vs. measurement, device integrations, failing commands ------
+
+    def _check_health(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
+        """Watch plan vs. measurement and the controls; keep repair issues up to date."""
+        problems: dict[str, dict[str, Any]] = {}
+        if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
+            problems |= self._mismatches(data, params, now)
+            if failing := self._failing_controls(now):
+                problems["control_failed"] = failing
+        broken = self._broken_devices(now)
+        self.health = {
+            **problems,
+            **{f"device_{e.entry_id}": {"name": e.title, "domain": e.domain} for e in broken},
+        }
+        self._sync_health_issues(problems, broken)
+
+    def _mismatches(
+        self, data: PlannerData, params: BatteryParams, now: datetime
+    ) -> dict[str, dict[str, Any]]:
+        action = self.controller.last_action
+        charge_w = self._sum_states(self.options.get(CONF_BATTERY_AC_CHARGE_POWER))
+        output_w = self._sum_states(self.options.get(CONF_PV_POWER))
+        no_power = charge_without_power(
+            action is Action.CHARGE and not self.controller.pulse_active,
+            charge_w,
+            None if data.soc_source == "assumed" else data.soc,
+            params.max_soc,
+        )
+        draining = holding_but_discharging(
+            action is Action.HOLD, output_w, self._pv_production() if output_w is not None else None
+        )
+        found: dict[str, dict[str, Any]] = {}
+        for key, active in (("charge_no_power", no_power), ("hold_discharging", draining)):
+            if self.watchdog.lasting(key, active, now, MISMATCH_AFTER):
+                found[key] = {"minutes": self.watchdog.minutes(key, now)}
+        return found
+
+    def _failing_controls(self, now: datetime) -> dict[str, Any] | None:
+        failing = [
+            e for e, since in self.controller.failing.items() if now - since >= FAILING_AFTER
+        ]
+        if not failing:
+            return None
+        first = min(self.controller.failing[e] for e in failing)
+        return {
+            "entities": ", ".join(sorted(failing)),
+            "minutes": int((now - first).total_seconds() // 60),
+        }
+
+    def _broken_devices(self, now: datetime) -> list[ConfigEntry]:
+        """Device integrations that failed to load - after a grace period at the start."""
+        if now - self._started < DEVICE_GRACE:
+            return []
+        entities = [*self.controller.controlled_entities, self.options.get(CONF_SOC_ENTITY)]
+        return broken_device_entries(self.hass, [e for e in entities if e])
+
+    def _sync_health_issues(
+        self, problems: dict[str, dict[str, Any]], broken: list[ConfigEntry]
+    ) -> None:
+        own = self.config_entry.entry_id
+        wanted: set[str] = set()
+        for key, params in problems.items():
+            issue_id = f"{key}_{own}"
+            wanted.add(issue_id)
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=key,
+                translation_placeholders={
+                    "title": self.config_entry.title,
+                    **{k: str(v) for k, v in params.items()},
+                },
+            )
+        for entry in broken:
+            issue_id = f"device_not_loaded_{entry.entry_id}_{own}"
+            wanted.add(issue_id)
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=True,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="device_not_loaded",
+                translation_placeholders={"title": self.config_entry.title, "name": entry.title},
+                data={"entry_id": entry.entry_id},
+            )
+        for issue_id in self._health_issues - wanted:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        self._health_issues = wanted
 
     def _update_wake_issue(self) -> None:
         """Repair hint when the pulses did not bring the battery back."""

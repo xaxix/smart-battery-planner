@@ -71,6 +71,7 @@ def _coordinator(
         "presence_config": None,
         "charge_power_unavailable": False,
         "charge_limit_kw": None,
+        "health": {},
         "last_full": None,
     }
     values.update(extra)

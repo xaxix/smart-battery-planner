@@ -692,6 +692,30 @@
     "wake_failed": {
       "title": "Battery of {title} does not wake up",
       "description": "The battery reports no state of charge, and three short charging pulses did not bring it back. The integration keeps planning as if the battery were empty. Please check the device and its WLAN connection. Tip: a minimum state of charge of e.g. 5 % (in the integration and in the manufacturer's app) prevents the battery from switching off at 0 %."
+    },
+    "charge_no_power": {
+      "title": "{title}: charging planned, but no power flows",
+      "description": "For {minutes} minutes the battery should charge from the grid, but the plug in front of the charger (“Battery AC charging power”) measures hardly any power. Is the plug off, the charger switched off or the battery offline? The notice disappears once charging works again."
+    },
+    "hold_discharging": {
+      "title": "{title}: battery should hold, but supplies power",
+      "description": "For {minutes} minutes the battery should hold its charge, but the inverter puts out more than the PV produces. Usually the discharge power is still on an old value because the device was offline or did not accept the setting. The notice disappears once the battery holds again."
+    },
+    "control_failed": {
+      "title": "{title}: control fails",
+      "description": "For {minutes} minutes these entities cannot be controlled: {entities}. The battery then does not follow the plan. Please check that the device is reachable and the entities work in Home Assistant. The notice disappears once control works again."
+    },
+    "device_not_loaded": {
+      "title": "{title}: device integration “{name}” not loaded",
+      "description": "The integration “{name}” that provides the state of charge or the controls for Smart Battery Planner is not loaded – often after a Home Assistant restart when the login to the manufacturer's cloud takes too long. Meanwhile the state of charge and the controls are missing. “Fix” reloads it.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Reload “{name}”",
+            "description": "Reload the integration “{name}” now? This is the same as Settings → Devices & services → {name} → Reload."
+          }
+        }
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ APIs (e.g. EcoFlow) from being flooded.
 
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 import time
 from typing import Any
@@ -15,6 +16,7 @@ from typing import Any
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_CHARGE_POWER_NUMBER,
@@ -70,7 +72,8 @@ class BatteryController:
         self._pulse_until: float | None = None
         self._last_pv: float | None = None
         self._last_write: dict[str, float] = {}
-        self._failed: set[str] = set()
+        # Entities whose commands fail, with the time of the first failure in a row.
+        self.failing: dict[str, datetime] = {}
 
     @property
     def has_controls(self) -> bool:
@@ -110,9 +113,13 @@ class BatteryController:
         action: Action,
         grid_power_w: float | None = None,
         pv_production_w: float | None = None,
+        force: bool = False,
     ) -> None:
-        """Bring the battery into the state required for ``action``."""
-        changed = action != self.last_action
+        """Bring the battery into the state required for ``action``.
+
+        ``force``: write even within the rate limit (e.g. a device that is back online).
+        """
+        changed = force or action != self.last_action
         self.last_action = action
         if pv_production_w is not None:
             self._last_pv = pv_production_w
@@ -153,12 +160,6 @@ class BatteryController:
         if charging or self.keeps_charge_power:
             return self.max_charge_w
         return 0.0  # the setting alone starts and stops charging
-
-    async def async_enforce_charge_power(self) -> None:
-        """Set the charge power again, e.g. once the device is back online."""
-        if self.charge_number and self.last_action is not None:
-            charging = self.last_action is Action.CHARGE
-            await self._async_number(self.charge_number, self._charge_power(charging), True)
 
     async def async_regulate(self, grid_power_w: float) -> None:
         """Adjust the discharge power to the current grid exchange (zero export)."""
@@ -323,10 +324,10 @@ class BatteryController:
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True)
         except HomeAssistantError as err:
-            if entity_id not in self._failed:
+            if entity_id not in self.failing:
                 _LOGGER.warning("Could not control %s: %s", entity_id, err)
-                self._failed.add(entity_id)
+                self.failing[entity_id] = dt_util.utcnow()
             return
-        if entity_id in self._failed:
+        if entity_id in self.failing:
             _LOGGER.info("Control of %s works again", entity_id)
-            self._failed.discard(entity_id)
+            del self.failing[entity_id]

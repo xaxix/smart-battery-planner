@@ -50,6 +50,7 @@ fließen hier ein.
 
 **Wenn etwas nicht passt**
 - [Die Batterie lädt viel langsamer als eingestellt](#die-batterie-lädt-viel-langsamer-als-eingestellt)
+- [Was bedeuten die Hinweise unter „Reparaturen“?](#was-bedeuten-die-hinweise-unter-reparaturen)
 - [Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
 - [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
 - [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
@@ -651,6 +652,22 @@ Ladeleistung lässt sich gerade nicht einstellen … gemessenen 205 W“. Abhilf
   die Ladeleistung ohnehin dauerhaft auf dem eingestellten Maximum – die Batterie merkt sich den Wert,
   und nach einem Verbindungsabbruch lädt sie trotzdem schnell. Ohne Schalter startet und stoppt die
   Ladeleistung selbst das Laden; dann in der App des Herstellers einen hohen Wert einstellen.
+
+### Was bedeuten die Hinweise unter „Reparaturen“?
+
+Smart Battery Planner prüft laufend, ob die Batterie tut, was geplant ist, und meldet Probleme unter
+*Einstellungen → Reparaturen* (und in der *Diagnose*). Alle Hinweise verschwinden von selbst, sobald
+es wieder passt:
+
+| Hinweis | Bedeutung und was hilft |
+|---|---|
+| **Laden geplant, aber es fließt kein Strom** | Seit 10 Minuten soll aus dem Netz geladen werden, die Steckdose vor dem Ladegerät misst aber kaum Strom. Steckdose von Hand ausgeschaltet? Ladegerät aus? Batterie offline? |
+| **Batterie soll halten, gibt aber Strom ab** | Der Wechselrichter gibt mehr ab, als die PV erzeugt – meist hängt die Entladeleistung noch auf einem alten Wert, weil das Gerät offline war. |
+| **Geräte-Integration nicht geladen** | Die Integration deiner Batterie oder deines Wechselrichters ist nach einem Neustart nicht hochgekommen (z. B. EcoFlow Cloud). *Beheben* lädt sie neu. |
+| **Steuerung schlägt fehl** | Eine Entität lässt sich seit 20 Minuten nicht steuern; der Hinweis nennt sie. |
+
+Die ersten beiden prüft die Integration nur mit den passenden Sensoren (*AC-Ladeleistung der Batterie*
+bzw. *Wechselrichter-Ausgangsleistung*).
 
 ### Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten
 

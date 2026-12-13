@@ -144,8 +144,22 @@ def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     checks.append(charge_analysis(data.plan.slots, coordinator.battery_params()))
     if (power := charge_power_check(coordinator)) is not None:
         checks.append(power)
+    checks.extend(health_checks(coordinator.health))
     if (full := full_charge_check(coordinator)) is not None:
         checks.append(full)
+    return checks
+
+
+def health_checks(health: dict[str, dict[str, Any]]) -> list[Check]:
+    """Current mismatches between plan and measurement, failing controls, broken devices."""
+    checks: list[Check] = []
+    for key, params in health.items():
+        check_id = "device_not_loaded" if key.startswith("device_") else key
+        checks.append(
+            _check(
+                "charge", check_id, "error" if check_id == "device_not_loaded" else "warn", **params
+            )
+        )
     return checks
 
 

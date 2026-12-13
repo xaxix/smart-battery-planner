@@ -2,6 +2,26 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.11] – unveröffentlicht
+
+### Neu
+- **Hinweis, wenn die Batterie nicht tut, was geplant ist:** Soll die Batterie laden, an der Steckdose
+  fließt aber seit 10 Minuten kein Strom – oder soll sie halten, gibt aber Strom ab –, erscheint ein
+  Hinweis unter *Einstellungen → Reparaturen* und in der *Diagnose*. Er verschwindet von selbst, sobald
+  es wieder passt.
+- **Geräte-Integration nicht geladen? Mit einem Klick neu laden:** Kommt die Integration deiner
+  Batterie nach einem Neustart von Home Assistant nicht hoch (z. B. EcoFlow Cloud, wenn die Anmeldung zu
+  lange dauert), meldet Smart Battery Planner das unter *Reparaturen*. Mit *Beheben* wird sie neu
+  geladen.
+- **Hinweis bei Steuerung, die dauerhaft scheitert:** Lässt sich eine Entität 20 Minuten lang nicht
+  steuern, steht unter *Reparaturen*, welche es ist.
+
+### Geändert
+- **Nach einem Ausfall sofort wieder richtig eingestellt:** Ist die Batterie oder der Wechselrichter
+  wieder erreichbar, stellt die Integration Schalter, Leistungen und Modus sofort wieder so ein, wie es
+  der Plan vorsieht – nicht erst bei der nächsten Neuplanung. Verstellt jemand einen Schalter oder den
+  Modus z. B. in der App, wird er ebenfalls gleich zurückgestellt.
+
 ## [1.3.10] – 2026-12-13
 
 ### Geändert
