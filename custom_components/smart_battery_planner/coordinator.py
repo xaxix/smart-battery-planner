@@ -287,6 +287,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 )
             )
         self._register_feed_in_listener()
+        # Watch the charge power setting: set it again as soon as the device is back
+        # online or something else changed it (e.g. the app).
+        if number := self.options.get(CONF_CHARGE_POWER_NUMBER):
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, [number], self._async_on_charge_power)
+            )
         # Re-plan right away when the state of charge becomes available again.
         soc_entities = [self.options[CONF_SOC_ENTITY]]
         if self.options.get(CONF_SOC_FALLBACK):
@@ -484,6 +490,14 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     @callback
     def _async_on_slot(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_refresh(), eager_start=False)
+
+    async def _async_on_charge_power(self, event: Event[EventStateChangedData]) -> None:
+        new = event.data["new_state"]
+        if self.mode is Mode.RECOMMEND or new is None:
+            return
+        if new.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        await self.controller.async_enforce_charge_power()
 
     async def _async_on_grid(self, event: Event[EventStateChangedData]) -> None:
         if self.mode is Mode.RECOMMEND:

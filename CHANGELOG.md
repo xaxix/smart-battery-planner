@@ -4,6 +4,14 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 ## [1.3.10] – unveröffentlicht
 
+### Geändert
+- **Die Batterie lädt auch nach einem Verbindungsabbruch mit voller Leistung:** Schaltet ein Schalter
+  (z. B. die Steckdose vor dem Ladegerät) das Laden ein und aus, bleibt die *Ladeleistung* jetzt immer
+  auf dem eingestellten Maximum. Bisher wurde sie außerhalb des Ladens auf das Minimum gesetzt – war
+  die Batterie dann offline, lud sie nur damit (bei EcoFlow 200 W). Ändert sich die Ladeleistung
+  anderswo (z. B. in der App) oder ist das Gerät wieder erreichbar, stellt die Integration sie sofort
+  wieder ein.
+
 ### Behoben
 - **Laden reichte nicht, wenn die Batterie offline war:** War die Batterie nicht erreichbar (z. B. EcoFlow
   ohne WLAN), ließ sich ihre Ladeleistung nicht einstellen, und sie lud nur mit ihrer zuletzt gespeicherten

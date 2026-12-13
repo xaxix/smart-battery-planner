@@ -123,9 +123,7 @@ class BatteryController:
         if charging or not self.pulse_active:
             await self._async_switch(self.charge_switch, charging, changed)
         if self.charge_number:
-            await self._async_number(
-                self.charge_number, self.max_charge_w if charging else 0, changed
-            )
+            await self._async_number(self.charge_number, self._charge_power(charging), changed)
         await self._async_switch(self.discharge_switch, discharging, changed)
         await self._async_select(self.select_options.get(action), changed)
         if self.discharge_number:
@@ -140,6 +138,27 @@ class BatteryController:
             else:
                 target = self.fixed_w
             await self._async_number(self.discharge_number, target, changed)
+
+    @property
+    def keeps_charge_power(self) -> bool:
+        """A switch starts and stops charging: the power setting stays at its maximum.
+
+        The device keeps that value even when it goes offline - then it still charges
+        at full power when the switch turns on, not at a minimum left from "off".
+        """
+        return bool(self.charge_switch and self.charge_number and self.max_charge_w > 0)
+
+    def _charge_power(self, charging: bool) -> float:
+        """Target of the charge power setting."""
+        if charging or self.keeps_charge_power:
+            return self.max_charge_w
+        return 0.0  # the setting alone starts and stops charging
+
+    async def async_enforce_charge_power(self) -> None:
+        """Set the charge power again, e.g. once the device is back online."""
+        if self.charge_number and self.last_action is not None:
+            charging = self.last_action is Action.CHARGE
+            await self._async_number(self.charge_number, self._charge_power(charging), True)
 
     async def async_regulate(self, grid_power_w: float) -> None:
         """Adjust the discharge power to the current grid exchange (zero export)."""
@@ -209,7 +228,7 @@ class BatteryController:
     async def async_release(self) -> None:
         """Leave the battery in a safe state (no grid charging) on unload."""
         await self._async_switch(self.charge_switch, False, True)
-        if self.charge_number:
+        if self.charge_number and not self.keeps_charge_power:
             await self._async_number(self.charge_number, 0, True)
         if self.mode_select and (state := self.hass.states.get(self.mode_select)) is not None:
             charge_option = self.select_options.get(Action.CHARGE)

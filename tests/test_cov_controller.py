@@ -253,3 +253,45 @@ async def test_failing_service_is_reported_once_and_recovery_logged(
         await ctrl.async_apply(Action.CHARGE)
         assert logger.warning.call_count == 2  # a new failure is reported again
     assert attempts == ["switch.charge"] * 4
+
+
+async def test_charge_power_stays_at_maximum_with_a_switch(hass: HomeAssistant) -> None:
+    """With a switch for charging, the power setting is never lowered (offline-safe)."""
+    hass.states.async_set("number.charge", "200", {"min": 200, "max": 2400, "step": 100})
+    hass.states.async_set("switch.plug", "off")
+    calls = async_mock_service(hass, "number", "set_value")
+    async_mock_service(hass, "switch", "turn_on")
+    async_mock_service(hass, "switch", "turn_off")
+    ctrl = BatteryController(
+        hass,
+        {
+            "charge_switch": "switch.plug",
+            "charge_power_number": "number.charge",
+            "max_charge_power": 2400,
+        },
+    )
+    assert ctrl.keeps_charge_power
+    await ctrl.async_apply(Action.HOLD)
+    assert _values(calls) == [2400]  # set to the maximum while not charging, too
+    hass.states.async_set("number.charge", "2400", {"min": 200, "max": 2400, "step": 100})
+    await ctrl.async_apply(Action.CHARGE)
+    await ctrl.async_apply(Action.HOLD)
+    assert _values(calls) == [2400]  # nothing to change
+    # Changed elsewhere (app) or back online with a lower value: set again right away.
+    hass.states.async_set("number.charge", "200", {"min": 200, "max": 2400, "step": 100})
+    await ctrl.async_enforce_charge_power()
+    assert _values(calls) == [2400, 2400]
+    # Unloading switches charging off but keeps the power setting.
+    await ctrl.async_release()
+    assert _values(calls) == [2400, 2400]
+
+
+async def test_enforce_before_the_first_action_does_nothing(hass: HomeAssistant) -> None:
+    hass.states.async_set("number.charge", "200", {"min": 200, "max": 2400, "step": 100})
+    calls = async_mock_service(hass, "number", "set_value")
+    ctrl = BatteryController(
+        hass, {"charge_power_number": "number.charge", "max_charge_power": 2400}
+    )
+    assert not ctrl.keeps_charge_power  # without a switch the setting starts and stops charging
+    await ctrl.async_enforce_charge_power()
+    assert calls == []

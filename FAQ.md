@@ -647,8 +647,10 @@ Ladeleistung lässt sich gerade nicht einstellen … gemessenen 205 W“. Abhilf
 
 - Die Batterie wieder verbinden – z. B. an der Batterie kurz die IoT/WLAN-Taste drücken oder sie aus-
   und wieder einschalten.
-- In der App des Herstellers die Ladeleistung **dauerhaft hoch** einstellen. Die Batterie merkt sich
-  den Wert, und bei künftigen Verbindungsabbrüchen lädt sie trotzdem schnell.
+- Ist ein *Schalter Netzladen* eingetragen (z. B. die Steckdose vor dem Ladegerät), hält die Integration
+  die Ladeleistung ohnehin dauerhaft auf dem eingestellten Maximum – die Batterie merkt sich den Wert,
+  und nach einem Verbindungsabbruch lädt sie trotzdem schnell. Ohne Schalter startet und stoppt die
+  Ladeleistung selbst das Laden; dann in der App des Herstellers einen hohen Wert einstellen.
 
 ### Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten
 
