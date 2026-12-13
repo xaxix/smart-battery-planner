@@ -555,8 +555,27 @@ def control_schema() -> vol.Schema:
     )
 
 
-async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
-    """Measurement / forecast step."""
+def away_states_selector(hass: HomeAssistant, presence_entity: str | None) -> SelectSelector:
+    """The states of the presence entity to choose from (own values can be typed too)."""
+    state = hass.states.get(presence_entity) if presence_entity else None
+    options = [str(o) for o in state.attributes.get("options", [])] if state else []
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=options, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
+        )
+    )
+
+
+def normalize_away_states(options: dict[str, Any]) -> dict[str, Any]:
+    """Older entries stored the states as text ("a, b"); the form needs a list."""
+    value = options.get(CONF_AWAY_STATES)
+    if isinstance(value, str):
+        options = {**options, CONF_AWAY_STATES: [s.strip() for s in value.split(",") if s.strip()]}
+    return options
+
+
+async def measurement_schema(hass: HomeAssistant, presence_entity: str | None = None) -> vol.Schema:
+    """Measurement / forecast step (``presence_entity``: offer its states)."""
     domains = await async_solar_forecast_domains(hass)
     forecast_options = [
         SelectOptionDict(value=entry.entry_id, label=f"{entry.title} ({entry.domain})")
@@ -593,7 +612,7 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(CONF_LOAD_SHARE, default=DEFAULT_LOAD_SHARE): _number(
                 1, 100, 1, PERCENTAGE
             ),
-            vol.Optional(CONF_AWAY_STATES): TextSelector(),
+            vol.Optional(CONF_AWAY_STATES): away_states_selector(hass, presence_entity),
             vol.Required(CONF_AWAY_HOURS, default=DEFAULT_AWAY_HOURS): _number(
                 0, 336, 1, UnitOfTime.HOURS
             ),
@@ -911,7 +930,8 @@ class _FlowMixin:
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Measurement and forecast entities."""
-        schema = await measurement_schema(self.hass)
+        self._data = normalize_away_states(self._data)
+        schema = await measurement_schema(self.hass, self._data.get(CONF_PRESENCE_ENTITY))
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input = self._flat_input(schema, user_input)

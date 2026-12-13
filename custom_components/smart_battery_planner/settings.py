@@ -98,7 +98,7 @@ async def _control_select(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema
 
 
 async def _measurement(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema:
-    return await cf.measurement_schema(hass)
+    return await cf.measurement_schema(hass, entry.options.get("presence_entity"))
 
 
 # Section name (= options flow step id, also used for translations) -> schema, validation.
@@ -379,7 +379,9 @@ async def ws_settings(
             {
                 "name": name,
                 "schema": serialize(cf.sectioned(schema, GROUP_SECTIONS)),
-                "data": form_data(schema, dict(entry.options), GROUP_SECTIONS),
+                "data": form_data(
+                    schema, cf.normalize_away_states(dict(entry.options)), GROUP_SECTIONS
+                ),
                 "labels": label_paths(keys, fields),
                 "section_titles": section_titles(keys, fields),
             }

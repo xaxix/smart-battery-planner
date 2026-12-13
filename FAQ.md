@@ -359,15 +359,15 @@ Stromzähler & Verbrauch*):
 | Feld | Was eintragen |
 |---|---|
 | **Anwesenheit** | Eine Entität, die die Abwesenheit anzeigt – siehe unten. |
-| **Zustände für lange Abwesenheit** *(Erweitert)* | Bei einem Helfer mit eigenen Zuständen: der Zustand der langen Abwesenheit, z. B. `lange Abwesenheit`. Dann gilt er sofort. |
+| **Zustände für lange Abwesenheit** *(Erweitert)* | Bei einem Helfer mit eigenen Zuständen: der Zustand der langen Abwesenheit, z. B. `lange Abwesenheit` – die Zustände des Helfers stehen zur Auswahl, sobald die *Anwesenheit* gespeichert ist. Dann gilt er sofort. |
 | **Mindestdauer der Abwesenheit** *(Erweitert)* | Ohne eigene Zustände: so lange muss niemand zu Hause sein, Standard 24 h. |
 | **Rückkehr** *(Erweitert, optional)* | Ein Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr (siehe unten). |
 
 Geeignete Entitäten für **Anwesenheit**:
 
 - **Ein Helfer „Präsenzstatus“** (Auswahl) mit Zuständen wie *Anwesend*, *kurze Abwesenheit*, *lange
-  Abwesenheit*, den deine Automationen setzen – im Feld *Zustände für lange Abwesenheit* trägst du dann
-  `lange Abwesenheit` ein.
+  Abwesenheit*, den deine Automationen setzen – im Feld *Zustände für lange Abwesenheit* wählst du dann
+  `lange Abwesenheit` aus.
 - **Eine Personengruppe** oder einzelne **Person**: abwesend, wenn niemand zu Hause ist – zusammen mit der
   *Mindestdauer*.
 - **Die Zone Home** (`zone.home`): abwesend, wenn 0 Personen zu Hause sind.

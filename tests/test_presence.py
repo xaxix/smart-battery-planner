@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.smart_battery_planner import diagnose, sources
+from custom_components.smart_battery_planner import config_flow as cf, diagnose, sources
 from custom_components.smart_battery_planner.const import (
     CONF_AWAY_HOURS,
     CONF_AWAY_STATES,
@@ -193,3 +193,26 @@ async def test_presence_check(hass: HomeAssistant) -> None:
     c.data = SimpleNamespace(away=True, away_until=NOW)
     assert diagnose.presence_check(c)["id"] == "presence_away_until"
     assert diagnose.presence_check(_coordinator(hass, {})) is None
+
+
+async def test_away_states_offer_the_helper_states(hass: HomeAssistant) -> None:
+    """The states of the presence helper are offered; text from older versions becomes a list."""
+    hass.states.async_set(
+        "input_select.presence",
+        "Anwesend",
+        {"options": ["Anwesend", "kurze Abwesenheit", "lange Abwesenheit"]},
+    )
+    selector = cf.away_states_selector(hass, "input_select.presence")
+    assert [o["value"] if isinstance(o, dict) else o for o in selector.config["options"]] == [
+        "Anwesend",
+        "kurze Abwesenheit",
+        "lange Abwesenheit",
+    ]
+    assert selector.config["multiple"] and selector.config["custom_value"]
+    assert cf.away_states_selector(hass, None).config["options"] == []
+    schema = await cf.measurement_schema(hass, "input_select.presence")
+    assert CONF_AWAY_STATES in {str(m) for m in schema.schema}
+    assert cf.normalize_away_states({CONF_AWAY_STATES: "lange Abwesenheit, Urlaub"}) == {
+        CONF_AWAY_STATES: ["lange Abwesenheit", "Urlaub"]
+    }
+    assert cf.normalize_away_states({CONF_AWAY_STATES: ["x"]}) == {CONF_AWAY_STATES: ["x"]}

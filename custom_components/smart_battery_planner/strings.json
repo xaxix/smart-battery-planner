@@ -194,7 +194,7 @@
               "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
               "learning_days": "Days of history used for the consumption profile. Example: 28 days.",
               "pv_forecast_learning": "Compares the forecast with the measured PV production every day and corrects it per hour of the day (after 7 days with measurements). Needs the PV production above. The PV forecast factor is applied on top.",
-              "away_states": "Only these states of the presence entity count as a long absence, several separated by commas – then right away, without a minimum duration. Example: long absence. Leave empty for persons, zone or switch.",
+              "away_states": "Only these states of the presence entity count as a long absence – then right away, without a minimum duration. The states of the presence helper are offered (once it is saved); own values can be typed. Example: long absence. Leave empty for persons, zone or switch.",
               "away_min_hours": "Without own states: nobody must be home (or the switch on) for this long before the base load is used for planning. Example: 24 h.",
               "return_entity": "Date/time helper with the time of the return. Until then the integration plans with the base load, afterwards with the learned consumption again – so the battery is charged cheaply in time for the return. Without a helper the absence lasts until the presence changes."
             }
@@ -459,7 +459,7 @@
               "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
               "learning_days": "Days of history used for the consumption profile. Example: 28 days.",
               "pv_forecast_learning": "Compares the forecast with the measured PV production every day and corrects it per hour of the day (after 7 days with measurements). Needs the PV production above. The PV forecast factor is applied on top.",
-              "away_states": "Only these states of the presence entity count as a long absence, several separated by commas – then right away, without a minimum duration. Example: long absence. Leave empty for persons, zone or switch.",
+              "away_states": "Only these states of the presence entity count as a long absence – then right away, without a minimum duration. The states of the presence helper are offered (once it is saved); own values can be typed. Example: long absence. Leave empty for persons, zone or switch.",
               "away_min_hours": "Without own states: nobody must be home (or the switch on) for this long before the base load is used for planning. Example: 24 h.",
               "return_entity": "Date/time helper with the time of the return. Until then the integration plans with the base load, afterwards with the learned consumption again – so the battery is charged cheaply in time for the return. Without a helper the absence lasts until the presence changes."
             }

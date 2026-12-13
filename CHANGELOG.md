@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.9] – unveröffentlicht
+
+### Geändert
+- **Zustände für lange Abwesenheit zum Auswählen:** Statt den Zustand von Hand einzutippen, wählst du
+  ihn jetzt aus den Zuständen deines Anwesenheits-Helfers aus – z. B. „lange Abwesenheit“ aus
+  „Anwesend / kurze Abwesenheit / lange Abwesenheit“. Die Auswahl erscheint, sobald die *Anwesenheit*
+  gespeichert ist; eigene Werte lassen sich weiterhin eintippen. Bereits eingetragene Zustände bleiben
+  erhalten.
+
 ## [1.3.8] – 2026-12-13
 
 ### Neu
