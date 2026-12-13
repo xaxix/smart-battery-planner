@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.8] – unveröffentlicht
+## [1.3.8] – 2026-12-13
 
 ### Neu
 - **Urlaub berücksichtigen:** Unter *Messung & Prognose* gibt es das Feld *Anwesenheit*. Zeigt es eine
