@@ -40,6 +40,7 @@ const TEXT = {
     actions: { charge: "Lädt aus dem Netz", hold: "Hält die Ladung", discharge: "Versorgt das Haus", feed_in: "Speist Sonnenstrom ein" },
     modes: { recommend_only: "Nur empfehlen", self_consumption: "Eigenverbrauch", force_charge: "Jetzt laden", hold: "Ladung halten", charge_once: "Einmal günstig voll laden" },
     mode: "Modus",
+    away: "lange Abwesenheit",
     grid: "Netz",
     pv: "PV",
     battery: "Batterie",
@@ -78,6 +79,7 @@ const TEXT = {
     actions: { charge: "Charging from the grid", hold: "Holding the charge", discharge: "Supplying the house", feed_in: "Feeding in solar power" },
     modes: { recommend_only: "Recommend only", self_consumption: "Self-consumption", force_charge: "Charge now", hold: "Hold charge", charge_once: "Charge full once" },
     mode: "Mode",
+    away: "long absence",
     grid: "Grid",
     pv: "PV",
     battery: "Battery",
@@ -408,7 +410,8 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   _head(state, t) {
     const mode = state.attributes.mode;
     const modeText = mode && mode !== "auto" ? `<span class="mode">${esc(t.mode)}: ${esc(t.modes[mode] || mode)}</span>` : "";
-    return `<div class="head"><span class="action">${esc(t.actions[state.state] || state.state)}</span>${modeText}</div>`;
+    const awayText = state.attributes.away ? `<span class="mode">🏖 ${esc(t.away)}</span>` : "";
+    return `<div class="head"><span class="action">${esc(t.actions[state.state] || state.state)}</span>${modeText}${awayText}</div>`;
   }
 
   _diagram(f, soc, t) {

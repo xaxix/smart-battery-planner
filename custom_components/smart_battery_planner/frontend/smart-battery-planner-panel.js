@@ -35,6 +35,7 @@ const TEXT = {
     noEntries: "Noch keine Instanz eingerichtet. Einstellungen → Geräte & Dienste → Integration hinzufügen → Smart Battery Planner.",
     noCard: "Die Karte ist noch nicht geladen – Seite bitte neu laden.",
     loading: "Lädt …",
+    awayHint: "lange Abwesenheit – Grundlast",
     sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert", assumed: "Angenommen: leer (kein Wert)" },
     history: "Verlauf & Plan",
     actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken" },
@@ -144,6 +145,9 @@ const TEXT = {
       load_low: "Der gelernte Verbrauch wirkt zu niedrig: im Mittel {average} W, abends {evening} W, die Grundlast ist {base} W. Meist fehlt die Ausgangsleistung des Wechselrichters im Verlauf – dann sieht es aus, als bräuchte das Haus nichts, während die Batterie es versorgt. Siehe „Verlauf für das Lernen“.",
       forecast_24h: "Nächste 24 Stunden: erwartet {load} kWh Verbrauch und {pv} kWh PV.",
       eff_no_counters: "Ohne Zähler für geladene und entladene Energie (Batterie → Erweitert) oder Mess-Steckdosen für „AC-Ladeleistung der Batterie“ und „Wechselrichter-Ausgangsleistung“ kann der Wirkungsgrad nicht gemessen werden – die Planung rechnet mit {configured} %.",
+      presence_home: "Anwesenheit ({entity}: {state}): geplant mit dem gelernten Verbrauch.",
+      presence_away: "Lange Abwesenheit ({entity}: {state}): geplant mit der Grundlast von {base} W, bis jemand zurück ist.",
+      presence_away_until: "Lange Abwesenheit ({entity}: {state}): geplant mit der Grundlast von {base} W bis {until}, danach wieder mit dem gelernten Verbrauch.",
       full_charge_ok: "Regelmäßig voll laden: zuletzt voll am {last}, nächste volle Ladung spätestens am {next} (alle {days} Tage).",
       full_charge_due: "Regelmäßig voll laden: Die Batterie war seit {last} nicht mehr voll (alle {days} Tage). Eine volle Ladung ist im günstigsten Zeitfenster eingeplant.",
       eff_learning: "Der Wirkungsgrad wird noch gemessen ({samples} von {needed} Messungen). Eine Messung entsteht, wenn die Batterie mindestens {kwh} kWh geladen und entladen hat und wieder beim selben Ladestand ist. Bis dahin gilt {configured} %.",
@@ -206,6 +210,7 @@ const TEXT = {
     noEntries: "No instance set up yet. Settings → Devices & services → Add integration → Smart Battery Planner.",
     noCard: "The card is not loaded yet – please reload the page.",
     loading: "Loading …",
+    awayHint: "long absence – base load",
     sources: { sensor: "Sensor", fallback: "Second sensor", estimated: "Estimated", stale: "Last value", assumed: "Assumed: empty (no value)" },
     history: "History & plan",
     actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV", w: "Wake up" },
@@ -315,6 +320,9 @@ const TEXT = {
       load_low: "The learned consumption looks too low: on average {average} W, in the evening {evening} W, while the base load is {base} W. Usually the inverter output is missing in the history – then it looks as if the house needed nothing while the battery supplies it. See “History for learning”.",
       forecast_24h: "Next 24 hours: {load} kWh consumption and {pv} kWh PV expected.",
       eff_no_counters: "Without counters for charged and discharged energy (Battery → Advanced) or smart plugs for “Battery AC charging power” and “Inverter output power” the efficiency cannot be measured – planning uses {configured} %.",
+      presence_home: "Presence ({entity}: {state}): planned with the learned consumption.",
+      presence_away: "Long absence ({entity}: {state}): planned with the base load of {base} W until someone is back.",
+      presence_away_until: "Long absence ({entity}: {state}): planned with the base load of {base} W until {until}, then with the learned consumption again.",
       full_charge_ok: "Regular full charge: last full on {last}, next full charge due by {next} (every {days} days).",
       full_charge_due: "Regular full charge: the battery has not been full since {last} (every {days} days). A full charge is planned in the cheapest window.",
       eff_learning: "The efficiency is still being measured ({samples} of {needed} measurements). A measurement is taken when the battery has charged and discharged at least {kwh} kWh and is back at the same state of charge. Until then {configured} % is used.",
@@ -762,7 +770,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const tile = (label, value, extra = "", hint = "") =>
       `<div class="tile"${hint ? ` title="${esc(hint)}"` : ""}><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
     tiles.innerHTML = [
-      tile(t.action, this._format(e.action)),
+      tile(t.action, this._format(e.action), this._awayHint(e)),
       `<div class="tile mode"><div class="label">${esc(t.mode)}</div></div>`,
       tile(t.soc, this._format(e.soc), source ? `${t.source}: ${t.sources[source] || source}` : ""),
       tile(t.price, this._format(e.current_price)),
@@ -782,6 +790,12 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (!reset) return "";
     const day = new Date(reset).toLocaleDateString(this._hass.locale?.language || undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
     return fill(this._t.since, { day });
+  }
+
+  // Long absence: the plan uses the base load (attribute of the action sensor).
+  _awayHint(e) {
+    const state = e.action && this._hass.states[e.action];
+    return state && state.attributes.away ? this._t.awayHint : "";
   }
 
   _efficiencyTile(e, tile) {

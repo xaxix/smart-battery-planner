@@ -54,6 +54,7 @@ from .const import (
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
+    CONF_RETURN_ENTITY,
     CONF_SOC_ENTITY,
     CONF_SOC_ESTIMATE,
     CONF_SOC_FALLBACK,
@@ -106,6 +107,7 @@ from .planner import (
     optimize,
     phase_ends,
 )
+from .presence import PresenceConfig, is_away, long_away, presence_config, return_time
 from .pv_forecast import FULL_MARGIN, PvForecastCorrector
 from .soc_estimator import SocEstimator
 from .sources import (
@@ -148,6 +150,8 @@ class PlannerData:
     status: str = "ok"
     soc_stale: bool = False  # last known SoC used (sensor briefly unavailable)
     soc_source: str = "sensor"  # sensor | fallback | estimated | stale
+    away: bool = False  # long absence: planned with the base load
+    away_until: datetime | None = None  # end of the absence (return helper), if known
 
 
 def _as_list(value: Any) -> list[str]:
@@ -209,6 +213,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
         self.last_full: datetime | None = None  # last time the battery was full (calibration)
+        # Long absence: the load forecast is the base load until this time (None: whole plan).
+        self._away: tuple[bool, datetime | None] = (False, None)
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
         self._once_done = False
         self._estimator: SocEstimator | None = None
@@ -527,7 +533,27 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
 
     def _load_kwh_per_hour(self, when: datetime) -> float:
+        away, until = self._away
+        if away and (until is None or when < until):
+            return self.profile.base_load_kw * self.load_share
         return self.profile.kwh_per_hour(when) * self.load_share
+
+    @property
+    def presence_config(self) -> PresenceConfig | None:
+        """What counts as a long absence (None without a presence entity)."""
+        return presence_config(self.options)
+
+    def _read_absence(self, now: datetime) -> tuple[bool, datetime | None]:
+        """Whether a long absence is going on, and until when (return helper)."""
+        cfg = self.presence_config
+        state = self.hass.states.get(cfg.entity_id) if cfg else None
+        if cfg is None or state is None:
+            return False, None
+        away = is_away(state.state, cfg.entity_id, state.attributes.get("device_class"), cfg)
+        if not long_away(away, state.last_changed, now, cfg):
+            return False, None
+        back = self.hass.states.get(self.options.get(CONF_RETURN_ENTITY) or "")
+        return True, return_time(back.state if back else None, now)
 
     def _grid_power(self) -> float | None:
         """Grid exchange this instance regulates (its share when several batteries exist)."""
@@ -851,6 +877,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             # it wakes many devices, and the next real value replaces the assumption.
             data.soc, data.soc_source = params.min_soc, "assumed"
         data.soc_stale = data.soc_source == "stale"
+        self._away = self._read_absence(now)
+        data.away, data.away_until = self._away
         self._observe_pv(data, params, now)
         self._fill_forecasts(data, now)
         await self._async_plan(data, params, now)

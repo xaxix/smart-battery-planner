@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.8] – unveröffentlicht
+
+### Neu
+- **Urlaub berücksichtigen:** Unter *Messung & Prognose* gibt es das Feld *Anwesenheit*. Zeigt es eine
+  lange Abwesenheit, plant die Integration nur mit der Grundlast statt mit deinem gewohnten Verbrauch –
+  die Batterie lädt dann nicht unnötig aus dem Netz – und lässt diese Zeit beim Lernen weg. Kurze
+  Abwesenheiten ändern nichts. Geeignet sind z. B. ein Helfer mit dem Zustand „lange Abwesenheit“, eine
+  Personengruppe (abwesend ab 24 h), die Zone Home oder ein Schalter „Urlaub“. Mit einem Helfer
+  *Rückkehr* (Datum und Uhrzeit) plant sie ab der Rückkehr wieder normal und lädt rechtzeitig vor. Die
+  Kachel *Aktion*, die Karte *Energiefluss* und die *Diagnose* zeigen, wenn mit der Grundlast geplant
+  wird.
+
 ## [1.3.7] – 2026-12-13
 
 ### Neu

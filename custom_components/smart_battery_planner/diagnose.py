@@ -494,7 +494,25 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         checks.append(
             _check("load", "forecast_24h", "info", load=data.load_next_24h, pv=data.pv_next_24h)
         )
+    if (presence := presence_check(coordinator)) is not None:
+        checks.append(presence)
     return checks
+
+
+def presence_check(coordinator: SmartBatteryCoordinator) -> Check | None:
+    """Long absence: planned with the base load (until the return time, if known)."""
+    cfg = coordinator.presence_config
+    if cfg is None or (data := coordinator.data) is None:
+        return None
+    state = coordinator.hass.states.get(cfg.entity_id)
+    params = {"entity": cfg.entity_id, "state": state.state if state else None}
+    if not data.away:
+        return _check("load", "presence_home", "ok", **params)
+    base = round(coordinator.profile.base_load_kw * 1000)
+    if data.away_until is None:
+        return _check("load", "presence_away", "info", **params, base=base)
+    until = data.away_until.isoformat()
+    return _check("load", "presence_away_until", "info", **params, base=base, until=until)
 
 
 async def async_diagnose(

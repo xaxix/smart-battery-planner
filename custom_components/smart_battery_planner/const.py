@@ -54,6 +54,10 @@ CONF_INVERTER_PLUG: Final = "inverter_plug_device"
 CONF_PV_LEARN: Final = "pv_forecast_learning"  # compare forecast with production, correct it
 CONF_LOAD_MARGIN: Final = "load_margin"  # % added to the consumption forecast for planning
 DEFAULT_LOAD_MARGIN: Final = 0
+CONF_PRESENCE_ENTITY: Final = "presence_entity"  # long absence: plan with the base load
+CONF_AWAY_STATES: Final = "away_states"  # states of a long absence, comma separated
+CONF_AWAY_HOURS: Final = "away_min_hours"  # otherwise: away for at least this long
+CONF_RETURN_ENTITY: Final = "return_entity"  # optional input_datetime: back from the long absence
 CONF_FULL_CHARGE_DAYS: Final = "full_charge_days"  # full charge every N days (calibration), 0 = off
 DEFAULT_FULL_CHARGE_DAYS: Final = 0
 CONF_CHEAP_FILL: Final = "cheap_fill"

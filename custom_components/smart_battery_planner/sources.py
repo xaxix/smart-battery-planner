@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
+from functools import partial
 import logging
 from typing import Any
 
+from homeassistant.components.recorder.history import state_changes_during_period
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -33,6 +35,7 @@ from .const import (
     DEFAULT_LEARNING_DAYS,
     PriceSource,
 )
+from .presence import hours_in, long_absences, presence_config
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -419,17 +422,38 @@ async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any])
         {"power": "kW"},
         {"mean"},
     )
-    return build_profile(profile, stats, signs, grid, end)
+    excluded = await async_absence_hours(hass, options, start, end)
+    return build_profile(profile, stats, signs, grid, end, excluded)
 
 
-def build_profile(
-    profile: LoadProfile,
-    stats: Mapping[str, Sequence[Mapping[str, Any]]],
-    signs: dict[str, float],
-    grid: str,
-    now: datetime,
-) -> LoadProfile:
-    """Aggregate hourly statistics rows into the weekday/hour profile."""
+async def async_absence_hours(
+    hass: HomeAssistant, options: Mapping[str, Any], start: datetime, end: datetime
+) -> set[float]:
+    """Hours of long absences (presence history): left out of the learned consumption."""
+    cfg = presence_config(options)
+    if cfg is None:
+        return set()
+    try:
+        history = await get_instance(hass).async_add_executor_job(
+            partial(state_changes_during_period, include_start_time_state=True),
+            hass,
+            start,
+            end,
+            cfg.entity_id,
+        )
+    except Exception:  # noqa: BLE001 - without history every hour simply counts
+        _LOGGER.debug("Presence history unavailable", exc_info=True)
+        return set()
+    current = hass.states.get(cfg.entity_id)
+    device_class = current.attributes.get("device_class") if current else None
+    states = [(s.last_changed, s.state) for s in history.get(cfg.entity_id, [])]
+    return hours_in(long_absences(states, cfg.entity_id, device_class, cfg, end))
+
+
+def _hourly_totals(
+    stats: Mapping[str, Sequence[Mapping[str, Any]]], signs: dict[str, float]
+) -> tuple[dict[float, float], dict[float, set[str]]]:
+    """Signed sum of the hourly means, and which values each hour has."""
     totals: dict[float, float] = defaultdict(float)
     seen: dict[float, set[str]] = defaultdict(set)
     for statistic_id, rows in stats.items():
@@ -442,10 +466,28 @@ def build_profile(
             ts = ts.timestamp() if isinstance(ts, datetime) else float(ts)
             totals[ts] += sign * float(mean)
             seen[ts].add(statistic_id)
+    return totals, seen
+
+
+def build_profile(
+    profile: LoadProfile,
+    stats: Mapping[str, Sequence[Mapping[str, Any]]],
+    signs: dict[str, float],
+    grid: str,
+    now: datetime,
+    excluded: set[float] | frozenset[float] = frozenset(),
+) -> LoadProfile:
+    """Aggregate hourly statistics rows into the weekday/hour profile.
+
+    ``excluded``: start timestamps of hours to leave out (long absences).
+    """
+    totals, seen = _hourly_totals(stats, signs)
     # An hour only counts when every configured value was recorded: without the
     # inverter output the grid alone looks like "no consumption" while the
     # battery supplies the house.
-    present = {ts for ts, ids in seen.items() if grid in ids and ids >= set(signs)}
+    present = {
+        ts for ts, ids in seen.items() if grid in ids and ids >= set(signs) and ts not in excluded
+    }
 
     weekday_sum: dict[int, dict[int, list[float]]] = defaultdict(
         lambda: defaultdict(lambda: [0.0, 0.0])

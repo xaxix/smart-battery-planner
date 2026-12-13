@@ -68,6 +68,7 @@ def _coordinator(
         "soc_missing": lambda _d: False,
         "pv_correction": SimpleNamespace(accuracy=PvAccuracy(), active=False),
         "full_charge_next": None,
+        "presence_config": None,
         "last_full": None,
     }
     values.update(extra)

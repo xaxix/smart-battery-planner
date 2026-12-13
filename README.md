@@ -66,7 +66,8 @@ genannt.
 - **Lernt, wie genau die PV-Prognose ist:** Sie wird täglich mit der gemessenen Erzeugung verglichen
   und je Tagesstunde angeglichen – z. B. wenn morgens ein Baum die Module verschattet.
 - **Lernt deinen Verbrauch** pro Wochentag und Stunde aus den Daten deines Stromzählers, die Home
-  Assistant schon aufzeichnet.
+  Assistant schon aufzeichnet. Im Urlaub (optional über einen Anwesenheits-Sensor) plant sie nur mit
+  der Grundlast und lässt diese Zeit beim Lernen weg ([FAQ](FAQ.md#anwesenheit-und-urlaub)).
 - **Steuert die Batterie selbst** (optional) – über Schalter, Leistungsregler oder Modus-Auswahl deiner
   Batterie. Auf Wunsch gibt sie genau so viel ab, wie das Haus gerade braucht (Nulleinspeisung).
   Ohne Steuerung gibt sie Empfehlungen, die du in eigenen Automationen nutzen kannst.
@@ -188,7 +189,7 @@ prüfst du in den Bereichen und speicherst sie dann.
 | **Batterie** | Ladestand-Sensor, nutzbare Kapazität, max. Lade- und Entladeleistung | min./max. Ladestand, Wirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen |
 | **Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und MwSt. (für reine Börsenpreise), Einspeisevergütung |
 | **Steuerung** | Schalter und Leistung fürs Netzladen, Entladeleistung, Modus-Auswahl | Schalter Entladen, feste Leistung oder Nulleinspeisung, Mindestabstand zwischen Änderungen |
-| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose (eine oder mehrere) | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, Faktor PV-Prognose, PV-Prognose automatisch anpassen, Grundlast, Lernzeitraum, Anteil am Hausverbrauch |
+| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose (eine oder mehrere), Anwesenheit | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, Faktor PV-Prognose, PV-Prognose automatisch anpassen, Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
 | **Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Netzdienliches PV-Laden | Mindest-Preisvorteil; Abschnitt „Netzdienliches Laden“: Netzsignal, Signal-Sensor, Reserve |
 
 </details>

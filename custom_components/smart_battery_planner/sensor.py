@@ -104,6 +104,8 @@ def _plan_attributes(c: SmartBatteryCoordinator) -> dict[str, Any]:
     return {
         "mode": c.mode.value,
         "status": c.data.status,
+        "away": c.data.away,
+        "away_until": _iso(c.data.away_until),
         "next_charge": _iso(plan.next_start_of(Action.CHARGE)),
         "next_discharge": _iso(plan.next_start_of(Action.DISCHARGE)),
         "prices_until": _iso(c.data.prices_until),

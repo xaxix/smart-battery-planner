@@ -45,6 +45,8 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
+    CONF_AWAY_HOURS,
+    CONF_AWAY_STATES,
     CONF_BASE_LOAD_W,
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_BATTERY_PLUG,
@@ -87,6 +89,7 @@ from .const import (
     CONF_MODE_SELECT,
     CONF_NEGATIVE_PRICE_CHARGE,
     CONF_NORDPOOL_ENTRY,
+    CONF_PRESENCE_ENTITY,
     CONF_PRICE_ENTITY,
     CONF_PRICE_MARKUP,
     CONF_PRICE_SOURCE,
@@ -97,6 +100,7 @@ from .const import (
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_REGULATION_INTERVAL,
+    CONF_RETURN_ENTITY,
     CONF_SELECT_CHARGE,
     CONF_SELECT_DISCHARGE,
     CONF_SELECT_FEED_IN,
@@ -137,6 +141,7 @@ from .const import (
     SignalMeaning,
 )
 from .detect import IGNORED_PLATFORMS, Installation, async_detect, async_integration_name
+from .presence import DEFAULT_AWAY_HOURS
 from .sources import async_solar_forecast_domains
 
 SELECT_OPTION_KEYS = (
@@ -222,6 +227,9 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_BASE_LOAD_W: ADVANCED,
     CONF_LEARNING_DAYS: ADVANCED,
     CONF_LOAD_SHARE: ADVANCED,
+    CONF_AWAY_STATES: ADVANCED,
+    CONF_AWAY_HOURS: ADVANCED,
+    CONF_RETURN_ENTITY: ADVANCED,
     # strategy
     CONF_CYCLE_COST: ADVANCED,
     CONF_CHEAP_FILL_HOURS: CHEAP_FILL_SECTION,
@@ -299,6 +307,12 @@ def _entity(domains: list[str], device_class: str | list[str] | None = None) -> 
 
 
 POWER_SENSOR = _entity(["sensor"], "power")
+PRESENCE_ENTITY = _entity(
+    [
+        "input_select", "select", "sensor", "binary_sensor", "input_boolean", "switch",
+        "person", "group", "zone", "device_tracker",
+    ]
+)  # fmt: skip
 POWER_SENSORS = EntitySelector(
     EntitySelectorConfig(domain=["sensor"], device_class="power", multiple=True)
 )
@@ -558,6 +572,7 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
         vol.Optional(CONF_CHARGE_ENERGY): ENERGY_SENSORS,
         vol.Optional(CONF_DISCHARGE_ENERGY): ENERGY_SENSORS,
         vol.Optional(CONF_GRID_CHARGE_ENERGY): ENERGY_SENSOR,
+        vol.Optional(CONF_PRESENCE_ENTITY): PRESENCE_ENTITY,
     }
     if forecast_options:
         schema[vol.Optional(CONF_PV_FORECAST_ENTRY)] = SelectSelector(
@@ -578,6 +593,11 @@ async def measurement_schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(CONF_LOAD_SHARE, default=DEFAULT_LOAD_SHARE): _number(
                 1, 100, 1, PERCENTAGE
             ),
+            vol.Optional(CONF_AWAY_STATES): TextSelector(),
+            vol.Required(CONF_AWAY_HOURS, default=DEFAULT_AWAY_HOURS): _number(
+                0, 336, 1, UnitOfTime.HOURS
+            ),
+            vol.Optional(CONF_RETURN_ENTITY): _entity(["input_datetime", "sensor"]),
         }
     )
     return vol.Schema(schema)

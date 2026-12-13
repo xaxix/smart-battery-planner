@@ -29,6 +29,7 @@ fließen hier ein.
 - [Warum lädt die Batterie heute Nacht nicht aus dem Netz?](#warum-lädt-die-batterie-heute-nacht-nicht-aus-dem-netz)
 - [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
 - [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet)
+- [Anwesenheit und Urlaub](#anwesenheit-und-urlaub)
 - [Wie genau ist meine PV-Prognose?](#wie-genau-ist-meine-pv-prognose)
 - [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
 - [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
@@ -343,6 +344,55 @@ den Zahlen des aktuellen Plans. Die häufigsten Gründe:
 Der Schwellenpreis sagt, dass sich die *nächste* kWh lohnt – der Plan wählt aber den *günstigsten*
 Zeitpunkt. Liegen später noch günstigere Abschnitte, wird dort geladen. Den geplanten Zeitpunkt
 zeigen der Sensor „Nächstes Netzladen“ und die Karte.
+
+### Anwesenheit und Urlaub
+
+Im Urlaub braucht das Haus nur die Grundlast (Kühlschrank, Router, Standby). Damit die Batterie dann
+nicht für den gewohnten Verbrauch aus dem Netz lädt, kann die Integration eine **lange Abwesenheit**
+berücksichtigen: Sie plant dann mit der *Grundlast* statt mit dem gelernten Verbrauch und lässt diese
+Zeit beim Lernen weg – nach dem Urlaub stimmt die Prognose sofort wieder. **Kurze Abwesenheiten**
+(Einkaufen, Arbeit) ändern nichts: In dieser Zeit läuft oft die Waschmaschine.
+
+Einrichten unter *Konfigurieren → Messung & Prognose* (bzw. in der Seitenleiste unter *Einstellungen →
+Stromzähler & Verbrauch*):
+
+| Feld | Was eintragen |
+|---|---|
+| **Anwesenheit** | Eine Entität, die die Abwesenheit anzeigt – siehe unten. |
+| **Zustände für lange Abwesenheit** *(Erweitert)* | Bei einem Helfer mit eigenen Zuständen: der Zustand der langen Abwesenheit, z. B. `lange Abwesenheit`. Dann gilt er sofort. |
+| **Mindestdauer der Abwesenheit** *(Erweitert)* | Ohne eigene Zustände: so lange muss niemand zu Hause sein, Standard 24 h. |
+| **Rückkehr** *(Erweitert, optional)* | Ein Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr (siehe unten). |
+
+Geeignete Entitäten für **Anwesenheit**:
+
+- **Ein Helfer „Präsenzstatus“** (Auswahl) mit Zuständen wie *Anwesend*, *kurze Abwesenheit*, *lange
+  Abwesenheit*, den deine Automationen setzen – im Feld *Zustände für lange Abwesenheit* trägst du dann
+  `lange Abwesenheit` ein.
+- **Eine Personengruppe** oder einzelne **Person**: abwesend, wenn niemand zu Hause ist – zusammen mit der
+  *Mindestdauer*.
+- **Die Zone Home** (`zone.home`): abwesend, wenn 0 Personen zu Hause sind.
+- **Ein Schalter „Urlaub“** (`input_boolean`): abwesend, solange er an ist.
+- **Ein Präsenzmelder** (`binary_sensor` mit Geräteklasse *Anwesenheit* oder *Belegung*): abwesend bei „aus“.
+
+Während einer langen Abwesenheit steht in der *Diagnose*, bis wann mit der Grundlast geplant wird; die
+Kachel *Aktion* und die Karte *Energiefluss* zeigen „lange Abwesenheit“.
+
+#### Rückkehr-Helfer anlegen
+
+Ohne Rückkehr-Helfer nimmt die Integration an, dass die Abwesenheit über den ganzen Plan anhält – bis
+sich die Anwesenheit ändert. Mit einem Helfer plant sie bis zur Rückkehr mit der Grundlast und danach
+wieder mit dem gewohnten Verbrauch. So wird die Batterie rechtzeitig und günstig vor deiner Rückkehr
+geladen.
+
+1. *Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Datum und/oder Uhrzeit*.
+2. Name z. B. **Rückkehr**, Auswahl **Datum und Uhrzeit**, *Erstellen*.
+3. In der Integration unter *Rückkehr* den neuen Helfer `input_datetime.ruckkehr` auswählen.
+4. Vor dem Urlaub Datum und Uhrzeit der Rückkehr einstellen – z. B. als Kachel im Dashboard oder per
+   Sprachassistent.
+
+Ein Zeitpunkt in der Vergangenheit zählt nicht. Den Helfer musst du nach dem Urlaub also nicht
+zurücksetzen. Es geht auch ein Sensor mit Zeitstempel, z. B. das Ende eines Urlaubs-Termins aus
+deinem Kalender.
 
 ### Wie lade ich mehr, als der Plan berechnet?
 
