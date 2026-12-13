@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.10] – unveröffentlicht
+## [1.3.10] – 2026-12-13
 
 ### Geändert
 - **Die Batterie lädt auch nach einem Verbindungsabbruch mit voller Leistung:** Schaltet ein Schalter
