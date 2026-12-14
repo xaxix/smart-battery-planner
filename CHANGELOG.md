@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.12] – unveröffentlicht
+
+### Behoben
+- **Sicherere Farben in der Karte „Batterieplan“:** Eigene Farben werden jetzt geprüft – nur echte
+  Farbangaben (z. B. `#ff8800`, `red`, `rgb(…)`) werden übernommen, alles andere wird ignoriert.
+- **Diagnose-Download ohne persönliche Angaben:** Tibber-Zuhause (oft eine Adresse) sowie die Entitäten
+  für Anwesenheit und Rückkehr werden im heruntergeladenen Diagnose-Bericht geschwärzt.
+
 ## [1.3.11] – 2026-12-13
 
 ### Neu

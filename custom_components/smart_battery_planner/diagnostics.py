@@ -1,12 +1,20 @@
-"""Diagnostics support (no secrets are stored by this integration)."""
+"""Diagnostics support.
+
+No secrets are stored, but some options identify the household: the Tibber home
+(may be a street address) and the presence and return entities (may name a person).
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
+from .const import CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY, CONF_TIBBER_HOME
 from .coordinator import SmartBatteryConfigEntry
+
+TO_REDACT = {CONF_TIBBER_HOME, CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY}
 
 
 async def async_get_config_entry_diagnostics(
@@ -17,7 +25,7 @@ async def async_get_config_entry_diagnostics(
     data = coordinator.data
     plan = data.plan
     return {
-        "options": dict(entry.options),
+        "options": async_redact_data(dict(entry.options), TO_REDACT),
         "mode": coordinator.mode.value,
         "status": data.status,
         "soc": data.soc,

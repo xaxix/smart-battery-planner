@@ -119,10 +119,12 @@ Dazu Home Assistant mit **HACS** (Community-Store für Erweiterungen, siehe [hac
 ## Installation
 
 1. In Home Assistant **HACS** öffnen (ab Home Assistant 2026.11: *Einstellungen → Marketplace*).
-2. Menü ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/xaxix/smart-battery-planner`,
-   Typ **Integration**.
-3. „Smart Battery Planner“ suchen, herunterladen und **Home Assistant neu starten**.
-4. *Einstellungen → Geräte & Dienste → Integration hinzufügen →* „Smart Battery Planner“.
+2. „Smart Battery Planner“ suchen, herunterladen und **Home Assistant neu starten**.
+3. *Einstellungen → Geräte & Dienste → Integration hinzufügen →* „Smart Battery Planner“.
+
+Findet HACS die Integration noch nicht (die Aufnahme ins HACS-Verzeichnis läuft), vorher einmal das
+Repository hinzufügen: Menü ⋮ → **Benutzerdefinierte Repositories** →
+`https://github.com/xaxix/smart-battery-planner`, Typ **Integration**.
 
 Auch nach jedem Update Home Assistant neu starten.
 
@@ -689,8 +691,9 @@ capacity and max. charge/discharge power. Recommended: grid power at the main me
 learning), a PV forecast and the battery's charged/discharged energy counters (savings and efficiency).
 Control entities are optional; without them the integration gives recommendations.
 
-**Getting started:** install via HACS (custom repository
-`https://github.com/xaxix/smart-battery-planner`, type *Integration*), restart, add the integration.
+**Getting started:** in HACS search for "Smart Battery Planner" (until it is listed there, add
+`https://github.com/xaxix/smart-battery-planner` as a custom repository of type *Integration*),
+download, restart, add the integration.
 The setup assistant first asks how the installation is built (power station with micro
 inverter, hybrid inverter, AC battery), which integrations provide battery, inverter and meter, and
 which smart plugs measure the battery and the inverter – then it pre-fills every field. Start in mode *Recommend only*, watch the plan on the

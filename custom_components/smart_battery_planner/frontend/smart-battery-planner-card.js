@@ -157,10 +157,18 @@ const DEFAULT_OPTIONS = {
   monochrome: false,
 };
 
-// Accept "#rrggbb", any CSS color string or [r, g, b] (color picker).
+// Accept "#rrggbb", a valid CSS color string or [r, g, b] (color picker). Colors end up in
+// markup (legend, chart, tooltip): anything that is not a plain color is rejected.
+const SAFE_COLOR = /^[#\w\s(),.%+-]+$/;
 function cssColor(value) {
-  if (Array.isArray(value) && value.length === 3) return `rgb(${value.map((v) => Number(v) || 0).join(",")})`;
-  return typeof value === "string" && value.trim() ? value.trim() : null;
+  if (Array.isArray(value) && value.length === 3) {
+    return `rgb(${value.map((v) => Math.max(0, Math.min(255, Number(v) || 0))).join(",")})`;
+  }
+  if (typeof value !== "string" || !value.trim()) return null;
+  const color = value.trim();
+  if (!SAFE_COLOR.test(color)) return null;
+  const supports = typeof CSS !== "undefined" && typeof CSS.supports === "function";
+  return !supports || CSS.supports("color", color) ? color : null;
 }
 
 function hexToRgb(value) {
@@ -170,11 +178,14 @@ function hexToRgb(value) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Colors from the card options, validated and escaped once: they go into markup.
 function resolveColors(custom) {
   const colors = { ...DEFAULT_COLORS };
   for (const [key, value] of Object.entries(custom || {})) {
     const color = cssColor(value);
-    if (color && key in colors) colors[key] = color;
+    if (color && key in colors) colors[key] = esc(color);
   }
   return colors;
 }

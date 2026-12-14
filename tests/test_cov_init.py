@@ -131,9 +131,16 @@ async def test_diagnostics(hass: HomeAssistant, hass_client) -> None:
     entry = await _setup_entry(hass, "Balkon", "sensor.battery_soc")
     coordinator = entry.runtime_data
 
+    private = {"tibber_home": "Musterstr. 1", "presence_entity": "person.someone"}
+    hass.config_entries.async_update_entry(entry, options={**entry.options, **private})
+    await hass.async_block_till_done()
+
     diag = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     assert diag["options"]["soc_entity"] == "sensor.battery_soc"
     assert diag["options"]["capacity_kwh"] == 2.0
+    # The household's address and persons are not part of the download.
+    assert diag["options"]["tibber_home"] == "**REDACTED**"
+    assert diag["options"]["presence_entity"] == "**REDACTED**"
     assert diag["mode"] == "auto"
     assert diag["soc"] == coordinator.data.soc
     assert diag["price"] == 0.30
