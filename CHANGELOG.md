@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.12] – unveröffentlicht
+## [1.3.12] – 2026-12-14
 
 ### Behoben
 - **Sicherere Farben in der Karte „Batterieplan“:** Eigene Farben werden jetzt geprüft – nur echte
