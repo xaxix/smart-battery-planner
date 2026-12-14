@@ -27,6 +27,15 @@ direkt aus dem Repo lesen.
   (`lizard custom_components tests assets -C 15 -w` ohne Treffer – CodeFactor prüft auch Tests und
   Skripte; keine Semikolon-Mehrfachanweisungen), keine `assert` im Integrationscode
   (`bandit -r custom_components` ohne Befund).
+- Sicherheit (Anforderungen aus dem HACS-Default-Review, gelten immer):
+  - Frontend: Werte aus Kartenkonfiguration, Zuständen und Attributen nie roh in `innerHTML` oder
+    `style` einsetzen – immer `esc()` bzw. `Number()`, Farben nur geprüft (`cssColor`: Zeichen-Whitelist
+    + `CSS.supports`). Wird von `tests/test_frontend_security.py` geprüft.
+  - Diagnose: persönliche Angaben aus den Optionen (Tibber-Zuhause, Anwesenheits- und Rückkehr-Helfer,
+    neue Felder mit Ortsbezug, Personen oder Zugangsdaten) in `TO_REDACT` von `diagnostics.py`
+    aufnehmen und im Test als `**REDACTED**` prüfen.
+  - Reparaturhinweise mit Fix-Flow (`is_fixable`) haben keine `description` auf oberster Ebene, der
+    Text steht unter `fix_flow.step.<schritt>.description` (sonst scheitert hassfest).
 - Optionsformulare: Abschnitte (`section`) ohne Standardwert anlegen – das Frontend würde ihn als
   Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
 - Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede
