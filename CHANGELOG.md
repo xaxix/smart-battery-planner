@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.13] – 2026-12-16
+
+### Geändert
+- **„Ladestand (Planung)“ springt nicht mehr zwischen zwei Sensoren hin und her:** Ist ein zweiter
+  Ladestand-Sensor eingetragen, gilt jetzt immer der erste, solange er in den letzten 30 Minuten einen
+  Wert gemeldet hat. Der zweite springt nur noch ein, wenn der erste schweigt – etwa wenn die Batterie
+  keine Cloud-Verbindung hat. Bisher wurde der jeweils zuletzt geänderte Wert genommen, sodass die
+  Quelle beim Entladen alle paar Minuten wechselte.
+
 ## [1.3.12] – 2026-12-14
 
 ### Behoben

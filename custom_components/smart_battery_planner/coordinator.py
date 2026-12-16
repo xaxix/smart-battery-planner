@@ -359,13 +359,17 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         return max(0.0, min(1.0, value / 100)), reported or dt_util.utcnow()
 
     def _read_soc(self, now: datetime) -> tuple[float | None, str, datetime | None]:
-        """Pick the freshest valid reading.
+        """Pick the valid reading: the main sensor while fresh, else the newest.
 
         Cloud devices often keep their old value when the connection drops, so a
         reading that has not been reported for a while only counts if no newer
-        source exists and the energy balance does not contradict it.
+        source exists and the energy balance does not contradict it. While the
+        main sensor reports, it wins - sources that change by 1 % at slightly
+        different times would otherwise take turns.
         """
         primary = self._soc_reading(self.options[CONF_SOC_ENTITY], fallback=False)
+        if primary and now - primary[1] <= SOC_SENSOR_STALE:
+            return primary[0], "sensor", primary[1]
         backup = self._soc_reading(self.options.get(CONF_SOC_FALLBACK), fallback=True)
         candidates = [(r, src) for r, src in ((primary, "sensor"), (backup, "fallback")) if r]
         candidates.sort(key=lambda item: item[0][1], reverse=True)  # newest first

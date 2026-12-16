@@ -109,6 +109,27 @@ async def test_frozen_primary_newer_fallback_wins(hass: HomeAssistant, freezer) 
     assert abs(coordinator.data.soc - 0.94) < 1e-9
 
 
+async def test_fresh_primary_beats_newer_fallback(hass: HomeAssistant, freezer) -> None:
+    """Both sensors report: the main sensor stays the source while it is fresh."""
+    freezer.move_to("2026-11-30T09:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "7", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.ps_soc", "7", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.ac_in", "0", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.inverter_out", "0", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+
+    freezer.tick(timedelta(minutes=10))
+    hass.states.async_set("sensor.ps_soc", "6", {"unit_of_measurement": "%"})  # steps first
+    await coordinator.async_refresh()
+    assert coordinator.data.soc_source == "sensor"
+    assert abs(coordinator.data.soc - 0.07) < 1e-9
+
+
 async def test_frozen_primary_detected_by_energy_balance(hass: HomeAssistant, freezer) -> None:
     """Only one sensor, frozen while the battery discharges: switch to the estimate."""
     freezer.move_to("2026-11-30T21:00:00+00:00")

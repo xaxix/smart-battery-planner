@@ -219,13 +219,20 @@ Batterie und Mess-Steckdose am Wechselrichter auswählen. Danach sind die Felder
 | Batterie-Ladestand | *Main Battery Level* der Delta/River |
 | Zweiter Ladestand-Sensor | *Battery Charge* des PowerStream |
 | Ladestand bei Ausfällen schätzen | an |
-| Minimaler Ladestand | wie in der EcoFlow-App eingestellt, z. B. 5–10 % |
+| Minimaler Ladestand | 0 % – in der EcoFlow-App ebenfalls 0 % (siehe unten) |
 | Batterie bei Verbindungsverlust aufwecken | an (schaltet die Delta/River bei 0 % wieder ein) |
 
 Die Delta/River verliert gelegentlich die Cloud-Verbindung und lässt dann ihren alten Wert stehen. Mit
-dem PowerStream als zweitem Sensor nutzt die Integration den jeweils zuletzt gemeldeten Wert; nachts,
+dem PowerStream als zweitem Sensor nutzt die Integration den Wert der Delta/River, solange diese
+meldet, und springt auf den PowerStream, wenn die Delta/River länger als 30 Minuten schweigt; nachts,
 wenn auch der PowerStream offline ist (er meldet dann 0), rechnet sie den Ladestand aus den
 Steckdosen-Messungen weiter.
+
+**Warum 0 % als minimaler Ladestand?** Eine Delta/River, die ihre Cloud-Verbindung verloren hat, findet
+oft erst wieder ins WLAN, wenn sie sich einmal ganz abschaltet und neu startet. Mit einem minimalen
+Ladestand (z. B. 5 %) bleibt sie eingeschaltet, aber offline – und kommt nicht zurück. Bei 0 % läuft sie
+leer, schaltet sich ab, und *Batterie bei Verbindungsverlust aufwecken* startet sie mit dem
+20-Sekunden-Impuls samt WLAN neu.
 
 **Batterie-Steuerung**
 
@@ -696,8 +703,9 @@ Integration – ist ein anderer Sensor desselben Geräts gewählt, findet sie ih
 Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
 
 1. **Zweiter Ladestand-Sensor** (Bereich *Batterie*, „Erweitert“), z. B. der Ladestand aus Sicht des
-   Wechselrichters. Liefern beide einen Wert, gilt der **zuletzt gemeldete** – ein Cloud-Gerät, das
-   nach einem Verbindungsabbruch seinen alten Wert stehen lässt, fällt so auf. Ein Wert von 0 vom
+   Wechselrichters. Solange der erste Sensor in den letzten 30 Minuten gemeldet hat, gilt er; sonst
+   der zuletzt gemeldete Wert – ein Cloud-Gerät, das nach einem Verbindungsabbruch seinen alten Wert
+   stehen lässt, fällt so auf. Ein Wert von 0 vom
    zweiten Sensor gilt als „offline“.
 2. **Ladestand bei Ausfällen schätzen** (Bereich *Batterie*, „Erweitert“): Fehlt jeder aktuelle Wert,
    rechnet die Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen weiter –
@@ -714,9 +722,9 @@ Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
 > Seitenleiste unter *Einstellungen → Batterie → Erweitert* die Option **„Batterie bei Verbindungsverlust aufwecken“** ein. Hat die
 > Integration keinen echten Ladestand – nach einem Neustart oder wenn nicht einmal die Schätzung
 > reicht –, schaltet sie nach 10 Minuten für 20 Sekunden das Netzladen ein; die Batterie meldet sich
-> dann meist wieder. Eigene Automationen dafür sind nicht mehr nötig. Noch besser ist es, sie gar nicht
-> so weit zu entladen: denselben **minimalen Ladestand** (z. B. 5–10 %) in der Integration (*Batterie →
-> Erweitert*) und in der App des Herstellers eintragen.
+> dann meist wieder. Eigene Automationen dafür sind nicht mehr nötig. Den **minimalen Ladestand** in der
+> Integration und in der App des Herstellers dafür auf **0 %** lassen: Bleibt die Batterie bei z. B. 5 %
+> eingeschaltet, startet ihr WLAN nicht neu und die Verbindung kommt oft nicht zurück.
 
 Der Sensor **„Ladestand (Planung)“** zeigt den Ladestand, mit dem die Integration gerade plant; sein
 Attribut `source` nennt die Quelle: `sensor` (Ladestand-Sensor), `fallback` (zweiter Sensor),

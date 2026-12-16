@@ -569,9 +569,11 @@ bringt dafür einiges mit – nützlich für alle Batterien, die über eine Clou
 Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
 **[EcoFlow PowerStream mit Delta/River](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#ecoflow-powerstream-mit-deltariver-integration-ecoflow_cloud)**.
 
-> **Tipp:** Trage denselben minimalen Ladestand (z. B. 5–10 %) in der Integration und in der App des
-> Herstellers ein. Dann rechnet die Planung mit der Energie, die wirklich nutzbar ist, und die Batterie
-> schaltet sich nicht bei 0 % ab.
+> **Tipp:** Trage denselben minimalen Ladestand in der Integration und in der App des Herstellers ein,
+> dann rechnet die Planung mit der Energie, die wirklich nutzbar ist. Bei Batterien, die nach einem
+> Verbindungsverlust erst nach einem Neustart zurückkommen (z. B. EcoFlow Delta), besser 0 % lassen und
+> *Batterie bei Verbindungsverlust aufwecken* einschalten – siehe
+> [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md#meine-batterie-verliert-regelmäßig-die-verbindung).
 
 ## Wie gerechnet wird
 
