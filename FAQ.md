@@ -488,19 +488,26 @@ getrennt nach *günstigem Laden* und *PV* ausgewiesen.
 
 ### Wie viel bringt die Planung wirklich?
 
-Das zeigt der Reiter **Bilanz** in der Seitenleiste. Oben stehen deine Stromkosten in drei Varianten,
+Das zeigt der Reiter **Bilanz** in der Seitenleiste. Oben stehen deine Stromkosten in vier Varianten,
 gemessen am Stromzähler und mit denselben Preisen gerechnet:
 
 - **Ohne Batterie:** was du gezahlt hättest, wenn das Haus allen Strom aus Netz und PV direkt nimmt.
 - **Batterie ohne Planung:** eine Batterie, die nur Sonnenstrom-Überschuss speichert und das Haus
   versorgt, sobald sie kann – so arbeiten die meisten Batterien ab Werk.
+- **Feste Regel:** eine typische Preis-Automation. In den günstigsten 10 % jedes Tages lädt sie aus
+  dem Netz – so weit, wie der Sonnenstrom der nächsten 24 Stunden die Batterie nicht füllt –, in den
+  günstigsten 30 % entlädt sie nicht, sonst arbeitet sie wie die Batterie ohne Planung. Für den
+  Sonnenstrom nimmt sie die tatsächliche Erzeugung, also eine perfekte Prognose.
 - **Mit Planung:** was tatsächlich passiert ist.
 
-Der Unterschied zwischen den letzten beiden ist der **Vorteil der Planung**. Im Winter kommt er fast
+Der Unterschied zur Batterie ohne Planung ist der **Vorteil der Planung**; darunter steht, wie die
+Planung gegenüber der festen Regel abschneidet. Im Winter kommt er fast
 nur vom günstigen Laden aus dem Netz, im Sommer auch davon, Sonnenstrom für die teuren Abendstunden
-aufzuheben. Die beiden ersten Varianten sind nachgerechnet, nicht gemessen: Grundlage sind dein
+aufzuheben. Die ersten drei Varianten sind nachgerechnet, nicht gemessen: Grundlage sind dein
 gemessener Verbrauch, die PV-Erzeugung und die Leistung an den Mess-Steckdosen. Dafür braucht die
 Integration die *AC-Ladeleistung der Batterie* und die *Wechselrichter-Ausgangsleistung*.
+Stand ein Messwert eine Stunde oder länger still – etwa weil ein Gerät oder das WLAN ausgefallen war
+und Home Assistant den letzten Wert behalten hat –, bleibt diese Zeit in der Bilanz außen vor.
 
 Darunter steht für jeden Monat, wie viel aus dem Netz und aus PV geladen, entladen und ins Netz
 eingespeist wurde und wie viel die Batterie gespart hat. Die Werte kommen aus der Langzeitstatistik

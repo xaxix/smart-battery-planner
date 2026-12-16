@@ -75,15 +75,18 @@ const TEXT = {
     balanceSince: "Stromkosten seit {since}, gemessen am Stromzähler",
     balanceNone: "Ohne Batterie",
     balanceSimple: "Batterie ohne Planung (speichert nur Sonnenstrom)",
+    balanceRule: "Feste Regel (günstigste 10 % laden, 30 % halten)",
+    balanceRuleAhead: "Gegenüber der festen Regel war die Planung {gain} günstiger.",
+    balanceRuleBehind: "Die feste Regel wäre {gain} günstiger gewesen als die Planung.",
     balanceActual: "Mit Planung (tatsächlich)",
     balanceResult: "Die Batterie hat {saved} gespart, davon {gain} durch die Planung.",
     balanceBehind: "Die Batterie hat {saved} gespart – die Planung lag dabei {gain} hinter einer Batterie ohne Planung.",
-    balanceNote: "„Ohne Batterie“ und „ohne Planung“ sind nachgerechnet: mit deinem gemessenen Verbrauch, deiner PV-Erzeugung und denselben Preisen. Energie, die am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats.",
+    balanceNote: "„Ohne Batterie“, „ohne Planung“ und „feste Regel“ sind nachgerechnet: mit deinem gemessenen Verbrauch, deiner PV-Erzeugung und denselben Preisen. Die feste Regel lädt in den günstigsten 10 % jedes Tages aus dem Netz – so weit, wie der Sonnenstrom der nächsten 24 Stunden die Batterie nicht füllt – und entlädt in den günstigsten 30 % nicht. Energie, die am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats. Zeiten, in denen ein Messwert eingefroren war (z. B. weil ein Gerät offline war), bleiben außen vor.",
     balanceNeeds: "Für den Vergleich mit „ohne Batterie“ und „ohne Planung“ braucht die Integration die AC-Ladeleistung der Batterie und die Wechselrichter-Ausgangsleistung (Einstellungen → Messung & Prognose).",
     balanceMonths: "Monate",
     balanceEmpty: "Noch keine Daten – die Bilanz entsteht aus der Langzeitstatistik von Home Assistant.",
     balanceError: "Die Bilanz konnte nicht berechnet werden (Langzeitstatistik nicht verfügbar).",
-    balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung" },
+    balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung", rule_gain: "Vorteil ggü. fester Regel" },
     diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
     refresh: "Neu prüfen",
     resets: {
@@ -256,15 +259,18 @@ const TEXT = {
     balanceSince: "Electricity cost since {since}, measured at the grid meter",
     balanceNone: "Without battery",
     balanceSimple: "Battery without planning (stores solar power only)",
+    balanceRule: "Fixed rule (charge in the cheapest 10 %, hold in 30 %)",
+    balanceRuleAhead: "Compared with the fixed rule, the planning was {gain} cheaper.",
+    balanceRuleBehind: "The fixed rule would have been {gain} cheaper than the planning.",
     balanceActual: "With planning (actual)",
     balanceResult: "The battery saved {saved}, of which {gain} came from the planning.",
     balanceBehind: "The battery saved {saved} – the planning was {gain} behind a battery without planning.",
-    balanceNote: "“Without battery” and “without planning” are recalculated: with your measured consumption, your PV production and the same prices. Energy still in the battery at the end of a month counts at the month's average price.",
+    balanceNote: "“Without battery”, “without planning” and “fixed rule” are recalculated: with your measured consumption, your PV production and the same prices. The fixed rule charges from the grid in the cheapest 10 % of each day – as far as the solar power of the next 24 hours will not fill the battery – and does not discharge in the cheapest 30 %. Energy still in the battery at the end of a month counts at the month's average price. Times in which a reading was frozen (e.g. because a device was offline) are left out.",
     balanceNeeds: "To compare with “without battery” and “without planning”, the integration needs the battery's AC charging power and the inverter output power (Settings → Measurement & forecast).",
     balanceMonths: "Months",
     balanceEmpty: "No data yet – the balance is built from Home Assistant's long-term statistics.",
     balanceError: "The balance could not be calculated (long-term statistics unavailable).",
-    balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning" },
+    balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning", rule_gain: "Gain vs. fixed rule" },
     diagIntro: "Checks the setup and explains why the plan does (not) charge from the grid. Values as of opening this tab.",
     refresh: "Check again",
     resets: {
@@ -895,12 +901,19 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (!comparable || !compared.length) return `<div class="section"><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(t.balanceNeeds)}</div></div>`;
     const cur = this._currency();
     const sum = (k) => compared.reduce((a, m) => a + (m[k] || 0), 0);
-    const rows = [["none", t.balanceNone, sum("cost_none")], ["simple", t.balanceSimple, sum("cost_simple")], ["actual", t.balanceActual, sum("cost_actual")]];
+    const rows = [["none", t.balanceNone, sum("cost_none")], ["simple", t.balanceSimple, sum("cost_simple")]];
+    const withRule = compared.some((m) => m.cost_rule !== undefined);
+    if (withRule) rows.push(["rule", t.balanceRule, sum("cost_rule")]);
+    rows.push(["actual", t.balanceActual, sum("cost_actual")]);
     const top = Math.max(...rows.map((r) => Math.abs(r[2])), 0.01);
     const bars = rows.map(([cls, label, value]) => `<div class="bal-row ${cls}"><span>${esc(label)}</span>
       <div class="bar" style="width:${Math.max(2, (Math.abs(value) / top) * 100)}%"></div><span class="sum">${money(value, cur)}</span></div>`).join("");
     const gain = sum("planning_gain");
-    const result = fill(gain >= 0 ? t.balanceResult : t.balanceBehind, { saved: money(sum("saved_battery"), cur), gain: money(Math.abs(gain), cur) });
+    let result = fill(gain >= 0 ? t.balanceResult : t.balanceBehind, { saved: money(sum("saved_battery"), cur), gain: money(Math.abs(gain), cur) });
+    if (withRule) {
+      const ruleGain = sum("rule_gain");
+      result += " " + fill(ruleGain >= 0 ? t.balanceRuleAhead : t.balanceRuleBehind, { gain: money(Math.abs(ruleGain), cur) });
+    }
     const since = this._monthName(compared[compared.length - 1].month);
     return `<div class="section"><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(fill(t.balanceSince, { since }))}</div>
       ${bars}<div class="bal-result">${esc(result)}</div><div class="muted">${esc(t.balanceNote)}</div></div>`;
@@ -909,7 +922,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _balanceTable(months) {
     const t = this._t;
     const cur = this._currency();
-    const keys = ["month", "charged_grid", "charged_pv", "discharged", "export", "savings", "savings_grid", "savings_pv", "planning_gain"];
+    const keys = ["month", "charged_grid", "charged_pv", "discharged", "export", "savings", "savings_grid", "savings_pv", "planning_gain", "rule_gain"];
     const value = (m, k) => (k === "savings" ? (m.savings_grid || 0) + (m.savings_pv || 0) : m[k]);
     const cell = (m, k) => {
       const v = value(m, k);

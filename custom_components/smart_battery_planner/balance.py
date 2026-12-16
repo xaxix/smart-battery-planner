@@ -6,14 +6,22 @@ where the recorder still keeps them, hourly means before). For every step:
     net demand without a battery  N = grid + inverter output - PV production - AC charging
     real grid exchange            G = grid (measured, import positive)
 
-Three scenarios are priced with the same prices (import x price, export x
+Four scenarios are priced with the same prices (import x price, export x
 feed-in tariff, credited):
 
     no battery      N
     simple battery  N, minus a simulated battery that only stores PV surplus
                     and supplies the house whenever it can (no prices, no grid
                     charging) - what a battery without planning would do
+    fixed rule      a common price automation: in the cheapest 10 % of each
+                    day charge from the grid up to the room the PV surplus of
+                    the next 24 hours will not fill, in the cheapest 30 % keep
+                    the charge, otherwise store PV surplus and supply the house
     planned         G, what really happened
+
+A power sensor whose value stands still (not zero) for an hour or more is
+stuck - typically Home Assistant kept the last value of a device that had gone
+offline. Its periods are left out, so a frozen reading cannot fake costs.
 
 Energy that is still in a battery at the end of a month (compared with its
 start) is valued at that month's mean price, so a month that ends with a full
@@ -32,7 +40,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.core import HomeAssistant
@@ -53,6 +61,11 @@ FIVE_MINUTES = 300.0
 HOUR = 3600.0
 # Planner sensors whose monthly change is shown (key -> sensor key of the planner).
 SUM_KEYS = ("charged_grid", "charged_pv", "discharged", "savings_grid", "savings_pv")
+FROZEN_AFTER = HOUR  # a non-zero power value that stays exactly the same this long is stuck
+RULE_CHARGE = 0.10  # fixed rule: charge from the grid in the cheapest 10 % of each day
+RULE_HOLD = 0.30  # fixed rule: do not discharge in the cheapest 30 %
+PV_LOOKAHEAD = 24 * HOUR  # fixed rule: PV surplus expected within this time
+STAT_TYPES: set[Literal["max", "mean", "min"]] = {"mean", "min", "max"}
 
 
 @dataclass(slots=True)
@@ -78,19 +91,26 @@ class Month:
     cost_actual: float = 0.0
     cost_none: float = 0.0
     cost_simple: float = 0.0
+    cost_rule: float = 0.0
     price_sum: float = 0.0
     compared_hours: float = 0.0
-    content: dict[str, float] = field(default_factory=dict)  # first/last real and simple content
+    content: dict[str, float] = field(default_factory=dict)  # first/last content per scenario
     sums: dict[str, float] = field(default_factory=dict)
 
-    def note_content(self, real: float | None, simple: float) -> None:
-        """Remember the battery contents at the first and the last step of the month."""
+    def note_content(self, real: float | None, end: bool, **simulated: float) -> None:
+        """Remember the battery contents before the first and after the last step."""
         if real is None:
             return
-        self.content.setdefault("real_start", real)
-        self.content.setdefault("simple_start", simple)
-        self.content["real_end"] = real
-        self.content["simple_end"] = simple
+        for name, value in {"real": real, **simulated}.items():
+            if end:
+                self.content[f"{name}_end"] = value
+            else:
+                self.content.setdefault(f"{name}_start", value)
+
+    def stored_gain(self, name: str, value: float) -> float:
+        """Worth of the energy a scenario's battery gained over the month."""
+        c = self.content
+        return (c.get(f"{name}_end", 0.0) - c.get(f"{name}_start", 0.0)) * value
 
 
 class SimpleBattery:
@@ -118,6 +138,61 @@ class SimpleBattery:
         return net_kw - supply
 
 
+class RuleBattery(SimpleBattery):
+    """Fixed rule: the simple battery plus grid charging and holding in cheap periods."""
+
+    def rule_step(self, net_kw: float, hours: float, rank: float, pv_kwh: float) -> float:
+        """Grid exchange for a step whose price ranks ``rank`` (0 = cheapest) in its day."""
+        if rank >= RULE_HOLD or hours <= 0:
+            return self.step(net_kw, hours)
+        target = self.max_content - pv_kwh * self.eta
+        charge = 0.0
+        if rank < RULE_CHARGE and self.content < target:
+            charge = min(self.max_charge, (target - self.content) / self.eta / hours)
+        if net_kw < 0:  # surplus PV is stored as usual, grid charging tops it up
+            charge = max(charge, min(-net_kw, self.max_charge, self._room(hours)))
+        self.content += charge * hours * self.eta
+        return net_kw + charge  # no discharge: the house runs on the grid
+
+    def _room(self, hours: float) -> float:
+        return max(0.0, (self.max_content - self.content) / self.eta / hours)
+
+
+def _local_day(ts: float) -> str:
+    return dt_util.as_local(dt_util.utc_from_timestamp(ts)).strftime("%Y-%m-%d")
+
+
+def price_ranks(steps: Sequence[Step]) -> dict[float, float]:
+    """Share of the local day (by time) that is cheaper than each step: 0 = cheapest."""
+    days: dict[str, list[Step]] = {}
+    for step in steps:
+        if step.net is not None:
+            days.setdefault(_local_day(step.start), []).append(step)
+    ranks: dict[float, float] = {}
+    for day in days.values():
+        total = sum(s.hours for s in day)
+        cheaper = 0.0
+        for step in sorted(day, key=lambda s: s.price):
+            ranks[step.start] = cheaper / total if total else 1.0
+            cheaper += step.hours
+    return ranks
+
+
+def coming_pv(steps: Sequence[Step]) -> list[float]:
+    """PV surplus (kWh) within ``PV_LOOKAHEAD`` from each step on - a perfect forecast."""
+    surplus = [max(0.0, -(s.net or 0.0)) * s.hours for s in steps]
+    result = []
+    total = 0.0
+    end = 0
+    for index, step in enumerate(steps):
+        while end < len(steps) and steps[end].start < step.start + PV_LOOKAHEAD:
+            total += surplus[end]
+            end += 1
+        result.append(total)
+        total -= surplus[index]
+    return result
+
+
 def _cost(grid_kw: float, hours: float, price: float, feed_in: float) -> float:
     energy = grid_kw * hours
     return energy * price if energy > 0 else energy * feed_in
@@ -128,30 +203,39 @@ def month_key(ts: float) -> str:
     return dt_util.as_local(dt_util.utc_from_timestamp(ts)).strftime("%Y-%m")
 
 
+def _count_energy(month: Month, step: Step) -> None:
+    month.hours += step.hours
+    month.price_sum += step.price * step.hours
+    energy = step.grid * step.hours
+    month.import_kwh += max(0.0, energy)
+    month.export_kwh += max(0.0, -energy)
+
+
 def simulate(steps: Sequence[Step], params: BatteryParams) -> dict[str, Month]:
-    """Price the three scenarios per month (steps sorted by time)."""
+    """Price the four scenarios per month (steps sorted by time)."""
     months: dict[str, Month] = {}
     feed_in = params.feed_in_price
-    simple: SimpleBattery | None = None
-    for step in steps:
+    ranks = price_ranks(steps)
+    pv_ahead = coming_pv(steps)
+    batteries: tuple[SimpleBattery, RuleBattery] | None = None
+    for step, pv_kwh in zip(steps, pv_ahead, strict=True):
         month = months.setdefault(month_key(step.start), Month(month_key(step.start)))
         real = _content(step.soc, params)
-        month.hours += step.hours
-        month.price_sum += step.price * step.hours
-        energy = step.grid * step.hours
-        month.import_kwh += max(0.0, energy)
-        month.export_kwh += max(0.0, -energy)
+        _count_energy(month, step)
         if step.net is None:
             continue
-        if simple is None:
-            simple = SimpleBattery(params, real or 0.0)
-        month.compared_hours += step.hours
-        month.cost_actual += _cost(step.grid, step.hours, step.price, feed_in)
-        month.cost_none += _cost(step.net, step.hours, step.price, feed_in)
-        month.cost_simple += _cost(
-            simple.step(step.net, step.hours), step.hours, step.price, feed_in
-        )
-        month.note_content(real, simple.content)
+        if batteries is None:
+            batteries = (SimpleBattery(params, real or 0.0), RuleBattery(params, real or 0.0))
+        simple, rule = batteries
+        h, p = step.hours, step.price
+        month.note_content(real, False, simple=simple.content, rule=rule.content)
+        month.compared_hours += h
+        month.cost_actual += _cost(step.grid, h, p, feed_in)
+        month.cost_none += _cost(step.net, h, p, feed_in)
+        month.cost_simple += _cost(simple.step(step.net, h), h, p, feed_in)
+        rule_grid = rule.rule_step(step.net, h, ranks.get(step.start, 1.0), pv_kwh)
+        month.cost_rule += _cost(rule_grid, h, p, feed_in)
+        month.note_content(real, True, simple=simple.content, rule=rule.content)
     return months
 
 
@@ -173,19 +257,20 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
         return result
     # Energy left in a battery is worth what it saves later: the month's mean price.
     value = month.price_sum / month.hours * params.eta if month.hours else 0.0
-    c = month.content
-    real_gain = (c.get("real_end", 0.0) - c.get("real_start", 0.0)) * value
-    simple_gain = (c.get("simple_end", 0.0) - c.get("simple_start", 0.0)) * value
-    actual = month.cost_actual - real_gain
-    simple = month.cost_simple - simple_gain
+    actual = month.cost_actual - month.stored_gain("real", value)
+    simple = month.cost_simple - month.stored_gain("simple", value)
+    rule = month.cost_rule - month.stored_gain("rule", value)
     result |= {
         "hours": round(month.compared_hours, 1),
         "cost_none": round(month.cost_none, 2),
         "cost_simple": round(simple, 2),
+        "cost_rule": round(rule, 2),
         "cost_actual": round(actual, 2),
         "saved_battery": round(month.cost_none - actual, 2),
         "saved_simple": round(month.cost_none - simple, 2),
+        "saved_rule": round(month.cost_none - rule, 2),
         "planning_gain": round(simple - actual, 2),
+        "rule_gain": round(rule - actual, 2),
     }
     return result
 
@@ -225,6 +310,11 @@ class Sources:
         return ids
 
     @property
+    def powers(self) -> set[str]:
+        """Power sensors that can get stuck (price and state of charge may stand still)."""
+        return {e for e, _s in self.grid} | set(self.output) | set(self.charge) | set(self.pv)
+
+    @property
     def comparable(self) -> bool:
         """The battery's own flows are measured, so the demand without it is known."""
         return bool(self.output and self.charge)
@@ -245,13 +335,49 @@ def sources(options: Mapping[str, Any], price: str, soc: str | None, share: floa
     )
 
 
-def _means(stats: Mapping[str, Sequence[Mapping[str, Any]]]) -> dict[float, dict[str, float]]:
-    """Mean per period start and statistic id."""
+def _flat_value(row: Mapping[str, Any]) -> float | None:
+    """The value of a period in which a sensor did not change at all (not zero)."""
+    low, high = row.get("min"), row.get("max")
+    if low is None or high is None or low != high or low == 0:
+        return None
+    return float(low)
+
+
+def frozen_starts(rows: Sequence[Mapping[str, Any]], period: float) -> set[float]:
+    """Starts of periods in which a value stood still for ``FROZEN_AFTER`` or longer."""
+    frozen: set[float] = set()
+    run: list[float] = []
+    value: float | None = None
+
+    def close() -> None:
+        if run and run[-1] + period - run[0] >= FROZEN_AFTER:
+            frozen.update(run)
+
+    for row in sorted(rows, key=lambda r: _ts(r["start"])):
+        start, flat = _ts(row["start"]), _flat_value(row)
+        if flat is None or flat != value or (run and start - run[-1] > period):
+            close()
+            run = []
+        value = flat
+        if flat is not None:
+            run.append(start)
+    close()
+    return frozen
+
+
+def _means(
+    stats: Mapping[str, Sequence[Mapping[str, Any]]],
+    period: float = HOUR,
+    powers: frozenset[str] | set[str] = frozenset(),
+) -> dict[float, dict[str, float]]:
+    """Mean per period start and statistic id, without stuck power values."""
     table: dict[float, dict[str, float]] = {}
     for statistic_id, rows in stats.items():
+        stuck = frozen_starts(rows, period) if statistic_id in powers else set()
         for row in rows:
-            if (mean := row.get("mean")) is not None:
-                table.setdefault(_ts(row["start"]), {})[statistic_id] = float(mean)
+            start = _ts(row["start"])
+            if (mean := row.get("mean")) is not None and start not in stuck:
+                table.setdefault(start, {})[statistic_id] = float(mean)
     return table
 
 
@@ -283,10 +409,11 @@ def build_steps(
     src: Sources,
 ) -> list[Step]:
     """5-minute steps where the recorder still has them, hourly steps before."""
-    fine_table = _means(fine)
+    fine_table = _means(fine, FIVE_MINUTES, src.powers)
     covered = {start - start % HOUR for start in fine_table}
     steps = [make_step(s, FIVE_MINUTES / HOUR, v, src) for s, v in fine_table.items()]
-    steps += [make_step(s, 1.0, v, src) for s, v in _means(hourly).items() if s not in covered]
+    hourly_table = _means(hourly, HOUR, src.powers)
+    steps += [make_step(s, 1.0, v, src) for s, v in hourly_table.items() if s not in covered]
     return sorted((s for s in steps if s is not None), key=lambda s: s.start)
 
 
@@ -325,7 +452,7 @@ async def async_balance(
     recorder = get_instance(hass)
     power = {"power": "kW"}
     hourly = await recorder.async_add_executor_job(
-        statistics_during_period, hass, start, end, src.ids, "hour", power, {"mean"}
+        statistics_during_period, hass, start, end, src.ids, "hour", power, STAT_TYPES
     )
     fine = await recorder.async_add_executor_job(
         statistics_during_period,
@@ -335,7 +462,7 @@ async def async_balance(
         src.ids,
         "5minute",
         power,
-        {"mean"},
+        STAT_TYPES,
     )
     changes = await recorder.async_add_executor_job(
         statistics_during_period, hass, start, end, set(sum_ids.values()), "month", None, {"change"}

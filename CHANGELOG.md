@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.14] – 2026-12-16
+
+### Neu
+- **Bilanz: Vergleich mit einer festen Preis-Regel:** Der Reiter *Bilanz* zeigt zusätzlich, was eine
+  typische Automation gekostet hätte – in den günstigsten 10 % jedes Tages laden (so weit, wie der
+  Sonnenstrom die Batterie nicht füllt), in den günstigsten 30 % nicht entladen. Darunter steht, um
+  wie viel die Planung günstiger oder teurer war.
+
+### Behoben
+- **Bilanz zeigte nach einem Geräte- oder WLAN-Ausfall falsche Kosten:** Blieb ein Messwert hängen
+  (z. B. Netzbezug 2,4 kW über Stunden, weil Home Assistant den letzten Wert behalten hat), rechnete die
+  Bilanz mit diesem Wert – die Batterie konnte so „Verlust“ zeigen. Solche Zeiten bleiben jetzt außen
+  vor.
+
 ## [1.3.13] – 2026-12-16
 
 ### Geändert

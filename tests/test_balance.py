@@ -7,14 +7,18 @@ import pytest
 from custom_components.smart_battery_planner import balance
 from custom_components.smart_battery_planner.balance import (
     Month,
+    RuleBattery,
     SimpleBattery,
     Sources,
     Step,
     add_sums,
     build_steps,
+    coming_pv,
     first_month,
+    frozen_starts,
     make_step,
     month_result,
+    price_ranks,
     simulate,
 )
 from custom_components.smart_battery_planner.const import (
@@ -222,3 +226,70 @@ async def test_websocket_balance(
     assert response["error"]["code"] == "unavailable"
     response = await _call(client, "does_not_exist")
     assert response["error"]["code"] == "not_found"
+
+
+def test_rule_battery_charges_cheaply_holds_and_supplies() -> None:
+    """Cheapest 10 %: charge up to what PV will not fill; cheapest 30 %: hold; else supply."""
+    battery = RuleBattery(PARAMS, 0.0)
+    # 2 kWh room, 0.5 kWh PV expected: charge 1 kW (limit) while the house runs on the grid
+    assert battery.rule_step(0.3, 1.0, 0.0, 0.5) == pytest.approx(1.3)
+    assert battery.content == pytest.approx(1.0)
+    assert battery.rule_step(0.3, 1.0, 0.05, 0.5) == pytest.approx(0.8)  # tops up 0.5 kWh
+    assert battery.rule_step(0.3, 1.0, 0.05, 0.5) == pytest.approx(0.3)  # target reached
+    assert battery.rule_step(0.3, 1.0, 0.2, 0.0) == pytest.approx(0.3)  # hold: no discharge
+    assert battery.rule_step(-0.4, 1.0, 0.2, 0.0) == pytest.approx(0.0)  # PV still stored
+    assert battery.content == pytest.approx(1.9)
+    assert battery.rule_step(0.3, 1.0, 0.5, 0.0) == pytest.approx(0.0)  # expensive: supply
+    assert battery.rule_step(0.3, 0.0, 0.0, 0.0) == pytest.approx(0.3)  # no time
+
+
+def test_price_ranks_and_coming_pv() -> None:
+    """Ranks per local day by price; PV surplus summed over the next 24 hours."""
+    steps = [
+        _step(h, 0.0, net, price, None)
+        for h, net, price in ((0, 0.5, 0.3), (1, -1.0, 0.1), (2, 0.2, 0.2), (3, None, 0.0))
+    ]
+    ranks = price_ranks(steps)
+    assert ranks == {
+        steps[1].start: 0.0,
+        steps[2].start: pytest.approx(1 / 3),
+        steps[0].start: pytest.approx(2 / 3),
+    }
+    assert coming_pv(steps) == pytest.approx([1.0, 1.0, 0.0, 0.0])
+    late = [*steps[:2], _step(30, 0.0, -2.0, 0.3, None)]
+    assert coming_pv(late) == pytest.approx([1.0, 1.0, 2.0])  # 30 h ahead is out of reach
+
+
+def test_fixed_rule_is_priced_in_the_month() -> None:
+    """The fixed rule charges at the cheapest hour and saves at the expensive ones."""
+    steps = [_step(h, 0.5, 0.5, 0.10 if h == 0 else 0.40, 0.0) for h in range(10)]
+    result = month_result(simulate(steps, PARAMS)["2026-12"], PARAMS)
+    # charges 1 kWh at 0.10 and uses it at 0.40: 0.30 cheaper than without a battery
+    assert result["saved_rule"] == pytest.approx(0.30)
+    assert result["rule_gain"] == pytest.approx(result["cost_rule"] - result["cost_actual"])
+
+
+def test_frozen_power_values_are_left_out() -> None:
+    """A non-zero value that stands still for an hour is stuck; zero or short is not."""
+    hour = DAY - DAY % 3600
+    flat = [{"start": hour + i * 300, "min": 2.4, "max": 2.4, "mean": 2.4} for i in range(12)]
+    assert frozen_starts(flat, 300) == {r["start"] for r in flat}
+    assert frozen_starts(flat[:11], 300) == set()  # 55 minutes only
+    zero = [{"start": hour + i * 300, "min": 0.0, "max": 0.0, "mean": 0.0} for i in range(12)]
+    assert frozen_starts(zero, 300) == set()
+    gap = flat[:6] + [{**r, "start": r["start"] + 600} for r in flat[6:]]
+    assert frozen_starts(gap, 300) == set()  # interrupted run
+    moving = [{"start": hour, "min": 2.0, "max": 2.5, "mean": 2.3}]
+    assert frozen_starts(moving, 3600) == set()
+    hourly = {
+        "sensor.grid": [
+            {"start": hour, "mean": 2.4, "min": 2.4, "max": 2.4},
+            {"start": hour + 3600, "mean": 0.3, "min": 0.1, "max": 0.6},
+        ],
+        "sensor.price": [
+            {"start": hour, "mean": 0.3, "min": 0.3, "max": 0.3},
+            {"start": hour + 3600, "mean": 0.3, "min": 0.3, "max": 0.3},
+        ],
+    }
+    steps = build_steps({}, hourly, SRC)
+    assert [s.start for s in steps] == [hour + 3600]  # the stuck hour is gone, price may stand
