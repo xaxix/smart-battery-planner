@@ -26,6 +26,8 @@ from .ac_meter import AcMeter
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_POWER_CHARGE_POSITIVE,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
@@ -238,12 +240,13 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._estimator: SocEstimator | None = None
         # Efficiency on the AC side: smart plug in front of the charger + inverter output.
         self._ac_meter: AcMeter | None = None
-        if self.options.get(CONF_BATTERY_AC_CHARGE_POWER) and self.options.get(CONF_PV_POWER):
+        has_battery_power = bool(self.options.get(CONF_BATTERY_POWER))
+        has_charge = has_battery_power or bool(self.options.get(CONF_BATTERY_AC_CHARGE_POWER))
+        has_output = has_battery_power or bool(self.options.get(CONF_PV_POWER))
+        if has_charge and has_output:
             self._ac_meter = AcMeter()
         self._soc_anchor: tuple[str, datetime] | None = None
-        if self.options.get(CONF_SOC_ESTIMATE, True) and (
-            self.options.get(CONF_BATTERY_AC_CHARGE_POWER) or self.options.get(CONF_PV_POWER)
-        ):
+        if self.options.get(CONF_SOC_ESTIMATE, True) and (has_charge or has_output):
             self._estimator = SocEstimator(
                 float(self.options.get(CONF_CAPACITY_KWH, 0) or 0),
                 float(self.options.get(CONF_EFFICIENCY, DEFAULT_EFFICIENCY)) / 100,
@@ -317,7 +320,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if self._estimator is not None or self._ac_meter is not None:
             power_entities = [
                 e
-                for key in (CONF_BATTERY_AC_CHARGE_POWER, CONF_PV_POWER, CONF_PV_PRODUCTION)
+                for key in (
+                    CONF_BATTERY_AC_CHARGE_POWER,
+                    CONF_PV_POWER,
+                    CONF_PV_PRODUCTION,
+                    CONF_BATTERY_POWER,
+                )
                 for e in _as_list(self.options.get(key))
             ]
             self._unsubs.append(
@@ -339,9 +347,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 if (value := self._float_state(e)) is not None
             )
 
+        battery = self.battery_power_w() or 0.0
         powers = (
-            total(CONF_BATTERY_AC_CHARGE_POWER),
-            total(CONF_PV_POWER),
+            total(CONF_BATTERY_AC_CHARGE_POWER) + max(0.0, -battery),
+            total(CONF_PV_POWER) + max(0.0, battery),
             total(CONF_PV_PRODUCTION),
         )
         if self._estimator is not None:
@@ -487,7 +496,15 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
         return {
             "efficiency": (
-                ["ac", *entities(CONF_BATTERY_AC_CHARGE_POWER, CONF_PV_POWER, CONF_PV_PRODUCTION)]
+                [
+                    "ac",
+                    *entities(
+                        CONF_BATTERY_AC_CHARGE_POWER,
+                        CONF_PV_POWER,
+                        CONF_PV_PRODUCTION,
+                        CONF_BATTERY_POWER,
+                    ),
+                ]
                 if self._ac_meter is not None
                 else entities(CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY)
             ),
@@ -550,6 +567,29 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             value *= 1000
         return value
 
+    def battery_power_w(self) -> float | None:
+        """Signed battery power (W, discharging positive) of a hybrid system, if set."""
+        value = self._sum_states(self.options.get(CONF_BATTERY_POWER))
+        if value is None:
+            return None
+        return -value if self.options.get(CONF_BATTERY_POWER_CHARGE_POSITIVE) else value
+
+    def _with_battery(self, key: str, sign: float) -> float | None:
+        """A measured flow plus the matching part of the battery power."""
+        measured = self._sum_states(self.options.get(key))
+        battery = self.battery_power_w()
+        if battery is None:
+            return measured
+        return (measured or 0.0) + max(0.0, sign * battery)
+
+    def charging_w(self) -> float | None:
+        """Power going into the battery: AC charging plus a hybrid battery charging."""
+        return self._with_battery(CONF_BATTERY_AC_CHARGE_POWER, -1.0)
+
+    def output_w(self) -> float | None:
+        """Power the system feeds into the house: inverters plus a hybrid battery."""
+        return self._with_battery(CONF_PV_POWER, 1.0)
+
     def _sum_states(self, entity_ids: str | list[str] | None) -> float | None:
         """Sum of several counters (all must be available)."""
         if not entity_ids:
@@ -602,7 +642,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return
         if self.controller.last_action is not Action.CHARGE:
             return  # keep the last measured rate for planning
-        measured = self._sum_states(self.options.get(CONF_BATTERY_AC_CHARGE_POWER))
+        measured = self.charging_w()
         if measured is not None and measured >= CHARGE_RATE_MIN_W:
             self.charge_limit_kw = round(measured / 1000, 3)
 
@@ -1039,8 +1079,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self, data: PlannerData, params: BatteryParams, now: datetime
     ) -> dict[str, dict[str, Any]]:
         action = self.controller.last_action
-        charge_w = self._sum_states(self.options.get(CONF_BATTERY_AC_CHARGE_POWER))
-        output_w = self._sum_states(self.options.get(CONF_PV_POWER))
+        charge_w = self.charging_w()
+        output_w = self.output_w()
         no_power = charge_without_power(
             action is Action.CHARGE and not self.controller.pulse_active,
             charge_w,

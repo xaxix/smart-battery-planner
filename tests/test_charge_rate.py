@@ -25,6 +25,9 @@ def _coordinator(hass: HomeAssistant, action=Action.CHARGE, options=OPTIONS) -> 
     c.controller = SimpleNamespace(last_action=action)
     c._float_state = lambda e: C._float_state(c, e)
     c._sum_states = lambda e: C._sum_states(c, e)
+    c.battery_power_w = lambda: C.battery_power_w(c)
+    c._with_battery = lambda key, sign: C._with_battery(c, key, sign)
+    c.charging_w = lambda: C.charging_w(c)
     return c
 
 

@@ -284,6 +284,15 @@ später. Beim **Netzladen** speichert *Prioritize power storage* die Energie in 
 | Schalter Netzladen bzw. Ladeleistung | „Grid charge“-Schalter bzw. Ladeleistungs-Zahl |
 | Entladeleistung | Entlade- oder Einspeiselimit |
 | Modus-Auswahl | Betriebsmodus (z. B. „Self use“, „Force charge“, „Backup“) |
+| Batterieleistung (Hybrid-Wechselrichter) *(Messung & Prognose, Erweitert)* | Lade-/Entladeleistung der Batterie (z. B. Sungrow „Battery power“) |
+| Wechselrichter-Ausgangsleistung | nur die PV-Leistung der Wechselrichter, ohne Batterie |
+| PV-Erzeugung | dieselbe PV-Leistung (bzw. DC-Leistung der Module) |
+
+Bei Hybrid-Wechselrichtern steckt die Batterie nicht in einer eigenen Mess-Steckdose. Damit
+Hausverbrauch, Karte „Energiefluss“, Ladestand-Schätzung und Bilanz das Laden und Entladen sehen, die
+**Batterieleistung** eintragen – positiv beim Entladen. Zählt dein Sensor beim Laden positiv, zusätzlich
+**Batterieleistung negativ beim Entladen** einschalten. Weitere Wechselrichter (auch
+Mikrowechselrichter) gehören mit in *Wechselrichter-Ausgangsleistung* und *PV-Erzeugung*.
 
 Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* →
 Eigenverbrauch, *Halten* → Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung
@@ -827,4 +836,6 @@ laden unter“** (Bereich *Strategie*).
 ### Ich habe mehrere Batterien an einem Zähler
 
 Für jedes System eine eigene Instanz anlegen und den **Anteil am Hausverbrauch** aufteilen (z. B. je
-50 %); Details in der [README](README.md#mehrere-batterien--systeme).
+50 %); Details in der [README](README.md#mehrere-batterien--systeme). Mehrere Wechselrichter oder
+PV-Strings brauchen keine eigene Instanz: In *Wechselrichter-Ausgangsleistung*, *PV-Erzeugung*,
+*AC-Ladeleistung* und *Batterieleistung* lassen sich mehrere Sensoren auswählen, sie werden addiert.

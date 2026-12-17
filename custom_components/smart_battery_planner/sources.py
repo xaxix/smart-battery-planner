@@ -20,6 +20,8 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_BASE_LOAD_W,
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_POWER_CHARGE_POSITIVE,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
     CONF_LEARNING_DAYS,
@@ -390,24 +392,32 @@ class LoadProfile:
         }
 
 
-async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any]) -> LoadProfile:
-    """Build a load profile from long term statistics (hourly means).
-
-    house load = grid import - grid export + inverter output - battery AC charging
-    """
-    profile = LoadProfile(float(options.get(CONF_BASE_LOAD_W, DEFAULT_BASE_LOAD_W)) / 1000)
-    grid = options.get(CONF_GRID_POWER)
-    if not grid:
-        return profile
+def load_signs(options: Mapping[str, Any], grid: str) -> dict[str, float]:
+    """How each power sensor adds up to the house load."""
     signs = {grid: 1.0}
     for key, sign in (
         (CONF_GRID_EXPORT_POWER, -1.0),
         (CONF_PV_POWER, 1.0),
         (CONF_BATTERY_AC_CHARGE_POWER, -1.0),
+        (CONF_BATTERY_POWER, -1.0 if options.get(CONF_BATTERY_POWER_CHARGE_POSITIVE) else 1.0),
     ):
         entities = options.get(key) or []
         for entity in [entities] if isinstance(entities, str) else entities:
             signs[entity] = sign
+    return signs
+
+
+async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any]) -> LoadProfile:
+    """Build a load profile from long term statistics (hourly means).
+
+    house load = grid import - grid export + inverter output - battery AC charging
+                 + battery power of a hybrid system (discharging positive)
+    """
+    profile = LoadProfile(float(options.get(CONF_BASE_LOAD_W, DEFAULT_BASE_LOAD_W)) / 1000)
+    grid = options.get(CONF_GRID_POWER)
+    if not grid:
+        return profile
+    signs = load_signs(options, grid)
 
     days = int(options.get(CONF_LEARNING_DAYS, DEFAULT_LEARNING_DAYS))
     end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)

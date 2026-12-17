@@ -85,8 +85,12 @@ async def test_when_charging_fill_up(hass: HomeAssistant) -> None:
     assert await _max_planned_soc(hass, {"cheap_fill": "when_charging"}) > 35
 
 
-async def test_cheapest_hours_fill_up(hass: HomeAssistant) -> None:
-    """'Cheapest hours of the day' fills the battery in the cheapest hour."""
+async def test_cheapest_hours_fill_up(hass: HomeAssistant, freezer) -> None:
+    """'Cheapest hours of the day' fills the battery in the cheapest hour.
+
+    At a fixed evening time: the next day's cheapest hour is then within reach too.
+    """
+    freezer.move_to("2026-12-17T21:00:00+00:00")
     soc = await _max_planned_soc(hass, {"cheap_fill": "cheapest_hours", "cheap_fill_hours": 1})
     assert soc == 100.0
 

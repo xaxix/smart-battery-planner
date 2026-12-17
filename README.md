@@ -192,7 +192,7 @@ prüfst du in den Bereichen und speicherst sie dann.
 | **Batterie** | Ladestand-Sensor, nutzbare Kapazität, max. Lade- und Entladeleistung | min./max. Ladestand, Wirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen |
 | **Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und MwSt. (für reine Börsenpreise), Einspeisevergütung |
 | **Steuerung** | Schalter und Leistung fürs Netzladen, Entladeleistung, Modus-Auswahl | Schalter Entladen, feste Leistung oder Nulleinspeisung, Mindestabstand zwischen Änderungen |
-| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose (eine oder mehrere), Anwesenheit | Einspeiseleistung, AC-Ladeleistung, Netz-Energiezähler, Faktor PV-Prognose, PV-Prognose automatisch anpassen, Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
+| **Messung & Prognose** | Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung, Energiezähler geladen/entladen, PV-Prognose (eine oder mehrere), Anwesenheit | Einspeiseleistung, AC-Ladeleistung, Batterieleistung (Hybrid-Wechselrichter), Netz-Energiezähler, Faktor PV-Prognose, PV-Prognose automatisch anpassen, Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
 | **Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Netzdienliches PV-Laden | Mindest-Preisvorteil; Abschnitt „Netzdienliches Laden“: Netzsignal, Signal-Sensor, Reserve |
 
 </details>

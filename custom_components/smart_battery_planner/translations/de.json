@@ -175,6 +175,8 @@
             "data": {
               "grid_export_power_entity": "Einspeiseleistung (optional)",
               "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+              "battery_power_entity": "Batterieleistung (Hybrid-Wechselrichter)",
+              "battery_power_charge_positive": "Batterieleistung negativ beim Entladen",
               "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
               "pv_forecast_factor": "Faktor PV-Prognose",
               "base_load": "Grundlast (Rückfallwert)",
@@ -188,6 +190,8 @@
             "data_description": {
               "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
               "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
+              "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
+              "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
               "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
               "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
               "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
@@ -440,6 +444,8 @@
             "data": {
               "grid_export_power_entity": "Einspeiseleistung (optional)",
               "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+              "battery_power_entity": "Batterieleistung (Hybrid-Wechselrichter)",
+              "battery_power_charge_positive": "Batterieleistung negativ beim Entladen",
               "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
               "pv_forecast_factor": "Faktor PV-Prognose",
               "base_load": "Grundlast (Rückfallwert)",
@@ -453,6 +459,8 @@
             "data_description": {
               "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
               "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
+              "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
+              "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
               "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
               "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
               "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",

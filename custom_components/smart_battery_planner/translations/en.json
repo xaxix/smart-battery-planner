@@ -175,6 +175,8 @@
             "data": {
               "grid_export_power_entity": "Grid export power (optional)",
               "battery_ac_charge_power_entity": "Battery AC charging power",
+              "battery_power_entity": "Battery power (hybrid inverter)",
+              "battery_power_charge_positive": "Battery power is negative when discharging",
               "grid_charge_energy_entity": "Grid charged energy (optional)",
               "pv_forecast_factor": "PV forecast factor",
               "base_load": "Fallback base load",
@@ -188,6 +190,8 @@
             "data_description": {
               "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
               "battery_ac_charge_power_entity": "Power the battery currently draws from the socket – usually measured by a smart plug in front of its charging input. Subtracted from the consumption so grid charging is not learned as household load, and helps to estimate the state of charge. With several systems select all. Unit: W or kW. Example: Shelly Plug in front of the battery „Power“.",
+              "battery_power_entity": "For hybrid inverters (e.g. Sungrow, Huawei, Fronius) whose battery is not part of the inverter output power: the power the battery is charging or discharging with, positive when discharging. The integration includes it in household consumption, energy flow, state-of-charge estimate and balance. Then enter only the inverters' PV power as *Inverter output power*. Unit: W or kW. Example: Sungrow „Battery power“.",
+              "battery_power_charge_positive": "Turn on if your sensor is positive while charging and negative while discharging.",
               "grid_charge_energy_entity": "Total counter for the AC charging power: how much energy the battery has charged from the socket – usually the energy counter of the same smart plug. Splits the savings exactly into „cheap grid charging“ and „PV“. If left empty, everything charged while grid charging is active counts as grid energy. Unit: kWh or Wh, only increases. Example: Shelly Plug in front of the battery „Energy“.",
               "pv_forecast_factor": "Fixed factor for the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. 1.0 is usually fine – the automatic adjustment corrects the rest.",
               "base_load": "Used until consumption has been learned. Example: 150–400 W.",
@@ -440,6 +444,8 @@
             "data": {
               "grid_export_power_entity": "Grid export power (optional)",
               "battery_ac_charge_power_entity": "Battery AC charging power",
+              "battery_power_entity": "Battery power (hybrid inverter)",
+              "battery_power_charge_positive": "Battery power is negative when discharging",
               "grid_charge_energy_entity": "Grid charged energy (optional)",
               "pv_forecast_factor": "PV forecast factor",
               "base_load": "Fallback base load",
@@ -453,6 +459,8 @@
             "data_description": {
               "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
               "battery_ac_charge_power_entity": "Power the battery currently draws from the socket – usually measured by a smart plug in front of its charging input. Subtracted from the consumption so grid charging is not learned as household load, and helps to estimate the state of charge. With several systems select all. Unit: W or kW. Example: Shelly Plug in front of the battery „Power“.",
+              "battery_power_entity": "For hybrid inverters (e.g. Sungrow, Huawei, Fronius) whose battery is not part of the inverter output power: the power the battery is charging or discharging with, positive when discharging. The integration includes it in household consumption, energy flow, state-of-charge estimate and balance. Then enter only the inverters' PV power as *Inverter output power*. Unit: W or kW. Example: Sungrow „Battery power“.",
+              "battery_power_charge_positive": "Turn on if your sensor is positive while charging and negative while discharging.",
               "grid_charge_energy_entity": "Total counter for the AC charging power: how much energy the battery has charged from the socket – usually the energy counter of the same smart plug. Splits the savings exactly into „cheap grid charging“ and „PV“. If left empty, everything charged while grid charging is active counts as grid energy. Unit: kWh or Wh, only increases. Example: Shelly Plug in front of the battery „Energy“.",
               "pv_forecast_factor": "Fixed factor for the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. 1.0 is usually fine – the automatic adjustment corrects the rest.",
               "base_load": "Used until consumption has been learned. Example: 150–400 W.",

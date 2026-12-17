@@ -170,11 +170,13 @@ const readPowers = function readPowers(hass, live) {
   const grid = sumKw(hass, live.grid);
   if (grid === null || !(live.grid || []).length) return null;
   const positive = (ids) => Math.max(0, sumKw(hass, ids) || 0);
+  // Hybrid systems: signed battery power (discharging positive), not in the inverter output.
+  const battery = (live.battery || []).length ? (sumKw(hass, live.battery) || 0) * (live.battery_sign || 1) : 0;
   return {
     net: grid - (sumKw(hass, live.export) || 0), // import positive
-    hasOut: (live.out || []).length > 0,
-    out: positive(live.out),
-    charge: positive(live.charge),
+    hasOut: (live.out || []).length > 0 || (live.battery || []).length > 0,
+    out: positive(live.out) + Math.max(0, battery),
+    charge: positive(live.charge) + Math.max(0, -battery),
     pv: positive(live.pv),
   };
 };

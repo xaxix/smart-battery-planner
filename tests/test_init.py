@@ -92,6 +92,7 @@ async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     assert fc["fi"] == 0.0  # feed-in price (default)
     live = fc["live"]  # power sensors for the energy flow card
     assert live["grid"] == [] and live["out"] == [] and live["charge"] == [] and live["pv"] == []
+    assert live["battery"] == [] and live["battery_sign"] == 1
     assert live["price"].startswith("sensor.") and live["savings"].startswith("sensor.")
     assert hasattr(hass.states.get(fc["sc_entity"]), "state")  # its history for the card
     assert fc["a"][0] == "c" and set(fc["a"]) <= set("chdf")

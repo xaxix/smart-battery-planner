@@ -30,6 +30,8 @@ from homeassistant.util import dt as dt_util
 from . import balance, config_flow as cf
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_POWER_CHARGE_POSITIVE,
     CONF_CAPACITY_KWH,
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
@@ -142,6 +144,8 @@ GROUPS: dict[str, list[str]] = {
         CONF_DISCHARGE_POWER_NUMBER,
         CONF_MAX_DISCHARGE_W,
         CONF_PV_POWER,
+        CONF_BATTERY_POWER,
+        CONF_BATTERY_POWER_CHARGE_POSITIVE,
         CONF_DISCHARGE_SWITCH,
         CONF_DISCHARGE_MODE,
         CONF_DISCHARGE_FIXED_W,

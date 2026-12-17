@@ -4,6 +4,7 @@ Computed on request from Home Assistant's long-term statistics (5-minute means
 where the recorder still keeps them, hourly means before). For every step:
 
     net demand without a battery  N = grid + inverter output - PV production - AC charging
+                                      + battery power of a hybrid system (discharging positive)
     real grid exchange            G = grid (measured, import positive)
 
 Four scenarios are priced with the same prices (import x price, export x
@@ -49,6 +50,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_POWER_CHARGE_POSITIVE,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
     CONF_PV_POWER,
@@ -299,11 +302,13 @@ class Sources:
     price: str
     soc: str | None
     share: float = 1.0
+    battery: list[tuple[str, float]] = field(default_factory=list)  # (id, sign), hybrid systems
 
     @property
     def ids(self) -> set[str]:
         """All statistic ids."""
         ids = {e for e, _s in self.grid} | set(self.output) | set(self.charge) | set(self.pv)
+        ids |= {e for e, _s in self.battery}
         ids.add(self.price)
         if self.soc:
             ids.add(self.soc)
@@ -312,18 +317,19 @@ class Sources:
     @property
     def powers(self) -> set[str]:
         """Power sensors that can get stuck (price and state of charge may stand still)."""
-        return {e for e, _s in self.grid} | set(self.output) | set(self.charge) | set(self.pv)
+        return self.ids - {self.price, self.soc}
 
     @property
     def comparable(self) -> bool:
         """The battery's own flows are measured, so the demand without it is known."""
-        return bool(self.output and self.charge)
+        return bool((self.output and self.charge) or self.battery)
 
 
 def sources(options: Mapping[str, Any], price: str, soc: str | None, share: float) -> Sources:
     """Statistic ids from the planner's options."""
     grid = [(e, 1.0) for e in _entities(options.get(CONF_GRID_POWER))]
     grid += [(e, -1.0) for e in _entities(options.get(CONF_GRID_EXPORT_POWER))]
+    battery_sign = -1.0 if options.get(CONF_BATTERY_POWER_CHARGE_POSITIVE) else 1.0
     return Sources(
         grid=grid,
         output=_entities(options.get(CONF_PV_POWER)),
@@ -332,6 +338,7 @@ def sources(options: Mapping[str, Any], price: str, soc: str | None, share: floa
         price=price,
         soc=soc,
         share=share,
+        battery=[(e, battery_sign) for e in _entities(options.get(CONF_BATTERY_POWER))],
     )
 
 
@@ -387,18 +394,32 @@ def _total(values: Mapping[str, float], ids: list[str]) -> float | None:
     return sum(values[e] for e in ids)
 
 
+def _battery(values: Mapping[str, float], ids: list[tuple[str, float]]) -> float | None:
+    if any(e not in values for e, _s in ids):
+        return None
+    return sum(values[e] * sign for e, sign in ids)
+
+
+def _net(values: Mapping[str, float], src: Sources, grid: float) -> float | None:
+    """Demand without the battery: all PV, none of the battery's output or charging."""
+    parts = [
+        _total(values, src.output) if src.output else 0.0,
+        _total(values, src.pv) if src.pv else 0.0,
+        _total(values, src.charge) if src.charge else 0.0,
+        _battery(values, src.battery),
+    ]
+    if any(p is None for p in parts):
+        return None
+    output, pv, charge, battery = (p or 0.0 for p in parts)
+    return grid + output - pv - charge + battery
+
+
 def make_step(start: float, hours: float, values: Mapping[str, float], src: Sources) -> Step | None:
     """One step, or None when the grid or the price is missing."""
     if src.price not in values or any(e not in values for e, _s in src.grid):
         return None
     grid = sum(values[e] * sign for e, sign in src.grid) * src.share
-    net: float | None = None
-    output = _total(values, src.output)
-    charge = _total(values, src.charge)
-    pv = _total(values, src.pv) if src.pv else 0.0
-    if src.comparable and output is not None and charge is not None and pv is not None:
-        # Without the battery the house would get all PV and none of the battery's output.
-        net = grid + output - pv - charge
+    net = _net(values, src, grid) if src.comparable else None
     soc = values.get(src.soc) if src.soc else None
     return Step(start, hours, grid, net, values[src.price], None if soc is None else soc / 100)
 

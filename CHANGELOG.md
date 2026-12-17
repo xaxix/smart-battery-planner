@@ -9,6 +9,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   typische Automation gekostet hätte – in den günstigsten 10 % jedes Tages laden (so weit, wie der
   Sonnenstrom die Batterie nicht füllt), in den günstigsten 30 % nicht entladen. Darunter steht, um
   wie viel die Planung günstiger oder teurer war.
+- **Hybrid-Wechselrichter: Batterieleistung direkt eintragen:** Neues Feld *Batterieleistung
+  (Hybrid-Wechselrichter)* unter *Messung & Prognose → Erweitert* – für Systeme wie Sungrow, deren
+  Batterie nicht in der Wechselrichter-Ausgangsleistung steckt. Die Karte „Energiefluss“ zeigt dann auch
+  das Entladen, und Hausverbrauch, Ladestand-Schätzung und Bilanz rechnen die Batterie mit ein. Zählt der
+  Sensor beim Laden positiv, *Batterieleistung negativ beim Entladen* einschalten.
 
 ### Behoben
 - **Bilanz zeigte nach einem Geräte- oder WLAN-Ausfall falsche Kosten:** Blieb ein Messwert hängen

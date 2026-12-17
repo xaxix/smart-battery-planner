@@ -21,6 +21,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_POWER_CHARGE_POSITIVE,
     CONF_FEED_IN_PRICE,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
@@ -171,6 +173,8 @@ def _live_entities(c: SmartBatteryCoordinator) -> dict[str, Any]:
         "out": _entity_list(opts.get(CONF_PV_POWER)),
         "charge": _entity_list(opts.get(CONF_BATTERY_AC_CHARGE_POWER)),
         "pv": _entity_list(opts.get(CONF_PV_PRODUCTION)),
+        "battery": _entity_list(opts.get(CONF_BATTERY_POWER)),
+        "battery_sign": -1 if opts.get(CONF_BATTERY_POWER_CHARGE_POSITIVE) else 1,
         "price": _own_entity_id(c, "current_price"),
         "savings": _own_entity_id(c, "savings_today"),
     }
