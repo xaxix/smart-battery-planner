@@ -175,13 +175,16 @@ def test_sources_from_options() -> None:
         CONF_PV_POWER: ["sensor.out"],
         CONF_BATTERY_AC_CHARGE_POWER: "sensor.charge",
         CONF_PV_PRODUCTION: ["sensor.pv1", "sensor.pv2"],
+        "soc_entity": "sensor.bat",
+        "soc_fallback_entity": "sensor.ps",
     }
     src = balance.sources(options, "sensor.price", "sensor.soc", 0.5)
+    assert src.reach == ["sensor.bat", "sensor.ps"]
     assert src.grid == [("sensor.grid", 1.0), ("sensor.export", -1.0)]
     assert src.comparable and src.share == 0.5
     assert src.ids == {
         "sensor.grid", "sensor.export", "sensor.out", "sensor.charge",
-        "sensor.pv1", "sensor.pv2", "sensor.price", "sensor.soc",
+        "sensor.pv1", "sensor.pv2", "sensor.price", "sensor.soc", "sensor.bat", "sensor.ps",
     }  # fmt: skip
     assert not balance.sources({CONF_GRID_POWER: "sensor.grid"}, "p", None, 1.0).comparable
 
@@ -293,3 +296,45 @@ def test_frozen_power_values_are_left_out() -> None:
     }
     steps = build_steps({}, hourly, SRC)
     assert [s.start for s in steps] == [hour + 3600]  # the stuck hour is gone, price may stand
+
+
+def test_wear_counts_in_every_scenario() -> None:
+    """Each kWh a battery supplies costs the minimum price advantage."""
+    worn = BatteryParams(2.0, 0.0, 1.0, 1.0, 0.5, round_trip_efficiency=1.0, cycle_cost=0.05)
+    steps = [
+        Step(DAY, 1.0, 1.5, 0.5, 0.10, 0.0, discharged=0.0),  # real charges 1 kWh
+        Step(DAY + 3600, 1.0, 0.0, 0.5, 0.40, 0.5, discharged=0.5),
+        Step(DAY + 7200, 1.0, 0.0, 0.5, 0.40, 0.25, discharged=0.5),
+        Step(DAY + 10800, 1.0, 0.5, 0.5, 0.40, 0.0, discharged=0.0),
+    ]
+    plain = month_result(simulate(steps, PARAMS)["2026-12"], PARAMS)
+    result = month_result(simulate(steps, worn)["2026-12"], worn)
+    assert result["cost_actual"] == pytest.approx(plain["cost_actual"] + 0.05)  # 1 kWh out
+    rule_out = plain["saved_rule"] - result["saved_rule"]
+    assert rule_out == pytest.approx(0.05)  # the rule also supplied 1 kWh
+
+
+def test_unreachable_battery_hours_are_not_compared() -> None:
+    """Without a value from the battery's own SoC sensor an hour is only counted."""
+    src = Sources(
+        [("sensor.grid", 1.0)],
+        ["sensor.out"],
+        ["sensor.charge"],
+        [],
+        "sensor.price",
+        None,
+        reach=["sensor.bat_soc", "sensor.ps_soc"],
+    )
+    base = {"sensor.grid": 0.3, "sensor.out": 0.2, "sensor.charge": 0.0, "sensor.price": 0.3}
+    offline = make_step(DAY, 1.0, {**base, "sensor.ps_soc": 0.0}, src)
+    assert offline is not None and offline.offline and offline.net is None
+    via_fallback = make_step(DAY, 1.0, {**base, "sensor.ps_soc": 40.0}, src)
+    assert via_fallback is not None and via_fallback.net == pytest.approx(0.5)
+    assert via_fallback.discharged == pytest.approx(0.2)
+    online = make_step(DAY + 3600, 1.0, {**base, "sensor.bat_soc": 0.0}, src)
+    assert online is not None and not online.offline
+    months = simulate([offline, online], PARAMS)
+    result = month_result(months["2026-12"], PARAMS)
+    assert result["offline_hours"] == 1.0 and result["hours"] == 1.0
+    assert result["import"] == pytest.approx(0.6)  # still counted as energy
+    assert "sensor.bat_soc" in src.ids and "sensor.bat_soc" not in src.powers

@@ -516,7 +516,11 @@ aufzuheben. Die ersten drei Varianten sind nachgerechnet, nicht gemessen: Grundl
 gemessener Verbrauch, die PV-Erzeugung und die Leistung an den Mess-Steckdosen. Dafür braucht die
 Integration die *AC-Ladeleistung der Batterie* und die *Wechselrichter-Ausgangsleistung*.
 Stand ein Messwert eine Stunde oder länger still – etwa weil ein Gerät oder das WLAN ausgefallen war
-und Home Assistant den letzten Wert behalten hat –, bleibt diese Zeit in der Bilanz außen vor.
+und Home Assistant den letzten Wert behalten hat –, bleibt diese Zeit in der Bilanz außen vor. Genauso
+Stunden, in denen deine Batterie gar nicht erreichbar war (ihr Ladestand-Sensor meldet nichts): Dort
+hätten auch die nachgerechneten Batterien nichts tun können. Und jede kWh, die eine Batterie abgibt,
+kostet in allen Varianten den *Mindest-Preisvorteil* als Verschleiß – eine Variante, die viel mehr
+umsetzt, steht so nicht besser da, als sie ist.
 
 Darunter steht für jeden Monat, wie viel aus dem Netz und aus PV geladen, entladen und ins Netz
 eingespeist wurde und wie viel die Batterie gespart hat. Die Werte kommen aus der Langzeitstatistik

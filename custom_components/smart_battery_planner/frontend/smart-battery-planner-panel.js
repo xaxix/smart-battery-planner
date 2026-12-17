@@ -81,7 +81,8 @@ const TEXT = {
     balanceActual: "Mit Planung (tatsächlich)",
     balanceResult: "Die Batterie hat {saved} gespart, davon {gain} durch die Planung.",
     balanceBehind: "Die Batterie hat {saved} gespart – die Planung lag dabei {gain} hinter einer Batterie ohne Planung.",
-    balanceNote: "„Ohne Batterie“, „ohne Planung“ und „feste Regel“ sind nachgerechnet: mit deinem gemessenen Verbrauch, deiner PV-Erzeugung und denselben Preisen. Die feste Regel lädt in den günstigsten 10 % jedes Tages aus dem Netz – so weit, wie der Sonnenstrom der nächsten 24 Stunden die Batterie nicht füllt – und entlädt in den günstigsten 30 % nicht. Energie, die am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats. Zeiten, in denen ein Messwert eingefroren war (z. B. weil ein Gerät offline war), bleiben außen vor.",
+    balanceNote: "„Ohne Batterie“, „ohne Planung“ und „feste Regel“ sind nachgerechnet: mit deinem gemessenen Verbrauch, deiner PV-Erzeugung und denselben Preisen. Die feste Regel lädt in den günstigsten 10 % jedes Tages aus dem Netz – so weit, wie der Sonnenstrom der nächsten 24 Stunden die Batterie nicht füllt – und entlädt in den günstigsten 30 % nicht. Jede kWh, die eine Batterie abgibt, kostet zusätzlich den Mindest-Preisvorteil (Verschleiß) – wer mehr umsetzt, zahlt mehr. Energie, die am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats. Zeiten, in denen ein Messwert eingefroren war oder deine Batterie nicht erreichbar war, bleiben außen vor.",
+    balanceOffline: "{hours} Stunden, in denen deine Batterie nicht erreichbar war, sind nicht mitverglichen.",
     balanceNeeds: "Für den Vergleich mit „ohne Batterie“ und „ohne Planung“ braucht die Integration die AC-Ladeleistung der Batterie und die Wechselrichter-Ausgangsleistung (Einstellungen → Messung & Prognose).",
     balanceMonths: "Monate",
     balanceEmpty: "Noch keine Daten – die Bilanz entsteht aus der Langzeitstatistik von Home Assistant.",
@@ -267,7 +268,8 @@ const TEXT = {
     balanceActual: "With planning (actual)",
     balanceResult: "The battery saved {saved}, of which {gain} came from the planning.",
     balanceBehind: "The battery saved {saved} – the planning was {gain} behind a battery without planning.",
-    balanceNote: "“Without battery”, “without planning” and “fixed rule” are recalculated: with your measured consumption, your PV production and the same prices. The fixed rule charges from the grid in the cheapest 10 % of each day – as far as the solar power of the next 24 hours will not fill the battery – and does not discharge in the cheapest 30 %. Energy still in the battery at the end of a month counts at the month's average price. Times in which a reading was frozen (e.g. because a device was offline) are left out.",
+    balanceNote: "“Without battery”, “without planning” and “fixed rule” are recalculated: with your measured consumption, your PV production and the same prices. The fixed rule charges from the grid in the cheapest 10 % of each day – as far as the solar power of the next 24 hours will not fill the battery – and does not discharge in the cheapest 30 %. Each kWh a battery supplies also costs the minimum price advantage (wear) – the more it cycles, the more it pays. Energy still in the battery at the end of a month counts at the month's average price. Times in which a reading was frozen or your battery was not reachable are left out.",
+    balanceOffline: "{hours} hours in which your battery was not reachable are not compared.",
     balanceNeeds: "To compare with “without battery” and “without planning”, the integration needs the battery's AC charging power and the inverter output power (Settings → Measurement & forecast).",
     balanceMonths: "Months",
     balanceEmpty: "No data yet – the balance is built from Home Assistant's long-term statistics.",
@@ -918,6 +920,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       const ruleGain = sum("rule_gain");
       result += " " + fill(ruleGain >= 0 ? t.balanceRuleAhead : t.balanceRuleBehind, { gain: money(Math.abs(ruleGain), cur) });
     }
+    const offline = Math.round(sum("offline_hours"));
+    if (offline > 0) result += " " + fill(t.balanceOffline, { hours: offline });
     const since = this._monthName(compared[compared.length - 1].month);
     return `<div class="section"><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(fill(t.balanceSince, { since }))}</div>
       ${bars}<div class="bal-result">${esc(result)}</div><div class="muted">${esc(t.balanceNote)}</div></div>`;

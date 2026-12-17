@@ -24,6 +24,12 @@ A power sensor whose value stands still (not zero) for an hour or more is
 stuck - typically Home Assistant kept the last value of a device that had gone
 offline. Its periods are left out, so a frozen reading cannot fake costs.
 
+Wear counts in every scenario: each kWh a battery supplies costs the planner's
+minimum price advantage (``cycle_cost``), so a scenario that cycles more does
+not look better than it is. Hours in which the real battery was not reachable
+(its own state-of-charge sensors report nothing) are left out of the comparison:
+the simulated batteries could not have done anything there either.
+
 Energy that is still in a battery at the end of a month (compared with its
 start) is valued at that month's mean price, so a month that ends with a full
 battery is not counted as more expensive. The planned battery's content comes
@@ -56,6 +62,8 @@ from .const import (
     CONF_GRID_POWER,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
+    CONF_SOC_ENTITY,
+    CONF_SOC_FALLBACK,
 )
 from .planner import BatteryParams
 
@@ -81,6 +89,8 @@ class Step:
     net: float | None  # demand without battery; None when it cannot be derived
     price: float
     soc: float | None
+    discharged: float = 0.0  # kW the real battery supplied (for its wear)
+    offline: bool = False  # the real battery was not reachable
 
 
 @dataclass(slots=True)
@@ -97,6 +107,7 @@ class Month:
     cost_rule: float = 0.0
     price_sum: float = 0.0
     compared_hours: float = 0.0
+    offline_hours: float = 0.0  # real battery unreachable: not compared
     content: dict[str, float] = field(default_factory=dict)  # first/last content per scenario
     sums: dict[str, float] = field(default_factory=dict)
 
@@ -127,6 +138,7 @@ class SimpleBattery:
         self.max_discharge = params.max_discharge_kw or float("inf")
         self.standby_kw = params.standby_kw
         self.content = min(self.max_content, max(0.0, content))
+        self.supplied_kwh = 0.0  # for the wear
 
     def drain(self, hours: float) -> None:
         """The battery's own consumption, as measured for the real one."""
@@ -144,6 +156,7 @@ class SimpleBattery:
             return net_kw + charge
         supply = min(net_kw, self.max_discharge, max(0.0, self.content * self.eta / hours))
         self.content -= supply * hours / self.eta
+        self.supplied_kwh += supply * hours
         return net_kw - supply
 
 
@@ -224,29 +237,44 @@ def _count_energy(month: Month, step: Step) -> None:
 def simulate(steps: Sequence[Step], params: BatteryParams) -> dict[str, Month]:
     """Price the four scenarios per month (steps sorted by time)."""
     months: dict[str, Month] = {}
-    feed_in = params.feed_in_price
     ranks = price_ranks(steps)
     pv_ahead = coming_pv(steps)
     batteries: tuple[SimpleBattery, RuleBattery] | None = None
     for step, pv_kwh in zip(steps, pv_ahead, strict=True):
         month = months.setdefault(month_key(step.start), Month(month_key(step.start)))
-        real = _content(step.soc, params)
         _count_energy(month, step)
+        if step.offline:
+            month.offline_hours += step.hours
         if step.net is None:
             continue
         if batteries is None:
-            batteries = (SimpleBattery(params, real or 0.0), RuleBattery(params, real or 0.0))
-        simple, rule = batteries
-        h, p = step.hours, step.price
-        month.note_content(real, False, simple=simple.content, rule=rule.content)
-        month.compared_hours += h
-        month.cost_actual += _cost(step.grid, h, p, feed_in)
-        month.cost_none += _cost(step.net, h, p, feed_in)
-        month.cost_simple += _cost(simple.step(step.net, h), h, p, feed_in)
-        rule_grid = rule.rule_step(step.net, h, ranks.get(step.start, 1.0), pv_kwh)
-        month.cost_rule += _cost(rule_grid, h, p, feed_in)
-        month.note_content(real, True, simple=simple.content, rule=rule.content)
+            real = _content(step.soc, params) or 0.0
+            batteries = (SimpleBattery(params, real), RuleBattery(params, real))
+        _compare(month, step, batteries, params, (ranks.get(step.start, 1.0), pv_kwh))
     return months
+
+
+def _compare(
+    month: Month,
+    step: Step,
+    batteries: tuple[SimpleBattery, RuleBattery],
+    params: BatteryParams,
+    rule_inputs: tuple[float, float],
+) -> None:
+    """Price one step in all scenarios, wear included."""
+    simple, rule = batteries
+    h, p, feed_in, wear = step.hours, step.price, params.feed_in_price, params.cycle_cost
+    real = _content(step.soc, params)
+    month.note_content(real, False, simple=simple.content, rule=rule.content)
+    supplied = (simple.supplied_kwh, rule.supplied_kwh)
+    month.compared_hours += h
+    month.cost_actual += _cost(step.grid, h, p, feed_in) + step.discharged * h * wear
+    month.cost_none += _cost(step.net or 0.0, h, p, feed_in)
+    month.cost_simple += _cost(simple.step(step.net or 0.0, h), h, p, feed_in)
+    month.cost_rule += _cost(rule.rule_step(step.net or 0.0, h, *rule_inputs), h, p, feed_in)
+    month.cost_simple += (simple.supplied_kwh - supplied[0]) * wear
+    month.cost_rule += (rule.supplied_kwh - supplied[1]) * wear
+    month.note_content(real, True, simple=simple.content, rule=rule.content)
 
 
 def _content(soc: float | None, params: BatteryParams) -> float | None:
@@ -281,6 +309,7 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
         "saved_rule": round(month.cost_none - rule, 2),
         "planning_gain": round(simple - actual, 2),
         "rule_gain": round(rule - actual, 2),
+        "offline_hours": round(month.offline_hours, 1),
     }
     return result
 
@@ -310,12 +339,13 @@ class Sources:
     soc: str | None
     share: float = 1.0
     battery: list[tuple[str, float]] = field(default_factory=list)  # (id, sign), hybrid systems
+    reach: list[str] = field(default_factory=list)  # battery SoC sensors: reachable?
 
     @property
     def ids(self) -> set[str]:
         """All statistic ids."""
         ids = {e for e, _s in self.grid} | set(self.output) | set(self.charge) | set(self.pv)
-        ids |= {e for e, _s in self.battery}
+        ids |= {e for e, _s in self.battery} | set(self.reach)
         ids.add(self.price)
         if self.soc:
             ids.add(self.soc)
@@ -324,7 +354,7 @@ class Sources:
     @property
     def powers(self) -> set[str]:
         """Power sensors that can get stuck (price and state of charge may stand still)."""
-        return self.ids - {self.price, self.soc}
+        return self.ids - {self.price, self.soc} - set(self.reach)
 
     @property
     def comparable(self) -> bool:
@@ -346,6 +376,7 @@ def sources(options: Mapping[str, Any], price: str, soc: str | None, share: floa
         soc=soc,
         share=share,
         battery=[(e, battery_sign) for e in _entities(options.get(CONF_BATTERY_POWER))],
+        reach=_entities(options.get(CONF_SOC_ENTITY)) + _entities(options.get(CONF_SOC_FALLBACK)),
     )
 
 
@@ -407,8 +438,8 @@ def _battery(values: Mapping[str, float], ids: list[tuple[str, float]]) -> float
     return sum(values[e] * sign for e, sign in ids)
 
 
-def _net(values: Mapping[str, float], src: Sources, grid: float) -> float | None:
-    """Demand without the battery: all PV, none of the battery's output or charging."""
+def _flows(values: Mapping[str, float], src: Sources, grid: float) -> tuple[float, float] | None:
+    """Demand without the battery (all PV, none of the battery's flows) and its output."""
     parts = [
         _total(values, src.output) if src.output else 0.0,
         _total(values, src.pv) if src.pv else 0.0,
@@ -418,7 +449,16 @@ def _net(values: Mapping[str, float], src: Sources, grid: float) -> float | None
     if any(p is None for p in parts):
         return None
     output, pv, charge, battery = (p or 0.0 for p in parts)
-    return grid + output - pv - charge + battery
+    supplied = max(0.0, output - pv) + max(0.0, battery)
+    return grid + output - pv - charge + battery, supplied
+
+
+def _reachable(values: Mapping[str, float], src: Sources) -> bool:
+    """The battery's own state-of-charge sensor (or a non-zero fallback) reported."""
+    if not src.reach:
+        return True
+    main, *fallbacks = src.reach
+    return main in values or any(values.get(e, 0.0) > 0 for e in fallbacks)
 
 
 def make_step(start: float, hours: float, values: Mapping[str, float], src: Sources) -> Step | None:
@@ -426,9 +466,15 @@ def make_step(start: float, hours: float, values: Mapping[str, float], src: Sour
     if src.price not in values or any(e not in values for e, _s in src.grid):
         return None
     grid = sum(values[e] * sign for e, sign in src.grid) * src.share
-    net = _net(values, src, grid) if src.comparable else None
     soc = values.get(src.soc) if src.soc else None
-    return Step(start, hours, grid, net, values[src.price], None if soc is None else soc / 100)
+    step = Step(start, hours, grid, None, values[src.price], None if soc is None else soc / 100)
+    if not src.comparable:
+        return step
+    if not _reachable(values, src):
+        step.offline = True
+    elif flows := _flows(values, src, grid):
+        step.net, step.discharged = flows
+    return step
 
 
 def build_steps(
