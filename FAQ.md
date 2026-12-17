@@ -808,10 +808,15 @@ nicht mitzählen. Ohne Steckdosen nutzt sie die Energiezähler der Batterie.
   Bei 100 % fehlt nur noch, dass die Batterie wieder auf den Ladestand vom Beginn kommt.
 - Bis zum dritten Messwert plant die Integration mit dem eingetragenen Wirkungsgrad, danach mit dem
   Median der letzten fünf Messungen.
-- Einzelne Messungen können deutlich niedriger ausfallen, wenn die Batterie langsam über ein bis zwei
-  Tage entlädt: Wechselrichter arbeiten bei kleiner Leistung ungünstiger, und der Eigenverbrauch der
-  Geräte (bei EcoFlow Delta und PowerStream zusammen oft 10–15 W) zählt mit. Der Median fängt solche
-  Ausreißer ab.
+- Einzelne Messungen können niedriger ausfallen, wenn die Batterie langsam über ein bis zwei Tage
+  entlädt: Wechselrichter arbeiten bei kleiner Leistung ungünstiger. Der Median fängt solche Ausreißer ab.
+- **Eigenverbrauch:** Batterie und Wechselrichter ziehen auch im Leerlauf ein paar Watt (bei EcoFlow
+  Delta und PowerStream zusammen oft 10–20 W). Die Integration misst das getrennt – wie viel Ladestand
+  die Batterie verliert, während sie weder lädt noch einspeist und keine Sonne scheint – und zeigt es in
+  der *Diagnose* unter *Wirkungsgrad*. Der Eigenverbrauch zählt dann nicht mehr zum Wirkungsgrad,
+  sondern wird als fester Verbrauch eingeplant. Für den ersten Wert braucht sie rund 12 Stunden
+  Leerlauf, meist zwei bis drei Nächte. Messwerte des Wirkungsgrads von vorher enthalten den
+  Eigenverbrauch noch; wer sie loswerden will, misst danach den Wirkungsgrad neu (Tipp unten).
 
 ### Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0
 

@@ -196,22 +196,23 @@ def test_computed_checks_flag_stale_counter() -> None:
     checks = _computed_checks(_coordinator(options=options, data=data, counter_seen=(since, 0.5)))
     assert _ids(checks) == [
         "eff_learning",
+        "standby_learning",
         "counter_stale",
         "stored_mismatch",
         "savings",
         "forecast_24h",
     ]
-    stale = checks[1]
+    stale = checks[2]
     assert stale["params"]["entity"] == "sensor.charge" and stale["params"]["soc_to"] == 80
-    assert checks[2]["params"]["content"] == 3.2  # 0.8 * 4 kWh, nothing booked in the pools
+    assert checks[3]["params"]["content"] == 3.2  # 0.8 * 4 kWh, nothing booked in the pools
     assert checks[-1]["params"] == {"load": 3.2, "pv": 1.1}
 
 
 def test_computed_checks_without_reference_or_data() -> None:
     options = {CONF_CHARGE_ENERGY: "sensor.charge", CONF_DISCHARGE_ENERGY: "sensor.discharge"}
     checks = _computed_checks(_coordinator(options=options))
-    assert _ids(checks) == ["eff_learning", "stored_empty", "savings"]
-    assert checks[1]["params"]["content"] is None
+    assert _ids(checks) == ["eff_learning", "standby_learning", "stored_empty", "savings"]
+    assert checks[2]["params"]["content"] is None
 
 
 async def test_history_checks_from_statistics(hass: HomeAssistant, monkeypatch) -> None:

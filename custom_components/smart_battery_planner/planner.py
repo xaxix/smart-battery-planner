@@ -54,6 +54,7 @@ class BatteryParams:
     round_trip_efficiency: float  # 0..1
     cycle_cost: float = 0.0  # currency / kWh discharged
     feed_in_price: float = 0.0  # currency / kWh exported
+    standby_kw: float = 0.0  # the battery's own consumption, drawn around the clock
 
     @property
     def eta(self) -> float:
@@ -187,7 +188,8 @@ def _simulate(
         batt_out = min(deficit, max_out, available)
         grid_import -= batt_out
 
-    soc_next = stored + batt_in * eta - batt_out / eta
+    standby = params.standby_kw * hours if stored > e_min else 0.0
+    soc_next = stored + batt_in * eta - batt_out / eta - standby
     soc_next = min(e_max, max(min(e_min, stored), soc_next))
     cost = (
         grid_import * slot.price - grid_export * params.feed_in_price + batt_out * params.cycle_cost

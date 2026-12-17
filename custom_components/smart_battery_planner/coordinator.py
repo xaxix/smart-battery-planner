@@ -132,6 +132,7 @@ from .sources import (
     current_price,
     parse_price_attributes,
 )
+from .standby import MAX_STEP_HOURS as STANDBY_MAX_STEP_H
 from .tracker import EfficiencyEstimator, SavingsTracker
 from .wake import WakeMonitor
 
@@ -246,6 +247,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if has_charge and has_output:
             self._ac_meter = AcMeter()
         self._soc_anchor: tuple[str, datetime] | None = None
+        self._standby_time: datetime | None = None
         if self.options.get(CONF_SOC_ESTIMATE, True) and (has_charge or has_output):
             self._estimator = SocEstimator(
                 float(self.options.get(CONF_CAPACITY_KWH, 0) or 0),
@@ -687,6 +689,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             round_trip_efficiency=self.efficiency,
             cycle_cost=float(opts.get(CONF_CYCLE_COST, DEFAULT_CYCLE_COST)) / 100,
             feed_in_price=float(opts.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100,
+            standby_kw=self.standby_kw,
         )
 
     @property
@@ -945,7 +948,40 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return flags
         return [a or b for a, b in zip(flags, extra, strict=True)]
 
+    def _measure_standby(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
+        """Measure the idle drain; on the AC side it counts as battery output."""
+        holding = self.controller.last_action is Action.HOLD
+        charge = self.charging_w()
+        output = self.output_w()
+        pv = self._pv_production() or 0.0
+        battery_out = None if output is None else max(0.0, output - pv)
+        self.tracker.standby.update(
+            now.timestamp(),
+            data.soc if data.soc_source in ("sensor", "fallback") else None,
+            params.capacity_kwh,
+            charge_w=charge if charge is not None else (0.0 if holding else None),
+            output_w=battery_out if battery_out is not None else (0.0 if holding else None),
+            pv_w=pv,
+        )
+        last, self._standby_time = self._standby_time, now
+        watts = self.tracker.standby.watts
+        if self._ac_meter is None or watts is None or last is None:
+            return
+        hours = min(STANDBY_MAX_STEP_H, (now - last).total_seconds() / 3600)
+        soc = data.soc if data.soc_source != "assumed" else None
+        if hours > 0 and soc is not None and soc > params.min_soc + 0.01:
+            self.tracker.add_ac(0.0, watts / 1000 * hours * params.eta, 0.0)
+
+    @property
+    def standby_kw(self) -> float:
+        """Measured standby consumption used for planning (kW, 0 if not measured)."""
+        watts = self.tracker.standby.watts
+        if watts is None or not self.options.get(CONF_USE_MEASURED_EFFICIENCY, True):
+            return 0.0
+        return watts / 1000
+
     def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
+        self._measure_standby(data, params, dt_util.utcnow())
         charged = self._sum_states(self.options.get(CONF_CHARGE_ENERGY))
         if charged is not None and charged != self._counter_value:
             # Time and SoC of the last change of the battery's own counter (diagnosis,

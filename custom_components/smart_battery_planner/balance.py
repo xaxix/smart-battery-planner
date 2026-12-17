@@ -125,12 +125,18 @@ class SimpleBattery:
         self.max_content = max(0.0, (params.max_soc - params.min_soc) * params.capacity_kwh)
         self.max_charge = params.max_charge_kw or float("inf")
         self.max_discharge = params.max_discharge_kw or float("inf")
+        self.standby_kw = params.standby_kw
         self.content = min(self.max_content, max(0.0, content))
+
+    def drain(self, hours: float) -> None:
+        """The battery's own consumption, as measured for the real one."""
+        self.content = max(0.0, self.content - self.standby_kw * hours)
 
     def step(self, net_kw: float, hours: float) -> float:
         """Grid exchange (kW) for a net demand ``net_kw`` over ``hours``."""
         if hours <= 0:
             return net_kw
+        self.drain(hours)
         if net_kw < 0:  # surplus: store what fits
             room = (self.max_content - self.content) / self.eta / hours
             charge = min(-net_kw, self.max_charge, max(0.0, room))
@@ -148,6 +154,7 @@ class RuleBattery(SimpleBattery):
         """Grid exchange for a step whose price ranks ``rank`` (0 = cheapest) in its day."""
         if rank >= RULE_HOLD or hours <= 0:
             return self.step(net_kw, hours)
+        self.drain(hours)
         target = self.max_content - pv_kwh * self.eta
         charge = 0.0
         if rank < RULE_CHARGE and self.content < target:

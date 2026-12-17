@@ -41,6 +41,7 @@ from .const import (
 from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
 from .sources import pv_forecast_entries
+from .standby import MIN_HOURS as STANDBY_MIN_HOURS, StandbyMeter
 from .tracker import MIN_THROUGHPUT_FRACTION, SAMPLES_NEEDED, SAMPLES_WINDOW, SavingsTracker
 
 if TYPE_CHECKING:
@@ -454,6 +455,26 @@ def efficiency_check(
     return _check("efficiency", "eff_ok", "ok", **params)
 
 
+def standby_check(meter: StandbyMeter) -> Check:
+    """The battery's own consumption while idle: measured, or how far the measurement is."""
+    watts = meter.watts
+    if watts is None:
+        return _check(
+            "efficiency",
+            "standby_learning",
+            "info",
+            hours=round(meter.hours, 1),
+            needed=round(STANDBY_MIN_HOURS),
+        )
+    return _check(
+        "efficiency",
+        "standby_ok",
+        "ok",
+        watts=round(watts),
+        kwh_day=round(watts * 24 / 1000, 2),
+    )
+
+
 def stored_check(tracker: SavingsTracker, content: float | None, capacity: float) -> Check:
     """Cost of stored energy: what it is made of, and does it match the SoC?"""
     pool = tracker.grid_pool_kwh + tracker.pv_pool_kwh
@@ -503,7 +524,8 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
             counters,
             params.capacity_kwh,
             ac=bool(options.get(CONF_BATTERY_AC_CHARGE_POWER) and options.get(CONF_PV_POWER)),
-        )
+        ),
+        standby_check(tracker.standby),
     ]
     if counters:
         seen = coordinator.counter_seen

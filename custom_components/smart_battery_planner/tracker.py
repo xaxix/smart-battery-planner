@@ -29,6 +29,8 @@ from datetime import date
 from statistics import median
 from typing import Any, Protocol
 
+from .standby import StandbyMeter
+
 MIN_THROUGHPUT_FRACTION = 0.5  # of usable capacity, for an efficiency sample
 MAX_SAMPLES = 10
 # Planning uses the measured efficiency from this many samples on: the median of the
@@ -160,8 +162,10 @@ class SavingsTracker:
     anchors_version: int = 0
     initialized: bool = False
     # Energy measured on the AC side (smart plugs): charged in, battery out, PV (kWh).
+    # "Out" also holds the measured standby consumption, so the efficiency leaves it out.
     ac_totals: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
     efficiency: EfficiencyEstimator = field(default_factory=EfficiencyEstimator)
+    standby: StandbyMeter = field(default_factory=StandbyMeter)
 
     @property
     def savings_total(self) -> float:
@@ -453,6 +457,7 @@ class SavingsTracker:
             progress=float(eff_data.get("progress", 0.0)) if fresh_anchors else 0.0,
         )
         known["anchors_version"] = 1
+        known["standby"] = StandbyMeter.from_dict(data.get("standby"))
         return cls(**known)
 
 

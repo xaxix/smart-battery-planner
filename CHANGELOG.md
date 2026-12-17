@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.15] – 2026-12-17
+
+### Geändert
+- **Eigenverbrauch der Batterie wird getrennt gemessen – realistischerer Wirkungsgrad:** Batterie und
+  Wechselrichter ziehen auch im Leerlauf ein paar Watt. Bisher zählte das zum Wirkungsgrad, der dadurch
+  vor allem im Winter sehr niedrig ausfiel (z. B. unter 70 %), und die Planung lud zu zurückhaltend.
+  Jetzt misst die Integration diesen Eigenverbrauch, während die Batterie weder lädt noch einspeist,
+  plant ihn als festen Verbrauch ein und lässt ihn beim Wirkungsgrad außen vor. Den Wert siehst du in der
+  *Diagnose* unter *Wirkungsgrad*. Tipp: Sobald er dort erscheint, unter *Diagnose* den Wirkungsgrad neu
+  messen – ältere Messungen enthalten den Eigenverbrauch noch.
+
 ## [1.3.14] – 2026-12-17
 
 ### Neu

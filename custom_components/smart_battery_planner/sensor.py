@@ -300,6 +300,7 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
             "samples_needed": SAMPLES_NEEDED,
             "window": SAMPLES_WINDOW,
             "progress": round(c.tracker.efficiency.progress * 100),
+            "standby_w": (None if (watts := c.tracker.standby.watts) is None else round(watts, 1)),
         },
     ),
     SmartBatterySensorDescription(
