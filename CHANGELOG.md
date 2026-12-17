@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.14] – 2026-12-16
+## [1.3.14] – 2026-12-17
 
 ### Neu
 - **Bilanz: Vergleich mit einer festen Preis-Regel:** Der Reiter *Bilanz* zeigt zusätzlich, was eine
