@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.16] – 2026-12-17
+## [1.3.16] – 2026-12-18
 
 ### Geändert
 - **Fairerer Vergleich in der Bilanz:** Jede kWh, die eine Batterie abgibt, kostet jetzt in allen
