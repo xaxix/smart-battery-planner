@@ -226,6 +226,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
+        self.balance_months: dict[str, Any] = {}  # closed months of the balance (persisted)
         self.last_full: datetime | None = None  # last time the battery was full (calibration)
         # Charge power the battery really takes while its power setting cannot be changed
         # (device offline): it charges with its last stored setting, the plan uses that.
@@ -274,6 +275,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             if self._estimator is not None and dt_util.utcnow() - when <= SOC_STALE_MAX:
                 self._estimator.reset(float(value), when)
         self.last_full = dt_util.parse_datetime(str(stored.get("last_full") or ""))
+        balance_months = stored.get("balance_months")
+        self.balance_months = dict(balance_months) if isinstance(balance_months, dict) else {}
         try:
             self.mode = Mode(stored.get("mode", Mode.AUTO))
         except ValueError:
@@ -439,6 +442,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         }
         if self.last_full is not None:
             data["last_full"] = self.last_full.isoformat()
+        if self.balance_months:
+            data["balance_months"] = self.balance_months
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
         if self._counter_value is not None:
@@ -449,6 +454,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 "soc": seen[1] if seen else None,
             }
         return data
+
+    def store_balance_months(self, cache: dict[str, Any]) -> None:
+        """Keep the closed months of the balance (saved with the other state)."""
+        if cache != self.balance_months:
+            self.balance_months = cache
+            self._schedule_save()
 
     def _schedule_save(self) -> None:
         self._store.async_delay_save(self._serialize, STORAGE_SAVE_DELAY)
@@ -482,6 +493,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.tracker.efficiency = EfficiencyEstimator()
         self._schedule_save()
         self.async_update_listeners()
+
+    async def async_reset_balance(self) -> None:
+        """Compute the balance from scratch (e.g. after corrected statistics)."""
+        self.balance_months = {}
+        self.balance_cache = None
+        self._schedule_save()
 
     async def async_reset_pv_learning(self) -> None:
         """Compare the PV forecast with the production from scratch."""

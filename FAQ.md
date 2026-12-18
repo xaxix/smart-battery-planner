@@ -522,6 +522,12 @@ hätten auch die nachgerechneten Batterien nichts tun können. Und jede kWh, die
 kostet in allen Varianten den *Mindest-Preisvorteil* als Verschleiß – eine Variante, die viel mehr
 umsetzt, steht so nicht besser da, als sie ist.
 
+Abgeschlossene Monate rechnet die Integration nur einmal und merkt sie sich; beim Öffnen rechnet sie nur
+den laufenden Monat neu. Ändert sich eine Einstellung, die die Bilanz beeinflusst (Sensoren, Grenzen der
+Batterie, Mindest-Preisvorteil, Einspeisevergütung), rechnet sie alles neu. Wurden alte Werte in der
+Langzeitstatistik korrigiert, setzt der Knopf **„Bilanz neu berechnen“** unter der Tabelle die
+gespeicherten Monate zurück.
+
 Darunter steht für jeden Monat, wie viel aus dem Netz und aus PV geladen, entladen und ins Netz
 eingespeist wurde und wie viel die Batterie gespart hat. Die Werte kommen aus der Langzeitstatistik
 von Home Assistant, reichen also bis zur Einrichtung der Integration zurück. Die Ersparnis in der

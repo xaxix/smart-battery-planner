@@ -152,17 +152,12 @@ def test_build_steps_prefers_five_minute_values() -> None:
 
 def test_add_sums_and_month_bounds() -> None:
     """Monthly changes of the planner's sensors land in their local month."""
-    months: dict[str, Month] = {}
+    rows: dict[str, dict] = {}
     start = dt_util.as_utc(datetime(2026, 11, 1, tzinfo=dt_util.get_default_time_zone()))
     changes = {"sensor.cg": [{"start": start, "change": 1.5}, {"start": start, "change": None}]}
-    add_sums(months, changes, {"charged_grid": "sensor.cg", "savings_pv": "sensor.none"})
-    assert months["2026-11"].sums == {"charged_grid": 1.5}
-    assert month_result(months["2026-11"], PARAMS) == {
-        "month": "2026-11",
-        "import": 0,
-        "export": 0,
-        "charged_grid": 1.5,
-    }
+    add_sums(rows, changes, {"charged_grid": "sensor.cg", "savings_pv": "sensor.none"})
+    assert rows == {"2026-11": {"month": "2026-11", "import": 0, "export": 0, "charged_grid": 1.5}}
+    assert month_result(Month("2026-11"), PARAMS) == {"month": "2026-11", "import": 0, "export": 0}
     first = first_month(datetime(2026, 3, 15, 10, tzinfo=UTC))
     assert (first.year, first.month, first.day, first.hour) == (2025, 4, 1, 0)
 
@@ -219,6 +214,38 @@ async def test_websocket_balance(
     assert calls == ["hour", "5minute", "month"]
     assert (await _call(client, entry.entry_id))["result"] == result
     assert len(calls) == 3  # second answer from the cache
+    coordinator = entry.runtime_data
+    stored = coordinator.balance_months
+    assert stored["key"] and len(stored["months"]) == 1 and stored["state"] == {}  # no comparison
+
+    # Closed months come from the stored cache: only the running month is read.
+    month = dt_util.now().strftime("%Y-%m")
+    previous = balance.first_month(dt_util.now(), 1).strftime("%Y-%m")
+    coordinator.balance_months = {
+        **stored,
+        "state": {"after": previous, "simple": 0.0, "rule": 0.0},
+        "months": {previous: {"month": previous, "import": 9.0, "export": 0.0}},
+    }
+    starts = []
+
+    def counting(_hass, start, end, ids, period, units, types):
+        starts.append((period, start))
+        return {}
+
+    monkeypatch.setattr(balance, "statistics_during_period", counting)
+    coordinator.balance_cache = None
+    response = await _call(client, entry.entry_id)
+    assert [m["month"] for m in response["result"]["months"]] == [previous]
+    assert response["result"]["months"][0]["import"] == 9.0
+    hour_start = dict(starts)["hour"]
+    assert hour_start == dt_util.as_utc(balance.first_month(dt_util.now(), 0))  # this month
+    assert month == dt_util.as_local(hour_start).strftime("%Y-%m")
+    client2 = await hass_ws_client(hass)
+    await client2.send_json_auto_id(
+        {"type": f"{DOMAIN}/reset", "entry_id": entry.entry_id, "what": "balance"}
+    )
+    assert (await client2.receive_json())["success"]
+    assert coordinator.balance_months == {} and coordinator.balance_cache is None
 
     def broken(*_args):
         raise RuntimeError("recorder gone")
@@ -338,3 +365,47 @@ def test_unreachable_battery_hours_are_not_compared() -> None:
     assert result["offline_hours"] == 1.0 and result["hours"] == 1.0
     assert result["import"] == pytest.approx(0.6)  # still counted as energy
     assert "sensor.bat_soc" in src.ids and "sensor.bat_soc" not in src.powers
+
+
+def test_cache_resumes_after_closed_months() -> None:
+    """Closed months are kept with the simulated contents after them; settings drop them."""
+    now = datetime(2026, 12, 18, 12, tzinfo=dt_util.get_default_time_zone())
+    key = balance.cache_key(PARAMS, SRC)
+    assert key == balance.cache_key(PARAMS, SRC) and key != balance.cache_key(
+        BatteryParams(3.0, 0.0, 1.0, 1.0, 0.5, 1.0), SRC
+    )
+    fresh = balance.resume_point(None, key, now)
+    assert fresh.rows == {} and fresh.contents is None
+    assert (fresh.start.year, fresh.start.month) == (2026, 1)
+    cache = {
+        "key": key,
+        "months": {"2026-10": {"month": "2026-10"}, "2026-11": {"month": "2026-11"}},
+        "state": {"after": "2026-11", "simple": 0.5, "rule": 1.5},
+    }
+    resume = balance.resume_point(cache, key, now)
+    assert set(resume.rows) == {"2026-10", "2026-11"} and resume.contents == (0.5, 1.5)
+    assert (resume.start.month, resume.start.day, resume.start.hour) == (12, 1, 0)
+    assert balance.resume_point(cache, "other", now).rows == {}
+    stale = {**cache, "state": {"after": "2026-12"}}
+    assert balance.resume_point(stale, key, now).rows == {}  # running month is never cached
+    january = datetime(2027, 1, 3, tzinfo=dt_util.get_default_time_zone())
+    assert balance.month_after("2026-12", january).month == 1
+
+    # The month that just closed joins the cache, the running one does not.
+    steps = [
+        Step(datetime(2026, 12, 31, 22, tzinfo=UTC).timestamp(), 1.0, 0.0, 0.5, 0.3, None),
+        Step(datetime(2027, 1, 2, 12, tzinfo=UTC).timestamp(), 1.0, 0.0, 0.5, 0.3, None),
+    ]
+    months = simulate(steps, PARAMS, (1.0, 2.0))
+    # the simple battery supplies the house, the rule holds in its cheapest hour of the day
+    assert months["2026-12"].sim_end == (pytest.approx(0.5), pytest.approx(2.0))
+    results = {m: month_result(month, PARAMS) for m, month in months.items()}
+    resumed = balance.resume_point(
+        {**cache, "state": {"after": "2026-11", "simple": 1.0, "rule": 2.0}}, key, january
+    )
+    updated = balance.new_cache(key, resumed, months, results, january)
+    assert set(updated["months"]) == {"2026-10", "2026-11", "2026-12"}
+    assert updated["state"]["after"] == "2026-12"
+    assert updated["state"]["simple"] == pytest.approx(0.5)
+    kept = balance.new_cache(key, resumed, {}, {}, january)
+    assert kept["state"] == {"after": "2026-11", "simple": 1.0, "rule": 2.0}

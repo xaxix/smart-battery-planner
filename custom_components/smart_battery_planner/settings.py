@@ -481,6 +481,7 @@ RESETS = {
     "savings": "async_reset_savings",
     "efficiency": "async_reset_efficiency",
     "pv_learning": "async_reset_pv_learning",
+    "balance": "async_reset_balance",
 }
 
 
@@ -536,9 +537,12 @@ async def ws_balance(
         if (entity_id := _entity_id(hass, entry, "sensor", key))
     }
     try:
-        result = await balance.async_balance(hass, coordinator.battery_params(), src, sums)
+        result, months = await balance.async_balance(
+            hass, coordinator.battery_params(), src, sums, coordinator.balance_months
+        )
     except Exception as err:  # noqa: BLE001 - the recorder may be unavailable
         connection.send_error(msg["id"], "unavailable", str(err))
         return
+    coordinator.store_balance_months(months)
     coordinator.balance_cache = (dt_util.utcnow(), result)
     connection.send_result(msg["id"], result)

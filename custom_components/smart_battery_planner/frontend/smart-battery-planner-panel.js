@@ -94,6 +94,7 @@ const TEXT = {
       money: ["savings", "Ersparnis zurücksetzen", "Ersparnis gesamt, heute, durch günstiges Laden und durch PV auf 0 setzen? Die gespeicherte Energie und ihre Kosten bleiben."],
       efficiency: ["efficiency", "Wirkungsgrad neu messen", "Alle bisherigen Messungen des Wirkungsgrads verwerfen? Bis zu neuen Messungen plant die Integration mit dem eingestellten Wert."],
       pv: ["pv_learning", "PV-Prognose neu abgleichen", "Den bisherigen Abgleich der PV-Prognose verwerfen? Die automatische Anpassung startet nach 7 Tagen mit Messwerten neu."],
+      balance: ["balance", "Bilanz neu berechnen", "Die gespeicherten Monate der Bilanz verwerfen und alles neu aus der Langzeitstatistik berechnen? Das dauert einmal etwas länger."],
     },
     resetDone: "Erledigt.",
     yes: "an",
@@ -281,6 +282,7 @@ const TEXT = {
       money: ["savings", "Reset savings", "Set savings total, today, by cheap charging and by PV to 0? The stored energy and its cost stay."],
       efficiency: ["efficiency", "Measure efficiency anew", "Discard all efficiency measurements so far? Until new ones exist, planning uses the configured value."],
       pv: ["pv_learning", "Compare PV forecast anew", "Discard the PV forecast comparison so far? The automatic adjustment starts again after 7 days with measurements."],
+      balance: ["balance", "Recalculate balance", "Discard the stored months of the balance and calculate everything anew from the long-term statistics? This takes a little longer once."],
     },
     resetDone: "Done.",
     yes: "on",
@@ -682,6 +684,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .check span { min-width: 0; overflow-wrap: anywhere; }
         .reset-row { display: flex; gap: 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--divider-color); }
         .reset-row .muted { margin: 0; }
+        .bal-actions { margin: 12px 0 0; }
+        .bal-actions .reset-row { border-top: 0; padding-top: 0; }
         .check.ok ha-icon { color: var(--success-color, #43a047); }
         .check.info ha-icon { color: var(--info-color, #039be5); }
         .check.warn ha-icon { color: var(--warning-color, #ffa600); }
@@ -893,7 +897,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       main.innerHTML = `<div class="hint"><span>${esc(t.balanceEmpty)}</span></div>`;
       return;
     }
-    main.innerHTML = this._balanceSummary(months, comparable) + `<div class="table-wrap">${this._balanceTable(months)}</div>`;
+    main.innerHTML = this._balanceSummary(months, comparable) + `<div class="table-wrap">${this._balanceTable(months)}</div>`
+      + `<div class="bal-actions">${this._resetButton("balance")}</div>`;
+    main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
   }
 
   _monthName(key, long = true) {
@@ -956,6 +962,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     button.disabled = true;
     await this._hass.callWS({ type: `${DOMAIN}/reset`, entry_id: this._entryId, what });
     button.nextElementSibling.textContent = this._t.resetDone;
+    if (button.dataset.group === "balance") {
+      this._balance = null;
+      setTimeout(() => this._renderBalance(main), 800);
+      return;
+    }
     this._diagnosis = null;
     setTimeout(() => this._renderDiagnose(main), 800);
   }

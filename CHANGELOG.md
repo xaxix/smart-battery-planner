@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.17] – 2026-12-18
+
+### Geändert
+- **Bilanz öffnet schneller – und bleibt schnell:** Abgeschlossene Monate rechnet die Integration nur noch
+  einmal und merkt sich das Ergebnis, auch über Neustarts hinweg. Beim Öffnen wird nur der laufende Monat
+  neu gerechnet, so wird die Bilanz mit der Zeit nicht langsamer. Ändern sich Einstellungen, die die
+  Bilanz beeinflussen, rechnet sie alles neu; nach korrigierten alten Werten hilft der neue Knopf
+  **„Bilanz neu berechnen“** unter der Tabelle.
+
 ## [1.3.16] – 2026-12-18
 
 ### Geändert
