@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.18] – 2026-12-19
+
+### Behoben
+- **Batterie entlud nach einem Neustart stundenlang, obwohl der Plan „Halten“ zeigte:** Nach einem
+  Neustart von Home Assistant zeigen Cloud-Geräte wie der EcoFlow PowerStream ihre Entladeleistung oft
+  als „unbekannt“, bis sie sich ändert – und die Integration hat solche Einstellungen bisher nicht
+  angefasst. Das Gerät speiste so mit dem alten Wert weiter (z. B. 212 W über 13 Stunden). Jetzt schreibt
+  die Integration den Sollwert auch bei „unbekannt“ (höchstens alle 5 Minuten), bis das Gerät antwortet.
+
 ## [1.3.17] – 2026-12-18
 
 ### Geändert

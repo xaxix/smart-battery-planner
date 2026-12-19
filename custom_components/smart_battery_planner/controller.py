@@ -44,6 +44,10 @@ _LOGGER = logging.getLogger(__name__)
 REGULATION_DEADBAND_W = 20
 REGULATION_IMPORT_BIAS_W = 10  # aim for a tiny grid import instead of export
 MAX_RESPECTED_STEP = 10  # coarser number steps are treated as UI hints (see _async_number)
+# An entity whose value is "unknown" is there, its integration just has no value yet (cloud
+# devices report a setting only when it changes, e.g. after a restart). Writing the target is
+# the only way out; it is retried at this interval at most.
+UNKNOWN_RETRY_S = 300
 
 
 class BatteryController:
@@ -257,18 +261,23 @@ class BatteryController:
         except ValueError:
             return None
 
-    def _rate_limited(self, entity_id: str, force: bool) -> bool:
+    def _rate_limited(self, entity_id: str, force: bool, unknown: bool = False) -> bool:
+        last = self._last_write.get(entity_id)
+        if unknown:
+            return last is not None and time.monotonic() - last < UNKNOWN_RETRY_S
         if force:
             return False
-        last = self._last_write.get(entity_id)
         return last is not None and time.monotonic() - last < self.interval
 
     async def _async_switch(self, entity_id: str | None, on: bool, force: bool) -> None:
         if not entity_id or (state := self.hass.states.get(entity_id)) is None:
             return
-        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        if state.state == STATE_UNAVAILABLE:
             return
-        if (state.state == STATE_ON) == on or self._rate_limited(entity_id, force):
+        unknown = state.state == STATE_UNKNOWN
+        if not unknown and (state.state == STATE_ON) == on:
+            return
+        if self._rate_limited(entity_id, force, unknown):
             return
         domain = entity_id.split(".", 1)[0]
         await self._async_call(
@@ -279,11 +288,11 @@ class BatteryController:
         if not self.mode_select or not option:
             return
         state = self.hass.states.get(self.mode_select)
-        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        if state is None or state.state == STATE_UNAVAILABLE:
             return
         if state.state == option or option not in state.attributes.get("options", []):
             return
-        if self._rate_limited(self.mode_select, force):
+        if self._rate_limited(self.mode_select, force, state.state == STATE_UNKNOWN):
             return
         domain = self.mode_select.split(".", 1)[0]
         await self._async_call(
@@ -295,7 +304,7 @@ class BatteryController:
 
     async def _async_number(self, entity_id: str, value: float, force: bool) -> None:
         state = self.hass.states.get(entity_id)
-        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        if state is None or state.state == STATE_UNAVAILABLE:
             return
         attrs = state.attributes
         minimum = float(attrs.get("min", 0))
@@ -310,7 +319,7 @@ class BatteryController:
         current = self._number_value(entity_id)
         if current is not None and abs(current - target) < max(step / 2, 0.5):
             return
-        if self._rate_limited(entity_id, force):
+        if self._rate_limited(entity_id, force, state.state == STATE_UNKNOWN):
             return
         domain = entity_id.split(".", 1)[0]
         await self._async_call(

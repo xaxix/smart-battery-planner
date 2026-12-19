@@ -153,7 +153,8 @@ async def test_missing_output_number_is_skipped(hass: HomeAssistant) -> None:
     assert calls == []
 
 
-async def test_unavailable_switch_and_select_are_not_touched(hass: HomeAssistant) -> None:
+async def test_unavailable_is_skipped_unknown_is_written(hass: HomeAssistant) -> None:
+    """Unavailable: the device is gone. Unknown: it is there, only the value is missing."""
     hass.states.async_set("switch.charge", "unavailable")
     hass.states.async_set("select.mode", "unknown", {"options": MODES})
     switch_calls = async_mock_service(hass, "switch", "turn_on")
@@ -168,7 +169,25 @@ async def test_unavailable_switch_and_select_are_not_touched(hass: HomeAssistant
     )
     await ctrl.async_apply(Action.CHARGE)
     assert switch_calls == []
-    assert select_calls == []
+    assert [c.data["option"] for c in select_calls] == ["Storage"]
+    await ctrl.async_apply(Action.CHARGE, force=True)
+    assert len(select_calls) == 1  # unknown values are retried every few minutes only
+
+
+async def test_unknown_number_and_switch_get_their_target(hass: HomeAssistant) -> None:
+    """After a restart a cloud device's setting can stay unknown until it is written."""
+    hass.states.async_set("number.output", "unknown", {"min": 0, "max": 800, "step": 1})
+    hass.states.async_set("switch.charge", "unknown")
+    numbers = async_mock_service(hass, "number", "set_value")
+    offs = async_mock_service(hass, "switch", "turn_off")
+    ctrl = BatteryController(
+        hass, {"discharge_power_number": "number.output", "charge_switch": "switch.charge"}
+    )
+    await ctrl.async_apply(Action.HOLD)
+    assert [c.data["value"] for c in numbers] == [0]
+    assert [c.data["entity_id"] for c in offs] == ["switch.charge"]
+    await ctrl.async_apply(Action.HOLD)
+    assert len(numbers) == 1 and len(offs) == 1
 
 
 async def test_select_skips_current_and_unknown_options(hass: HomeAssistant) -> None:

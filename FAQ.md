@@ -789,6 +789,11 @@ sie trotzdem, regelt meist noch etwas anderes dieselbe Leistung:
 - **Hersteller-App:** Eine Nulleinspeisung oder ein verknüpfter Smartmeter in der App des Herstellers
   (z. B. EcoFlow) stellt die Abgabe selbst ein. Verknüpfung bzw. Regelung dort ausschalten.
 - **Eigene Automationen** für die Nulleinspeisung, die dieselbe Entität setzen, abschalten.
+- **Entladeleistung steht auf „unbekannt“:** Cloud-Geräte melden eine Einstellung oft erst, wenn sie
+  sich ändert – nach einem Neustart von Home Assistant ist sie dann „unbekannt“, das Gerät arbeitet mit
+  dem alten Wert weiter. Die Integration schreibt den Sollwert in diesem Fall trotzdem (höchstens alle
+  5 Minuten), bis das Gerät antwortet. Steht die Entität auf „nicht verfügbar“, ist das Gerät selbst
+  nicht erreichbar.
 
 > **Tipp:** Im Logbuch der Entladeleistung (z. B. *Custom Load Power*) siehst du, wer schreibt: Die
 > Integration ändert den Wert höchstens im eingestellten Mindestabstand (Standard 30 s). Ändert er sich
