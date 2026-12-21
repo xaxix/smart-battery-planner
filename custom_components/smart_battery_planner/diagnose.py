@@ -122,13 +122,44 @@ def charge_analysis(slots: list[PlannedSlot], params: BatteryParams) -> Check:
             peak_price=round(peak.price, 4),
             peak_at=_local(peak.start),
         )
+    return _unplanned_check(cheapest, expensive, cost, base, params)
+
+
+def _unplanned_check(
+    cheapest: PlannedSlot,
+    expensive: list[PlannedSlot],
+    cost: float,
+    base: dict[str, Any],
+    params: BatteryParams,
+) -> Check:
+    """Charging could pay off but is not planned: covered, eaten by standby, or too small."""
     need = sum(max(0.0, s.load_kwh - s.pv_kwh) for s in expensive)
     stored = max(0.0, cheapest.soc_start - params.min_soc) * params.capacity_kwh * params.eta
     hours = sum((s.end - s.start).total_seconds() for s in expensive) / 3600
     detail = {**base, "need": round(need, 2), "stored": round(stored, 2), "hours": round(hours, 1)}
     if need <= stored + 0.05:
         return _check("charge", "charge_covered", "info", **detail)
+    if standby := _standby_outweighs(cheapest, expensive, cost, params):
+        return _check("charge", "charge_standby", "info", **detail, **standby)
     return _check("charge", "charge_small", "warn", **detail)
+
+
+def _standby_outweighs(
+    cheapest: PlannedSlot, expensive: list[PlannedSlot], cost: float, params: BatteryParams
+) -> dict[str, float] | None:
+    """Gain of charging vs. what the battery's own consumption costs until the energy is used."""
+    if params.standby_kw <= 0:
+        return None
+    gain = sum(max(0.0, s.load_kwh - s.pv_kwh) * (s.price - cost) for s in expensive)
+    held = (max(s.end for s in expensive) - cheapest.start).total_seconds() / 3600
+    loss = params.standby_kw * held * cost
+    if gain > loss:
+        return None
+    return {
+        "gain": round(gain, 2),
+        "loss": round(loss, 2),
+        "watts": round(params.standby_kw * 1000),
+    }
 
 
 def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:

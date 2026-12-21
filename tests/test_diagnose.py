@@ -74,6 +74,19 @@ def test_small_expected_need_is_flagged() -> None:
     assert check["params"]["hours"] == 2.0
 
 
+def test_standby_eats_a_thin_price_advantage() -> None:
+    """Cheap at night, slightly dearer in the evening: holding costs more than it saves."""
+    prices = [0.345] + [0.38] * 14 + [0.43, 0.434]
+    standby = BatteryParams(4.0, 0.0, 1.0, 1.0, 0.8, 0.85, cycle_cost=0.01, standby_kw=0.008)
+    check = charge_analysis(_slots(prices, load=0.25), standby)
+    assert check["id"] == "charge_standby"
+    assert check["params"]["watts"] == 8 and check["params"]["gain"] <= check["params"]["loss"]
+    plain = BatteryParams(4.0, 0.0, 1.0, 1.0, 0.8, 0.85, cycle_cost=0.01)
+    assert charge_analysis(_slots(prices, load=0.25), plain)["id"] == "charge_small"
+    wide = [0.30] + [0.38] * 14 + [0.50, 0.52]
+    assert charge_analysis(_slots(wide, load=0.25), standby)["id"] == "charge_small"
+
+
 def test_history_and_profile_levels() -> None:
     assert history_level(0.9) == "ok"
     assert history_level(0.5) == "warn"

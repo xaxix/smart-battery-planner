@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.19] – 2026-12-21
+
+### Geändert
+- **Diagnose erklärt, wenn der Eigenverbrauch das Laden unrentabel macht:** Bei kleinen
+  Preisunterschieden meldete die *Diagnose* „Laden könnte sich lohnen, ist aber nicht geplant“, obwohl
+  die Planung richtig entschied. Jetzt rechnet sie den gemessenen Eigenverbrauch der Batterie mit ein und
+  sagt zum Beispiel: Laden würde rund 2 ct sparen, der Eigenverbrauch bis zum Abend kostet etwa 5 ct.
+
 ## [1.3.18] – 2026-12-19
 
 ### Behoben
