@@ -13,7 +13,7 @@ from typing import Any
 
 from .const import Action
 from .planner import BatteryParams, PlannedSlot
-from .tracker import SavingsTracker, project_stored_cost
+from .tracker import SavingsTracker, project_stored_cost, usable_cost
 
 ACTION_CODES = {Action.CHARGE: "c", Action.HOLD: "h", Action.DISCHARGE: "d", Action.FEED_IN: "f"}
 LOOKAHEAD = timedelta(hours=24)  # where a reason looks for the hours the energy is used
@@ -140,7 +140,14 @@ def plan_blocks(
                 "out": round(out, 3),
                 "price": round(weighted / seconds, 4) if seconds else None,
                 "savings": round(savings, 4),
-                "reason": block_reason(slots, start, end, params, rules, costs[start]),
+                "reason": block_reason(
+                    slots,
+                    start,
+                    end,
+                    params,
+                    rules,
+                    usable_cost(costs[start], params.round_trip_efficiency, params.cycle_cost),
+                ),
             }
         )
     return rows

@@ -42,7 +42,13 @@ from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
 from .sources import pv_forecast_entries
 from .standby import MIN_HOURS as STANDBY_MIN_HOURS, StandbyMeter
-from .tracker import MIN_THROUGHPUT_FRACTION, SAMPLES_NEEDED, SAMPLES_WINDOW, SavingsTracker
+from .tracker import (
+    MIN_THROUGHPUT_FRACTION,
+    SAMPLES_NEEDED,
+    SAMPLES_WINDOW,
+    SavingsTracker,
+    usable_cost,
+)
 
 if TYPE_CHECKING:
     from .coordinator import SmartBatteryCoordinator
@@ -506,15 +512,24 @@ def standby_check(meter: StandbyMeter) -> Check:
     )
 
 
-def stored_check(tracker: SavingsTracker, content: float | None, capacity: float) -> Check:
-    """Cost of stored energy: what it is made of, and does it match the SoC?"""
+def stored_check(
+    tracker: SavingsTracker,
+    content: float | None,
+    capacity: float,
+    battery: BatteryParams | None = None,
+) -> Check:
+    """Cost of stored energy: what it is made of, and does it match the SoC?
+
+    ``battery``: shows the cost of a kWh taken out (losses and wear included).
+    """
     pool = tracker.grid_pool_kwh + tracker.pv_pool_kwh
+    cost = tracker.stored_energy_cost
+    if battery is not None:
+        cost = usable_cost(cost, battery.round_trip_efficiency, battery.cycle_cost)
     params = {
         "grid": round(tracker.grid_pool_kwh, 2),
         "pv": round(tracker.pv_pool_kwh, 2),
-        "cost": None
-        if tracker.stored_energy_cost is None
-        else round(tracker.stored_energy_cost, 4),
+        "cost": None if cost is None else round(cost, 4),
         "content": None if content is None else round(content, 2),
     }
     if content is not None and abs(pool - content) > capacity * POOL_MISMATCH:
@@ -568,7 +583,7 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
             dt_util.utcnow(),
         ):
             checks.append(stale)
-        checks.append(stored_check(tracker, content, params.capacity_kwh))
+        checks.append(stored_check(tracker, content, params.capacity_kwh, params))
         checks.append(savings_check(tracker, bool(options.get(CONF_GRID_CHARGE_ENERGY))))
     if data is not None and data.load_next_24h is not None:
         checks.append(

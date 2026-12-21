@@ -469,10 +469,12 @@ gespeicherten Energie**.
 
 ### Was zeigt die Linie „Kosten gespeicherte Energie“?
 
-Was eine kWh in der Batterie im Durchschnitt gekostet hat – entlang des Plans. Netzladen bringt
-Energie zum Preis beim Laden in die Batterie, PV-Strom zur Einspeisevergütung (Standard 0 ct), beim
-Entladen wird anteilig entnommen. Die Linie sinkt also, wenn die Sonne nachlädt, und steigt beim
-Netzladen. Liegt der Strompreis über der Linie, spart jede entladene kWh – abzüglich der Verluste.
+Was eine kWh kostet, die du aus der Batterie entnimmst – entlang des Plans. Netzladen bringt Energie
+zum Preis beim Laden in die Batterie, PV-Strom zur Einspeisevergütung (Standard 0 ct), beim Entladen
+wird anteilig entnommen. Dazu kommen die Lade- und Entladeverluste (der Wirkungsgrad) und der
+Verschleiß (*Mindest-Preisvorteil*): Bei 34,6 ct Ladepreis, 85 % Wirkungsgrad und 1 ct Verschleiß kostet
+eine entnommene kWh rund 41,7 ct. Die Linie sinkt also, wenn die Sonne nachlädt, und steigt beim
+Netzladen. Liegt der Strompreis über der Linie, spart Entladen; liegt er darunter, nicht.
 Ist die Batterie leer, endet die Linie. Für den heutigen Tag zeigt die Karte den aufgezeichneten Verlauf
 des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
 

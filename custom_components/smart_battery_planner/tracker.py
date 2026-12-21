@@ -476,6 +476,18 @@ def _average(kwh: float, cost: float) -> float | None:
     return cost / kwh if kwh > 1e-6 else None
 
 
+def usable_cost(cost: float | None, efficiency: float, cycle_cost: float) -> float | None:
+    """What a kWh taken out of the battery costs: purchase price, losses and wear.
+
+    The pools hold the price paid per kWh charged; of every charged kWh only the
+    round-trip efficiency comes back, and each discharged kWh wears the battery.
+    Shown to users, so a price above it means discharging saves money.
+    """
+    if cost is None:
+        return None
+    return cost / max(0.3, min(1.0, efficiency)) + cycle_cost
+
+
 def project_stored_cost(
     tracker: SavingsTracker,
     slots: Sequence[_PlanSlot],

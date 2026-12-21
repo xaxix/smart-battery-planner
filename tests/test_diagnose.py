@@ -242,3 +242,12 @@ async def test_savings_since(hass: HomeAssistant, hass_ws_client) -> None:
     await hass.async_block_till_done()
     total = hass.states.get(total.entity_id)
     assert total.attributes["last_reset"] > entry.created_at.isoformat()
+
+
+def test_stored_cost_is_shown_per_kwh_taken_out() -> None:
+    """Losses and wear included: 34.6 ct charged at 85 % and 1 ct wear cost 41.7 ct out."""
+    tracker = SavingsTracker(grid_pool_kwh=2.0, grid_pool_cost=0.692)
+    battery = BatteryParams(4.0, 0.0, 1.0, 1.0, 0.8, 0.85, cycle_cost=0.01)
+    check = stored_check(tracker, 2.0, 4.0, battery)
+    assert check["id"] == "stored_ok" and check["params"]["cost"] == round(0.346 / 0.85 + 0.01, 4)
+    assert stored_check(tracker, 2.0, 4.0)["params"]["cost"] == 0.346  # purchase price only

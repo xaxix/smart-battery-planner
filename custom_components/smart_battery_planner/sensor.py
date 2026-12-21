@@ -39,7 +39,7 @@ from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import SmartBatteryEntity
 from .planner import PlannedSlot
 from .pv_learning import MIN_DAYS
-from .tracker import SAMPLES_NEEDED, SAMPLES_WINDOW, project_stored_cost
+from .tracker import SAMPLES_NEEDED, SAMPLES_WINDOW, project_stored_cost, usable_cost
 
 PARALLEL_UPDATES = 0
 
@@ -195,7 +195,17 @@ def _stored_cost(c: SmartBatteryCoordinator, slots: list[PlannedSlot]) -> list[f
         efficiency=c.data.efficiency,
         min_soc=float(c.options.get(CONF_MIN_SOC, DEFAULT_MIN_SOC)) / 100,
     )
-    return [None if v is None else round(v, 4) for v in values]
+    wear = c.battery_params().cycle_cost
+    usable = (usable_cost(v, c.data.efficiency, wear) for v in values)
+    return [None if v is None else round(v, 4) for v in usable]
+
+
+def _usable_stored_cost(c: SmartBatteryCoordinator) -> float | None:
+    """Cost of a kWh taken out of the battery now (losses and wear included)."""
+    params = c.battery_params()
+    return usable_cost(
+        c.tracker.stored_energy_cost, params.round_trip_efficiency, params.cycle_cost
+    )
 
 
 def _slot_hours(slot: PlannedSlot) -> float:
@@ -244,7 +254,7 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
         key="stored_energy_cost",
         suggested_display_precision=3,
         unit_fn=_price_unit,
-        value_fn=lambda c: _money(c.tracker.stored_energy_cost),
+        value_fn=lambda c: _money(_usable_stored_cost(c)),
     ),
     SmartBatterySensorDescription(
         key="expected_savings",

@@ -248,7 +248,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 (für Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
 
 - **Übersicht:** Aktion, Modus (direkt umschaltbar), Ladestand mit Quelle, Preis jetzt, Kosten der
-  gespeicherten Energie (pro kWh in der Batterie), Ersparnis heute und gesamt, gemessener Wirkungsgrad
+  gespeicherten Energie (pro entnommener kWh, mit Verlusten), Ersparnis heute und gesamt, gemessener Wirkungsgrad
   und Treffsicherheit der PV-Prognose (beide mit Fortschritt, solange noch gemessen wird) – darunter die Dashboard-Karte mit Plan, Verlauf, den Kosten der
   gespeicherten Energie und – schraffiert im grauen Vergangenheitsbereich – wann heute geladen, entladen
   oder eingespeist wurde.

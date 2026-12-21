@@ -9,6 +9,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Preisunterschieden meldete die *Diagnose* „Laden könnte sich lohnen, ist aber nicht geplant“, obwohl
   die Planung richtig entschied. Jetzt rechnet sie den gemessenen Eigenverbrauch der Batterie mit ein und
   sagt zum Beispiel: Laden würde rund 2 ct sparen, der Eigenverbrauch bis zum Abend kostet etwa 5 ct.
+- **„Kosten gespeicherte Energie“ mit Verlusten und Verschleiß:** Bisher zeigte der Wert den Preis beim
+  Laden, also z. B. 34,6 ct – entnehmen kostet aber mehr. Jetzt zeigen Sensor, Kartenlinie, Verlauf und
+  Diagnose, was eine kWh **aus** der Batterie kostet: bei 85 % Wirkungsgrad und 1 ct Verschleiß rund
+  41,7 ct. Liegt der Strompreis darüber, spart Entladen. Der Verlauf des Sensors springt dabei einmal auf
+  das neue Niveau; die Ersparnis selbst rechnet wie bisher.
 
 ## [1.3.18] – 2026-12-19
 

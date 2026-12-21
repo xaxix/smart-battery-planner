@@ -2,7 +2,9 @@
 
 from datetime import date
 
-from custom_components.smart_battery_planner.tracker import SavingsTracker
+import pytest
+
+from custom_components.smart_battery_planner.tracker import SavingsTracker, usable_cost
 
 DAY = date(2026, 11, 29)
 
@@ -158,3 +160,10 @@ def test_soc_jitter_is_not_counted_twice():
         _update(t, 0.0, 0.0, 0.5, soc, fresh=False)
     # first update only initializes; from 99 % on: one step down to 98 % = 1 % of 2 kWh
     assert abs(t.discharged_kwh - 0.02) < 1e-9
+
+
+def test_usable_cost_adds_losses_and_wear() -> None:
+    assert usable_cost(None, 0.85, 0.01) is None
+    assert usable_cost(0.346, 0.85, 0.01) == pytest.approx(0.346 / 0.85 + 0.01)
+    assert usable_cost(0.0, 0.85, 0.01) == pytest.approx(0.01)  # free PV: wear only
+    assert usable_cost(0.3, 0.1, 0.0) == pytest.approx(1.0)  # implausible efficiency capped
