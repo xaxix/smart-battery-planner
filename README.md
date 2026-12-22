@@ -269,6 +269,9 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   geladen, entladen, ins Netz eingespeist, Ersparnis (davon Netzladen und PV) und Vorteil der Planung –
   aus der Langzeitstatistik, ohne Wartezeit. Der Vergleich braucht die *AC-Ladeleistung der Batterie*
   und die *Wechselrichter-Ausgangsleistung* ([FAQ](FAQ.md#wie-viel-bringt-die-planung-wirklich)).
+- **Geräte:** deine [Haushaltsgeräte](#haushaltsgeräte) mit Status, laufendem oder geplantem Start,
+  erwartetem Verbrauch und Dauer des nächsten Laufs und den gelernten Werten je Programm. Von hier geht es
+  zu *Gerät hinzufügen* und zu den Blueprints, die deine Geräte starten.
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
   Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
   *PV & Prognose*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit
@@ -285,6 +288,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
 
 <p align="center"><img src="assets/panel-diagnose.png" alt="Diagnose in der Seitenleiste: Erklärung, warum nicht aus dem Netz geladen wird, sowie Prüfungen zu Ladestand, Preisen, Sensoren, gelerntem Verbrauch, Wirkungsgrad, gespeicherter Energie, Verlauf und PV-Prognose" width="720"></p>
+
+<p align="center"><img src="assets/panel-appliances.png" alt="Geräte in der Seitenleiste: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, darunter Links zu den Blueprints" width="720"></p>
 
 <p align="center"><img src="assets/panel-history.png" alt="Verlauf und Planung in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, Energie, Durchschnittspreis und Ersparnis; vergangene Zeilen oben, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit/Planung und Aktionen" width="720"></p>
 

@@ -7,6 +7,9 @@
 const DOMAIN = "smart_battery_planner";
 const INTEGRATION_URL = `/config/integrations/integration/${DOMAIN}`;
 
+const BLUEPRINTS = "https://github.com/xaxix/smart-battery-planner/blob/main/blueprints/automation/smart_battery_planner/";
+const blueprintUrl = (name) => `https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=${encodeURIComponent(`${BLUEPRINTS}${name}.yaml`)}`;
+
 const TEXT = {
   de: {
     title: "Batterieplaner",
@@ -72,6 +75,34 @@ const TEXT = {
     },
     diagnose: "Diagnose",
     balance: "Bilanz",
+    appliances: "Geräte",
+    app: {
+      title: "Haushaltsgeräte",
+      intro: "Waschmaschine, Trockner oder Geschirrspüler: Die Integration lernt Verbrauch und Dauer, berücksichtigt laufende Geräte im Batterieplan und berechnet die günstigste Startzeit.",
+      add: "Gerät hinzufügen",
+      addHint: "Öffnet die Seite der Integration. Wähle dort „Gerät hinzufügen“; zum Ändern klickst du auf das Zahnrad beim Gerät.",
+      empty: "Noch kein Gerät angelegt.",
+      error: "Die Geräte konnten nicht geladen werden – die Integration ist gerade nicht aktiv.",
+      status: "Status",
+      noStatus: "kein Status-Sensor ausgewählt",
+      planned: "Geplanter Start",
+      notPlanned: "nichts geplant",
+      until: "fertig gegen {end}",
+      running: "Läuft seit",
+      soFar: "bisher {energy}",
+      next: "Nächster Lauf",
+      sources: { learned: "aus den letzten Läufen gelernt", learned_other: "gelernt aus anderen Programmen", configured: "eingetragener Verbrauch, noch nicht gemessen" },
+      noMeter: "Der Verbrauch wird nicht gemessen. Hat das Gerät eine Mess-Steckdose, wähle ihren Zähler bei „Energieverbrauch“ aus.",
+      noLearning: "Ohne Status-Sensor kann die Integration Läufe nicht erkennen und nichts lernen.",
+      program: "Programm",
+      unknownProgram: "ohne Programm",
+      runs: "Läufe",
+      energy: "Verbrauch",
+      duration: "Dauer",
+      startTitle: "Automatisch starten lassen",
+      startHint: "Die Integration startet kein Gerät selbst. Das übernimmt eine Automation, die du mit einem Blueprint anlegst:",
+      blueprints: { miele: "Blueprint für Miele", home_connect: "Blueprint für Home Connect (Bosch, Siemens, Neff, Gaggenau)", any_appliance: "Blueprint für andere Geräte" },
+    },
     balanceTitle: "Was bringt die Batterie?",
     balanceSince: "Stromkosten seit {since}, gemessen am Stromzähler",
     balanceNone: "Ohne Batterie",
@@ -262,6 +293,34 @@ const TEXT = {
     },
     diagnose: "Diagnosis",
     balance: "Balance",
+    appliances: "Appliances",
+    app: {
+      title: "Household appliances",
+      intro: "Washing machine, dryer or dishwasher: the integration learns energy and duration, counts running appliances in the battery plan and calculates the cheapest start time.",
+      add: "Add appliance",
+      addHint: "Opens the page of the integration. Choose “Add appliance” there; to change one, click the gear next to it.",
+      empty: "No appliance added yet.",
+      error: "The appliances could not be loaded – the integration is not active right now.",
+      status: "Status",
+      noStatus: "no status sensor selected",
+      planned: "Planned start",
+      notPlanned: "nothing planned",
+      until: "done around {end}",
+      running: "Running since",
+      soFar: "{energy} so far",
+      next: "Next run",
+      sources: { learned: "learned from the last runs", learned_other: "learned from other programs", configured: "entered energy, not measured yet" },
+      noMeter: "The energy is not measured. If the appliance has a smart plug, select its meter under “Energy consumption”.",
+      noLearning: "Without a status sensor the integration cannot recognize runs or learn from them.",
+      program: "Program",
+      unknownProgram: "no program",
+      runs: "Runs",
+      energy: "Energy",
+      duration: "Duration",
+      startTitle: "Start automatically",
+      startHint: "The integration does not start appliances itself. An automation does, which you create from a blueprint:",
+      blueprints: { miele: "Blueprint for Miele", home_connect: "Blueprint for Home Connect (Bosch, Siemens, Neff, Gaggenau)", any_appliance: "Blueprint for other appliances" },
+    },
     balanceTitle: "What does the battery bring?",
     balanceSince: "Electricity cost since {since}, measured at the grid meter",
     balanceNone: "Without battery",
@@ -725,6 +784,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .bal-row .sum { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
         @media (max-width: 480px) { .bal-row { grid-template-columns: 1fr auto; } .bal-row .bar { grid-column: 1 / -1; grid-row: 2; } }
         .bal-result { font-size: 1.1em; font-weight: 500; margin-top: 10px; }
+        .app-section { padding-bottom: 12px; }
+        .app-section .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; margin-top: 10px; }
+        .app-section .label, .app-section .extra { color: var(--secondary-text-color); font-size: .85em; }
+        .app-section .value { font-size: 1.1em; margin-top: 2px; overflow-wrap: anywhere; }
+        .app-section .app-table { overflow-x: auto; margin-top: 12px; }
+        .app-section th { cursor: default; }
+        .app-section th:not(:first-child), .app-section td:not(:first-child) { text-align: right; }
+        .app-section td:first-child { white-space: normal; }
+        @media (max-width: 480px) { .app-section th, .app-section td { padding: 8px 5px; } }
+        .app-section tr:last-child td { border-bottom: none; }
+        .blueprints { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; }
+        .blueprints a { color: var(--primary-color); }
         .bal-table th { cursor: default; }
         .bal-table th:not(:first-child), .bal-table td:not(:first-child) { text-align: right; }
       </style>
@@ -733,6 +804,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         <button data-tab="overview">${esc(t.overview)}</button>
         <button data-tab="history">${esc(t.history)}</button>
         <button data-tab="balance">${esc(t.balance)}</button>
+        <button data-tab="appliances">${esc(t.appliances)}</button>
         <button data-tab="settings">${esc(t.settings)}</button>
         <button data-tab="diagnose">${esc(t.diagnose)}</button>
       </div>
@@ -762,6 +834,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     else if (this._tab === "history") this._renderHistory(main);
     else if (this._tab === "diagnose") this._renderDiagnose(main);
     else if (this._tab === "balance") this._renderBalance(main);
+    else if (this._tab === "appliances") this._renderAppliances(main);
     else this._renderSettings(main);
   }
 
@@ -789,11 +862,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const t = this._t;
     main.innerHTML = `<div class="tiles"></div><div class="card"></div>
       <div class="hint"><div class="hint-text"><strong>${esc(t.assistantTitle)}</strong><p>${esc(t.assistantHint)}</p><p class="path">${esc(t.assistantPath)}</p></div><a class="link" href="${INTEGRATION_URL}">${esc(t.openIntegration)}</a></div>`;
-    main.querySelector(".link").addEventListener("click", (ev) => {
-      ev.preventDefault();
-      history.pushState(null, "", INTEGRATION_URL);
-      window.dispatchEvent(new CustomEvent("location-changed"));
-    });
+    this._bindIntegrationLink(main);
     const holder = main.querySelector(".card");
     const entry = this._entry();
     if (customElements.get("smart-battery-planner-card") && entry.action) {
@@ -807,6 +876,14 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       this._card = null;
     }
     this._renderTiles();
+  }
+
+  _bindIntegrationLink(main) {
+    main.querySelector(".link").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      history.pushState(null, "", INTEGRATION_URL);
+      window.dispatchEvent(new CustomEvent("location-changed"));
+    });
   }
 
   _format(entityId) {
@@ -905,6 +982,91 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       this._diagnosis = null;
       this._renderDiagnose(main);
     });
+  }
+
+  // ---- appliances -----------------------------------------------------------
+
+  async _renderAppliances(main) {
+    const t = this._t;
+    if (!main.querySelector(".app-list")) main.innerHTML = `<div class="status">${esc(t.loading)}</div>`;
+    const entryId = this._entryId;
+    let rows;
+    try {
+      rows = (await this._hass.callWS({ type: `${DOMAIN}/appliances`, entry_id: entryId })).appliances;
+    } catch (err) {
+      if (this._tab === "appliances") main.innerHTML = `<div class="hint"><span>${esc(t.app.error)}</span></div>`;
+      return;
+    }
+    if (this._tab !== "appliances" || this._entryId !== entryId) return;
+    this._watched = rows.flatMap((a) => [a.status_entity, a.program_entity, a.energy_entity, a.planned_start_entity]).filter(Boolean);
+    this._watchedStates = this._watched.map((id) => this._hass.states[id]);
+    main.innerHTML = `<div class="section app-list"><h2>${esc(t.app.title)}</h2><div class="desc">${esc(t.app.intro)}</div>
+        ${rows.length ? "" : `<p>${esc(t.app.empty)}</p>`}
+        <a class="link" href="${INTEGRATION_URL}">${esc(t.app.add)}</a><div class="muted">${esc(t.app.addHint)}</div></div>
+      ${rows.map((a) => this._applianceSection(a)).join("")}
+      ${this._blueprintSection(rows)}`;
+    this._bindIntegrationLink(main);
+  }
+
+  _applianceSection(a) {
+    const t = this._t.app;
+    const fact = (label, value, extra = "") =>
+      `<div><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
+    const { current, planned, next } = a;
+    const facts = [fact(t.status, a.status_entity ? this._format(a.status_entity) : t.noStatus)];
+    if (current) {
+      const energy = current.energy_kwh === null ? "" : `${fill(t.soFar, { energy: `${current.energy_kwh.toFixed(2)} kWh` })} · `;
+      facts.push(fact(t.running, this._applianceTime(current.start), energy + fill(t.until, { end: this._applianceTime(current.end) })));
+    } else {
+      facts.push(fact(t.planned, planned ? this._applianceTime(planned.start) : t.notPlanned, planned ? fill(t.until, { end: this._applianceTime(planned.end) }) : ""));
+    }
+    const program = next.program ? `${this._programName(a, next.program)} · ` : "";
+    facts.push(fact(t.next, `${kwh(next.energy_kwh)} · ${fmtDuration(next.minutes * 60000)}`, program + (t.sources[next.source] || "")));
+    const hint = !a.status_entity ? t.noLearning : !a.energy_entity ? t.noMeter : "";
+    return `<div class="section app-section"><h2>${esc(a.name)}</h2><div class="facts">${facts.join("")}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+  }
+
+  _programTable(a) {
+    if (!a.programs.length) return "";
+    const t = this._t.app;
+    const row = (p) =>
+      `<tr><td>${esc(this._programName(a, p.program))}</td><td>${esc(p.runs)}</td><td>${p.energy_kwh === null ? "–" : esc(kwh(p.energy_kwh))}</td><td>${esc(fmtDuration(p.minutes * 60000))}</td></tr>`;
+    return `<div class="app-table"><table><thead><tr><th>${esc(t.program)}</th><th>${esc(t.runs)}</th><th>${esc(t.energy)}</th><th>${esc(t.duration)}</th></tr></thead><tbody>${a.programs.map(row).join("")}</tbody></table></div>`;
+  }
+
+  // Name of a program as Home Assistant shows it for the program entity.
+  _programName(a, program) {
+    if (!program) return this._t.app.unknownProgram;
+    const state = a.program_entity && this._hass.states[a.program_entity];
+    return state && this._hass.formatEntityState ? this._hass.formatEntityState(state, program) : program;
+  }
+
+  // Time of day, with the weekday unless it is today.
+  _applianceTime(iso) {
+    const date = new Date(iso);
+    const opts = { hour: "2-digit", minute: "2-digit", timeZone: this._hass.config?.time_zone };
+    const day = (d) => d.toLocaleDateString("en", { timeZone: opts.timeZone });
+    if (day(date) !== day(new Date(Date.now()))) opts.weekday = "short";
+    return date.toLocaleString(this._hass.locale?.language || undefined, opts);
+  }
+
+  // The blueprints that fit the appliances; all of them while there are none.
+  _blueprintSection(rows) {
+    const t = this._t.app;
+    const names = Object.keys(t.blueprints);
+    const fitting = new Set(rows.map((a) => (names.includes(a.integration) ? a.integration : "any_appliance")));
+    const items = names
+      .filter((name) => !rows.length || fitting.has(name))
+      .map((name) => `<li><a href="${blueprintUrl(name)}" target="_blank" rel="noopener noreferrer">${esc(t.blueprints[name])}</a></li>`);
+    return `<div class="section"><h2>${esc(t.startTitle)}</h2><div class="muted">${esc(t.startHint)}</div><ul class="blueprints">${items.join("")}</ul></div>`;
+  }
+
+  // Load again when an appliance started, finished, was planned or measured.
+  _updateAppliances() {
+    const states = this._watched && this._watched.map((id) => this._hass.states[id]);
+    if (!states || states.every((state, i) => state === this._watchedStates[i])) return;
+    this._watchedStates = states;
+    this._renderAppliances(this.shadowRoot.querySelector("main"));
   }
 
   // ---- balance --------------------------------------------------------------
@@ -1071,6 +1233,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _updateLive() {
     if (this._card) this._card.hass = this._hass;
     if (this._tab === "overview" && !this.shadowRoot.activeElement) this._renderTiles();
+    if (this._tab === "appliances") this._updateAppliances();
     this.shadowRoot.querySelectorAll("ha-form").forEach((form) => {
       form.hass = this._hass;
     });

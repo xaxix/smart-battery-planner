@@ -650,7 +650,9 @@ actions:
 ### Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten
 
 1. **Gerät anlegen:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Gerät hinzufügen* und das
-   Gerät seines Herstellers auswählen (Miele, Home Connect …), nicht die Mess-Steckdose.
+   Gerät seines Herstellers auswählen (Miele, Home Connect …), nicht die Mess-Steckdose. Dorthin führt auch
+   der Knopf in der Seitenleiste unter **Batterieplaner → Geräte**; dort siehst du später den geplanten Start
+   und die gelernten Werte.
 2. **Blueprint importieren** und daraus eine Automation erstellen:
 
 | Gerät | Blueprint |

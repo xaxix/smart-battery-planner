@@ -334,6 +334,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_timeline)
     websocket_api.async_register_command(hass, ws_reset)
     websocket_api.async_register_command(hass, ws_balance)
+    websocket_api.async_register_command(hass, ws_appliances)
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
@@ -475,6 +476,30 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
     rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
     planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
     connection.send_result(msg["id"], {"planned": planned, "wakes": coordinator.wake_log})
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/appliances", vol.Required("entry_id"): str})
+@require_admin
+@callback
+def ws_appliances(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Household appliances with their runs and what was learned about them."""
+    entry = _entry(hass, msg["entry_id"])
+    coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
+    if coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Entry not loaded")
+        return
+    registry = er.async_get(hass)
+    now = dt_util.utcnow()
+    rows = [
+        appliance.overview(now)
+        | {
+            "planned_start_entity": registry.async_get_entity_id(
+                "sensor", DOMAIN, f"{appliance.id}_planned_start"
+            )
+        }
+        for appliance in coordinator.appliances.appliances.values()
+    ]
+    connection.send_result(msg["id"], {"appliances": rows})
 
 
 RESETS = {

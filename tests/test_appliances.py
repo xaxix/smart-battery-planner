@@ -8,6 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner.appliances import CurrentRun, Learned
 from custom_components.smart_battery_planner.const import DOMAIN
+from custom_components.smart_battery_planner.planner import ApplianceRun
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -391,3 +392,48 @@ async def test_smart_plug_as_appliance(hass: HomeAssistant) -> None:
     assert section.options["collapsed"] is False
     suggested = {str(k): k.description for k in section.schema.schema}
     assert suggested["energy_entity"] == {"suggested_value": "sensor.plug_energy"}
+
+
+async def test_panel_lists_appliances(hass: HomeAssistant, hass_ws_client, freezer) -> None:
+    """The panel gets the current, planned and next run and the learned programs."""
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "off")
+    entry = await _setup(hass, WASHER, {"run_energy": 1.5, "run_minutes": 90})
+    client = await hass_ws_client(hass)
+
+    async def rows() -> list[dict[str, Any]]:
+        await client.send_json_auto_id({"type": f"{DOMAIN}/appliances", "entry_id": entry.entry_id})
+        return (await client.receive_json())["result"]["appliances"]
+
+    washer, plain = await rows()
+    assert washer["integration"] == "miele" and washer["status_entity"] == "sensor.washer_status"
+    assert hass.states.get(washer["planned_start_entity"]) is not None
+    assert washer["current"] is washer["planned"] is None and washer["programs"] == []
+    assert washer["next"]["source"] == "configured" and washer["next"]["energy_kwh"] == 0.8
+    assert plain["integration"] is None and plain["status_entity"] is None
+
+    _set(hass, "in_use", 0.0, 120)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=60))
+    _set(hass, "in_use", 0.5, 60)
+    await hass.async_block_till_done()
+    current = (await rows())[0]["current"]
+    assert current["energy_kwh"] == pytest.approx(0.5) and current["program"] == "cottons"
+    assert dt_util.parse_datetime(current["end"]) == dt_util.utcnow() + timedelta(minutes=60)
+
+    freezer.tick(timedelta(minutes=60))
+    _set(hass, "program_ended", 0.7)
+    await hass.async_block_till_done()
+    washer = (await rows())[0]
+    assert washer["current"] is None
+    assert washer["programs"] == [
+        {"program": "cottons", "runs": 1, "energy_kwh": pytest.approx(0.7), "minutes": 120.0}
+    ]
+    assert washer["next"]["source"] == "learned"
+
+    appliance = _appliance(entry)
+    start = dt_util.utcnow() + timedelta(hours=3)
+    appliance.planned = ApplianceRun(start, start + timedelta(hours=2), 0.7)
+    planned = (await rows())[0]["planned"]
+    assert dt_util.parse_datetime(planned["start"]) == start

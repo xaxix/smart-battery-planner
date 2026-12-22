@@ -170,7 +170,8 @@ class Appliance:
         self.planned: ApplianceRun | None = None
         status = self.config.get(CONF_APPLIANCE_STATUS)
         registered = er.async_get(hass).async_get(status) if status else None
-        profile = PROFILES.get(registered.platform) if registered else None
+        self.integration = registered.platform if registered else None
+        profile = PROFILES.get(self.integration) if self.integration else None
         self._running_states = profile.running if profile else RUNNING_STATES
 
     # --- readings -----------------------------------------------------------------
@@ -296,6 +297,46 @@ class Appliance:
         if self.config.get(CONF_APPLIANCE_STATUS):
             return now > self.planned.start + START_GRACE
         return now >= self.planned.end
+
+    def overview(self, now: datetime) -> dict[str, Any]:
+        """What the panel shows: current, planned and next run, learned programs."""
+        run = self.run(now)
+        current, planned = self.current, self.planned
+        estimate = self.estimate()
+        return {
+            "id": self.id,
+            "name": self.name,
+            "integration": self.integration,
+            "status_entity": self.config.get(CONF_APPLIANCE_STATUS),
+            "program_entity": self.config.get(CONF_APPLIANCE_PROGRAM),
+            "energy_entity": self.config.get(CONF_APPLIANCE_ENERGY),
+            "current": None
+            if current is None or run is None
+            else {
+                "start": current.start.isoformat(),
+                "end": run.end.isoformat(),
+                "program": current.program,
+                "energy_kwh": None if current.last_value is None else current.energy_kwh,
+            },
+            "planned": None
+            if planned is None
+            else {"start": planned.start.isoformat(), "end": planned.end.isoformat()},
+            "next": {
+                "program": self.program,
+                "energy_kwh": estimate.energy_kwh,
+                "minutes": estimate.minutes,
+                "source": estimate.source,
+            },
+            "programs": [
+                {
+                    "program": program,
+                    "runs": len(runs),
+                    "energy_kwh": self.learned.energy(program),
+                    "minutes": self.learned.minutes(program),
+                }
+                for program, runs in reversed(self.learned.runs.items())  # last used first
+            ],
+        }
 
     # --- storage ------------------------------------------------------------------
 

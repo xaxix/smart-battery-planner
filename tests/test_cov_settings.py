@@ -24,6 +24,7 @@ async def _call(client, msg: dict) -> dict:
         ("save", {"section": "battery", "data": {}}, "Entry not found"),
         ("diagnose", {}, "Entry not loaded"),
         ("timeline", {}, "Entry not loaded"),
+        ("appliances", {}, "Entry not loaded"),
         ("reset", {"what": "savings"}, "Entry not loaded"),
     ],
 )
@@ -44,7 +45,7 @@ async def test_unknown_entry(
 
 @pytest.mark.parametrize(
     ("command", "extra"),
-    [("diagnose", {}), ("timeline", {}), ("reset", {"what": "efficiency"})],
+    [("diagnose", {}), ("timeline", {}), ("appliances", {}), ("reset", {"what": "efficiency"})],
 )
 async def test_entry_not_loaded(
     hass: HomeAssistant, hass_ws_client, command: str, extra: dict

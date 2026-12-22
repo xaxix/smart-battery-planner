@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.4.1] – 2026-12-22
+
+### Neu
+- **Deine Haushaltsgeräte auf einen Blick:** Die Seite *Batterieplaner* hat einen neuen Reiter *Geräte*. Er
+  zeigt je Gerät den Status, den geplanten Start und was der nächste Lauf voraussichtlich braucht, zum
+  Beispiel „0.92 kWh · 4 h 43 min“. Darunter steht, was die Integration je Programm gelernt hat.
+- **Geräte leichter anlegen und starten lassen:** *Gerät hinzufügen* führt vom Reiter direkt zur Seite der
+  Integration. Dazu gibt es Links zu fertigen Automationen (Blueprints) für Miele, Home Connect und andere
+  Geräte.
+
 ## [1.4.0] – 2026-12-22
 
 ### Neu
