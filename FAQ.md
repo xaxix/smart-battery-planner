@@ -510,6 +510,9 @@ auf, wenn die Batterie langsamer lädt als eingestellt; mit *Ladeleistung zeigen
 die Batterie dann lädt, hält oder entlädt. Mit *Vergangenheit* und *Planung* blendest du einen Teil
 aus, *Morgen* zeigt nur den Plan für morgen.
 
+Angelegte Haushaltsgeräte haben eigene Zeilen mit Startzeit, Programm und Verbrauch. Startet ein Gerät
+erst nach Mitternacht, wähle *Nächste 2 Tage*. Der Filter *Haushaltsgeräte* blendet die Zeilen ein und aus.
+
 > **Tipp:** Mit *Nur mit Energiefluss* und einem Klick auf *Aus PV geladen* siehst du sofort, wann die
 > Sonne am meisten in die Batterie gebracht hat. Für längere Zeiträume als 10 Tage in den Einstellungen
 > von Home Assistant die Aufbewahrung des Verlaufs (`recorder: purge_keep_days`) erhöhen.

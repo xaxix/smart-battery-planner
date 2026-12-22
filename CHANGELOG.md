@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.4.4] – 2026-12-23
+
+### Neu
+- **Haushaltsgeräte in „Verlauf & Plan“:** Die Tabelle zeigt jetzt auch, wann Waschmaschine, Trockner und
+  Geschirrspüler laufen, zum Beispiel „Geschirrspüler, 00:45 bis 05:25, Eco 50 °C, eingeplant, rund 0.90 kWh“.
+  So siehst du auf einen Blick, was die Batterie währenddessen macht. Auch laufende und fertige Läufe stehen
+  dort, fertige ab diesem Update. Mit dem Filter *Haushaltsgeräte* blendest du die Zeilen aus.
+
 ## [1.4.3] – 2026-12-23
 
 ### Neu

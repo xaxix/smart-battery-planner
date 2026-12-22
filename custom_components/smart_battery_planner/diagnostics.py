@@ -67,7 +67,11 @@ async def async_get_config_entry_diagnostics(
         "statistics": await _statistics(hass, entry),
         "load_profile": coordinator.profile.as_dict(),
         "tracker": coordinator.tracker.as_dict(),
-        "appliances": coordinator.appliances.as_dict(),
+        # Without the times of the finished runs: they tell when somebody was at home.
+        "appliances": {
+            key: {k: v for k, v in stored.items() if k != "log"}
+            for key, stored in coordinator.appliances.as_dict().items()
+        },
         "controller": {
             "entities": coordinator.controller.controlled_entities,
             "last_action": coordinator.controller.last_action,

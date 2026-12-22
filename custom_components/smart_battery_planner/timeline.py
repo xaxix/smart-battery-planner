@@ -101,6 +101,19 @@ def block_reason(
     return {"id": "discharge", "params": {"cost": stored_cost}}
 
 
+def mean_price(slots: list[PlannedSlot], start: datetime, end: datetime) -> float | None:
+    """Average price of the plan between two times, None if the plan does not reach that far."""
+    total = seconds = 0.0
+    for slot in slots:
+        part = (min(end, slot.end) - max(start, slot.start)).total_seconds()
+        if part > 0:
+            total += slot.price * part
+            seconds += part
+    if seconds < (end - start).total_seconds() - 1:
+        return None
+    return round(total / seconds, 4) if seconds else None
+
+
 def plan_blocks(
     slots: list[PlannedSlot], params: BatteryParams, tracker: SavingsTracker, rules: Rules
 ) -> list[dict[str, Any]]:

@@ -58,6 +58,7 @@ MAX_RUN_KWH = 15.0
 MIN_REST = timedelta(minutes=5)  # a run that takes longer than expected goes on this long
 START_GRACE = timedelta(minutes=30)  # a planned run that did not start by then is dropped
 DELAY_JITTER = timedelta(minutes=3)  # the reported start wanders by a minute or so
+LOG_KEPT = 60  # finished runs shown in the history table
 ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
 
 
@@ -185,6 +186,7 @@ class Appliance:
         self.name = subentry.title
         self.config: Mapping[str, Any] = subentry.data
         self.learned = Learned()
+        self.log: list[dict[str, Any]] = []  # finished runs, oldest first
         self.current: CurrentRun | None = None
         self.planned: ApplianceRun | None = None  # reserved by the action best_start
         self.waiting = False  # a delayed start is set on the appliance
@@ -317,7 +319,14 @@ class Appliance:
             return False
         measured = self.current.energy_kwh if self.current.last_value is not None else None
         minutes = (now - self.current.start).total_seconds() / 60
-        self.learned.add(self.current.program, measured, minutes)
+        if self.learned.add(self.current.program, measured, minutes):
+            finished = {
+                "start": self.current.start.isoformat(),
+                "end": now.isoformat(),
+                "program": self.current.program,
+                "energy_kwh": None if measured is None else round(measured, 3),
+            }
+            self.log = [*self.log, finished][-LOG_KEPT:]
         self.current = None
         return True
 
@@ -437,6 +446,34 @@ class Appliance:
             ],
         }
 
+    def timeline(self, now: datetime) -> list[dict[str, Any]]:
+        """Finished, running and planned runs for the history table."""
+        rows = [{**run, "state": "done"} for run in self.log]
+        run = self.run(now)
+        if run is not None and self.current is not None:
+            measured = self.current.last_value is not None
+            rows.append(
+                {
+                    "start": self.current.start.isoformat(),
+                    "end": run.end.isoformat(),
+                    "program": self.current.program,
+                    "energy_kwh": round(self.current.energy_kwh, 3) if measured else None,
+                    "state": "running",
+                }
+            )
+        elif run is not None:
+            rows.append(
+                {
+                    "start": run.start.isoformat(),
+                    "end": run.end.isoformat(),
+                    "program": self.program,
+                    "energy_kwh": round(run.energy_kwh, 3),
+                    "state": "latest" if self.is_latest(run) else "planned",
+                }
+            )
+        shown = {"name": self.name, "program_entity": self.config.get(CONF_APPLIANCE_PROGRAM)}
+        return [shown | row for row in rows]
+
     # --- storage ------------------------------------------------------------------
 
     def as_dict(self) -> dict[str, Any]:
@@ -444,6 +481,7 @@ class Appliance:
         data: dict[str, Any] = {
             "sensor": self.config.get(CONF_APPLIANCE_ENERGY),
             "learned": self.learned.as_dict(),
+            "log": self.log,
         }
         if self.current is not None:
             data["current"] = self.current.as_dict()
@@ -464,6 +502,8 @@ class Appliance:
         if data.get("sensor") == self.config.get(CONF_APPLIANCE_ENERGY):
             self.learned = Learned.from_dict(data.get("learned"))
             self.current = CurrentRun.from_dict(data.get("current"))
+        log = data.get("log")
+        self.log = [r for r in log if isinstance(r, dict)] if isinstance(log, list) else []
         self.waiting = bool(data.get("waiting"))
         planned = data.get("planned") or {}
         start, end = _parse(planned.get("start")), _parse(planned.get("end"))

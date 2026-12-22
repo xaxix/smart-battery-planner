@@ -9,7 +9,7 @@ every setup step the group touches and reloads the entry.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -68,7 +68,7 @@ from .const import (
     Mode,
 )
 from .diagnose import async_diagnose
-from .timeline import Rules, plan_blocks
+from .timeline import Rules, mean_price, plan_blocks
 
 SchemaFn = Callable[[HomeAssistant, ConfigEntry], Awaitable[vol.Schema | None]]
 ValidateFn = Callable[[HomeAssistant, ConfigEntry, dict[str, Any]], dict[str, str]]
@@ -475,7 +475,19 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
     slots = coordinator.data.plan.slots if coordinator.data else []
     rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
     planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
-    connection.send_result(msg["id"], {"planned": planned, "wakes": coordinator.wake_log})
+    appliances = [
+        row
+        for appliance in coordinator.appliances.appliances.values()
+        for row in appliance.timeline(dt_util.utcnow())
+    ]
+    for row in appliances:
+        if row["state"] in ("planned", "latest"):  # past prices come from the history
+            start, end = (datetime.fromisoformat(row[key]) for key in ("start", "end"))
+            row["price"] = mean_price(slots, start, end)
+    connection.send_result(
+        msg["id"],
+        {"planned": planned, "wakes": coordinator.wake_log, "appliances": appliances},
+    )
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/appliances", vol.Required("entry_id"): str})

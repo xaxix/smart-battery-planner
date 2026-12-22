@@ -41,7 +41,7 @@ const TEXT = {
     awayHint: "lange Abwesenheit – Grundlast",
     sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert", assumed: "Angenommen: leer (kein Wert)" },
     history: "Verlauf & Plan",
-    actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken" },
+    actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken", a: "Haushaltsgeräte" },
     ranges: { month: "Letzte 30 Tage", week: "Letzte 7 Tage", yesterday: "Gestern", today: "Heute", tomorrow: "Morgen", next2: "Nächste 2 Tage", custom: "Zeitraum" },
     rangeFrom: "Von",
     rangeTo: "Bis",
@@ -56,7 +56,8 @@ const TEXT = {
     now: "Jetzt",
     planned: "geplant",
     noHistory: "Für diesen Zeitraum gibt es keine Einträge.",
-    historyHint: "Vergangenheit aus dem Verlauf von Home Assistant (so weit gespeichert, Standard: 10 Tage). Geplante Zeilen (mit Uhr-Symbol) zeigen den aktuellen Plan – er wird alle 15 Minuten neu berechnet; ihre Ersparnis ist eine Schätzung.",
+    historyHint: "Vergangenheit aus dem Verlauf von Home Assistant (so weit gespeichert, Standard: 10 Tage). Geplante Zeilen (mit Uhr-Symbol) zeigen den aktuellen Plan – er wird alle 15 Minuten neu berechnet; ihre Ersparnis ist eine Schätzung. Der Verbrauch der Haushaltsgeräte ist im Plan der Batterie enthalten.",
+    runs: { planned: "eingeplant, rund {energy}", latest: "spätester Start laut Gerät, rund {energy}", running: "läuft, bisher {energy}", done: "fertig, {energy}", noEnergy: { running: "läuft", done: "fertig" } },
     reasons: {
       charge_for: "Günstig laden für die teuren Stunden ab {at} (bis {price})",
       charge_threshold: "Preis unter „Immer laden unter“ ({limit})",
@@ -267,7 +268,7 @@ const TEXT = {
     awayHint: "long absence – base load",
     sources: { sensor: "Sensor", fallback: "Second sensor", estimated: "Estimated", stale: "Last value", assumed: "Assumed: empty (no value)" },
     history: "History & plan",
-    actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV", w: "Wake up" },
+    actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV", w: "Wake up", a: "Appliances" },
     ranges: { month: "Last 30 days", week: "Last 7 days", yesterday: "Yesterday", today: "Today", tomorrow: "Tomorrow", next2: "Next 2 days", custom: "Date range" },
     rangeFrom: "From",
     rangeTo: "To",
@@ -282,7 +283,8 @@ const TEXT = {
     now: "Now",
     planned: "planned",
     noHistory: "No entries for this period.",
-    historyHint: "Past rows come from the Home Assistant history (as far as it is stored, default: 10 days). Planned rows (clock symbol) show the current plan – it is recalculated every 15 minutes; their savings are an estimate.",
+    historyHint: "Past rows come from the Home Assistant history (as far as it is stored, default: 10 days). Planned rows (clock symbol) show the current plan – it is recalculated every 15 minutes; their savings are an estimate. The energy of the appliances is part of the battery plan.",
+    runs: { planned: "scheduled, about {energy}", latest: "latest start according to the appliance, about {energy}", running: "running, {energy} so far", done: "finished, {energy}", noEnergy: { running: "running", done: "finished" } },
     reasons: {
       charge_for: "Charge cheaply for the expensive hours from {at} (up to {price})",
       charge_threshold: "Price below “Always charge below” ({limit})",
@@ -485,9 +487,10 @@ const esc = (value) =>
 
 // ---- history helpers (pure) ------------------------------------------------
 
-const ACTIONS = ["c", "h", "d", "f", "w"];
+const ACTIONS = ["c", "h", "d", "f", "w", "a"];
+const OPTIONAL_ACTIONS = ["w", "a"]; // offered as a filter only when there are such rows
 const ACTION_CODES = { charge: "c", hold: "h", discharge: "d", feed_in: "f" };
-const ACTION_COLORS = { c: "#1e88e5", h: "#90caf9", d: "#fb8c00", f: "#26a69a", w: "#9e9e9e" };
+const ACTION_COLORS = { c: "#1e88e5", h: "#90caf9", d: "#fb8c00", f: "#26a69a", w: "#9e9e9e", a: "#ab47bc" };
 const DAY_MS = 86400000;
 
 // Local "YYYY-MM-DD" of a time (value of a date input) and back to local midnight.
@@ -541,6 +544,18 @@ const wakeRows = function wakeRows(wakes, start, end) {
       code: "w", start: w.t, end: w.t + w.s * 1000, duration: w.s * 1000, socStart: null, socEnd: null,
       grid: 0, pv: 0, out: 0, price: null, savings: 0,
       reason: { id: w.ok === true ? "wake_ok" : w.ok === false ? "wake_failed" : "wake_open" },
+    }));
+};
+
+// Runs of the household appliances -> table rows that overlap [start, end].
+const applianceRows = function applianceRows(runs, start, end, prices) {
+  return (runs || [])
+    .map((r) => ({ ...r, start: Date.parse(r.start), end: Date.parse(r.end) }))
+    .filter((r) => r.start < end && r.end > start)
+    .map((r) => ({
+      code: "a", start: r.start, end: r.end, duration: r.end - r.start, socStart: null, socEnd: null,
+      grid: 0, pv: 0, out: 0, savings: 0, run: r, planned: r.state === "planned" || r.state === "latest",
+      price: r.state === "done" ? average(prices, r.start, r.end) : r.price ?? null,
     }));
 };
 
@@ -1289,7 +1304,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const h = this._hist;
     const chips = (items, active) =>
       items.map(([key, label, color]) => `<button class="chip ${active(key) ? "on" : ""}" data-key="${key}">${color ? `<span class="dot" style="background:${color}"></span>` : ""}${esc(label)}</button>`).join("");
-    const actions = ACTIONS.filter((c) => c !== "w" || (h.rows || []).some((r) => r.code === "w"));
+    const actions = ACTIONS.filter((c) => !OPTIONAL_ACTIONS.includes(c) || (h.rows || []).some((r) => r.code === c));
     main.innerHTML = `<div class="controls">
         <div class="chips range">${chips(Object.entries(t.ranges), (k) => k === h.range)}</div>
         ${h.range === "custom" ? `<div class="dates"><label>${esc(t.rangeFrom)} <input type="date" class="from" value="${h.from}"></label>
@@ -1319,7 +1334,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (!h.rows || h.rowsFor !== rowsFor) {
       h.rows = await this._loadTimeline(...rangeWindow(h.range, h.from, h.to));
       h.rowsFor = rowsFor;
-      if (h.rows.some((r) => r.code === "w")) return this._renderHistory(main);
+      if (h.rows.some((r) => OPTIONAL_ACTIONS.includes(r.code))) return this._renderHistory(main);
     }
     this._renderHistoryTable(main.querySelector(".table-wrap"));
   }
@@ -1328,18 +1343,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return this._t.actions[code] || code;
   }
 
-  // Past rows from the recorder, planned rows and wake-ups from the integration.
+  // Past rows from the recorder; planned rows, wake-ups and appliances from the integration.
   async _loadTimeline(start, end) {
     const now = Date.now();
-    let timeline = { planned: [], wakes: [] };
+    let timeline = { planned: [], wakes: [], appliances: [] };
     try {
       timeline = await this._hass.callWS({ type: `${DOMAIN}/timeline`, entry_id: this._entryId });
     } catch (err) {
       // older backend or not loaded: past rows only
     }
-    const past = start < now ? await this._loadHistory(start, Math.min(end, now)) : [];
+    const past = start < now ? await this._loadHistory(start, Math.min(end, now)) : { rows: [], price: [] };
     const planned = end > now ? plannedRows(timeline.planned, Math.max(start, now), end) : [];
-    return [...past, ...wakeRows(timeline.wakes, start, Math.min(end, now)), ...planned];
+    return [...past.rows, ...wakeRows(timeline.wakes, start, Math.min(end, now)), ...planned, ...applianceRows(timeline.appliances, start, end, past.price)];
   }
 
   async _loadHistory(start, end) {
@@ -1357,13 +1372,14 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         significant_changes_only: false,
       });
     } catch (err) {
-      return [];
+      return { rows: [], price: [] };
     }
     const series = (id) => toSeries(raw[id]);
-    return buildRows(series(e.action), end, {
+    const rows = buildRows(series(e.action), end, {
       soc: series(e.soc), price: series(e.current_price), grid: series(e.charged_grid),
       pv: series(e.charged_pv), out: series(e.discharged), savings: series(e.savings_total),
     });
+    return { rows, price: series(e.current_price) };
   }
 
   _visibleRows() {
@@ -1371,7 +1387,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return sortRows(
       h.rows.filter((r) => h.actions.has(r.code)
         && h.scopes.has(r.planned ? "plan" : "past")
-        && (!h.onlyEnergy || r.grid + r.pv + r.out > 0.005)),
+        && (!h.onlyEnergy || r.code === "a" || r.grid + r.pv + r.out > 0.005)),
       h.sort,
       h.desc,
     );
@@ -1406,8 +1422,10 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return `<tr class="now-row"><td colspan="${span}"><span>${esc(this._t.now)} · ${esc(time(Date.now()))}</span></td></tr>`;
   }
 
-  _totals(rows) {
+  // Appliances run while the battery does something else: not part of the sums.
+  _totals(all) {
     const t = this._t;
+    const rows = all.filter((r) => r.code !== "a");
     const groups = [[t.totalsPast, rows.filter((r) => !r.planned)], [t.totalsPlan, rows.filter((r) => r.planned)]]
       .filter(([, list]) => list.length);
     const line = ([label, list]) => {
@@ -1422,12 +1440,20 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const soc = r.socStart === null || r.socStart === undefined ? "–" : `${Math.round(r.socStart)} → ${Math.round(r.socEnd ?? r.socStart)} %`;
     const price = r.price === null || r.price === undefined ? "–" : `${(r.price * 100).toFixed(1)} ct`;
     const mark = r.planned ? `<ha-icon class="plan-icon" icon="mdi:clock-outline" title="${esc(this._t.planned)}"></ha-icon>` : "";
-    const reason = this._reason(r.reason, time);
+    const reason = r.run ? this._runText(r.run) : this._reason(r.reason, time);
     const cls = [r.planned ? "planned" : "", reason ? "has-reason" : ""].join(" ").trim();
     const why = reason ? `<tr class="${r.planned ? "planned " : ""}reason-row"><td colspan="${span}"><div class="why">↳ ${esc(reason)}</div></td></tr>` : "";
     return `<tr class="${cls}"><td>${mark}${esc(time(r.start))}</td><td>${esc(time(r.end))}</td><td>${fmtDuration(r.duration)}</td>
-      <td><span class="chip-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${ACTION_COLORS[r.code]}"></span>${esc(this._actionLabel(r.code))}</td>
+      <td><span class="chip-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${ACTION_COLORS[r.code]}"></span>${esc(r.run ? r.run.name : this._actionLabel(r.code))}</td>
       <td>${soc}</td><td>${kwh(r.grid)}</td>${this._hist.showPower ? `<td>${kw(chargePower(r))}</td>` : ""}<td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
+  }
+
+  // Name (its column may be out of sight on a phone), program, state and energy of a run.
+  _runText(run) {
+    const t = this._t.runs;
+    const measured = run.energy_kwh !== null && run.energy_kwh !== undefined;
+    const text = measured ? fill(t[run.state], { energy: `${Number(run.energy_kwh).toFixed(2)} kWh` }) : t.noEnergy[run.state];
+    return `${run.name}: ${run.program ? `${this._programName(run, run.program)} · ` : ""}${text}`;
   }
 
   _reason(reason, time) {

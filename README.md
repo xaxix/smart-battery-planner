@@ -261,7 +261,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   *Gestern*, *Heute*, *Morgen*, *Nächste 2 Tage* oder ein eigener *Zeitraum* (von–bis); filtern
   nach *Vergangenheit* / *Planung*, nach Aktion oder *Nur mit Energiefluss*, sortieren per Klick auf
   jede Spalte. Die Spalte *Ladeleistung* (mittlere Leistung beim Netzladen) lässt sich mit *Ladeleistung
-  zeigen* ausblenden. Aufweckversuche erscheinen als eigene Zeilen.
+  zeigen* ausblenden. Aufweckversuche erscheinen als eigene Zeilen, ebenso geplante, laufende und
+  fertige Läufe der [Haushaltsgeräte](#haushaltsgeräte) mit Programm und Verbrauch.
 - **Bilanz:** Was bringt die Batterie? Deine Stromkosten *ohne Batterie*, mit einer *Batterie ohne
   Planung* (speichert nur Sonnenstrom), mit einer *festen Regel* (günstigste 10 % laden, 30 % halten)
   und *mit Planung* – gemessen am Stromzähler, mit denselben Preisen nachgerechnet; daraus der

@@ -5,12 +5,18 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from custom_components.smart_battery_planner.const import DOMAIN, Action
-from custom_components.smart_battery_planner.planner import BatteryParams, PlannedSlot
-from custom_components.smart_battery_planner.timeline import Rules, plan_blocks
+from custom_components.smart_battery_planner.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+from custom_components.smart_battery_planner.planner import ApplianceRun, BatteryParams, PlannedSlot
+from custom_components.smart_battery_planner.timeline import Rules, mean_price, plan_blocks
 from custom_components.smart_battery_planner.tracker import SavingsTracker
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
+from .test_appliances import WASHER, _miele, _set, _setup as _appliance_setup
 from .test_panel import _setup
+from .test_soc_estimator import _flat_tibber
 
 T0 = datetime(2026, 12, 2, tzinfo=UTC)
 PARAMS = BatteryParams(4.0, 0.1, 1.0, 1.0, 0.8, 0.81)
@@ -69,6 +75,13 @@ def test_reasons() -> None:
     assert plan_blocks([], PARAMS, SavingsTracker(), Rules()) == []
 
 
+def test_mean_price_needs_the_whole_run() -> None:
+    begin = T0 + timedelta(hours=1, minutes=30)
+    assert mean_price(SLOTS, begin, begin + timedelta(hours=1)) == 0.205
+    assert mean_price(SLOTS, begin, T0 + timedelta(hours=9)) is None  # beyond the plan
+    assert mean_price([], begin, begin + timedelta(hours=1)) is None
+
+
 async def test_timeline_websocket(hass: HomeAssistant, hass_ws_client) -> None:
     entry = await _setup(hass)
     entry.runtime_data.wake_log.append({"t": T0.isoformat(), "s": 20, "ok": True})
@@ -77,3 +90,50 @@ async def test_timeline_websocket(hass: HomeAssistant, hass_ws_client) -> None:
     result = (await client.receive_json())["result"]
     assert result["wakes"][0]["ok"] is True
     assert all("reason" in row for row in result["planned"])
+
+
+async def test_timeline_shows_appliances(hass: HomeAssistant, hass_ws_client, freezer) -> None:
+    """Finished, running and planned runs, with the average price of a planned one."""
+    client = await hass_ws_client(hass)  # signs in with the real time
+    freezer.move_to("2026-12-22T10:02:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "in_use", 0, 60)
+    entry = await _appliance_setup(hass, WASHER)
+    appliance = next(iter(entry.runtime_data.appliances.appliances.values()))
+
+    async def rows() -> list[dict]:
+        await client.send_json_auto_id({"type": f"{DOMAIN}/timeline", "entry_id": entry.entry_id})
+        return (await client.receive_json())["result"]["appliances"]
+
+    freezer.tick(timedelta(minutes=30))
+    _set(hass, "in_use", 0.4, 30)
+    await hass.async_block_till_done()
+    now = dt_util.utcnow()
+    assert await rows() == [
+        {
+            "name": "Washer 0",
+            "program_entity": "sensor.washer_program",
+            "program": "cottons",
+            "start": (now - timedelta(minutes=30)).isoformat(),
+            "end": (now + timedelta(minutes=30)).isoformat(),
+            "energy_kwh": 0.4,
+            "state": "running",
+        }
+    ]
+    _set(hass, "off", 0.6)
+    await hass.async_block_till_done()
+    start = now + timedelta(hours=2)
+    appliance.planned = ApplianceRun(start, start + timedelta(hours=1), 0.8)
+    done, planned = await rows()
+    assert done["state"] == "done" and done["energy_kwh"] == 0.6 and done["end"] == now.isoformat()
+    assert planned["state"] == "planned" and planned["price"] == 0.3
+    assert planned["start"] == start.isoformat() and planned["program"] is None
+
+    stored = appliance.as_dict()  # finished runs survive a restart
+    appliance.log = []
+    appliance.restore(stored)
+    assert (await rows())[0] == done
+    # The times of the runs are not part of the diagnostics file.
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert "log" not in data["appliances"][appliance.id]
