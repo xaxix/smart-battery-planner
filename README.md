@@ -5,7 +5,7 @@
 [![Tests](https://github.com/xaxix/smart-battery-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/tests.yml)
 [![CodeFactor](https://www.codefactor.io/repository/github/xaxix/smart-battery-planner/badge)](https://www.codefactor.io/repository/github/xaxix/smart-battery-planner)
 [![Quality Scale: Platin-Regeln erfüllt](https://img.shields.io/badge/Quality%20Scale-Platin--Regeln%20erf%C3%BCllt-8e9aaf)](#qualitätsstufe)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Release](https://img.shields.io/github/v/release/xaxix/smart-battery-planner)](https://github.com/xaxix/smart-battery-planner/releases)
 [![Downloads aktuelles Release](https://img.shields.io/github/downloads/xaxix/smart-battery-planner/latest/total?label=Downloads%20aktuelles%20Release)](https://github.com/xaxix/smart-battery-planner/releases/latest)
 [![Community Forum](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-41BDF5?logo=home-assistant&logoColor=white)](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
@@ -125,10 +125,6 @@ Dazu Home Assistant mit **HACS** (Community-Store für Erweiterungen, siehe [hac
 1. In Home Assistant **HACS** öffnen (ab Home Assistant 2026.11: *Einstellungen → Marketplace*).
 2. „Smart Battery Planner“ suchen, herunterladen und **Home Assistant neu starten**.
 3. *Einstellungen → Geräte & Dienste → Integration hinzufügen →* „Smart Battery Planner“.
-
-Findet HACS die Integration noch nicht (die Aufnahme ins HACS-Verzeichnis läuft), vorher einmal das
-Repository hinzufügen: Menü ⋮ → **Benutzerdefinierte Repositories** →
-`https://github.com/xaxix/smart-battery-planner`, Typ **Integration**.
 
 Auch nach jedem Update Home Assistant neu starten.
 
@@ -775,9 +771,8 @@ capacity and max. charge/discharge power. Recommended: grid power at the main me
 learning), a PV forecast and the battery's charged/discharged energy counters (savings and efficiency).
 Control entities are optional; without them the integration gives recommendations.
 
-**Getting started:** in HACS search for "Smart Battery Planner" (until it is listed there, add
-`https://github.com/xaxix/smart-battery-planner` as a custom repository of type *Integration*),
-download, restart, add the integration.
+**Getting started:** in HACS search for "Smart Battery Planner", download it, restart and add the
+integration.
 The setup assistant first asks how the installation is built (power station with micro
 inverter, hybrid inverter, AC battery), which integrations provide battery, inverter and meter, and
 which smart plugs measure the battery and the inverter – then it pre-fills every field. Start in mode *Recommend only*, watch the plan on the
