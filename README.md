@@ -48,7 +48,7 @@ genannt.
 
 <p align="center"><img src="custom_components/smart_battery_planner/brand/logo.png" alt="Smart Battery Planner" width="400"></p>
 
-<p align="center"><img src="assets/overview.svg" alt="Überblick: Strompreise, PV-Prognose, Stromzähler, Batterie und Wechselrichter fließen in den Planer; er lernt den Verbrauch, berechnet den Plan, wendet Regeln an und sichert den Ladestand ab; heraus kommen Steuerung, Sensoren, Ersparnis, Wirkungsgrad und eine Dashboard-Karte" width="900"></p>
+<p align="center"><img src="assets/overview.svg" alt="Überblick: Strompreise, PV-Prognose, Stromzähler, Batterie, Wechselrichter und Haushaltsgeräte fließen in den Planer; er lernt den Verbrauch, berechnet den Plan, wendet Regeln an, findet die günstigste Startzeit für Geräte und sichert den Ladestand ab; heraus kommen Steuerung, günstig gestartete Geräte, Ersparnis, Wirkungsgrad, Seitenleiste mit Karten und Sensoren" width="900"></p>
 
 **Inhalt:** [Was sie macht](#was-sie-macht) · [Was du brauchst](#was-du-brauchst) ·
 [Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
@@ -87,6 +87,9 @@ genannt.
   mitgeliefert und lässt sich in Anzeige und Farben anpassen.
 - **Karte „Günstige Zeiten“:** zeigt den Strompreis jetzt und wann Waschen, Spülen oder Trocknen am
   wenigsten kostet – inklusive Sonnenstrom, den die Batterie nicht mehr aufnehmen kann.
+- **Startet Waschmaschine, Trockner und Geschirrspüler zur günstigsten Zeit** (optional): Strompreise, Sonne
+  und Batterie werden zusammen gerechnet, Verbrauch und Dauer je Programm gelernt. Fertige Blueprints gibt es
+  für Miele, Home Connect und alle anderen Geräte – siehe [Haushaltsgeräte](#haushaltsgeräte).
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
   Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter – siehe
   [EcoFlow und andere Cloud-Batterien](#ecoflow-und-andere-cloud-batterien).
@@ -108,6 +111,7 @@ Entitäten, die andere Integrationen (z. B. die deines Batterieherstellers) scho
 | empfohlen | PV-Prognose (bei PV-Anlage) | Sonne einplanen | Forecast.Solar, Solcast, Open-Meteo Solar Forecast |
 | empfohlen | Energiezähler „geladen“ / „entladen“ der Batterie (kWh) | Ersparnis und Wirkungsgrad | *Cumulative Energy Charge/Discharge* |
 | optional | Steuer-Entitäten der Batterie | automatische Steuerung | Schalter Netzladen, Ladeleistung, Entladeleistung, Betriebsmodus |
+| optional | Vernetzte Haushaltsgeräte | zur günstigsten Zeit starten | Miele, Home Connect (Bosch, Siemens, Neff, Gaggenau) |
 | optional | Wechselrichter-Ausgang, PV-Erzeugung | genauerer Verbrauch, PV durchreichen | Mess-Steckdose, *Solar Watts* |
 
 Dazu Home Assistant mit **HACS** (Community-Store für Erweiterungen, siehe [hacs.xyz](https://hacs.xyz)).
@@ -554,15 +558,26 @@ anderen wählst du sie aus.
 Jedes Gerät bekommt zwei Sensoren: **Geplanter Start** und **Verbrauch pro Lauf** (mit den gelernten
 Werten je Programm).
 
-**Gerät starten lassen:** Blueprint importieren, *Automation erstellen* und die Felder ausfüllen. Schritt für
-Schritt steht das in der
+**Gerät starten lassen:** Ein *Blueprint* ist eine fertige Vorlage für eine Automation. Auf *Blueprint
+importieren* klicken, *Automation erstellen* und die Felder ausfüllen. Dieselben Links stehen in der
+Seitenleiste unter **Batterieplaner → Geräte**. Schritt für Schritt steht alles in der
 [FAQ](FAQ.md#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten).
+
+- **Miele:** Am Gerät SmartStart mit dem spätesten Start einstellen. Die Automation sucht in diesem
+  Zeitfenster den günstigsten Start und prüft ihn alle 30 Minuten neu.
+- **Home Connect:** Per Taster dein Standardprogramm einplanen, oder das Gerät einschalten und das Programm
+  stehen lassen – einzeln oder beides zusammen.
+- **Alle anderen:** Du trägst die Aktion ein, mit der dein Gerät startet, z. B. einen Schalter.
 
 | Gerät | Blueprint |
 |---|---|
 | **Miele** (SmartStart bzw. Startvorwahl) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fmiele.yaml) |
 | **Bosch, Siemens, Neff, Gaggenau** (Home Connect) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fhome_connect.yaml) |
 | **Alle anderen** – du legst selbst fest, wie dein Gerät startet | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fany_appliance.yaml) |
+
+> **Tipp:** Blueprints werden getrennt von der Integration aktualisiert. Die neueste Fassung holst du dir, indem
+> du den Blueprint in der Blueprint-Übersicht von Home Assistant erneut importierst. Deine Automationen und
+> Eingaben bleiben erhalten.
 
 **Für eigene Automationen: Aktion `smart_battery_planner.best_start`** – liefert die beste Startzeit als Antwort:
 
@@ -736,7 +751,7 @@ Herstellers oder in Home Assistant wieder ein.
 
 ## English summary
 
-<p align="center"><img src="assets/overview-en.svg" alt="Overview: electricity prices, PV forecast, grid meter, battery and inverter feed the planner; it learns consumption, computes the plan, applies rules and secures the state of charge; the results are automatic control, sensors, savings, efficiency and a dashboard card" width="900"></p>
+<p align="center"><img src="assets/overview-en.svg" alt="Overview: electricity prices, PV forecast, grid meter, battery, inverter and household appliances feed the planner; it learns consumption, computes the plan, applies rules, finds the cheapest start for appliances and secures the state of charge; the results are automatic control, cheaply started appliances, savings, efficiency, a sidebar page with cards and sensors" width="900"></p>
 
 <p align="center"><img src="assets/setup-en.svg" alt="Typical installation: which device fills which field of the integration" width="900"></p>
 
@@ -784,7 +799,8 @@ the house gets its power from (grid, PV, battery). Household appliances can be a
 the action `smart_battery_planner.best_start` returns the cheapest start time of a washing machine,
 dryer or dishwasher – prices, solar power and battery calculated together – and the battery plan counts
 the run; energy and duration are learned per program. Blueprints start Miele, Home Connect and any other
-appliances at that time ([import](blueprints/README.md)). See the
+appliances at that time: Miele within the SmartStart window set on the appliance, Home Connect by a button or
+after switching the appliance on ([import](blueprints/README.md)). See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
 (the sidebar page and the stored data go with the last one), remove the cards from your dashboards,

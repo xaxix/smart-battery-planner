@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 610" width="1100" height="610" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Smart Battery Planner: Eingänge, Planung und Ergebnisse">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 694" width="1100" height="694" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Smart Battery Planner: Eingänge, Planung und Ergebnisse">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#90a4ae"/>
-    </marker>
-    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#1e88e5"/>
-    </marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#90a4ae"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e88e5"/></marker>
     <style>
       .title { font-size: 26px; font-weight: 700; fill: #1f2d3a; }
       .subtitle { font-size: 15px; fill: #5f6b76; }
@@ -15,121 +11,106 @@
       .ctext { font-size: 13.5px; fill: #5f6b76; }
       .core { fill: #f2f7fd; stroke: #1e88e5; stroke-width: 2; }
       .num { font-size: 15px; font-weight: 700; fill: #ffffff; }
-      .stitle { font-size: 16.5px; font-weight: 700; fill: #1f2d3a; }
-      .stext { font-size: 13.5px; fill: #5f6b76; }
       .foot { font-size: 13px; fill: #1e88e5; font-weight: 600; }
       .flow { stroke: #90a4ae; stroke-width: 2; fill: none; }
       .loop { stroke: #1e88e5; stroke-width: 2; stroke-dasharray: 7 6; fill: none; }
       .looptext { font-size: 14px; fill: #1e88e5; font-weight: 600; }
     </style>
   </defs>
-
-  <rect x="1" y="1" width="1098" height="608" rx="18" fill="#fafcfe" stroke="#e3e8ee"/>
-
-  <text x="550" y="44" text-anchor="middle" class="title">Smart Battery Planner – so funktioniert’s</text>
-  <text x="550" y="70" text-anchor="middle" class="subtitle">Herstellerneutral: nutzt nur Entitäten, die schon in Home Assistant vorhanden sind</text>
-
-  <!-- column headings -->
+  <rect x="1" y="1" width="1098" height="692" rx="18" fill="#fafcfe" stroke="#e3e8ee"/>
+  <text x="550.0" y="44" text-anchor="middle" class="title">Smart Battery Planner – so funktioniert’s</text>
+  <text x="550.0" y="70" text-anchor="middle" class="subtitle">Herstellerneutral: nutzt nur Entitäten, die schon in Home Assistant vorhanden sind</text>
   <text x="180" y="100" text-anchor="middle" class="colhead">WAS HOME ASSISTANT SCHON WEISS</text>
   <text x="550" y="100" text-anchor="middle" class="colhead">WAS DER PLANER DARAUS MACHT</text>
   <text x="920" y="100" text-anchor="middle" class="colhead">WAS DU BEKOMMST</text>
-
-  <!-- ===== inputs ===== -->
-  <g>
-    <rect x="30" y="112" width="300" height="70" rx="12" class="card"/>
-    <rect x="30" y="112" width="7" height="70" rx="3" fill="#1e88e5"/>
-    <text x="52" y="141" class="ctitle">Strompreise</text>
-    <text x="52" y="164" class="ctext">Tibber, Nord Pool, EPEX Spot … (15 min)</text>
-
-    <rect x="30" y="196" width="300" height="70" rx="12" class="card"/>
-    <rect x="30" y="196" width="7" height="70" rx="3" fill="#f57c00"/>
-    <text x="52" y="225" class="ctitle">PV-Prognose</text>
-    <text x="52" y="248" class="ctext">Forecast.Solar, Solcast, Open-Meteo</text>
-
-    <rect x="30" y="280" width="300" height="70" rx="12" class="card"/>
-    <rect x="30" y="280" width="7" height="70" rx="3" fill="#7e57c2"/>
-    <text x="52" y="309" class="ctitle">Stromzähler</text>
-    <text x="52" y="332" class="ctext">Netzleistung, z. B. Shelly 3EM</text>
-
-    <rect x="30" y="364" width="300" height="70" rx="12" class="card"/>
-    <rect x="30" y="364" width="7" height="70" rx="3" fill="#43a047"/>
-    <text x="52" y="393" class="ctitle">Batterie</text>
-    <text x="52" y="416" class="ctext">Ladestand &amp; Energiezähler – jede Marke</text>
-
-    <rect x="30" y="448" width="300" height="70" rx="12" class="card"/>
-    <rect x="30" y="448" width="7" height="70" rx="3" fill="#00897b"/>
-    <text x="52" y="477" class="ctitle">Wechselrichter &amp; PV</text>
-    <text x="52" y="500" class="ctext">Ausgangsleistung, PV-Erzeugung</text>
-  </g>
-
-  <!-- arrows inputs -> core -->
-  <path d="M330,147 C365,147 365,200 398,200" class="flow" marker-end="url(#arrow)"/>
-  <path d="M330,231 C365,231 365,250 398,250" class="flow" marker-end="url(#arrow)"/>
-  <path d="M330,315 L398,315" class="flow" marker-end="url(#arrow)"/>
-  <path d="M330,399 C365,399 365,380 398,380" class="flow" marker-end="url(#arrow)"/>
-  <path d="M330,483 C365,483 365,430 398,430" class="flow" marker-end="url(#arrow)"/>
-
-  <!-- ===== core ===== -->
-  <rect x="400" y="112" width="300" height="406" rx="16" class="core"/>
-
-  <circle cx="428" cy="146" r="14" fill="#1e88e5"/><text x="428" y="151" text-anchor="middle" class="num">1</text>
-  <text x="452" y="142" class="stitle">Verbrauch lernen</text>
-  <text x="452" y="163" class="stext">pro Wochentag und Stunde</text>
-
-  <circle cx="428" cy="226" r="14" fill="#1e88e5"/><text x="428" y="231" text-anchor="middle" class="num">2</text>
-  <text x="452" y="222" class="stitle">Plan berechnen</text>
-  <text x="452" y="243" class="stext">günstigster Mix aus Laden, Halten,</text>
-  <text x="452" y="261" class="stext">Entladen – bis 48 h, inkl. Verlusten</text>
-
-  <circle cx="428" cy="314" r="14" fill="#1e88e5"/><text x="428" y="319" text-anchor="middle" class="num">3</text>
-  <text x="452" y="310" class="stitle">Regeln anwenden</text>
-  <text x="452" y="331" class="stext">Preisschwellen, negative Preise,</text>
-  <text x="452" y="349" class="stext">netzdienliches PV-Laden</text>
-
-  <circle cx="428" cy="402" r="14" fill="#1e88e5"/><text x="428" y="407" text-anchor="middle" class="num">4</text>
-  <text x="452" y="398" class="stitle">Ladestand absichern</text>
-  <text x="452" y="419" class="stext">zweiter Sensor und Schätzung</text>
-  <text x="452" y="437" class="stext">bei Verbindungsabbruch</text>
-
-  <line x1="420" y1="468" x2="680" y2="468" stroke="#cfe0f3"/>
-  <text x="550" y="495" text-anchor="middle" class="foot">neu geplant alle 5 Minuten</text>
-
-  <!-- arrows core -> outputs -->
-  <path d="M702,200 C735,200 735,147 768,147" class="flow" marker-end="url(#arrow)"/>
-  <path d="M702,250 C735,250 735,231 768,231" class="flow" marker-end="url(#arrow)"/>
-  <path d="M702,315 L768,315" class="flow" marker-end="url(#arrow)"/>
-  <path d="M702,380 C735,380 735,399 768,399" class="flow" marker-end="url(#arrow)"/>
-  <path d="M702,430 C735,430 735,483 768,483" class="flow" marker-end="url(#arrow)"/>
-
-  <!-- ===== outputs ===== -->
-  <g>
-    <rect x="770" y="112" width="300" height="70" rx="12" class="card"/>
-    <rect x="770" y="112" width="7" height="70" rx="3" fill="#1e88e5"/>
-    <text x="792" y="141" class="ctitle">Automatische Steuerung</text>
-    <text x="792" y="164" class="ctext">Schalter, Leistung, Modus – jede Batterie</text>
-
-    <rect x="770" y="196" width="300" height="70" rx="12" class="card"/>
-    <rect x="770" y="196" width="7" height="70" rx="3" fill="#78909c"/>
-    <text x="792" y="225" class="ctitle">Sensoren für Automationen</text>
-    <text x="792" y="248" class="ctext">Aktion, Ziel-Ladestand, Schwellenpreis</text>
-
-    <rect x="770" y="280" width="300" height="70" rx="12" class="card"/>
-    <rect x="770" y="280" width="7" height="70" rx="3" fill="#43a047"/>
-    <text x="792" y="309" class="ctitle">Ersparnis in Euro</text>
-    <text x="792" y="332" class="ctext">getrennt nach günstigem Laden und PV</text>
-
-    <rect x="770" y="364" width="300" height="70" rx="12" class="card"/>
-    <rect x="770" y="364" width="7" height="70" rx="3" fill="#7e57c2"/>
-    <text x="792" y="393" class="ctitle">Echter Wirkungsgrad</text>
-    <text x="792" y="416" class="ctext">automatisch aus den Messwerten</text>
-
-    <rect x="770" y="448" width="300" height="70" rx="12" class="card"/>
-    <rect x="770" y="448" width="7" height="70" rx="3" fill="#f57c00"/>
-    <text x="792" y="477" class="ctitle">Dashboard-Karte</text>
-    <text x="792" y="500" class="ctext">Preise, Plan, PV und Ladestand</text>
-  </g>
-
-  <!-- learning loop -->
-  <path d="M920,520 L920,548 Q920,560 908,560 L192,560 Q180,560 180,548 L180,522" class="loop" marker-end="url(#arrowBlue)"/>
-  <text x="550" y="588" text-anchor="middle" class="looptext">Messwerte fließen zurück: Verbrauch und Wirkungsgrad werden laufend nachgelernt</text>
+  <rect x="30" y="112" width="300" height="70" rx="12" class="card"/>
+  <rect x="30" y="112" width="7" height="70" rx="3" fill="#1e88e5"/>
+  <text x="52" y="141" class="ctitle">Strompreise</text>
+  <text x="52" y="164" class="ctext">Tibber, Nord Pool, EPEX Spot … (15 min)</text>
+  <rect x="30" y="196" width="300" height="70" rx="12" class="card"/>
+  <rect x="30" y="196" width="7" height="70" rx="3" fill="#f57c00"/>
+  <text x="52" y="225" class="ctitle">PV-Prognose</text>
+  <text x="52" y="248" class="ctext">Forecast.Solar, Solcast, Open-Meteo</text>
+  <rect x="30" y="280" width="300" height="70" rx="12" class="card"/>
+  <rect x="30" y="280" width="7" height="70" rx="3" fill="#7e57c2"/>
+  <text x="52" y="309" class="ctitle">Stromzähler</text>
+  <text x="52" y="332" class="ctext">Netzleistung, z. B. Shelly 3EM</text>
+  <rect x="30" y="364" width="300" height="70" rx="12" class="card"/>
+  <rect x="30" y="364" width="7" height="70" rx="3" fill="#43a047"/>
+  <text x="52" y="393" class="ctitle">Batterie</text>
+  <text x="52" y="416" class="ctext">Ladestand &amp; Energiezähler – jede Marke</text>
+  <rect x="30" y="448" width="300" height="70" rx="12" class="card"/>
+  <rect x="30" y="448" width="7" height="70" rx="3" fill="#00897b"/>
+  <text x="52" y="477" class="ctitle">Wechselrichter &amp; PV</text>
+  <text x="52" y="500" class="ctext">Ausgangsleistung, PV-Erzeugung</text>
+  <rect x="30" y="532" width="300" height="70" rx="12" class="card"/>
+  <rect x="30" y="532" width="7" height="70" rx="3" fill="#3949ab"/>
+  <text x="52" y="561" class="ctitle">Haushaltsgeräte</text>
+  <text x="52" y="584" class="ctext">optional, z. B. Miele, Home Connect</text>
+  <path d="M330,147 C364,147 364,210 398,210" class="flow" marker-end="url(#arrow)"/>
+  <path d="M702,210 C735,210 735,147 768,147" class="flow" marker-end="url(#arrow)"/>
+  <path d="M330,231 C364,231 364,268.8 398,268.8" class="flow" marker-end="url(#arrow)"/>
+  <path d="M702,268.8 C735,268.8 735,231 768,231" class="flow" marker-end="url(#arrow)"/>
+  <path d="M330,315 C364,315 364,327.6 398,327.6" class="flow" marker-end="url(#arrow)"/>
+  <path d="M702,327.6 C735,327.6 735,315 768,315" class="flow" marker-end="url(#arrow)"/>
+  <path d="M330,399 C364,399 364,386.4 398,386.4" class="flow" marker-end="url(#arrow)"/>
+  <path d="M702,386.4 C735,386.4 735,399 768,399" class="flow" marker-end="url(#arrow)"/>
+  <path d="M330,483 C364,483 364,445.2 398,445.2" class="flow" marker-end="url(#arrow)"/>
+  <path d="M702,445.2 C735,445.2 735,483 768,483" class="flow" marker-end="url(#arrow)"/>
+  <path d="M330,567 C364,567 364,504 398,504" class="flow" marker-end="url(#arrow)"/>
+  <path d="M702,504 C735,504 735,567 768,567" class="flow" marker-end="url(#arrow)"/>
+  <rect x="400" y="112" width="300" height="490" rx="16" class="core"/>
+  <circle cx="428" cy="146" r="14" fill="#1e88e5"/>
+  <text x="428" y="151" text-anchor="middle" class="num">1</text>
+  <text x="452" y="144" class="ctitle">Verbrauch lernen</text>
+  <text x="452" y="165" class="ctext">Haus: pro Wochentag und Stunde</text>
+  <text x="452" y="183" class="ctext">Geräte: je Programm</text>
+  <circle cx="428" cy="233" r="14" fill="#1e88e5"/>
+  <text x="428" y="238" text-anchor="middle" class="num">2</text>
+  <text x="452" y="231" class="ctitle">Plan berechnen</text>
+  <text x="452" y="252" class="ctext">günstigster Mix aus Laden, Halten,</text>
+  <text x="452" y="270" class="ctext">Entladen – bis 48 h, inkl. Verlusten</text>
+  <circle cx="428" cy="320" r="14" fill="#1e88e5"/>
+  <text x="428" y="325" text-anchor="middle" class="num">3</text>
+  <text x="452" y="318" class="ctitle">Regeln anwenden</text>
+  <text x="452" y="339" class="ctext">Preisschwellen, negative Preise,</text>
+  <text x="452" y="357" class="ctext">netzdienliches PV-Laden</text>
+  <circle cx="428" cy="407" r="14" fill="#1e88e5"/>
+  <text x="428" y="412" text-anchor="middle" class="num">4</text>
+  <text x="452" y="405" class="ctitle">Gerätestart finden</text>
+  <text x="452" y="426" class="ctext">günstigste Zeit aus Strompreis,</text>
+  <text x="452" y="444" class="ctext">Sonne und Batterie zusammen</text>
+  <circle cx="428" cy="494" r="14" fill="#1e88e5"/>
+  <text x="428" y="499" text-anchor="middle" class="num">5</text>
+  <text x="452" y="492" class="ctitle">Ladestand absichern</text>
+  <text x="452" y="513" class="ctext">zweiter Sensor und Schätzung</text>
+  <text x="452" y="531" class="ctext">bei Verbindungsabbruch</text>
+  <line x1="420" y1="560" x2="680" y2="560" stroke="#cfe0f3"/>
+  <text x="550.0" y="586" text-anchor="middle" class="foot">neu geplant alle 5 Minuten</text>
+  <rect x="770" y="112" width="300" height="70" rx="12" class="card"/>
+  <rect x="770" y="112" width="7" height="70" rx="3" fill="#1e88e5"/>
+  <text x="792" y="141" class="ctitle">Automatische Steuerung</text>
+  <text x="792" y="164" class="ctext">Schalter, Leistung, Modus – jede Batterie</text>
+  <rect x="770" y="196" width="300" height="70" rx="12" class="card"/>
+  <rect x="770" y="196" width="7" height="70" rx="3" fill="#3949ab"/>
+  <text x="792" y="225" class="ctitle">Geräte starten günstig</text>
+  <text x="792" y="248" class="ctext">Waschen, Trocknen, Spülen per Blueprint</text>
+  <rect x="770" y="280" width="300" height="70" rx="12" class="card"/>
+  <rect x="770" y="280" width="7" height="70" rx="3" fill="#43a047"/>
+  <text x="792" y="309" class="ctitle">Ersparnis in Euro</text>
+  <text x="792" y="332" class="ctext">getrennt nach günstigem Laden und PV</text>
+  <rect x="770" y="364" width="300" height="70" rx="12" class="card"/>
+  <rect x="770" y="364" width="7" height="70" rx="3" fill="#7e57c2"/>
+  <text x="792" y="393" class="ctitle">Echter Wirkungsgrad</text>
+  <text x="792" y="416" class="ctext">automatisch aus den Messwerten</text>
+  <rect x="770" y="448" width="300" height="70" rx="12" class="card"/>
+  <rect x="770" y="448" width="7" height="70" rx="3" fill="#f57c00"/>
+  <text x="792" y="477" class="ctitle">Seitenleiste &amp; Karten</text>
+  <text x="792" y="500" class="ctext">Plan, Verlauf, Diagnose, Energiefluss</text>
+  <rect x="770" y="532" width="300" height="70" rx="12" class="card"/>
+  <rect x="770" y="532" width="7" height="70" rx="3" fill="#78909c"/>
+  <text x="792" y="561" class="ctitle">Sensoren für Automationen</text>
+  <text x="792" y="584" class="ctext">Aktion, Ziel-Ladestand, Schwellenpreis</text>
+  <path d="M920,604 L920,632 Q920,644 908,644 L192,644 Q180,644 180,632 L180,606" class="loop" marker-end="url(#arrowBlue)"/>
+  <text x="550.0" y="672" text-anchor="middle" class="looptext">Messwerte fließen zurück: Verbrauch und Wirkungsgrad werden laufend nachgelernt</text>
 </svg>

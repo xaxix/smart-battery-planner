@@ -63,7 +63,7 @@ direkt aus dem Repo lesen.
 - Vorschaubilder Seitenleiste: `assets/panel-preview.png` (Übersicht), `assets/panel-history.png` (Verlauf & Plan),
   `assets/panel-diagnose.png` (Diagnose), `assets/panel-appliances.png` (Geräte).
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
-  `assets/overview.svg` / `overview-en.svg` (Überblick), Icons über `assets/make_icons.py`;
+  `assets/make_overview_diagram.py` (Überblick, de + en), Icons über `assets/make_icons.py`;
   Kartenvorschau `assets/card-preview.png`, Karte „Günstige Zeiten“ `assets/price-card-preview.png`,
   Karte „Energiefluss“ `assets/flow-card-preview.png`.
 - CHANGELOG = Release-Text: nur, was Nutzer bemerken (Neues, geändertes Verhalten, behobene Probleme
