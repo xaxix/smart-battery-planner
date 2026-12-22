@@ -676,7 +676,16 @@
         "name": "PV forecast accuracy"
       },
       "planned_start": {
-        "name": "Planned start"
+        "name": "Planned start",
+        "state_attributes": {
+          "latest": {
+            "name": "Latest start",
+            "state": {
+              "true": "yes",
+              "false": "no"
+            }
+          }
+        }
       },
       "run_energy": {
         "name": "Energy per run",

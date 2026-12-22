@@ -7,7 +7,8 @@ energy and duration are kept per program. The best start time and the battery
 plan use these values, or the configured ones before the first run.
 
 The integration never starts an appliance itself - how that is done differs per
-manufacturer and belongs into automations.
+manufacturer and belongs into automations. A delayed start that was set on the
+appliance or in its app is recognized and counted in the battery plan.
 """
 
 from __future__ import annotations
@@ -20,12 +21,19 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from .appliance_profiles import PROFILES, RUNNING_STATES
+from .appliance_profiles import OFFLINE_STATES, PROFILES, RUNNING_STATES, ApplianceProfile
 from .const import (
     CONF_APPLIANCE_ENERGY,
     CONF_APPLIANCE_KWH,
@@ -49,11 +57,22 @@ MIN_RUN_KWH = 0.02
 MAX_RUN_KWH = 15.0
 MIN_REST = timedelta(minutes=5)  # a run that takes longer than expected goes on this long
 START_GRACE = timedelta(minutes=30)  # a planned run that did not start by then is dropped
+DELAY_JITTER = timedelta(minutes=3)  # the reported start wanders by a minute or so
 ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
 
 
 def _parse(value: Any) -> datetime | None:
     return dt_util.parse_datetime(str(value)) if value else None
+
+
+def _duration(state: State) -> timedelta | None:
+    """Value of an entity that counts time."""
+    unit = str(state.attributes.get("unit_of_measurement"))
+    seconds = {"s": 1, "min": 60, "h": 3600}.get(unit)
+    try:
+        return timedelta(seconds=float(state.state) * seconds) if seconds else None
+    except ValueError:
+        return None
 
 
 @dataclass(slots=True, frozen=True)
@@ -167,12 +186,31 @@ class Appliance:
         self.config: Mapping[str, Any] = subentry.data
         self.learned = Learned()
         self.current: CurrentRun | None = None
-        self.planned: ApplianceRun | None = None
+        self.planned: ApplianceRun | None = None  # reserved by the action best_start
+        self.waiting = False  # a delayed start is set on the appliance
+        self.reported: datetime | None = None  # its start, as the appliance tells it
         status = self.config.get(CONF_APPLIANCE_STATUS)
         registered = er.async_get(hass).async_get(status) if status else None
         self.integration = registered.platform if registered else None
-        profile = PROFILES.get(self.integration) if self.integration else None
-        self._running_states = profile.running if profile else RUNNING_STATES
+        self._profile = PROFILES.get(
+            self.integration or "", ApplianceProfile(status=(), running=RUNNING_STATES)
+        )
+        self._device_id = registered.device_id if registered else None
+        self._start_entity = self._sibling(self._profile.start)
+        self._finish_entity = self._sibling(self._profile.finish)
+
+    def _sibling(self, translation_keys: tuple[str, ...]) -> str | None:
+        """Entity of the same device and integration with one of these translation keys."""
+        if not translation_keys or self._device_id is None:
+            return None
+        for entry in er.async_entries_for_device(er.async_get(self.hass), self._device_id):
+            if (
+                entry.platform == self.integration
+                and entry.translation_key in translation_keys
+                and entry.disabled_by is None
+            ):
+                return entry.entity_id
+        return None
 
     # --- readings -----------------------------------------------------------------
 
@@ -187,7 +225,8 @@ class Appliance:
     def entities(self) -> list[str]:
         """Entities followed for the runs."""
         keys = (CONF_APPLIANCE_STATUS, CONF_APPLIANCE_ENERGY, CONF_APPLIANCE_PROGRAM)
-        return [self.config[key] for key in keys if self.config.get(key)]
+        selected = [self.config[key] for key in keys if self.config.get(key)]
+        return [*selected, *(e for e in (self._start_entity, self._finish_entity) if e)]
 
     @property
     def program(self) -> str | None:
@@ -213,21 +252,54 @@ class Appliance:
         if (end := dt_util.parse_datetime(value)) is not None:
             return max(timedelta(0), dt_util.as_utc(end) - now)
         state = self.hass.states.get(self.config[CONF_APPLIANCE_REMAINING])
-        unit = str(state.attributes.get("unit_of_measurement")) if state else ""
-        seconds = {"s": 1, "min": 60, "h": 3600}.get(unit)
-        try:
-            return timedelta(seconds=float(value) * seconds) if seconds else None
-        except ValueError:
+        return _duration(state) if state else None
+
+    def _reported_time(self, entity_id: str | None) -> datetime | None:
+        """A time, or the time left: counted from when the appliance said it."""
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
+        if (when := dt_util.parse_datetime(state.state)) is not None:
+            return dt_util.as_utc(when)
+        left = _duration(state)
+        return state.last_updated + left if left else None
+
+    def _delayed_start(self) -> datetime | None:
+        """When the delayed start set on the appliance begins."""
+        if (start := self._reported_time(self._start_entity)) is not None:
+            return start
+        if (finish := self._reported_time(self._finish_entity)) is not None:
+            return finish - timedelta(minutes=self.estimate().minutes)
+        return None
 
     # --- runs ---------------------------------------------------------------------
 
     def observe(self, now: datetime) -> bool:
-        """Follow the status; True when a run began or ended."""
+        """Follow the status; True when a run began, ended, was planned or cancelled."""
         status = self._state(CONF_APPLIANCE_STATUS)
-        if status is None:
+        if status is None or status in OFFLINE_STATES:
             return False  # connection lost: neither started nor finished
-        running = status in self._running_states
+        if status in self._profile.waiting:
+            delay_changed = self._follow_delay(now)
+        else:
+            delay_changed, self.waiting, self.reported = self.waiting, False, None
+            if delay_changed:
+                self.planned = None  # started, or cancelled on the appliance
+        return self._follow_run(status in self._profile.running, now) or delay_changed
+
+    def _follow_delay(self, now: datetime) -> bool:
+        """Read the delayed start; True when it is new or was moved."""
+        changed, self.waiting = not self.waiting, True
+        start = self._delayed_start()
+        # In the past: left over from an earlier run.
+        if start is None or start < now - DELAY_JITTER:
+            return changed
+        if self.reported is not None and abs(start - self.reported) < DELAY_JITTER:
+            return changed
+        self.reported = start
+        return True
+
+    def _follow_run(self, running: bool, now: datetime) -> bool:
         if self.current is None:
             if not running:
                 return False
@@ -271,6 +343,8 @@ class Appliance:
         """Duration of the next run: reported by the waiting appliance, else learned."""
         if program is None and self.current is None:
             remaining = self._remaining(now)
+            if self.waiting and dt_util.parse_datetime(self._state(CONF_APPLIANCE_REMAINING) or ""):
+                remaining = None  # the end after the delay, not the duration
             if remaining is not None and remaining >= timedelta(minutes=MIN_RUN_MINUTES):
                 return remaining.total_seconds() / 60
         return self.estimate(program).minutes
@@ -287,9 +361,29 @@ class Appliance:
                 share = rest / max(rest + (now - self.current.start), MIN_REST)
                 energy = expected.energy_kwh * min(1.0, max(0.0, share))
             return ApplianceRun(now, now + max(rest, MIN_REST), energy)
+        return self.upcoming(now)
+
+    def upcoming(self, now: datetime) -> ApplianceRun | None:
+        """The next run: a delayed start set on the appliance or a reserved one."""
         if self.planned is not None and self._plan_expired(now):
             self.planned = None
-        return self.planned
+        if not self.waiting:
+            return self.planned
+        self._follow_delay(now)  # entities that were added later are not followed
+        start = self.reported
+        if start is None or now > start + START_GRACE:
+            return self.planned
+        reserved = self.planned
+        if reserved is not None and self._profile.start_is_latest:
+            if reserved.start <= start + DELAY_JITTER:
+                return reserved  # an automation starts it before the window ends
+        minutes = self.expected_minutes(now)
+        energy = self.estimate().energy_kwh
+        return ApplianceRun(start, start + timedelta(minutes=minutes), energy)
+
+    def is_latest(self, run: ApplianceRun | None) -> bool:
+        """The start is only the end of a time window (Miele SmartStart)."""
+        return run is not None and run is not self.planned and self._profile.start_is_latest
 
     def _plan_expired(self, now: datetime) -> bool:
         if self.planned is None:
@@ -301,7 +395,8 @@ class Appliance:
     def overview(self, now: datetime) -> dict[str, Any]:
         """What the panel shows: current, planned and next run, learned programs."""
         run = self.run(now)
-        current, planned = self.current, self.planned
+        current = self.current
+        planned = run if current is None else None
         estimate = self.estimate()
         return {
             "id": self.id,
@@ -320,7 +415,11 @@ class Appliance:
             },
             "planned": None
             if planned is None
-            else {"start": planned.start.isoformat(), "end": planned.end.isoformat()},
+            else {
+                "start": planned.start.isoformat(),
+                "end": planned.end.isoformat(),
+                "latest": self.is_latest(planned),
+            },
             "next": {
                 "program": self.program,
                 "energy_kwh": estimate.energy_kwh,
@@ -348,6 +447,8 @@ class Appliance:
         }
         if self.current is not None:
             data["current"] = self.current.as_dict()
+        if self.waiting:
+            data["waiting"] = True  # to notice a start cancelled during a restart
         if self.planned is not None:
             data["planned"] = {
                 "start": self.planned.start.isoformat(),
@@ -363,6 +464,7 @@ class Appliance:
         if data.get("sensor") == self.config.get(CONF_APPLIANCE_ENERGY):
             self.learned = Learned.from_dict(data.get("learned"))
             self.current = CurrentRun.from_dict(data.get("current"))
+        self.waiting = bool(data.get("waiting"))
         planned = data.get("planned") or {}
         start, end = _parse(planned.get("start")), _parse(planned.get("end"))
         if start and end:
@@ -375,7 +477,7 @@ class ApplianceManager:
     def __init__(
         self, hass: HomeAssistant, entry: ConfigEntry[Any], on_change: Callable[[], None]
     ) -> None:
-        """``on_change`` is called when a run begins or ends."""
+        """``on_change`` is called when a run begins, ends, is planned or cancelled."""
         self.hass = hass
         self._on_change = on_change
         self.appliances = {

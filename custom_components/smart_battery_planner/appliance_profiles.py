@@ -4,6 +4,9 @@ One entry per integration - this table is all it takes to have the entities of
 another manufacturer recognized when an appliance is added. ``status``,
 ``program`` and ``remaining`` are translation keys of the entities (independent
 of language and entity id), ``running`` the status values of a running program.
+``waiting`` is the status of a delayed start; ``start`` or ``finish`` tell when
+it begins or ends (a time, or the time left). These two are looked up on the
+device of the status entity, so nobody has to select them.
 Unknown integrations work too: the entities are then selected by hand.
 """
 
@@ -21,6 +24,10 @@ class ApplianceProfile:
     energy: tuple[str, ...] = ()
     remaining: tuple[str, ...] = ()
     running: frozenset[str] = frozenset()
+    waiting: frozenset[str] = frozenset()
+    start: tuple[str, ...] = ()
+    finish: tuple[str, ...] = ()
+    start_is_latest: bool = False  # may be started earlier by an automation
 
 
 PROFILES: dict[str, ApplianceProfile] = {
@@ -30,6 +37,9 @@ PROFILES: dict[str, ApplianceProfile] = {
         energy=("energy_consumption",),
         remaining=("remaining_time",),
         running=frozenset({"in_use", "pause", "rinse_hold"}),
+        waiting=frozenset({"waiting_to_start"}),
+        start=("start",),
+        start_is_latest=True,  # SmartStart: end of the time window
     ),
     "home_connect": ApplianceProfile(
         status=("operation_state",),
@@ -37,8 +47,13 @@ PROFILES: dict[str, ApplianceProfile] = {
         program=("selected_program",),
         remaining=("program_finish_time",),
         running=frozenset({"run", "pause", "actionrequired"}),
+        waiting=frozenset({"delayedstart"}),
+        start=("start_in_relative",),  # dishwashers
+        finish=("finish_in_relative",),  # washing machines and dryers
     ),
 }
 
 # Status values that mean "running" for integrations without a profile.
 RUNNING_STATES = frozenset({"on", "run", "running", "in_use", "active", "pause", "paused"})
+# Status values of an appliance that lost its connection: nothing is known then.
+OFFLINE_STATES = frozenset({"not_connected"})

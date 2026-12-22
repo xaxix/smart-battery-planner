@@ -42,6 +42,7 @@ def _miele(hass: HomeAssistant) -> str:
         ("energy", "energy_consumption"),
         ("remaining", "remaining_time"),
         ("forecast", "energy_forecast"),
+        ("start", "start"),
     ):
         er.async_get(hass).async_get_or_create(
             "sensor",
@@ -239,6 +240,191 @@ async def test_running_without_meter_or_remaining_time(hass: HomeAssistant, free
     assert run.energy_kwh == pytest.approx(1.2) and run.end == now + timedelta(minutes=80)
     late = appliance.run(now + timedelta(hours=3))  # takes longer than expected
     assert late.energy_kwh == 0 and late.end - late.start == timedelta(minutes=5)
+
+
+# --- delayed start set on the appliance --------------------------------------------------
+
+
+async def _dishwasher(hass: HomeAssistant, delay_key: str = "start_in_relative") -> Any:
+    """A Home Connect appliance that is ready; returns its planner entry."""
+    _flat_tibber(hass, lambda i: 0.30)
+    source = MockConfigEntry(domain="home_connect")
+    source.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source.entry_id, identifiers={("home_connect", "1")}, name="Dish"
+    )
+    for domain, name, key in (
+        ("sensor", "dish_state", "operation_state"),
+        ("number", "dish_delay", delay_key),
+    ):
+        er.async_get(hass).async_get_or_create(
+            domain,
+            "home_connect",
+            key,
+            suggested_object_id=name,
+            translation_key=key,
+            device_id=device.id,
+            config_entry=source,
+        )
+    hass.states.async_set("sensor.dish_state", "ready")
+    _delay(hass, 0)
+    return await _setup(
+        hass, {"status_entity": "sensor.dish_state", "run_energy": 0.9, "run_minutes": 280}
+    )
+
+
+def _delay(hass: HomeAssistant, seconds: int) -> None:
+    hass.states.async_set("number.dish_delay", seconds, {"unit_of_measurement": "s"})
+
+
+def _in(**delta: float) -> datetime:
+    return dt_util.utcnow() + timedelta(**delta)
+
+
+async def test_delayed_start_is_planned(hass: HomeAssistant, freezer) -> None:
+    """Recorded Home Connect sequence: the delay comes first and counts down every minute."""
+    freezer.move_to("2026-12-20T21:45:29+00:00")
+    entry = await _dishwasher(hass)
+    coordinator, appliance = entry.runtime_data, _appliance(entry)
+    before = coordinator.data.load_next_24h
+    assert appliance.run(dt_util.utcnow()) is None
+    changes = []
+    coordinator.appliances._on_change = lambda: changes.append(1)
+
+    start = _in(seconds=15300)
+    _delay(hass, 15300)
+    hass.states.async_set("sensor.dish_state", "delayedstart")
+    await hass.async_block_till_done()
+    assert len(changes) == 1
+    run = appliance.run(dt_util.utcnow())
+    assert run.start == start and run.end == start + timedelta(minutes=280)
+    assert run.energy_kwh == 0.9
+    await coordinator.async_refresh()
+    assert coordinator.data.load_next_24h == pytest.approx(before + 0.9, abs=0.02)
+    state = hass.states.get("sensor.washer_0_planned_start")
+    assert abs(dt_util.parse_datetime(state.state) - start) < timedelta(seconds=1)
+    assert state.attributes["latest"] is False
+    assert appliance.overview(dt_util.utcnow())["planned"]["latest"] is False
+
+    for left in range(15240, 14700, -60):  # counting down is not a new plan
+        freezer.tick(timedelta(seconds=57))
+        _delay(hass, left)
+        await hass.async_block_till_done()
+    assert len(changes) == 1 and appliance.reported == start
+    _delay(hass, 3600)  # moved on the appliance
+    await hass.async_block_till_done()
+    assert len(changes) == 2 and appliance.reported == _in(hours=1)
+
+    for lost in ("unavailable", "unknown"):  # cloud away: the plan stays
+        hass.states.async_set("sensor.dish_state", lost)
+        hass.states.async_set("number.dish_delay", lost)
+        await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()) is not None and len(changes) == 2
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("sensor.dish_state", "run")
+    await hass.async_block_till_done()
+    assert appliance.current is not None and not appliance.waiting
+    await coordinator.async_refresh()
+    state = hass.states.get("sensor.washer_0_planned_start")
+    assert state.state == "unknown" and "latest" not in state.attributes
+
+
+async def test_cancelled_delayed_start_leaves_the_plan(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-20T21:45:29+00:00")
+    entry = await _dishwasher(hass)
+    appliance = _appliance(entry)
+    reserved = ApplianceRun(_in(hours=2), _in(hours=6), 0.9)
+    appliance.planned = reserved  # by an automation, just before it sets the delay
+    _delay(hass, 0)
+    await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()) is reserved
+    hass.states.async_set("sensor.dish_state", "delayedstart")  # the delay is not known yet
+    await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()) is reserved
+    _delay(hass, 3 * 3600)  # the appliance knows best
+    await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()).start == _in(hours=3)
+
+    stored = appliance.as_dict()
+    hass.states.async_set("sensor.dish_state", "ready")
+    await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()) is None
+
+    appliance.restore(stored)  # cancelled while Home Assistant was restarting
+    assert appliance.waiting and appliance.run(dt_util.utcnow()) is not None
+    assert appliance.observe(dt_util.utcnow())
+    assert appliance.run(dt_util.utcnow()) is None
+
+
+async def test_finish_time_instead_of_a_start(hass: HomeAssistant, freezer) -> None:
+    """Home Connect washing machines are told when to finish."""
+    freezer.move_to("2026-12-20T21:45:00+00:00")
+    entry = await _dishwasher(hass, "finish_in_relative")
+    _delay(hass, 8 * 3600)
+    hass.states.async_set("sensor.dish_state", "delayedstart")
+    await hass.async_block_till_done()
+    run = _appliance(entry).run(dt_util.utcnow())
+    assert run.end == _in(hours=8) and run.start == _in(hours=8, minutes=-280)
+
+
+async def test_overdue_delayed_start_is_forgotten(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-20T21:45:00+00:00")
+    entry = await _dishwasher(hass)
+    _delay(hass, 3600)
+    hass.states.async_set("sensor.dish_state", "delayedstart")
+    await hass.async_block_till_done()
+    appliance = _appliance(entry)
+    assert appliance.run(_in(minutes=80)) is not None
+    assert appliance.run(_in(minutes=100)) is None
+
+
+def _window(hass: HomeAssistant, start: datetime) -> None:
+    hass.states.async_set("sensor.washer_start", start.isoformat())
+
+
+async def test_smart_start_window_is_the_latest_start(hass: HomeAssistant, freezer) -> None:
+    """Miele: the reported start ends the window; an automation may start earlier."""
+    freezer.move_to("2026-12-22T10:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "off")
+    entry = await _setup(hass, WASHER)
+    appliance = _appliance(entry)
+    _window(hass, _in(hours=8))
+    _set(hass, "waiting_to_start", left=95)
+    await hass.async_block_till_done()
+    planned = appliance.overview(dt_util.utcnow())["planned"]
+    assert planned["latest"] is True
+    assert dt_util.parse_datetime(planned["start"]) == _in(hours=8)
+    assert dt_util.parse_datetime(planned["end"]) == _in(hours=8, minutes=95)
+
+    appliance.planned = ApplianceRun(_in(hours=3), _in(hours=5), 0.8)
+    assert appliance.run(dt_util.utcnow()) is appliance.planned
+    assert appliance.overview(dt_util.utcnow())["planned"]["latest"] is False
+    _window(hass, _in(hours=1))  # shortened: the reserved time is too late now
+    await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()).start == _in(hours=1)
+
+    _set(hass, "not_connected")  # WLAN gone for a moment: not cancelled
+    await hass.async_block_till_done()
+    assert appliance.waiting and appliance.planned is not None
+    _set(hass, "off")
+    await hass.async_block_till_done()
+    assert appliance.run(dt_util.utcnow()) is None
+
+
+async def test_lost_connection_does_not_end_a_run(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-22T10:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "in_use", 0.1, 90)
+    entry = await _setup(hass, WASHER)
+    appliance = _appliance(entry)
+    freezer.tick(timedelta(minutes=30))
+    _set(hass, "not_connected")
+    await hass.async_block_till_done()
+    assert appliance.current is not None and appliance.learned.runs == {}
 
 
 # --- action -------------------------------------------------------------------------------

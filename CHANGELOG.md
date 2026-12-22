@@ -2,6 +2,21 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.4.2] – 2026-12-22
+
+### Neu
+- **Startvorwahl am Gerät wird erkannt:** Stellst du bei einem Home-Connect-Gerät den Start am Gerät oder in
+  der App ein, zeigt der Reiter *Geräte* jetzt die Startzeit statt „nichts geplant“, zum Beispiel „00:45“.
+  Die Batterie rechnet den Lauf mit ein. Einstellen musst du dafür nichts.
+- **Miele SmartStart mit Zeitfenster:** Wartet das Gerät auf den Start, steht dort zum Beispiel „spätestens
+  18:00“. Sobald eine Automation einen günstigeren Start eingeplant hat, erscheint dieser.
+
+### Behoben
+- **Abgebrochener Start blieb im Plan:** Brichst du die Startvorwahl am Gerät ab, rechnet die Batterie den Lauf
+  jetzt sofort nicht mehr ein. Bisher blieb er bis 30 Minuten nach der geplanten Zeit stehen.
+- **Kurzer Verbindungsabbruch beendete den Lauf bei Miele:** Meldete das Gerät zwischendurch „nicht verbunden“,
+  galt der Lauf als fertig, und die Integration lernte eine zu kurze Dauer. Jetzt läuft er weiter.
+
 ## [1.4.1] – 2026-12-22
 
 ### Neu

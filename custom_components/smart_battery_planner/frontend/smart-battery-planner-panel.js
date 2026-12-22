@@ -87,6 +87,7 @@ const TEXT = {
       noStatus: "kein Status-Sensor ausgewählt",
       planned: "Geplanter Start",
       notPlanned: "nichts geplant",
+      latest: "spätestens {start}",
       until: "fertig gegen {end}",
       running: "Läuft seit",
       soFar: "bisher {energy}",
@@ -305,6 +306,7 @@ const TEXT = {
       noStatus: "no status sensor selected",
       planned: "Planned start",
       notPlanned: "nothing planned",
+      latest: "{start} at the latest",
       until: "done around {end}",
       running: "Running since",
       soFar: "{energy} so far",
@@ -1018,12 +1020,17 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       const energy = current.energy_kwh === null ? "" : `${fill(t.soFar, { energy: `${current.energy_kwh.toFixed(2)} kWh` })} · `;
       facts.push(fact(t.running, this._applianceTime(current.start), energy + fill(t.until, { end: this._applianceTime(current.end) })));
     } else {
-      facts.push(fact(t.planned, planned ? this._applianceTime(planned.start) : t.notPlanned, planned ? fill(t.until, { end: this._applianceTime(planned.end) }) : ""));
+      facts.push(fact(t.planned, planned ? this._plannedStart(planned) : t.notPlanned, planned ? fill(t.until, { end: this._applianceTime(planned.end) }) : ""));
     }
     const program = next.program ? `${this._programName(a, next.program)} · ` : "";
     facts.push(fact(t.next, `${kwh(next.energy_kwh)} · ${fmtDuration(next.minutes * 60000)}`, program + (t.sources[next.source] || "")));
     const hint = !a.status_entity ? t.noLearning : !a.energy_entity ? t.noMeter : "";
     return `<div class="section app-section"><h2>${esc(a.name)}</h2><div class="facts">${facts.join("")}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+  }
+
+  _plannedStart(planned) {
+    const start = this._applianceTime(planned.start);
+    return planned.latest ? fill(this._t.app.latest, { start }) : start;
   }
 
   _programTable(a) {

@@ -555,6 +555,10 @@ anderen wählst du sie aus.
 | **Energieverbrauch** | Zähler des Geräts oder seiner Mess-Steckdose (kWh oder Wh). |
 | **Restzeit oder Ende** | Damit ist die Dauer schon vor dem ersten Lauf bekannt. |
 
+**Startvorwahl am Gerät:** Stellst du den Start bei Miele oder Home Connect am Gerät oder in der App ein,
+erkennt die Integration das und rechnet den Lauf in den Batterieplan ein. Bei Miele SmartStart ist das der
+späteste Start; plant eine Automation einen früheren, gilt dieser.
+
 Jedes Gerät bekommt zwei Sensoren: **Geplanter Start** und **Verbrauch pro Lauf** (mit den gelernten
 Werten je Programm).
 
@@ -798,7 +802,8 @@ battery cannot take counts at the feed-in price – and an "energy flow" card
 the house gets its power from (grid, PV, battery). Household appliances can be added to an instance:
 the action `smart_battery_planner.best_start` returns the cheapest start time of a washing machine,
 dryer or dishwasher – prices, solar power and battery calculated together – and the battery plan counts
-the run; energy and duration are learned per program. Blueprints start Miele, Home Connect and any other
+the run; energy and duration are learned per program, and a delayed start set on a Miele or Home Connect
+appliance is recognized. Blueprints start Miele, Home Connect and any other
 appliances at that time: Miele within the SmartStart window set on the appliance, Home Connect by a button or
 after switching the appliance on ([import](blueprints/README.md)). See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the

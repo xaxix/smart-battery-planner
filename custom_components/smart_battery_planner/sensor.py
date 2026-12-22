@@ -37,7 +37,7 @@ from .const import (
 )
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .entity import ApplianceEntity, SmartBatteryEntity
-from .planner import PlannedSlot
+from .planner import ApplianceRun, PlannedSlot
 from .pv_learning import MIN_DAYS
 from .tracker import SAMPLES_NEEDED, SAMPLES_WINDOW, project_stored_cost, usable_cost
 
@@ -463,15 +463,27 @@ class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
 
 
 class ApplianceStartSensor(ApplianceEntity, SensorEntity):
-    """When the appliance is planned to start (action ``best_start`` with ``reserve``)."""
+    """When the appliance starts: delayed start of the appliance or reserved by ``best_start``."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
     @property
     def native_value(self) -> datetime | None:
         """Start of the planned run."""
-        planned = self.appliance.planned
-        return planned.start if planned is not None else None
+        run = self._run
+        return run.start if run is not None else None
+
+    @property
+    def _run(self) -> ApplianceRun | None:
+        if self.appliance.current is not None:
+            return None
+        return self.appliance.upcoming(dt_util.utcnow())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Whether the appliance may still be started earlier."""
+        run = self._run
+        return {} if run is None else {"latest": self.appliance.is_latest(run)}
 
 
 class ApplianceEnergySensor(ApplianceEntity, SensorEntity):

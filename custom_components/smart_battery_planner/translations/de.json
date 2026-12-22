@@ -676,7 +676,16 @@
         "name": "PV-Prognose Treffsicherheit"
       },
       "planned_start": {
-        "name": "Geplanter Start"
+        "name": "Geplanter Start",
+        "state_attributes": {
+          "latest": {
+            "name": "Spätester Start",
+            "state": {
+              "true": "ja",
+              "false": "nein"
+            }
+          }
+        }
       },
       "run_energy": {
         "name": "Verbrauch pro Lauf",
