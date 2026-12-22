@@ -1,7 +1,8 @@
 """Coordinator behaviour around the edges: listeners, restore, sources, rules, wake-up."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 import logging
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -16,6 +17,8 @@ from custom_components.smart_battery_planner.const import (
     DOMAIN,
     Mode,
 )
+from custom_components.smart_battery_planner.coordinator import SmartBatteryCoordinator as C
+from custom_components.smart_battery_planner.planner import BatteryParams, Slot
 from custom_components.smart_battery_planner.pv_learning import PvLearning
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.helpers import issue_registry as ir
@@ -554,3 +557,22 @@ async def test_wake_pulses_fail_and_raise_issue(hass: HomeAssistant, freezer) ->
     assert [w["ok"] for w in coordinator.wake_log] == [False, False, False]
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"wake_failed_{entry.entry_id}")
     assert issue is not None
+
+
+def test_charge_once_keeps_its_window_when_a_shorter_one_appears_later() -> None:
+    """Filling up shortens the window still needed; a cheaper short one later must not end it."""
+    start = datetime(2026, 12, 21, 23, 30, tzinfo=UTC)
+    prices = [0.30] * 9 + [0.40] + [0.29] * 3 + [0.40] * 20
+    slots = [
+        Slot(start + timedelta(minutes=15 * i), start + timedelta(minutes=15 * (i + 1)), p, 0, 0)
+        for i, p in enumerate(prices)
+    ]
+    params = BatteryParams(4.0, 0.0, 1.0, 2.0, 1.0, 1.0)
+    c = SimpleNamespace(_once_until=None, _once_done=False)
+    first = C._charge_once_flags(c, slots, 0.0, params)
+    assert first[:9] == [True] * 9 and not any(first[9:])  # starts now, 2.25 h
+    later = C._charge_once_flags(c, slots[6:], 0.75, params)
+    assert later[:3] == [True] * 3 and not any(later[3:])  # keeps the started window
+    assert not c._once_done
+    assert C._charge_once_flags(c, slots[9:], 0.9, params) == [False] * len(slots[9:])
+    assert c._once_done  # window over, battery not full: back to automatic

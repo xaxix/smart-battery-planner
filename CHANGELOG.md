@@ -2,7 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.3.19] – 2026-12-21
+## [1.3.19] – 2026-12-22
+
+### Behoben
+- **„Einmal vollständig laden“ hörte nach kurzer Zeit auf:** Mit steigendem Ladestand suchte die
+  Integration das günstigste Zeitfenster immer wieder neu – lag dann ein kürzeres, etwas billigeres
+  Fenster später in der Nacht, hielt sie das alte für beendet und schaltete zurück auf „Automatisch“
+  (z. B. nach 30 Minuten bei 18 %). Jetzt bleibt das begonnene Fenster bestehen, bis die Batterie voll
+  ist oder es endet.
 
 ### Geändert
 - **Diagnose erklärt, wenn der Eigenverbrauch das Laden unrentabel macht:** Bei kleinen

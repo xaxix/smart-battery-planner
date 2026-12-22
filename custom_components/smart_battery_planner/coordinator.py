@@ -219,7 +219,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._profile_fetched: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._last_soc: tuple[float, datetime] | None = None
-        self._once_started = False  # charge_once: the cheap window has begun
+        self._once_until: datetime | None = None  # charge_once: end of the started window
         self.wake = WakeMonitor()
         self._counter_value: float | None = None
         self.counter_seen: tuple[datetime, float | None] | None = None
@@ -469,7 +469,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if mode is Mode.RECOMMEND and self.mode is not Mode.RECOMMEND:
             await self.controller.async_release()
         self.mode = mode
-        self._once_started = self._once_done = False
+        self._once_until, self._once_done = None, False
         self._schedule_save()
         await self.async_refresh()
 
@@ -904,12 +904,20 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _charge_once_flags(
         self, slots: list[Slot], soc: float, params: BatteryParams
     ) -> list[bool]:
-        """Cheapest window long enough to fill the battery once."""
+        """Cheapest window long enough to fill the battery once.
+
+        Until it begins the window may move with the prices. Once charging has
+        started it is kept: as the battery fills, a shorter window could lie
+        later, which must not end the charge early.
+        """
+        if self._once_until is not None:
+            if slots[0].start >= self._once_until:
+                self._once_done = True  # the window is over
+                return [False] * len(slots)
+            return [slot.start < self._once_until for slot in slots]
         flags = fill_window_flags(slots, soc, params)
         if flags[0]:
-            self._once_started = True
-        elif self._once_started:
-            self._once_done = True  # the window is over
+            self._once_until = max(s.end for s, f in zip(slots, flags, strict=True) if f)
         return flags
 
     def _finish_charge_once(self, data: PlannerData, params: BatteryParams) -> None:
@@ -919,7 +927,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         full = data.soc is not None and data.soc >= params.max_soc - 0.01
         if full or self._once_done:
             self.mode = Mode.AUTO
-            self._once_started = self._once_done = False
+            self._once_until, self._once_done = None, False
             self._schedule_save()
 
     def _note_full(self, data: PlannerData, params: BatteryParams) -> None:
