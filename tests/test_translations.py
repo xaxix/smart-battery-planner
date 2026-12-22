@@ -8,6 +8,8 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner import config_flow as cf
+from custom_components.smart_battery_planner.actions import SCHEMA as ACTION_SCHEMA
+from custom_components.smart_battery_planner.appliance_flow import details_schema, device_schema
 from custom_components.smart_battery_planner.const import Action, Mode
 from custom_components.smart_battery_planner.sensor import SENSORS
 from homeassistant.const import CONF_NAME
@@ -162,3 +164,40 @@ def test_strings_match_english() -> None:
     """strings.json (source for hassfest) equals the English translation."""
     strings = json.loads((BASE / "strings.json").read_text(encoding="utf-8"))
     assert strings == _load("en")
+
+
+def _missing_fields(place: dict, fields, where: str) -> list[str]:
+    return [
+        f"{where}.{part}.{field}"
+        for field in fields
+        for part in ("data", "data_description")
+        if not place.get(part, {}).get(str(field))
+    ]
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_appliances_translated(lang: str) -> None:
+    """Steps of the appliance subentry: labels and help texts, also in the section."""
+    steps = _load(lang)["config_subentries"]["appliance"]["step"]
+    missing = _missing_fields(steps["user"], device_schema().schema, "user")
+    for step in ("details", "reconfigure"):
+        for marker, validator in details_schema().schema.items():
+            if isinstance(validator, cf.section):
+                place = steps[step]["sections"][str(marker)]
+                missing += _missing_fields(place, validator.schema.schema, f"{step}.{marker}")
+            else:
+                missing += _missing_fields(steps[step], [marker], step)
+    assert not missing, missing
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_action_translated(lang: str) -> None:
+    """Fields and error messages of the action."""
+    tr = _load(lang)
+    fields = tr["services"]["best_start"]["fields"]
+    missing = [str(f) for f in ACTION_SCHEMA.schema if not fields.get(str(f), {}).get("name")]
+    source = (BASE / "actions.py").read_text(encoding="utf-8")
+    keys = set(re.findall(r'"((?:entry|appliance|run)_[a-z_]+)"', source)) - {"entry_id"}
+    keys.discard("config_entry_id")
+    missing += [k for k in keys | {"no_start_found"} if not tr["exceptions"].get(k)]
+    assert len(keys) == 5 and not missing, (keys, missing)

@@ -9,8 +9,8 @@ few milliseconds even on a Raspberry Pi.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 import math
 from typing import Any
@@ -22,6 +22,7 @@ TERMINAL_QUANTILE = 0.0  # lowest known price
 TAIL = timedelta(hours=24)  # lookahead after the horizon (guessed day, see build_tail)
 TAIL_WEIGHT = 0.5  # the copy is a guess: half its value, half the conservative lowest price
 TAIL_MARGIN = 0.02  # and it must promise at least 2 ct/kWh more than it costs
+START_TOLERANCE = 0.005  # appliance starts costing the same within half a cent: the earliest
 FILL_PENALTY = 10.0  # currency per kWh missing at a 'must be full' boundary
 _TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
 
@@ -251,21 +252,25 @@ class _Ctx:
         ]
 
 
+def _backward_row(ctx: _Ctx, t: int, nxt: list[float]) -> list[float]:
+    """Minimal cost from slot t on per SoC level, given the row of the next slot."""
+    row = [
+        min(
+            sim.cost + _interp(nxt, sim.soc_next / ctx.step)
+            for sim in (ctx.simulate(a, i * ctx.step, t) for a in ctx.actions(t))
+        )
+        for i in range(SOC_STEPS + 1)
+    ]
+    return ctx.with_target(t, row)
+
+
 def _backward_pass(ctx: _Ctx, terminal_value: list[float]) -> list[list[float]]:
     """values[t][i]: minimal cost from slot t on, starting with SoC level i."""
     count = len(ctx.slots)
     values: list[list[float]] = [[] for _ in range(count + 1)]
     values[count] = ctx.with_target(count, terminal_value)
     for t in range(count - 1, -1, -1):
-        nxt = values[t + 1]
-        row = [
-            min(
-                sim.cost + _interp(nxt, sim.soc_next / ctx.step)
-                for sim in (ctx.simulate(a, i * ctx.step, t) for a in ctx.actions(t))
-            )
-            for i in range(SOC_STEPS + 1)
-        ]
-        values[t] = ctx.with_target(t, row)
+        values[t] = _backward_row(ctx, t, values[t + 1])
     return values
 
 
@@ -335,6 +340,33 @@ def _terminal_value(ctx: _Ctx, terminal_price: float, tail: list[Slot] | None) -
     return [lin + TAIL_WEIGHT * (val - lin) for lin, val in zip(linear, tail_value, strict=True)]
 
 
+def _context(
+    slots: list[Slot],
+    params: BatteryParams,
+    now: datetime,
+    allowed_actions: tuple[Action, ...],
+    force_charge: list[bool] | None,
+    fill_by: set[int] | None,
+) -> _Ctx:
+    """Shared state of the optimizer; a slot that is partly over counts with its rest."""
+    count = len(slots)
+    first = slots[0]
+    fraction0 = 1.0
+    if first.start < now < first.end:
+        fraction0 = (first.end - now).total_seconds() / (first.end - first.start).total_seconds()
+    return _Ctx(
+        slots=slots,
+        params=params,
+        e_min=params.capacity_kwh * params.min_soc,
+        e_max=params.capacity_kwh * params.max_soc,
+        step=params.capacity_kwh / SOC_STEPS,
+        fractions=[fraction0] + [1.0] * (count - 1),
+        forced=force_charge or [False] * count,
+        allowed=allowed_actions,
+        targets=fill_by or set(),
+    )
+
+
 def optimize(
     slots: list[Slot],
     params: BatteryParams,
@@ -359,27 +391,9 @@ def optimize(
         return Plan()
 
     cap = params.capacity_kwh
-    e_min = cap * params.min_soc
-    e_max = cap * params.max_soc
-    step = cap / SOC_STEPS
     eta = params.eta
-    count = len(slots)
-
-    first = slots[0]
-    fraction0 = 1.0
-    if first.start < now < first.end:
-        fraction0 = (first.end - now).total_seconds() / (first.end - first.start).total_seconds()
-    ctx = _Ctx(
-        slots=slots,
-        params=params,
-        e_min=e_min,
-        e_max=e_max,
-        step=step,
-        fractions=[fraction0] + [1.0] * (count - 1),
-        forced=force_charge or [False] * count,
-        allowed=allowed_actions,
-        targets=fill_by or set(),
-    )
+    ctx = _context(slots, params, now, allowed_actions, force_charge, fill_by)
+    e_min, e_max, step = ctx.e_min, ctx.e_max, ctx.step
 
     terminal_price = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
     values = _backward_pass(ctx, _terminal_value(ctx, terminal_price, tail))
@@ -411,6 +425,126 @@ def optimize(
         pos = min(SOC_STEPS - 1, max(0, int(soc_now * cap / step)))
         plan.marginal_value = max(0.0, (values[0][pos] - values[0][pos + 1]) / step)
     return plan
+
+
+@dataclass(slots=True, frozen=True)
+class ApplianceRun:
+    """Consumption of an appliance: ``energy_kwh`` spread evenly over the run."""
+
+    start: datetime
+    end: datetime
+    energy_kwh: float
+
+    def energy_between(self, start: datetime, end: datetime) -> float:
+        """Part of the energy that falls between two times (kWh)."""
+        overlap = (min(end, self.end) - max(start, self.start)).total_seconds()
+        total = (self.end - self.start).total_seconds()
+        return self.energy_kwh * overlap / total if overlap > 0 and total > 0 else 0.0
+
+
+def add_runs(slots: list[Slot], runs: Sequence[ApplianceRun], now: datetime) -> list[Slot]:
+    """The slots with the consumption of appliance runs on top of the household load."""
+    if not runs:
+        return slots
+    result = []
+    for slot in slots:
+        begin = max(slot.start, now) if slot.end > now else slot.start
+        extra = sum(run.energy_between(begin, slot.end) for run in runs)
+        # The optimizer counts a slot that is partly over with its remaining share only.
+        share = (slot.end - begin).total_seconds() / (slot.end - slot.start).total_seconds()
+        result.append(replace(slot, load_kwh=slot.load_kwh + extra / share) if extra else slot)
+    return result
+
+
+@dataclass(slots=True, frozen=True)
+class StartChoice:
+    """Best start of an appliance, planned together with the battery."""
+
+    start: datetime
+    cost: float  # what the run adds to the electricity cost (currency)
+    cost_now: float  # the same when starting right now
+
+
+def best_start(
+    slots: list[Slot],
+    params: BatteryParams,
+    soc_now: float,
+    now: datetime,
+    duration: timedelta,
+    energy_kwh: float,
+    latest_start: datetime,
+    *,
+    fill_by: set[int] | None = None,
+    tail: list[Slot] | None = None,
+) -> StartChoice | None:
+    """Start time with the lowest total cost of house, appliance and battery.
+
+    "Start now or wait" is one more decision of the battery optimizer: from every
+    possible start the run is solved backwards with its consumption on top, and
+    before it the cheaper of starting and waiting is kept. So the battery may
+    supply the appliance, or charge for it, wherever that is cheapest. Of starts
+    that cost the same within ``START_TOLERANCE`` the earliest wins. None: the
+    known prices do not cover a whole run.
+    """
+    if not slots or params.capacity_kwh <= 0 or duration <= timedelta(0):
+        return None
+    starts = [max(now, slots[0].start), *(s.start for s in slots[1:])]
+    latest = max(latest_start, starts[0])
+    count = sum(1 for s in starts if s <= latest and s + duration <= slots[-1].end)
+    if not count:
+        return None
+    allowed = (Action.CHARGE, Action.HOLD, Action.DISCHARGE)
+    ctx = _context(slots, params, now, allowed, None, fill_by)
+    price = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
+    idle = _backward_pass(ctx, _terminal_value(ctx, price, tail))
+    started = [
+        _started_row(ctx, idle, t, ApplianceRun(starts[t], starts[t] + duration, energy_kwh), now)
+        for t in range(count)
+    ]
+    waiting: list[list[float]] = [[] for _ in range(count)]
+    waiting[-1] = started[-1]
+    for t in range(count - 2, -1, -1):
+        wait = _backward_row(ctx, t, waiting[t + 1])
+        waiting[t] = [min(a, b) for a, b in zip(started[t], wait, strict=True)]
+
+    stored = min(ctx.e_max, max(0.0, soc_now * params.capacity_kwh))
+    without = _interp(idle[0], stored / ctx.step)
+    cost_now = _interp(started[0], stored / ctx.step) - without
+    index, total = _earliest_good_start(ctx, started, waiting, stored)
+    return StartChoice(starts[index], total - without, cost_now)
+
+
+def _earliest_good_start(
+    ctx: _Ctx, started: list[list[float]], waiting: list[list[float]], stored: float
+) -> tuple[int, float]:
+    """Slot and total cost of the earliest start within the tolerance of the optimum."""
+    limit = _interp(waiting[0], stored / ctx.step) + START_TOLERANCE
+    spent = 0.0
+    best = (0, math.inf)
+    for t, row in enumerate(started):
+        total = spent + _interp(row, stored / ctx.step)
+        if total < best[1]:
+            best = (t, total)
+        if total <= limit or t == len(started) - 1:
+            break
+        _action, sim = _choose(ctx, t, stored, waiting[t + 1])
+        spent += sim.cost
+        stored = sim.soc_next
+    return best
+
+
+def _started_row(
+    ctx: _Ctx, idle: list[list[float]], t: int, run: ApplianceRun, now: datetime
+) -> list[float]:
+    """Cost-to-go per SoC level when the appliance starts in slot t."""
+    end = next(i for i, slot in enumerate(ctx.slots) if slot.end >= run.end) + 1
+    loaded = replace(
+        ctx, slots=[*ctx.slots[:t], *add_runs(ctx.slots[t:end], [run], now), *ctx.slots[end:]]
+    )
+    row = idle[end]
+    for i in range(end - 1, t - 1, -1):
+        row = _backward_row(loaded, i, row)
+    return row
 
 
 def resample_prices(

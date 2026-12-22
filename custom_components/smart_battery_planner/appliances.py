@@ -1,0 +1,380 @@
+"""Household appliances: learned consumption, planned and current runs.
+
+An appliance (washing machine, dryer, dishwasher) is a config subentry with its
+status entity and, where available, entities for program, energy and remaining
+time. While it runs, its energy sensor and the clock are followed; afterwards
+energy and duration are kept per program. The best start time and the battery
+plan use these values, or the configured ones before the first run.
+
+The integration never starts an appliance itself - how that is done differs per
+manufacturer and belongs into automations.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from statistics import median
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.util import dt as dt_util
+
+from .appliance_profiles import PROFILES, RUNNING_STATES
+from .const import (
+    CONF_APPLIANCE_ENERGY,
+    CONF_APPLIANCE_KWH,
+    CONF_APPLIANCE_MINUTES,
+    CONF_APPLIANCE_PROGRAM,
+    CONF_APPLIANCE_REMAINING,
+    CONF_APPLIANCE_STATUS,
+    DEFAULT_APPLIANCE_KWH,
+    DEFAULT_APPLIANCE_MINUTES,
+    SUBENTRY_APPLIANCE,
+)
+from .planner import ApplianceRun
+
+RUNS_KEPT = 5  # per program; the median of them is used
+PROGRAMS_KEPT = 30
+UNKNOWN_PROGRAM = ""  # runs without a known program
+NO_PROGRAM = frozenset({"no_program", "none", STATE_UNKNOWN, STATE_UNAVAILABLE, ""})
+MIN_RUN_MINUTES = 5.0  # shorter: opened, cancelled or a glitch
+MAX_RUN_MINUTES = 720.0
+MIN_RUN_KWH = 0.02
+MAX_RUN_KWH = 15.0
+MIN_REST = timedelta(minutes=5)  # a run that takes longer than expected goes on this long
+START_GRACE = timedelta(minutes=30)  # a planned run that did not start by then is dropped
+ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
+
+
+def _parse(value: Any) -> datetime | None:
+    return dt_util.parse_datetime(str(value)) if value else None
+
+
+@dataclass(slots=True, frozen=True)
+class Estimate:
+    """Expected energy and duration of a run, and where the energy comes from."""
+
+    energy_kwh: float
+    minutes: float
+    source: str  # learned | learned_other | configured
+
+
+@dataclass(slots=True)
+class CurrentRun:
+    """A running program: start, program and energy measured so far."""
+
+    start: datetime
+    program: str
+    energy_kwh: float = 0.0
+    last_value: float | None = None
+    confirmed: bool = True  # False after a restart until the appliance is seen running
+
+    def add_reading(self, value: float) -> None:
+        """Count the increase; a falling counter has been reset by the appliance."""
+        if self.last_value is not None:
+            self.energy_kwh += value - self.last_value if value >= self.last_value else value
+        self.last_value = value
+
+    def as_dict(self) -> dict[str, Any]:
+        """Serialize."""
+        return {
+            "start": self.start.isoformat(),
+            "program": self.program,
+            "kwh": round(self.energy_kwh, 3),
+            "last": self.last_value,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Any) -> CurrentRun | None:
+        """Restore a run that was under way at the restart."""
+        if not isinstance(data, dict) or (start := _parse(data.get("start"))) is None:
+            return None
+        return cls(
+            start,
+            str(data.get("program", "")),
+            float(data.get("kwh", 0)),
+            data.get("last"),
+            confirmed=False,
+        )
+
+
+@dataclass(slots=True)
+class Learned:
+    """Energy (kWh, None: not measured) and minutes of the last runs per program."""
+
+    runs: dict[str, list[tuple[float | None, float]]] = field(default_factory=dict)
+
+    def add(self, program: str, energy_kwh: float | None, minutes: float) -> bool:
+        """Keep a finished run if it is plausible."""
+        if not MIN_RUN_MINUTES <= minutes <= MAX_RUN_MINUTES:
+            return False
+        if energy_kwh is not None and not MIN_RUN_KWH <= energy_kwh <= MAX_RUN_KWH:
+            energy_kwh = None
+        # Most recently used programs last, so the oldest one makes room.
+        runs = self.runs.pop(program, [])
+        self.runs[program] = [*runs, (energy_kwh, round(minutes, 1))][-RUNS_KEPT:]
+        while len(self.runs) > PROGRAMS_KEPT:
+            del self.runs[next(iter(self.runs))]
+        return True
+
+    def energy(self, program: str | None = None) -> float | None:
+        """Typical energy of a program, or of all runs."""
+        values = [kwh for kwh, _m in self._select(program) if kwh is not None]
+        return median(values) if values else None
+
+    def minutes(self, program: str | None = None) -> float | None:
+        """Typical duration of a program, or of all runs."""
+        values = [minutes for _kwh, minutes in self._select(program)]
+        return median(values) if values else None
+
+    def _select(self, program: str | None) -> list[tuple[float | None, float]]:
+        if program is not None:
+            return self.runs.get(program, [])
+        return [run for runs in self.runs.values() for run in runs]
+
+    def as_dict(self) -> dict[str, Any]:
+        """Serialize."""
+        return {program: [list(run) for run in runs] for program, runs in self.runs.items()}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Learned:
+        """Restore; anything unreadable is dropped."""
+        runs: dict[str, list[tuple[float | None, float]]] = {}
+        for program, stored in (data if isinstance(data, dict) else {}).items():
+            try:
+                runs[str(program)] = [
+                    (None if kwh is None else float(kwh), float(minutes)) for kwh, minutes in stored
+                ]
+            except (TypeError, ValueError):
+                continue
+        return cls(runs)
+
+
+class Appliance:
+    """One appliance: its entities, learned values, current and planned run."""
+
+    def __init__(self, hass: HomeAssistant, subentry: ConfigSubentry) -> None:
+        """Initialize from the config subentry."""
+        self.hass = hass
+        self.id = subentry.subentry_id
+        self.name = subentry.title
+        self.config: Mapping[str, Any] = subentry.data
+        self.learned = Learned()
+        self.current: CurrentRun | None = None
+        self.planned: ApplianceRun | None = None
+        status = self.config.get(CONF_APPLIANCE_STATUS)
+        registered = er.async_get(hass).async_get(status) if status else None
+        profile = PROFILES.get(registered.platform) if registered else None
+        self._running_states = profile.running if profile else RUNNING_STATES
+
+    # --- readings -----------------------------------------------------------------
+
+    def _state(self, key: str) -> str | None:
+        entity_id = self.config.get(key)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        return state.state
+
+    @property
+    def entities(self) -> list[str]:
+        """Entities followed for the runs."""
+        keys = (CONF_APPLIANCE_STATUS, CONF_APPLIANCE_ENERGY, CONF_APPLIANCE_PROGRAM)
+        return [self.config[key] for key in keys if self.config.get(key)]
+
+    @property
+    def program(self) -> str | None:
+        """The program selected on the appliance now."""
+        value = self._state(CONF_APPLIANCE_PROGRAM)
+        return None if value is None or value in NO_PROGRAM else value
+
+    def _energy(self) -> float | None:
+        entity_id = self.config.get(CONF_APPLIANCE_ENERGY)
+        if (value := self._state(CONF_APPLIANCE_ENERGY)) is None or entity_id is None:
+            return None
+        state = self.hass.states.get(entity_id)
+        unit = state.attributes.get("unit_of_measurement") if state else None
+        try:
+            return float(value) * ENERGY_FACTORS.get(str(unit), 1.0)
+        except ValueError:
+            return None
+
+    def _remaining(self, now: datetime) -> timedelta | None:
+        """Remaining time the appliance reports: a duration or the time it ends."""
+        if (value := self._state(CONF_APPLIANCE_REMAINING)) is None:
+            return None
+        if (end := dt_util.parse_datetime(value)) is not None:
+            return max(timedelta(0), dt_util.as_utc(end) - now)
+        state = self.hass.states.get(self.config[CONF_APPLIANCE_REMAINING])
+        unit = str(state.attributes.get("unit_of_measurement")) if state else ""
+        seconds = {"s": 1, "min": 60, "h": 3600}.get(unit)
+        try:
+            return timedelta(seconds=float(value) * seconds) if seconds else None
+        except ValueError:
+            return None
+
+    # --- runs ---------------------------------------------------------------------
+
+    def observe(self, now: datetime) -> bool:
+        """Follow the status; True when a run began or ended."""
+        status = self._state(CONF_APPLIANCE_STATUS)
+        if status is None:
+            return False  # connection lost: neither started nor finished
+        running = status in self._running_states
+        if self.current is None:
+            if not running:
+                return False
+            self.current = CurrentRun(now, self.program or UNKNOWN_PROGRAM)
+            self.planned = None
+            self._read_energy()
+            return True
+        if not running and not self.current.confirmed:
+            self.current = None  # ended while Home Assistant was down: length unknown
+            return True
+        self._read_energy()
+        if running:
+            self.current.confirmed = True
+            self.current.program = self.program or self.current.program
+            return False
+        measured = self.current.energy_kwh if self.current.last_value is not None else None
+        minutes = (now - self.current.start).total_seconds() / 60
+        self.learned.add(self.current.program, measured, minutes)
+        self.current = None
+        return True
+
+    def _read_energy(self) -> None:
+        if self.current is not None and (value := self._energy()) is not None:
+            self.current.add_reading(value)
+
+    def estimate(self, program: str | None = None) -> Estimate:
+        """Expected energy and duration of the next run with this program."""
+        program = program or self.program or UNKNOWN_PROGRAM
+        energy, source = self.learned.energy(program), "learned"
+        if energy is None:
+            energy, source = self.learned.energy(), "learned_other"
+        if energy is None:
+            energy = float(self.config.get(CONF_APPLIANCE_KWH, DEFAULT_APPLIANCE_KWH))
+            source = "configured"
+        minutes = self.learned.minutes(program) or self.learned.minutes()
+        if minutes is None:
+            minutes = float(self.config.get(CONF_APPLIANCE_MINUTES, DEFAULT_APPLIANCE_MINUTES))
+        return Estimate(energy, minutes, source)
+
+    def expected_minutes(self, now: datetime, program: str | None = None) -> float:
+        """Duration of the next run: reported by the waiting appliance, else learned."""
+        if program is None and self.current is None:
+            remaining = self._remaining(now)
+            if remaining is not None and remaining >= timedelta(minutes=MIN_RUN_MINUTES):
+                return remaining.total_seconds() / 60
+        return self.estimate(program).minutes
+
+    def run(self, now: datetime) -> ApplianceRun | None:
+        """What the battery plan has to count: the rest of the current run or the planned one."""
+        if self.current is not None:
+            expected = self.estimate(self.current.program)
+            rest = self._remaining(now)
+            if rest is None:
+                rest = self.current.start + timedelta(minutes=expected.minutes) - now
+            energy = max(0.0, expected.energy_kwh - self.current.energy_kwh)
+            if self.current.last_value is None:  # not measured: by the time that is left
+                share = rest / max(rest + (now - self.current.start), MIN_REST)
+                energy = expected.energy_kwh * min(1.0, max(0.0, share))
+            return ApplianceRun(now, now + max(rest, MIN_REST), energy)
+        if self.planned is not None and self._plan_expired(now):
+            self.planned = None
+        return self.planned
+
+    def _plan_expired(self, now: datetime) -> bool:
+        if self.planned is None:
+            return False
+        if self.config.get(CONF_APPLIANCE_STATUS):
+            return now > self.planned.start + START_GRACE
+        return now >= self.planned.end
+
+    # --- storage ------------------------------------------------------------------
+
+    def as_dict(self) -> dict[str, Any]:
+        """Serialize; learned energy belongs to the sensor it was measured with."""
+        data: dict[str, Any] = {
+            "sensor": self.config.get(CONF_APPLIANCE_ENERGY),
+            "learned": self.learned.as_dict(),
+        }
+        if self.current is not None:
+            data["current"] = self.current.as_dict()
+        if self.planned is not None:
+            data["planned"] = {
+                "start": self.planned.start.isoformat(),
+                "end": self.planned.end.isoformat(),
+                "kwh": self.planned.energy_kwh,
+            }
+        return data
+
+    def restore(self, data: Any) -> None:
+        """Load the stored state."""
+        if not isinstance(data, dict):
+            return
+        if data.get("sensor") == self.config.get(CONF_APPLIANCE_ENERGY):
+            self.learned = Learned.from_dict(data.get("learned"))
+            self.current = CurrentRun.from_dict(data.get("current"))
+        planned = data.get("planned") or {}
+        start, end = _parse(planned.get("start")), _parse(planned.get("end"))
+        if start and end:
+            self.planned = ApplianceRun(start, end, float(planned.get("kwh", 0)))
+
+
+class ApplianceManager:
+    """All appliances of a config entry."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry[Any], on_change: Callable[[], None]
+    ) -> None:
+        """``on_change`` is called when a run begins or ends."""
+        self.hass = hass
+        self._on_change = on_change
+        self.appliances = {
+            subentry.subentry_id: Appliance(hass, subentry)
+            for subentry in entry.subentries.values()
+            if subentry.subentry_type == SUBENTRY_APPLIANCE
+        }
+
+    def restore(self, stored: Any) -> None:
+        """Load the stored state of the appliances that still exist."""
+        for key, appliance in self.appliances.items():
+            appliance.restore((stored if isinstance(stored, dict) else {}).get(key))
+
+    def as_dict(self) -> dict[str, Any]:
+        """Serialize."""
+        return {key: appliance.as_dict() for key, appliance in self.appliances.items()}
+
+    @callback
+    def async_start(self) -> list[CALLBACK_TYPE]:
+        """Follow the appliances; returns the functions that stop it."""
+        unsubs = []
+        for appliance in self.appliances.values():
+            appliance.observe(dt_util.utcnow())
+            if appliance.entities:
+                unsubs.append(
+                    async_track_state_change_event(
+                        self.hass, appliance.entities, self._listener(appliance)
+                    )
+                )
+        return unsubs
+
+    def _listener(self, appliance: Appliance) -> Callable[[Event[EventStateChangedData]], None]:
+        @callback
+        def changed(_event: Event[EventStateChangedData]) -> None:
+            if appliance.observe(dt_util.utcnow()):
+                self._on_change()
+
+        return changed
+
+    def runs(self, now: datetime, exclude: str | None = None) -> list[ApplianceRun]:
+        """Current and planned runs for the battery plan."""
+        runs = (a.run(now) for key, a in self.appliances.items() if key != exclude)
+        return [run for run in runs if run is not None]

@@ -674,6 +674,28 @@
       },
       "pv_forecast_accuracy": {
         "name": "PV-Prognose Treffsicherheit"
+      },
+      "planned_start": {
+        "name": "Geplanter Start"
+      },
+      "run_energy": {
+        "name": "Verbrauch pro Lauf",
+        "state_attributes": {
+          "source": {
+            "name": "Quelle",
+            "state": {
+              "learned": "gelernt",
+              "learned_other": "gelernt (andere Programme)",
+              "configured": "eingestellt"
+            }
+          },
+          "minutes": {
+            "name": "Dauer (min)"
+          },
+          "programs": {
+            "name": "Programme"
+          }
+        }
       }
     },
     "button": {
@@ -723,6 +745,163 @@
           }
         }
       }
+    }
+  },
+  "config_subentries": {
+    "appliance": {
+      "entry_type": "Haushaltsgerät",
+      "initiate_flow": {
+        "user": "Gerät hinzufügen",
+        "reconfigure": "Gerät ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Gerät hinzufügen",
+          "description": "Für Waschmaschine, Trockner oder Geschirrspüler findet die Integration die günstigste Startzeit und rechnet den Lauf in den Batterieplan ein. Gestartet wird das Gerät von deiner Automation.",
+          "data": {
+            "appliance_device": "Gerät"
+          },
+          "data_description": {
+            "appliance_device": "Das Gerät aus seiner Integration, z. B. Miele oder Home Connect – oder die Mess-Steckdose, an der es hängt."
+          }
+        },
+        "details": {
+          "title": "Gerät prüfen",
+          "description": "Verbrauch und Dauer lernt die Integration mit jedem Lauf selbst, sofern das Gerät sie meldet.",
+          "data": {
+            "name": "Name",
+            "run_energy": "Verbrauch pro Lauf",
+            "run_minutes": "Dauer pro Lauf"
+          },
+          "data_description": {
+            "name": "So heißt das Gerät in der Integration. Beispiel: Waschmaschine.",
+            "run_energy": "Gilt, bis der erste Lauf gemessen ist – ohne Energiezähler dauerhaft. Beispiele: Geschirrspüler Eco 0,9 kWh, Waschmaschine 40 °C 0,8 kWh, Wärmepumpentrockner 1,5 kWh.",
+            "run_minutes": "Gilt, bis der erste Lauf gemessen ist, und wenn das Gerät keine Restzeit meldet. Beispiel: 180 min."
+          },
+          "sections": {
+            "sensors": {
+              "name": "Sensoren des Geräts",
+              "description": "Bei bekannten Herstellern schon ausgefüllt. Alles hier ist optional.",
+              "data": {
+                "status_entity": "Status",
+                "program_entity": "Programm",
+                "energy_entity": "Energieverbrauch",
+                "remaining_entity": "Restzeit oder Ende"
+              },
+              "data_description": {
+                "status_entity": "Zeigt, ob das Gerät läuft. Daran erkennt die Integration Beginn und Ende eines Laufs. Beispiel: Miele „Status“, Home Connect „Betriebszustand“.",
+                "program_entity": "Das gewählte Programm. Verbrauch und Dauer werden je Programm gelernt.",
+                "energy_entity": "Zähler des Geräts oder seiner Mess-Steckdose. Einheit: kWh oder Wh.",
+                "remaining_entity": "Restlaufzeit oder Zeitpunkt des Programmendes. Damit kennt die Planung die Dauer schon vor dem ersten Lauf."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Gerät ändern",
+          "description": "Mit einem anderen Energiezähler beginnt das Lernen neu.",
+          "data": {
+            "name": "Name",
+            "run_energy": "Verbrauch pro Lauf",
+            "run_minutes": "Dauer pro Lauf"
+          },
+          "data_description": {
+            "name": "So heißt das Gerät in der Integration. Beispiel: Waschmaschine.",
+            "run_energy": "Gilt, bis der erste Lauf gemessen ist – ohne Energiezähler dauerhaft. Beispiele: Geschirrspüler Eco 0,9 kWh, Waschmaschine 40 °C 0,8 kWh, Wärmepumpentrockner 1,5 kWh.",
+            "run_minutes": "Gilt, bis der erste Lauf gemessen ist, und wenn das Gerät keine Restzeit meldet. Beispiel: 180 min."
+          },
+          "sections": {
+            "sensors": {
+              "name": "Sensoren des Geräts",
+              "description": "Bei bekannten Herstellern schon ausgefüllt. Alles hier ist optional.",
+              "data": {
+                "status_entity": "Status",
+                "program_entity": "Programm",
+                "energy_entity": "Energieverbrauch",
+                "remaining_entity": "Restzeit oder Ende"
+              },
+              "data_description": {
+                "status_entity": "Zeigt, ob das Gerät läuft. Daran erkennt die Integration Beginn und Ende eines Laufs. Beispiel: Miele „Status“, Home Connect „Betriebszustand“.",
+                "program_entity": "Das gewählte Programm. Verbrauch und Dauer werden je Programm gelernt.",
+                "energy_entity": "Zähler des Geräts oder seiner Mess-Steckdose. Einheit: kWh oder Wh.",
+                "remaining_entity": "Restlaufzeit oder Zeitpunkt des Programmendes. Damit kennt die Planung die Dauer schon vor dem ersten Lauf."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "unit_energy": "Der Energieverbrauch braucht einen Sensor in kWh oder Wh."
+      },
+      "abort": {
+        "already_configured": "Dieses Gerät ist schon angelegt.",
+        "reconfigure_successful": "Gerät geändert."
+      }
+    }
+  },
+  "services": {
+    "best_start": {
+      "name": "Beste Startzeit",
+      "description": "Findet die Startzeit eines Geräts mit den niedrigsten Kosten – aus Strompreisen, PV-Prognose und Batterie zusammen gerechnet.",
+      "sections": {
+        "run": {
+          "name": "Lauf genauer angeben"
+        }
+      },
+      "fields": {
+        "appliance": {
+          "name": "Gerät",
+          "description": "Ein in der Integration angelegtes Gerät. Ohne Gerät Dauer und Verbrauch angeben."
+        },
+        "latest_start": {
+          "name": "Spätester Start",
+          "description": "Danach soll das Gerät nicht mehr starten. Ohne Grenze gelten die nächsten 24 Stunden."
+        },
+        "latest_end": {
+          "name": "Spätestens fertig",
+          "description": "Bis dahin soll der Lauf zu Ende sein."
+        },
+        "reserve": {
+          "name": "In den Batterieplan einrechnen",
+          "description": "Merkt sich den Lauf, damit die Batterie ihn einplant. Nur einschalten, wenn das Gerät danach wirklich gestartet wird."
+        },
+        "program": {
+          "name": "Programm",
+          "description": "Programm, dessen gelernter Verbrauch gilt. Standard: das am Gerät gewählte."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Dauer des Laufs. Standard: vom Gerät gemeldet oder gelernt."
+        },
+        "energy": {
+          "name": "Verbrauch",
+          "description": "Energie des Laufs. Standard: gelernt oder eingestellt."
+        },
+        "config_entry_id": {
+          "name": "Batterieplaner",
+          "description": "Nur nötig ohne Gerät und bei mehreren Instanzen."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "Der Batterieplaner wurde nicht gefunden."
+    },
+    "entry_not_loaded": {
+      "message": "„{title}“ ist gerade nicht geladen."
+    },
+    "entry_ambiguous": {
+      "message": "Es gibt mehrere Batterieplaner. Gib ein Gerät oder die Instanz an."
+    },
+    "appliance_not_found": {
+      "message": "Dieses Gerät ist im Batterieplaner nicht angelegt."
+    },
+    "run_unknown": {
+      "message": "Ohne Gerät braucht die Startzeit Dauer und Verbrauch."
+    },
+    "no_start_found": {
+      "message": "Keine Startzeit gefunden: Die bekannten Strompreise decken keinen ganzen Lauf ab."
     }
   }
 }

@@ -674,6 +674,28 @@
       },
       "pv_forecast_accuracy": {
         "name": "PV forecast accuracy"
+      },
+      "planned_start": {
+        "name": "Planned start"
+      },
+      "run_energy": {
+        "name": "Energy per run",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "learned": "learned",
+              "learned_other": "learned (other programs)",
+              "configured": "configured"
+            }
+          },
+          "minutes": {
+            "name": "Duration (min)"
+          },
+          "programs": {
+            "name": "Programs"
+          }
+        }
       }
     },
     "button": {
@@ -723,6 +745,163 @@
           }
         }
       }
+    }
+  },
+  "config_subentries": {
+    "appliance": {
+      "entry_type": "Appliance",
+      "initiate_flow": {
+        "user": "Add appliance",
+        "reconfigure": "Change appliance"
+      },
+      "step": {
+        "user": {
+          "title": "Add appliance",
+          "description": "For a washing machine, dryer or dishwasher the integration finds the cheapest start time and counts the run in the battery plan. Your automation starts the appliance.",
+          "data": {
+            "appliance_device": "Device"
+          },
+          "data_description": {
+            "appliance_device": "The device of its integration, e.g. Miele or Home Connect – or the smart plug it is connected to."
+          }
+        },
+        "details": {
+          "title": "Check the appliance",
+          "description": "The integration learns energy and duration with every run, if the appliance reports them.",
+          "data": {
+            "name": "Name",
+            "run_energy": "Energy per run",
+            "run_minutes": "Duration per run"
+          },
+          "data_description": {
+            "name": "Name of the appliance in the integration. Example: Washing machine.",
+            "run_energy": "Used until the first run has been measured – permanently without an energy sensor. Examples: dishwasher Eco 0.9 kWh, washing machine 40 °C 0.8 kWh, heat pump dryer 1.5 kWh.",
+            "run_minutes": "Used until the first run has been measured and while the appliance reports no remaining time. Example: 180 min."
+          },
+          "sections": {
+            "sensors": {
+              "name": "Sensors of the appliance",
+              "description": "Already filled in for known manufacturers. Everything here is optional.",
+              "data": {
+                "status_entity": "Status",
+                "program_entity": "Program",
+                "energy_entity": "Energy consumption",
+                "remaining_entity": "Remaining time or end"
+              },
+              "data_description": {
+                "status_entity": "Shows whether the appliance is running; the integration recognizes the beginning and end of a run by it. Example: Miele “Status”, Home Connect “Operation state”.",
+                "program_entity": "The selected program. Energy and duration are learned per program.",
+                "energy_entity": "Energy counter of the appliance or its smart plug. Unit: kWh or Wh.",
+                "remaining_entity": "Remaining time or time the program ends. It tells the plan the duration even before the first run."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Change appliance",
+          "description": "With another energy sensor, learning starts anew.",
+          "data": {
+            "name": "Name",
+            "run_energy": "Energy per run",
+            "run_minutes": "Duration per run"
+          },
+          "data_description": {
+            "name": "Name of the appliance in the integration. Example: Washing machine.",
+            "run_energy": "Used until the first run has been measured – permanently without an energy sensor. Examples: dishwasher Eco 0.9 kWh, washing machine 40 °C 0.8 kWh, heat pump dryer 1.5 kWh.",
+            "run_minutes": "Used until the first run has been measured and while the appliance reports no remaining time. Example: 180 min."
+          },
+          "sections": {
+            "sensors": {
+              "name": "Sensors of the appliance",
+              "description": "Already filled in for known manufacturers. Everything here is optional.",
+              "data": {
+                "status_entity": "Status",
+                "program_entity": "Program",
+                "energy_entity": "Energy consumption",
+                "remaining_entity": "Remaining time or end"
+              },
+              "data_description": {
+                "status_entity": "Shows whether the appliance is running; the integration recognizes the beginning and end of a run by it. Example: Miele “Status”, Home Connect “Operation state”.",
+                "program_entity": "The selected program. Energy and duration are learned per program.",
+                "energy_entity": "Energy counter of the appliance or its smart plug. Unit: kWh or Wh.",
+                "remaining_entity": "Remaining time or time the program ends. It tells the plan the duration even before the first run."
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "unit_energy": "The energy consumption needs a sensor in kWh or Wh."
+      },
+      "abort": {
+        "already_configured": "This appliance has already been added.",
+        "reconfigure_successful": "Appliance changed."
+      }
+    }
+  },
+  "services": {
+    "best_start": {
+      "name": "Best start time",
+      "description": "Finds the start time of an appliance with the lowest cost – calculated from prices, PV forecast and battery together.",
+      "sections": {
+        "run": {
+          "name": "Describe the run"
+        }
+      },
+      "fields": {
+        "appliance": {
+          "name": "Appliance",
+          "description": "An appliance added to the integration. Without one, give duration and energy."
+        },
+        "latest_start": {
+          "name": "Latest start",
+          "description": "The appliance should not start later. Without a limit the next 24 hours count."
+        },
+        "latest_end": {
+          "name": "Finished by",
+          "description": "The run should be over by then."
+        },
+        "reserve": {
+          "name": "Count in the battery plan",
+          "description": "Keeps the run so that the battery plans for it. Only turn on if the appliance will really be started."
+        },
+        "program": {
+          "name": "Program",
+          "description": "Program whose learned energy counts. Default: the one selected on the appliance."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Duration of the run. Default: reported by the appliance or learned."
+        },
+        "energy": {
+          "name": "Energy",
+          "description": "Energy of the run. Default: learned or configured."
+        },
+        "config_entry_id": {
+          "name": "Battery planner",
+          "description": "Only needed without an appliance and with several instances."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "The battery planner was not found."
+    },
+    "entry_not_loaded": {
+      "message": "“{title}” is not loaded."
+    },
+    "entry_ambiguous": {
+      "message": "There are several battery planners. Give an appliance or the instance."
+    },
+    "appliance_not_found": {
+      "message": "This appliance has not been added to the battery planner."
+    },
+    "run_unknown": {
+      "message": "Without an appliance, duration and energy are required."
+    },
+    "no_start_found": {
+      "message": "No start time found: the known prices do not cover a whole run."
     }
   }
 }

@@ -44,6 +44,7 @@ fließen hier ein.
 - [Steckdose vor dem Ladegerät schalten](#steckdose-vor-dem-ladegerät-schalten)
 - [Nachricht, wenn die Batterie keinen Ladestand mehr liefert](#nachricht-wenn-die-batterie-keinen-ladestand-mehr-liefert)
 - [Ersparnis des Tages melden](#ersparnis-des-tages-melden)
+- [Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten](#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten)
 
 **Gut zu wissen**
 - [Was du von der Integration erwarten kannst](#gut-zu-wissen)
@@ -643,6 +644,72 @@ actions:
         Die Batterie hat heute
         {{ states('sensor.smart_battery_planner_ersparnis_heute') }} € gespart.
 ```
+
+---
+
+### Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten
+
+Zuerst das Gerät anlegen (*Einstellungen → Geräte & Dienste → Smart Battery Planner → Gerät hinzufügen*),
+dann holt sich die Automation mit der Aktion **Beste Startzeit** den günstigsten Start. Am einfachsten
+fügst du die Aktion in der Oberfläche ein und wählst dort das Gerät aus; im YAML steht dann seine ID.
+
+**Gerät, das zum richtigen Zeitpunkt gestartet wird** (z. B. Miele mit *SmartStart* bzw. *Fernstart*):
+warten, dann den Start-Knopf drücken. Der Sensor *Start* der Miele-Integration nennt den spätesten Start,
+den du am Gerät eingestellt hast.
+
+```yaml
+alias: Waschmaschine zur günstigsten Zeit starten
+triggers:
+  - trigger: state
+    entity_id: sensor.waschmaschine_status
+    to: waiting_to_start
+actions:
+  - wait_template: "{{ has_value('sensor.waschmaschine_start') }}"
+    timeout: "00:00:30"
+    continue_on_timeout: false
+  - action: smart_battery_planner.best_start
+    data:
+      appliance: ID_DER_WASCHMASCHINE
+      latest_start: "{{ states('sensor.waschmaschine_start') }}"
+      reserve: true
+    response_variable: plan
+  - delay:
+      seconds: "{{ plan.delay_seconds }}"
+  - condition: state
+    entity_id: sensor.waschmaschine_status
+    state: waiting_to_start
+  - action: button.press
+    target:
+      entity_id: button.waschmaschine_start
+mode: restart
+```
+
+**Gerät, das selbst verzögert startet** (z. B. Bosch, Siemens oder Neff über Home Connect): Sekunden bis
+zum Start sofort übergeben. Am Gerät muss der Fernstart eingeschaltet sein.
+
+```yaml
+alias: Geschirrspüler zur günstigsten Zeit starten
+triggers:
+  - trigger: state
+    entity_id: input_button.geschirrspueler_einplanen
+actions:
+  - action: smart_battery_planner.best_start
+    data:
+      appliance: ID_DES_GESCHIRRSPUELERS
+      latest_end: "{{ today_at('07:00') + timedelta(days=1 if now().hour >= 6 else 0) }}"
+      reserve: true
+    response_variable: plan
+  - action: home_connect.set_program_and_options
+    data:
+      device_id: ID_DES_GESCHIRRSPUELERS
+      affects_to: active_program
+      program: dishcare_dishwasher_program_eco_50
+      b_s_h_common_option_start_in_relative: "{{ plan.delay_seconds }}"
+```
+
+> **Tipp:** Verbrauch und Dauer lernt die Integration mit jedem Lauf. Bei Miele ist der Sensor
+> *Energieverbrauch* anfangs deaktiviert – schalte ihn beim Gerät ein, **bevor** du es anlegst. Meldet dein
+> Gerät keinen Verbrauch, hilft eine Mess-Steckdose; sonst gilt der eingetragene Wert.
 
 ---
 

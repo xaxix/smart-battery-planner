@@ -4,17 +4,29 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+    ConfigEntryState,
+)
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import settings
+from . import actions, settings
 from .const import DOMAIN, STORAGE_VERSION
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 CARD_URL = f"/{DOMAIN}/smart-battery-planner-card.js"
 CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-card.js"
@@ -34,6 +46,40 @@ PLATFORMS: list[Platform] = [
 ]
 
 
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the action, also while no instance is loaded."""
+    actions.async_register(hass)
+    return True
+
+
+def _appliance_settings(entry: SmartBatteryConfigEntry) -> dict[str, tuple[str, dict[str, Any]]]:
+    """Snapshot of the subentries (Home Assistant changes them in place)."""
+    return {key: (sub.title, dict(sub.data)) for key, sub in entry.subentries.items()}
+
+
+@callback
+def _async_reload_on_appliance_change(
+    hass: HomeAssistant, entry: SmartBatteryConfigEntry
+) -> CALLBACK_TYPE:
+    """Reload when an appliance was added, changed or removed.
+
+    The options flow reloads by itself, which rules out an update listener.
+    """
+    loaded = _appliance_settings(entry)
+
+    @callback
+    def changed(change: ConfigEntryChange, changed_entry: ConfigEntry) -> None:
+        if (
+            change is ConfigEntryChange.UPDATED
+            and changed_entry.entry_id == entry.entry_id
+            and entry.state is ConfigEntryState.LOADED
+            and _appliance_settings(entry) != loaded
+        ):
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    return async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> bool:
     """Set up Smart Battery Planner from a config entry."""
     await _async_register_card(hass)
@@ -44,6 +90,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry)
     entry.async_on_unload(coordinator.async_shutdown)
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(_async_reload_on_appliance_change(hass, entry))
     return True
 
 

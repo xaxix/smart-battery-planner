@@ -73,6 +73,12 @@
       },
       "discharged": {
         "default": "mdi:battery-minus"
+      },
+      "planned_start": {
+        "default": "mdi:clock-start"
+      },
+      "run_energy": {
+        "default": "mdi:lightning-bolt-circle"
       }
     },
     "button": {
@@ -84,6 +90,14 @@
       },
       "reset_pv_learning": {
         "default": "mdi:solar-power-variant"
+      }
+    }
+  },
+  "services": {
+    "best_start": {
+      "service": "mdi:clock-star-four-points-outline",
+      "sections": {
+        "run": "mdi:washing-machine"
       }
     }
   }

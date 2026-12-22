@@ -53,7 +53,7 @@ genannt.
 **Inhalt:** [Was sie macht](#was-sie-macht) · [Was du brauchst](#was-du-brauchst) ·
 [Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
 [Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-batterieplaner) · [Dashboard-Karte](#dashboard-karte) ·
-[Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
+[Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Haushaltsgeräte](#haushaltsgeräte) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
 [EcoFlow & Cloud-Batterien](#ecoflow-und-andere-cloud-batterien) ·
 [Wie gerechnet wird](#wie-gerechnet-wird) · [Entfernen](#entfernen) · [Begriffe](#begriffe)
 
@@ -526,6 +526,50 @@ sind, schaltest du bei Bedarf unter *Einstellungen → Geräte & Dienste → Sma
 Sensor anklicken → Zahnrad → **Aktiviert** ein (gilt für neue Einrichtungen; vorhandene
 Sensoren bleiben, wie sie sind).
 
+## Haushaltsgeräte
+
+Optional: Für Waschmaschine, Trockner oder Geschirrspüler findet die Integration die **günstigste
+Startzeit** und rechnet den Lauf in den Batterieplan ein. Strompreise, PV-Prognose und Batterie werden
+dabei zusammen gerechnet – ein Lauf mit Sonne oder mit billig geladener Batterie kann günstiger sein als
+der mit dem niedrigsten Strompreis. Gestartet wird das Gerät von deiner Automation; Beispiele für Miele
+und Home Connect stehen in der
+[FAQ](FAQ.md#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten).
+
+**Gerät anlegen:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Gerät hinzufügen* und das
+Gerät auswählen. Bei Miele und Home Connect erkennt die Integration die passenden Sensoren selbst, bei
+anderen wählst du sie aus.
+
+| Feld | Bedeutung |
+|---|---|
+| **Verbrauch pro Lauf** / **Dauer pro Lauf** | Gelten bis zum ersten gemessenen Lauf. Meldet das Gerät keinen Energieverbrauch, gilt der Verbrauch dauerhaft. |
+| **Status** | Daran erkennt die Integration, wann ein Lauf beginnt und endet. |
+| **Programm** | Verbrauch und Dauer werden je Programm gelernt (Median der letzten fünf Läufe). |
+| **Energieverbrauch** | Zähler des Geräts oder seiner Mess-Steckdose (kWh oder Wh). |
+| **Restzeit oder Ende** | Damit ist die Dauer schon vor dem ersten Lauf bekannt. |
+
+Jedes Gerät bekommt zwei Sensoren: **Geplanter Start** und **Verbrauch pro Lauf** (mit den gelernten
+Werten je Programm).
+
+**Aktion `smart_battery_planner.best_start`** – liefert die beste Startzeit als Antwort:
+
+| Parameter | Bedeutung |
+|---|---|
+| `appliance` | Das angelegte Gerät. Ohne Gerät `duration` und `energy` angeben. |
+| `latest_start` / `latest_end` | Spätester Start bzw. spätestens fertig. Ohne Grenze gelten die nächsten 24 Stunden. |
+| `reserve` | `true`: Der Lauf wird in den Batterieplan eingerechnet. Startet das Gerät nicht binnen 30 Minuten nach der geplanten Zeit, verfällt er. |
+| `program`, `duration`, `energy` | Lauf genauer angeben (min, kWh). Standard: gewähltes Programm, gelernte Werte. |
+| `config_entry_id` | Nur ohne Gerät und bei mehreren Instanzen nötig. |
+
+Die Antwort enthält `start`, `end`, `delay_seconds` (Sekunden bis zum Start), `cost` und `cost_now`
+(Kosten des Laufs zur besten Zeit bzw. sofort), `savings`, `energy_kwh`, `duration_minutes`,
+`energy_source` (`learned`, `learned_other`, `configured` oder `given`), `deadline_met` und
+`prices_until`. Gesucht wird nur, soweit Strompreise bekannt sind; die für morgen kommen meist gegen
+13 Uhr.
+
+> Weitere Hersteller ergänzen: Eine Zeile in
+> [`appliance_profiles.py`](custom_components/smart_battery_planner/appliance_profiles.py) genügt, damit
+> die Sensoren ihrer Geräte erkannt werden – Beiträge sind willkommen.
+
 ## Mehrere Batterien / Systeme
 
 Für jedes System eine eigene Instanz anlegen (*Integration hinzufügen → Smart Battery Planner*). Jede
@@ -721,7 +765,10 @@ stored energy, plus a "cheap times" card (`custom:smart-battery-planner-price-ca
 price now, whether waiting pays off and the cheapest windows for a chosen run time – solar surplus the
 battery cannot take counts at the feed-in price – and an "energy flow" card
 (`custom:smart-battery-planner-flow-card`) that shows what the planner is doing right now and where
-the house gets its power from (grid, PV, battery). See the
+the house gets its power from (grid, PV, battery). Household appliances can be added to an instance:
+the action `smart_battery_planner.best_start` returns the cheapest start time of a washing machine,
+dryer or dishwasher – prices, solar power and battery calculated together – and the battery plan counts
+the run; energy and duration are learned per program. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
 (the sidebar page and the stored data go with the last one), remove the cards from your dashboards,

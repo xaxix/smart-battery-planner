@@ -1,8 +1,8 @@
 rules:
   # Bronze
   action-setup:
-    status: exempt
-    comment: The integration registers no custom service actions.
+    status: done
+    comment: best_start is registered in async_setup and checks that the instance is loaded.
   appropriate-polling: done
   brands: done
   common-modules: done
@@ -12,8 +12,8 @@ rules:
     status: exempt
     comment: No external requirements (requirements is empty).
   docs-actions:
-    status: exempt
-    comment: No custom service actions.
+    status: done
+    comment: README section "Haushaltsgeräte", examples in the FAQ.
   docs-triggers:
     status: exempt
     comment: No custom triggers.
@@ -46,7 +46,9 @@ rules:
   # Silver
   action-exceptions:
     status: done
-    comment: No custom actions; select and button entities only call validated internal methods.
+    comment: >-
+      best_start raises translated ServiceValidationError / HomeAssistantError; select and button
+      entities only call validated internal methods.
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done
@@ -83,8 +85,8 @@ rules:
   docs-troubleshooting: done
   docs-use-cases: done
   dynamic-devices:
-    status: exempt
-    comment: One static service device per config entry.
+    status: done
+    comment: One static service device per entry; appliances are subentries, added after a reload.
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default:
@@ -93,9 +95,7 @@ rules:
       Break-even price, planning efficiency and load forecast are disabled by default; the card and
       the sidebar panel do not need them.
   entity-translations: done
-  exception-translations:
-    status: exempt
-    comment: The integration raises no Home Assistant exceptions to the user.
+  exception-translations: done
   icon-translations: done
   reconfiguration-flow:
     status: exempt
@@ -104,8 +104,8 @@ rules:
       flow and the sidebar panel.
   repair-issues: done
   stale-devices:
-    status: exempt
-    comment: One static service device per config entry.
+    status: done
+    comment: Home Assistant removes the device of an appliance together with its subentry.
 
   # Platinum
   async-dependency:

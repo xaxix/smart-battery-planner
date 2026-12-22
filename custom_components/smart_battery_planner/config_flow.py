@@ -11,6 +11,7 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentryFlow,
     OptionsFlowWithReload,
 )
 from homeassistant.const import (
@@ -43,6 +44,7 @@ from homeassistant.helpers.selector import (
     TextSelector,
 )
 
+from .appliance_flow import ApplianceFlow
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
     CONF_AWAY_HOURS,
@@ -135,6 +137,7 @@ from .const import (
     DEFAULT_REGULATION_INTERVAL,
     DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
+    SUBENTRY_APPLIANCE,
     CheapFill,
     DischargeMode,
     GridSignal,
@@ -968,6 +971,14 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> SmartBatteryOptionsFlow:
         """Return the options flow."""
         return SmartBatteryOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Household appliances can be added to an instance."""
+        return {SUBENTRY_APPLIANCE: ApplianceFlow}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Battery settings (after the assistant's questions about the installation)."""

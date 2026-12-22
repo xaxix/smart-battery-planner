@@ -50,6 +50,7 @@ async def async_get_config_entry_diagnostics(
         },
         "load_profile": coordinator.profile.as_dict(),
         "tracker": coordinator.tracker.as_dict(),
+        "appliances": coordinator.appliances.as_dict(),
         "controller": {
             "entities": coordinator.controller.controlled_entities,
             "last_action": coordinator.controller.last_action,

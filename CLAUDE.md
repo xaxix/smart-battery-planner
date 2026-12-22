@@ -36,6 +36,10 @@ direkt aus dem Repo lesen.
     aufnehmen und im Test als `**REDACTED**` prüfen.
   - Reparaturhinweise mit Fix-Flow (`is_fixable`) haben keine `description` auf oberster Ebene, der
     Text steht unter `fix_flow.step.<schritt>.description` (sonst scheitert hassfest).
+- Bedienbarkeit: Ein neues Einstellungsfeld nur, wenn sich der Wert weder erkennen noch lernen lässt und es
+  keinen guten Standardwert gibt. Haushaltsgeräte gehören in die Untereinträge (*Gerät hinzufügen*), nicht
+  in die Optionen. Herstellerspezifisches Starten gehört in Automationen/Blueprints; die Erkennung der
+  Geräte-Sensoren nur in die Tabelle `appliance_profiles.py`.
 - Optionsformulare: Abschnitte (`section`) ohne Standardwert anlegen – das Frontend würde ihn als
   Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
 - Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede

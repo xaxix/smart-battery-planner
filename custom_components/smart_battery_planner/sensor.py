@@ -36,7 +36,7 @@ from .const import (
     Action,
 )
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
-from .entity import SmartBatteryEntity
+from .entity import ApplianceEntity, SmartBatteryEntity
 from .planner import PlannedSlot
 from .pv_learning import MIN_DAYS
 from .tracker import SAMPLES_NEEDED, SAMPLES_WINDOW, project_stored_cost, usable_cost
@@ -398,6 +398,14 @@ async def async_setup_entry(
     """Set up sensors."""
     coordinator = entry.runtime_data
     async_add_entities(SmartBatterySensor(coordinator, d) for d in SENSORS)
+    for appliance in coordinator.appliances.appliances.values():
+        async_add_entities(
+            [
+                ApplianceStartSensor(coordinator, appliance, "planned_start"),
+                ApplianceEnergySensor(coordinator, appliance, "run_energy"),
+            ],
+            config_subentry_id=appliance.id,
+        )
 
 
 class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
@@ -452,3 +460,46 @@ class SmartBatterySensor(SmartBatteryEntity, SensorEntity):
         if self.entity_description.attr_fn is None:
             return None
         return self.entity_description.attr_fn(self.coordinator)
+
+
+class ApplianceStartSensor(ApplianceEntity, SensorEntity):
+    """When the appliance is planned to start (action ``best_start`` with ``reserve``)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Start of the planned run."""
+        planned = self.appliance.planned
+        return planned.start if planned is not None else None
+
+
+class ApplianceEnergySensor(ApplianceEntity, SensorEntity):
+    """Expected energy of a run with the selected program."""
+
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = 2
+    _unrecorded_attributes = frozenset({"programs"})
+
+    @property
+    def native_value(self) -> float:
+        """Learned energy, or the configured one before the first run."""
+        return round(self.appliance.estimate().energy_kwh, 3)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Where the value comes from and what was learned per program."""
+        estimate = self.appliance.estimate()
+        learned = self.appliance.learned
+        return {
+            "source": estimate.source,
+            "minutes": round(estimate.minutes),
+            "programs": {
+                program or "unknown": {
+                    "energy_kwh": learned.energy(program),
+                    "minutes": learned.minutes(program),
+                    "runs": len(runs),
+                }
+                for program, runs in learned.runs.items()
+            },
+        }

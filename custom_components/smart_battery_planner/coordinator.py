@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import partial
 import logging
@@ -12,6 +12,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
     async_call_later,
@@ -23,6 +24,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .ac_meter import AcMeter
+from .appliances import Appliance, ApplianceManager
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
     CONF_BATTERY_AC_CHARGE_POWER,
@@ -105,10 +107,14 @@ from .health import (
     holding_but_discharging,
 )
 from .planner import (
+    ApplianceRun,
     BatteryParams,
     Plan,
     Slot,
+    StartChoice,
+    add_runs,
     below_average_flags,
+    best_start,
     build_slots,
     build_tail,
     cheapest_hours_flags,
@@ -140,6 +146,7 @@ _LOGGER = logging.getLogger(__name__)
 CHARGE_RATE_MIN_W = 50  # below this the plug sees no charging (standby)
 
 WAKE_LOG_KEEP = timedelta(days=35)
+DEFAULT_START_WINDOW = timedelta(hours=24)  # appliance start without a deadline
 COUNTER_FRESH = timedelta(minutes=15)  # battery counter belongs to the current SoC
 PV_ISSUE_LOW = 0.7  # measured / forecast outside this range: hint to check the setup
 PV_ISSUE_HIGH = 1.3
@@ -147,6 +154,33 @@ PV_ISSUE_HIGH = 1.3
 PRICE_ISSUE_AFTER = timedelta(hours=3)
 
 type SmartBatteryConfigEntry = ConfigEntry[SmartBatteryCoordinator]
+
+
+@dataclass(slots=True, frozen=True)
+class PlanInputs:
+    """What the current plan was made from, without the appliance runs."""
+
+    slots: list[Slot]
+    params: BatteryParams
+    fill_by: set[int]
+    tail: list[Slot]
+
+    def at(self, now: datetime) -> PlanInputs:
+        """The same without the slots that are over by now."""
+        over = sum(1 for slot in self.slots if slot.end <= now)
+        fill_by = {index - over for index in self.fill_by if index > over}
+        return replace(self, slots=self.slots[over:], fill_by=fill_by)
+
+
+@dataclass(slots=True, frozen=True)
+class StartRequest:
+    """An appliance run that is looking for its start time."""
+
+    duration: timedelta
+    energy_kwh: float
+    latest_start: datetime | None
+    appliance: Appliance | None = None
+    reserve: bool = False  # keep the run in the battery plan
 
 
 @dataclass(slots=True)
@@ -239,6 +273,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._away: tuple[bool, datetime | None] = (False, None)
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
         self._once_done = False
+        self.appliances = ApplianceManager(hass, entry, self._async_appliance_changed)
+        self._plan_inputs: PlanInputs | None = None
         self._estimator: SocEstimator | None = None
         # Efficiency on the AC side: smart plug in front of the charger + inverter output.
         self._ac_meter: AcMeter | None = None
@@ -275,6 +311,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             if self._estimator is not None and dt_util.utcnow() - when <= SOC_STALE_MAX:
                 self._estimator.reset(float(value), when)
         self.last_full = dt_util.parse_datetime(str(stored.get("last_full") or ""))
+        self.appliances.restore(stored.get("appliances"))
         balance_months = stored.get("balance_months")
         self.balance_months = dict(balance_months) if isinstance(balance_months, dict) else {}
         try:
@@ -295,6 +332,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Restore persisted state and register listeners."""
         self._restore(await self._store.async_load() or {})
 
+        self._unsubs.extend(self.appliances.async_start())
         # Re-plan at every quarter hour (price slot boundaries).
         self._unsubs.append(
             async_track_time_change(
@@ -444,6 +482,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             data["last_full"] = self.last_full.isoformat()
         if self.balance_months:
             data["balance_months"] = self.balance_months
+        if self.appliances.appliances:
+            data["appliances"] = self.appliances.as_dict()
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
         if self._counter_value is not None:
@@ -472,6 +512,44 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._once_until, self._once_done = None, False
         self._schedule_save()
         await self.async_refresh()
+
+    @callback
+    def _async_appliance_changed(self) -> None:
+        """An appliance started or finished: keep what was learned and plan anew."""
+        self._schedule_save()
+        self.config_entry.async_create_task(
+            self.hass, self.async_request_refresh(), "appliance run changed", eager_start=False
+        )
+
+    async def async_best_start(self, request: StartRequest, now: datetime) -> StartChoice:
+        """Start time with the lowest cost of house, battery and appliance together."""
+        inputs = self._plan_inputs.at(now) if self._plan_inputs is not None else None
+        appliance = request.appliance
+        choice = None
+        if inputs is not None and inputs.slots:
+            others = self.appliances.runs(now, exclude=appliance.id if appliance else None)
+            choice = await self.hass.async_add_executor_job(
+                partial(
+                    best_start,
+                    add_runs(inputs.slots, others, now),
+                    inputs.params,
+                    self.data.soc if self.data.soc is not None else inputs.params.min_soc,
+                    now,
+                    request.duration,
+                    request.energy_kwh,
+                    request.latest_start or now + DEFAULT_START_WINDOW,
+                    fill_by=inputs.fill_by,
+                    tail=inputs.tail,
+                )
+            )
+        if choice is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_start_found")
+        if appliance is not None and request.reserve and appliance.current is None:
+            appliance.planned = ApplianceRun(
+                choice.start, choice.start + request.duration, request.energy_kwh
+            )
+            self._async_appliance_changed()
+        return choice
 
     async def async_reset_savings(self) -> None:
         """Savings start from zero; the stored energy and its cost stay."""
@@ -852,8 +930,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         data.pv_next_24h = (
             round(energy_in_window(self._pv, now, horizon_end), 2) if self._pv else None
         )
+        runs = sum(r.energy_between(now, horizon_end) for r in self.appliances.runs(now))
         data.load_next_24h = round(
-            sum(self._load_kwh_per_hour(now + timedelta(hours=h)) for h in range(24)), 2
+            sum(self._load_kwh_per_hour(now + timedelta(hours=h)) for h in range(24)) + runs, 2
         )
 
     async def _async_plan(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
@@ -864,9 +943,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         def load(when: datetime) -> float:
             return self._load_kwh_per_hour(when) * margin
 
-        slots = build_slots(self._prices, now, load, self._pv)
-        if not slots:
+        base = build_slots(self._prices, now, load, self._pv)
+        if not base:
             return
+        slots = add_runs(base, self.appliances.runs(now), now)
         tail = build_tail(self._prices, slots[-1].end, load, self._pv)
         flags = self._fill_flags(slots)
         if self.mode is Mode.CHARGE_ONCE:
@@ -878,6 +958,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         data.plan = await self.hass.async_add_executor_job(
             partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags), tail=tail)
         )
+        self._plan_inputs = PlanInputs(base, params, phase_ends(flags), tail)
         if self.options.get(CONF_CHEAP_FILL) == CheapFill.WHEN_CHARGING:
             charging = self._charging_phases(flags, data.plan, slots)
             if charging != flags:

@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.4.0] – 2026-12-22
+
+### Neu
+- **Günstigste Startzeit für Waschmaschine, Trockner und Geschirrspüler:** Mit *Gerät hinzufügen* (auf der
+  Seite der Integration) legst du deine Haushaltsgeräte an. Die neue Aktion *Beste Startzeit* sagt deiner
+  Automation, wann ein Lauf am wenigsten kostet – Strompreise, Sonne und Batterie zusammen gerechnet, auf
+  Wunsch mit spätestem Start oder Ende. Beispiele für Miele und Home Connect stehen in der FAQ.
+- **Der Batterieplan kennt deine Geräte:** Läuft ein Gerät oder ist sein Start eingeplant, rechnet die
+  Batterie seinen Verbrauch mit ein.
+- **Verbrauch und Dauer lernt die Integration selbst:** je Programm, mit jedem Lauf – wenn das Gerät oder
+  seine Mess-Steckdose den Energieverbrauch meldet. Sonst gilt der Wert, den du einträgst.
+
+Wer keine Geräte anlegt, für den ändert sich nichts.
+
 ## [1.3.20] – 2026-12-22
 
 ### Geändert

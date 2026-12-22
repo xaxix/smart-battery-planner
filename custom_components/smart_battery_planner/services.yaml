@@ -1,0 +1,41 @@
+best_start:
+  fields:
+    appliance:
+      selector:
+        device:
+    latest_start:
+      selector:
+        datetime:
+    latest_end:
+      selector:
+        datetime:
+    reserve:
+      default: false
+      selector:
+        boolean:
+    run:
+      collapsed: true
+      fields:
+        program:
+          selector:
+            text:
+        duration:
+          selector:
+            number:
+              min: 5
+              max: 720
+              step: 5
+              unit_of_measurement: min
+              mode: box
+        energy:
+          selector:
+            number:
+              min: 0.05
+              max: 15
+              step: 0.05
+              unit_of_measurement: kWh
+              mode: box
+        config_entry_id:
+          selector:
+            config_entry:
+              integration: smart_battery_planner

@@ -164,6 +164,18 @@ DEFAULT_BASE_LOAD_W: Final = 300
 DEFAULT_LEARNING_DAYS: Final = 28
 DEFAULT_LOAD_SHARE: Final = 100
 
+# Household appliances (config subentries)
+SUBENTRY_APPLIANCE: Final = "appliance"
+CONF_APPLIANCE_DEVICE: Final = "appliance_device"
+CONF_APPLIANCE_STATUS: Final = "status_entity"
+CONF_APPLIANCE_PROGRAM: Final = "program_entity"
+CONF_APPLIANCE_ENERGY: Final = "energy_entity"
+CONF_APPLIANCE_REMAINING: Final = "remaining_entity"
+CONF_APPLIANCE_KWH: Final = "run_energy"
+CONF_APPLIANCE_MINUTES: Final = "run_minutes"
+DEFAULT_APPLIANCE_KWH: Final = 1.0
+DEFAULT_APPLIANCE_MINUTES: Final = 120
+
 UPDATE_INTERVAL: Final = timedelta(minutes=5)
 PRICE_REFRESH_INTERVAL: Final = timedelta(hours=1)
 PRICE_RETRY_INTERVAL: Final = timedelta(minutes=15)
