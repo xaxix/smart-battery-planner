@@ -18,7 +18,8 @@ from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.components import automation
 from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHEMA
 from homeassistant.components.blueprint import models
-from homeassistant.core import HomeAssistant, SupportsResponse
+from homeassistant.const import EVENT_HOMEASSISTANT_START, EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -70,6 +71,9 @@ def planner(hass: HomeAssistant) -> dict[str, Any]:
 
     async def best_start(call: Any) -> dict[str, Any]:
         state["calls"].append(dict(call.data))
+        if state.get("due"):
+            left = (state["due"] - dt_util.utcnow()).total_seconds()
+            return {"delay_seconds": max(0, round(left)), "start": state["due"].isoformat()}
         if state["delay"] is None:
             raise HomeAssistantError("no prices")
         return {"delay_seconds": state["delay"], "start": "2026-12-22T22:00:00+01:00"}
@@ -135,26 +139,76 @@ async def _miele(hass: HomeAssistant) -> tuple[str, list[Any], list[Any]]:
     return device, presses, problems
 
 
+def _due(planner: dict[str, Any], when: str) -> None:
+    """Let the planner answer with a fixed start time."""
+    planner["due"] = dt_util.parse_datetime(when)
+
+
 async def test_miele_starts_when_the_time_has_come(hass: HomeAssistant, freezer, planner) -> None:
     freezer.move_to(START)
+    _due(planner, "2026-12-22T21:00:00+00:00")
     device, presses, problems = await _miele(hass)
     call = planner["calls"][0]
     assert call["appliance"] == device and call["reserve"] is True
     assert dt_util.parse_datetime(str(call["latest_start"])).hour == 5
-    await _later(hass, freezer, minutes=119)
+    for _ in range(3):
+        await _later(hass, freezer, minutes=30, seconds=1)
+    assert len(planner["calls"]) == 4 and not presses  # looked again every 30 minutes
+    await _later(hass, freezer, minutes=28)
     assert not presses
     await _later(hass, freezer, minutes=2)
     assert presses[0].data["entity_id"] == ["button.wm_start"]
     hass.states.async_set("sensor.wm_status", "in_use")
     await _settle()
-    await _later(hass, freezer, minutes=10)
+    await _later(hass, freezer, minutes=40)
+    assert len(presses) == 1 and len(planner["calls"]) == 4 and not problems
+
+
+async def test_miele_follows_new_prices_and_window(hass: HomeAssistant, freezer, planner) -> None:
+    """A better time after new prices, or another window set on the appliance, moves the start."""
+    freezer.move_to(START)
+    _due(planner, "2026-12-22T21:00:00+00:00")
+    _dev, presses, problems = await _miele(hass)
+    _due(planner, "2026-12-23T01:00:00+00:00")
+    for _ in range(6):
+        await _later(hass, freezer, minutes=30, seconds=1)
+    assert not presses  # 22:00: the first plan would have started at 21:00
+    calls = len(planner["calls"])
+    _due(planner, "2026-12-22T22:10:00+00:00")
+    hass.states.async_set("sensor.wm_start", "2026-12-22T22:30:00+00:00")
+    await _settle()
+    assert len(planner["calls"]) == calls + 1
+    assert dt_util.parse_datetime(str(planner["calls"][-1]["latest_start"])).minute == 30
+    planner["delay"] = planner["due"] = None  # prices fail later: the last plan stays valid
+    await _later(hass, freezer, minutes=11)
     assert len(presses) == 1 and not problems
+
+
+async def test_miele_starts_at_once_when_now_is_best(hass: HomeAssistant, freezer, planner) -> None:
+    freezer.move_to(START)
+    planner["delay"] = 0
+    _dev, presses, problems = await _miele(hass)
+    await _later(hass, freezer, seconds=1)
+    assert len(presses) == 1 and not problems
+
+
+async def test_miele_already_waiting_at_startup(hass: HomeAssistant, freezer, planner) -> None:
+    freezer.move_to(START)
+    hass.set_state(CoreState.not_running)
+    await _miele(hass)
+    assert not planner["calls"]
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_START)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await _settle()
+    assert len(planner["calls"]) == 1
 
 
 async def test_miele_repeats_the_start_and_reports(hass: HomeAssistant, freezer, planner) -> None:
     freezer.move_to(START)
+    planner["delay"] = 600
     _dev, presses, problems = await _miele(hass)
-    await _later(hass, freezer, hours=2, seconds=1)
+    await _later(hass, freezer, minutes=10, seconds=1)
     for _ in range(3):
         assert not problems
         await _later(hass, freezer, minutes=3, seconds=1)
@@ -170,7 +224,7 @@ async def test_miele_plans_anew_after_a_lost_connection(
     await _later(hass, freezer, minutes=30)
     hass.states.async_set("sensor.wm_status", "waiting_to_start")
     await _settle()
-    assert len(planner["calls"]) == 2
+    assert len(planner["calls"]) == 3  # meanwhile, and when it is back
     # Switched off by hand while waiting: nothing is started.
     hass.states.async_set("sensor.wm_status", "off")
     await _later(hass, freezer, hours=3)

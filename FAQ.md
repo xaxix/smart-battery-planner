@@ -662,8 +662,9 @@ actions:
 | **Alle anderen** – du legst selbst fest, wie dein Gerät startet | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fany_appliance.yaml) |
 
 **Miele:** *Status*, *Start* und den *Start-Knopf* deines Geräts auswählen. Danach stellst du am Gerät wie
-gewohnt SmartStart mit dem spätesten Start ein und erlaubst den Fernstart. Die Automation startet zur
-günstigsten Zeit davor. Fällt die Verbindung aus, startet das Gerät von selbst zur eingestellten Zeit.
+gewohnt SmartStart mit dem spätesten Start ein und erlaubst den Fernstart. Sobald das Gerät auf den Start
+wartet, sucht die Automation in diesem Zeitfenster die günstigste Zeit. Alle 30 Minuten rechnet sie neu, falls
+sich Preise oder Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst. Fällt die Verbindung aus, startet das Gerät von selbst zur eingestellten Zeit.
 
 **Home Connect:** *Betriebszustand* und *Ausgewähltes Programm* auswählen, dazu einen Auslöser (z. B. einen
 Taster) und wann das Gerät spätestens fertig sein soll. Das Gerät bekommt die Startvorwahl sofort und startet

@@ -3,8 +3,9 @@ blueprint:
   description: >-
     Startet Waschmaschine, Trockner oder Geschirrspüler von Miele zur günstigsten Zeit. Strompreise, Sonne
     und Batterie werden zusammen gerechnet. Am Gerät SmartStart (oder eine Startvorwahl) mit dem spätesten
-    Start einstellen und Fernstart erlauben, den Rest macht die Automation. Erreicht sie das Gerät nicht,
-    startet es von selbst zur eingestellten Zeit.
+    Start einstellen und Fernstart erlauben, den Rest macht die Automation: Sie sucht in diesem Zeitfenster
+    den günstigsten Start und prüft ihn alle 30 Minuten neu. Erreicht sie das Gerät nicht, startet es von
+    selbst zur eingestellten Zeit.
 
     Das Gerät muss im Smart Battery Planner angelegt sein (*Gerät hinzufügen*).
 
@@ -62,34 +63,66 @@ variables:
   latest_start: !input latest_start
 
 triggers:
-  # Also fires when the connection to the appliance is back, e.g. after a restart: planned anew.
+  # Also fires when the connection to the appliance is back: planned anew.
   - trigger: state
     entity_id: !input status
     to: waiting_to_start
+  # Already waiting when Home Assistant starts: there is no change of the status then.
+  - trigger: homeassistant
+    event: start
+
+conditions:
+  - condition: state
+    entity_id: !input status
+    state: waiting_to_start
 
 actions:
   - wait_template: "{{ has_value(latest_start) }}"
     timeout: "00:01:00"
     continue_on_timeout: true
-  - action: smart_battery_planner.best_start
-    data:
-      appliance: "{{ device_id(status) }}"
-      latest_start: "{{ states(latest_start) }}"
-      reserve: true
-    response_variable: plan
-    continue_on_error: true
-  - if:
-      - condition: template
-        value_template: "{{ plan is not defined }}"
-    then:
-      - variables:
-          problem: >-
-            {{ state_attr(status, 'friendly_name') }}: Startzeit konnte nicht berechnet werden, das Gerät startet
-            zur eingestellten Zeit. / No start time found, the appliance starts at the time set on it.
-      - sequence: !input on_problem
-      - stop: no start time
-  - delay:
-      seconds: "{{ plan.delay_seconds }}"
+  - variables:
+      due: 0
+  # Look again every 30 minutes and as soon as the time set on the appliance changes: new prices,
+  # sunshine or another time window may move the best start.
+  - repeat:
+      sequence:
+        - variables:
+            window: "{{ states(latest_start) }}"
+            plan: null
+        - action: smart_battery_planner.best_start
+          data:
+            appliance: "{{ device_id(status) }}"
+            latest_start: "{{ window }}"
+            reserve: true
+          response_variable: plan
+          continue_on_error: true
+        - if:
+            - condition: template
+              value_template: "{{ plan is not none }}"
+          then:
+            - variables:
+                due: "{{ as_timestamp(now()) + plan.delay_seconds }}"
+        - if:
+            - condition: template
+              value_template: "{{ due == 0 }}"
+          then:
+            - variables:
+                problem: >-
+                  {{ state_attr(status, 'friendly_name') }}: Startzeit konnte nicht berechnet werden, das Gerät
+                  startet zur eingestellten Zeit. / No start time found, the appliance starts at the time set on it.
+            - sequence: !input on_problem
+            - stop: no start time
+        - wait_template: >-
+            {{ states(status) not in ['waiting_to_start', 'unknown', 'unavailable']
+               or (has_value(latest_start) and states(latest_start) != window) }}
+          timeout:
+            seconds: "{{ [[due - as_timestamp(now()), 0] | max, 1800] | min }}"
+          continue_on_timeout: true
+      until:
+        - condition: template
+          value_template: >-
+            {{ states(status) not in ['waiting_to_start', 'unknown', 'unavailable']
+               or (not wait.completed and as_timestamp(now()) >= due - 1) }}
   # A short loss of the cloud connection must not cancel the start.
   - wait_template: "{{ has_value(status) }}"
     timeout: "00:15:00"
