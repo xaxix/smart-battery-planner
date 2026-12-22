@@ -32,8 +32,54 @@ blueprint:
             integration: home_connect
             domain: sensor
             device_class: enum
+    standard_program:
+      name: Standardprogramm / standard program
+      description: >-
+        Dieses Programm startet immer, ohne dass du am Gerät etwas auswählst. Für andere Geräte (z. B. eine
+        Waschmaschine) den Namen des Programms aus der Aktion „Home Connect: Programm und Optionen setzen“ eintragen.
+        / This program is always started. For other appliances enter the program name of the Home Connect action.
+      default: ""
+      selector:
+        select:
+          mode: dropdown
+          custom_value: true
+          options:
+            - value: dishcare_dishwasher_program_eco_50
+              label: Eco 50 °C
+            - value: dishcare_dishwasher_program_auto_2
+              label: Auto 2
+            - value: dishcare_dishwasher_program_auto_1
+              label: Auto 1
+            - value: dishcare_dishwasher_program_auto_3
+              label: Auto 3
+            - value: dishcare_dishwasher_program_learning_dishwasher
+              label: Intelligent
+            - value: dishcare_dishwasher_program_intensiv_70
+              label: Intensiv 70 °C
+            - value: dishcare_dishwasher_program_intensiv_power
+              label: Intensiv Power
+            - value: dishcare_dishwasher_program_kurz_60
+              label: Kurz 60 °C
+            - value: dishcare_dishwasher_program_quick_45
+              label: Schnell / Quick 45 °C
+            - value: dishcare_dishwasher_program_quick_65
+              label: Schnell / Quick 65 °C
+            - value: dishcare_dishwasher_program_super_60
+              label: Super 60 °C
+            - value: dishcare_dishwasher_program_normal_65
+              label: Normal 65 °C
+            - value: dishcare_dishwasher_program_glas_40
+              label: Glas 40 °C
+            - value: dishcare_dishwasher_program_night_wash
+              label: Leise / Night wash
+            - value: dishcare_dishwasher_program_magic_daily
+              label: Magic Daily
     program:
       name: Ausgewähltes Programm / selected program
+      description: >-
+        Nur nötig ohne Standardprogramm: Dann startet das Programm, das am Gerät ausgewählt ist. / Only without a
+        standard program: the program selected on the appliance is started.
+      default: []
       selector:
         entity:
           filter:
@@ -69,6 +115,7 @@ max_exceeded: silent
 
 variables:
   operation_state: !input operation_state
+  standard_program: !input standard_program
   program: !input program
   latest_end: !input latest_end
   power: !input power
@@ -89,11 +136,14 @@ actions:
           entity_id: "{{ power }}"
       # The state may read "ready" while the appliance is still switched off.
       - delay: "00:00:15"
-  - wait_template: "{{ is_state(operation_state, 'ready') and has_value(program) }}"
+  - wait_template: "{{ is_state(operation_state, 'ready') and (standard_program != '' or has_value(program)) }}"
     timeout: "00:01:00"
     continue_on_timeout: true
+  - variables:
+      chosen: "{{ standard_program or states(program) }}"
   - action: smart_battery_planner.best_start
     data:
+      program: "{{ chosen }}"
       appliance: "{{ device_id(operation_state) }}"
       latest_end: "{{ today_at(latest_end) + timedelta(days=1 if now() >= today_at(latest_end) else 0) }}"
       reserve: true
@@ -113,7 +163,7 @@ actions:
     data:
       device_id: "{{ device_id(operation_state) }}"
       affects_to: active_program
-      program: "{{ states(program) }}"
+      program: "{{ chosen }}"
       b_s_h_common_option_start_in_relative: "{{ plan.delay_seconds }}"
     continue_on_error: true
   - wait_template: "{{ states(operation_state) in ['delayedstart', 'run'] }}"

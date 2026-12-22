@@ -666,8 +666,9 @@ gewohnt SmartStart mit dem spätesten Start ein und erlaubst den Fernstart. Soba
 wartet, sucht die Automation in diesem Zeitfenster die günstigste Zeit. Alle 30 Minuten rechnet sie neu, falls
 sich Preise oder Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst. Fällt die Verbindung aus, startet das Gerät von selbst zur eingestellten Zeit.
 
-**Home Connect:** *Betriebszustand* und *Ausgewähltes Programm* auswählen, dazu einen Auslöser (z. B. einen
-Taster) und wann das Gerät spätestens fertig sein soll. Das Gerät bekommt die Startvorwahl sofort und startet
+**Home Connect:** *Betriebszustand* und dein *Standardprogramm* auswählen, dazu einen Auslöser (z. B. einen
+Taster) und wann das Gerät spätestens fertig sein soll. Dann genügt ein Tastendruck. Ein anderes Programm
+startest du einfach direkt am Gerät. Das Gerät bekommt die Startvorwahl sofort und startet
 selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät muss der Fernstart erlaubt sein.
 
 **Andere Geräte:** Unter *So startet mein Gerät* trägst du die Aktion ein, mit der es startet, zum Beispiel

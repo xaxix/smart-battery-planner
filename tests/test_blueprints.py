@@ -240,7 +240,9 @@ async def test_miele_without_a_plan_reports(hass: HomeAssistant, freezer, planne
     assert not presses
 
 
-async def _home_connect(hass: HomeAssistant, freezer: Any) -> tuple[str, list[Any], list[Any]]:
+async def _home_connect(
+    hass: HomeAssistant, freezer: Any, **program: str
+) -> tuple[str, list[Any], list[Any]]:
     device = _device(hass, "home_connect", "sensor.dish_state")
     hass.states.async_set("sensor.dish_state", "ready")
     hass.states.async_set("select.dish_program", "dishcare_dishwasher_program_eco_50")
@@ -253,7 +255,7 @@ async def _home_connect(hass: HomeAssistant, freezer: Any) -> tuple[str, list[An
         {
             "start_trigger": [{"trigger": "event", "event_type": "plan_it"}],
             "operation_state": "sensor.dish_state",
-            "program": "select.dish_program",
+            **(program or {"program": "select.dish_program"}),
             "power": "switch.dish_power",
         },
     )
@@ -282,6 +284,18 @@ async def test_home_connect_hands_over_the_delay(hass: HomeAssistant, freezer, p
     hass.bus.async_fire("plan_it")  # already planned: not again
     await _later(hass, freezer, minutes=5)
     assert len(starts) == 1 and not problems
+
+
+async def test_home_connect_starts_the_standard_program(
+    hass: HomeAssistant, freezer, planner
+) -> None:
+    """One press is enough: nothing has to be selected on the appliance."""
+    freezer.move_to(START)
+    hass.states.async_set("select.dish_program", "unknown")
+    quick = "dishcare_dishwasher_program_quick_45"
+    _dev, starts, problems = await _home_connect(hass, freezer, standard_program=quick)
+    assert planner["calls"][0]["program"] == quick  # its learned energy and duration
+    assert starts[0].data["program"] == quick and not problems
 
 
 async def test_home_connect_reports_a_refused_start(hass: HomeAssistant, freezer, planner) -> None:
