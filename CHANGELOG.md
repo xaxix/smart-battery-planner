@@ -11,6 +11,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   (z. B. nach 30 Minuten bei 18 %). Jetzt bleibt das begonnene Fenster bestehen, bis die Batterie voll
   ist oder es endet.
 
+### Neu
+- **Ladeleistung im Reiter „Verlauf & Plan“:** Hinter „Aus Netz geladen“ steht bei Lade-Abschnitten jetzt
+  die mittlere Ladeleistung, z. B. „0.64 kWh (0.85 kW)“ – für vergangene Abschnitte gemessen, für
+  geplante aus dem Plan. So fällt sofort auf, wenn die Batterie langsamer lädt als eingestellt.
+
 ### Geändert
 - **Diagnose erklärt, wenn der Eigenverbrauch das Laden unrentabel macht:** Bei kleinen
   Preisunterschieden meldete die *Diagnose* „Laden könnte sich lohnen, ist aber nicht geplant“, obwohl

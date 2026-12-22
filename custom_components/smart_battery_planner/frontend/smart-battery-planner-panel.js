@@ -62,7 +62,7 @@ const TEXT = {
       hold_empty: "Batterie leer – wartet auf günstigen Strom oder Sonne",
       hold_for: "Energie wird für {at} aufgehoben (bis {price})",
       hold: "Laden oder Entladen lohnt sich gerade nicht",
-      discharge: "Strom ist teurer als die gespeicherte Energie ({cost} je entnommener kWh)",
+      discharge: "Strom ist teurer als Strom aus der Batterie ({cost})",
       discharge_empty: "Batterie leer – nichts zu entladen",
       feed_in: "Netzdienlich: PV-Strom ins Netz, die Batterie wird später voll",
       wake_ok: "Batterie hat sich danach wieder gemeldet",
@@ -251,7 +251,7 @@ const TEXT = {
       hold_empty: "Battery empty – waiting for cheap power or sun",
       hold_for: "Energy is kept for {at} (up to {price})",
       hold: "Charging or discharging does not pay off right now",
-      discharge: "Power costs more than the stored energy ({cost} per kWh taken out)",
+      discharge: "Grid power costs more than power from the battery ({cost})",
       discharge_empty: "Battery empty – nothing to discharge",
       feed_in: "Grid friendly: PV goes to the grid, the battery fills up later",
       wake_ok: "The battery reported back afterwards",
@@ -545,6 +545,11 @@ const sortRows = function sortRows(rows, key, desc) {
 };
 
 const kwh = (value) => (value > 0.0005 ? `${value.toFixed(2)} kWh` : "–");
+// Average grid charging power of a charging row, e.g. " (2.14 kW)".
+const chargePower = (row) => {
+  if (row.code !== "c" || !(row.grid > 0.01) || !(row.duration >= 60000)) return "";
+  return ` <span class="rate">(${(row.grid / (row.duration / 3600000)).toFixed(2)} kW)</span>`;
+};
 const CURRENCY_SIGNS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF" };
 const money = (value, currency) =>
   Math.abs(value) > 0.0005 ? `${value.toFixed(2)} ${CURRENCY_SIGNS[currency] || currency || "€"}` : "–";
@@ -686,6 +691,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .check span { min-width: 0; overflow-wrap: anywhere; }
         .reset-row { display: flex; gap: 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--divider-color); }
         .reset-row .muted { margin: 0; }
+        .rate { color: var(--secondary-text-color); font-size: .85em; white-space: nowrap; }
         .bal-actions { margin: 12px 0 0; }
         .bal-actions .reset-row { border-top: 0; padding-top: 0; }
         .check.ok ha-icon { color: var(--success-color, #43a047); }
@@ -1190,7 +1196,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const why = reason ? `<tr class="${r.planned ? "planned " : ""}reason-row"><td colspan="10"><div class="why">↳ ${esc(reason)}</div></td></tr>` : "";
     return `<tr class="${cls}"><td>${mark}${esc(time(r.start))}</td><td>${esc(time(r.end))}</td><td>${fmtDuration(r.duration)}</td>
       <td><span class="chip-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${ACTION_COLORS[r.code]}"></span>${esc(this._actionLabel(r.code))}</td>
-      <td>${soc}</td><td>${kwh(r.grid)}</td><td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
+      <td>${soc}</td><td>${kwh(r.grid)}${chargePower(r)}</td><td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
   }
 
   _reason(reason, time) {
