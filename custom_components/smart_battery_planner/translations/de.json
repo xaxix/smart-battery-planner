@@ -781,7 +781,7 @@
           "sections": {
             "sensors": {
               "name": "Sensoren des Geräts",
-              "description": "Bei bekannten Herstellern schon ausgefüllt. Alles hier ist optional.",
+              "description": "Bei bekannten Herstellern schon ausgefüllt. Fehlt der Energieverbrauch, kannst du die Mess-Steckdose des Geräts auswählen. Alles hier ist optional.",
               "data": {
                 "status_entity": "Status",
                 "program_entity": "Programm",
@@ -813,7 +813,7 @@
           "sections": {
             "sensors": {
               "name": "Sensoren des Geräts",
-              "description": "Bei bekannten Herstellern schon ausgefüllt. Alles hier ist optional.",
+              "description": "Bei bekannten Herstellern schon ausgefüllt. Fehlt der Energieverbrauch, kannst du die Mess-Steckdose des Geräts auswählen. Alles hier ist optional.",
               "data": {
                 "status_entity": "Status",
                 "program_entity": "Programm",

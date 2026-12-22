@@ -781,7 +781,7 @@
           "sections": {
             "sensors": {
               "name": "Sensors of the appliance",
-              "description": "Already filled in for known manufacturers. Everything here is optional.",
+              "description": "Already filled in for known manufacturers. If the energy consumption is missing, you can select the smart plug of the appliance. Everything here is optional.",
               "data": {
                 "status_entity": "Status",
                 "program_entity": "Program",
@@ -813,7 +813,7 @@
           "sections": {
             "sensors": {
               "name": "Sensors of the appliance",
-              "description": "Already filled in for known manufacturers. Everything here is optional.",
+              "description": "Already filled in for known manufacturers. If the energy consumption is missing, you can select the smart plug of the appliance. Everything here is optional.",
               "data": {
                 "status_entity": "Status",
                 "program_entity": "Program",

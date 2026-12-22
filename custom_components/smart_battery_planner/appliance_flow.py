@@ -211,9 +211,10 @@ class ApplianceFlow(ConfigSubentryFlow):
         return validate(self.hass, self._data)
 
     def _details_form(self, step_id: str, errors: dict[str, str]) -> SubentryFlowResult:
-        schema = details_schema(
-            show_sensors=bool(errors) or CONF_APPLIANCE_STATUS not in self._data
-        )
+        # Open when something is left to choose, e.g. the smart plug of an appliance
+        # that does not report its energy itself.
+        complete = {CONF_APPLIANCE_STATUS, CONF_APPLIANCE_ENERGY} <= self._data.keys()
+        schema = details_schema(show_sensors=bool(errors) or not complete)
         suggested = {
             CONF_APPLIANCE_KWH: DEFAULT_APPLIANCE_KWH,
             CONF_APPLIANCE_MINUTES: DEFAULT_APPLIANCE_MINUTES,

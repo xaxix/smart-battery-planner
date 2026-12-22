@@ -709,7 +709,8 @@ actions:
 
 > **Tipp:** Verbrauch und Dauer lernt die Integration mit jedem Lauf. Bei Miele ist der Sensor
 > *Energieverbrauch* anfangs deaktiviert – schalte ihn beim Gerät ein, **bevor** du es anlegst. Meldet dein
-> Gerät keinen Verbrauch, hilft eine Mess-Steckdose; sonst gilt der eingetragene Wert.
+> Gerät keinen Verbrauch (z. B. über Home Connect), wähle beim Anlegen unter *Energieverbrauch* den Zähler
+> seiner Mess-Steckdose; sonst gilt der eingetragene Wert.
 
 ---
 

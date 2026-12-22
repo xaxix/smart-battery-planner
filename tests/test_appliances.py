@@ -174,6 +174,41 @@ async def test_run_is_learned_per_program(hass: HomeAssistant, freezer) -> None:
     assert appliance.learned.runs == {}
 
 
+async def test_dishwasher_measured_by_a_smart_plug(hass: HomeAssistant, freezer) -> None:
+    """Recorded Home Connect sequence: the program is unknown when the run begins and ends."""
+    freezer.move_to("2026-12-13T14:07:25+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    er.async_get(hass).async_get_or_create(
+        "sensor", "home_connect", "1", suggested_object_id="dish_state"
+    )
+
+    async def step(status: str, program: str, kwh: float, minutes: float = 0) -> None:
+        freezer.tick(timedelta(minutes=minutes))
+        hass.states.async_set("select.dish_program", program)
+        hass.states.async_set("sensor.plug", kwh, {"unit_of_measurement": "kWh"})
+        hass.states.async_set("sensor.dish_state", status)
+        await hass.async_block_till_done()
+
+    await step("delayedstart", "eco_50", 36.10)
+    entry = await _setup(
+        hass,
+        {
+            "status_entity": "sensor.dish_state",
+            "program_entity": "select.dish_program",
+            "energy_entity": "sensor.plug",
+        },
+    )
+    appliance = _appliance(entry)
+    assert appliance.current is None  # a delayed start is not running yet
+    await step("run", "unknown", 36.10)
+    await step("run", "eco_50", 36.40, 44)
+    await step("unavailable", "unavailable", 36.95, 129)
+    await step("run", "eco_50", 36.95)
+    await step("finished", "unknown", 37.02, 113)
+    await step("ready", "eco_50", 37.02)
+    assert appliance.learned.runs == {"eco_50": [(pytest.approx(0.92), 286.0)]}
+
+
 async def test_run_that_ended_during_a_restart_is_not_learned(hass: HomeAssistant) -> None:
     _flat_tibber(hass, lambda i: 0.30)
     _miele(hass)
