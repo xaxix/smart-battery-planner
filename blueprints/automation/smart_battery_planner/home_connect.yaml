@@ -1,0 +1,130 @@
+blueprint:
+  name: "Smart Battery Planner: Home Connect zur günstigsten Zeit starten / start at the cheapest time"
+  description: >-
+    Startet ein Gerät von Bosch, Siemens, Neff oder Gaggenau (Home Connect) zur günstigsten Zeit. Strompreise,
+    Sonne und Batterie werden zusammen gerechnet. Das Gerät bekommt die Startvorwahl sofort und startet dann
+    selbst, auch wenn Home Assistant gerade nicht läuft. Am Gerät den Fernstart erlauben und die Tür schließen.
+
+    Das Gerät muss im Smart Battery Planner angelegt sein (*Gerät hinzufügen*).
+
+
+    Starts a Bosch, Siemens, Neff or Gaggenau appliance (Home Connect) at the cheapest time. Prices, solar power
+    and battery are calculated together. The appliance gets the delayed start right away and starts by itself.
+    Allow remote start and close the door. The appliance must have been added to Smart Battery Planner
+    (*Add appliance*).
+  domain: automation
+  author: xaxix
+  source_url: https://github.com/xaxix/smart-battery-planner/blob/main/blueprints/automation/smart_battery_planner/home_connect.yaml
+  homeassistant:
+    min_version: 2025.11.0
+  input:
+    start_trigger:
+      name: Auslöser / trigger
+      description: >-
+        Wann soll geplant werden? Zum Beispiel ein Taster oder eine Schaltfläche / when to plan, e.g. a button
+      selector:
+        trigger:
+    operation_state:
+      name: Betriebszustand / operation state
+      selector:
+        entity:
+          filter:
+            integration: home_connect
+            domain: sensor
+            device_class: enum
+    program:
+      name: Ausgewähltes Programm / selected program
+      selector:
+        entity:
+          filter:
+            integration: home_connect
+            domain: select
+    latest_end:
+      name: Spätestens fertig / finished by
+      description: Bis zu dieser Uhrzeit ist der Lauf vorbei / the run is over by this time
+      default: "07:00:00"
+      selector:
+        time:
+    power:
+      name: Einschalter / power switch
+      description: >-
+        Optional: schaltet das Gerät vorher ein / optional: turns the appliance on first
+      default: []
+      selector:
+        entity:
+          filter:
+            integration: home_connect
+            domain: switch
+    on_problem:
+      name: Bei Problemen / on problems
+      description: >-
+        Zum Beispiel eine Nachricht ans Handy; der Text steht in {{ problem }} / e.g. a notification; the text
+        is in {{ problem }}
+      default: []
+      selector:
+        action:
+
+mode: single
+max_exceeded: silent
+
+variables:
+  operation_state: !input operation_state
+  program: !input program
+  latest_end: !input latest_end
+  power: !input power
+
+triggers: !input start_trigger
+
+conditions:
+  - condition: template
+    value_template: "{{ states(operation_state) not in ['run', 'pause', 'actionrequired', 'delayedstart'] }}"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ power and is_state(power, 'off') }}"
+    then:
+      - action: switch.turn_on
+        target:
+          entity_id: "{{ power }}"
+      # The state may read "ready" while the appliance is still switched off.
+      - delay: "00:00:15"
+  - wait_template: "{{ is_state(operation_state, 'ready') and has_value(program) }}"
+    timeout: "00:01:00"
+    continue_on_timeout: true
+  - action: smart_battery_planner.best_start
+    data:
+      appliance: "{{ device_id(operation_state) }}"
+      latest_end: "{{ today_at(latest_end) + timedelta(days=1 if now() >= today_at(latest_end) else 0) }}"
+      reserve: true
+    response_variable: plan
+    continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ plan is not defined }}"
+    then:
+      - variables:
+          problem: >-
+            {{ state_attr(operation_state, 'friendly_name') }}: Startzeit konnte nicht berechnet werden, das Gerät
+            wurde nicht gestartet. / No start time found, the appliance was not started.
+      - sequence: !input on_problem
+      - stop: no start time
+  - action: home_connect.set_program_and_options
+    data:
+      device_id: "{{ device_id(operation_state) }}"
+      affects_to: active_program
+      program: "{{ states(program) }}"
+      b_s_h_common_option_start_in_relative: "{{ plan.delay_seconds }}"
+    continue_on_error: true
+  - wait_template: "{{ states(operation_state) in ['delayedstart', 'run'] }}"
+    timeout: "00:02:00"
+    continue_on_timeout: true
+  - if:
+      - condition: template
+        value_template: "{{ not wait.completed }}"
+    then:
+      - variables:
+          problem: >-
+            {{ state_attr(operation_state, 'friendly_name') }}: Start hat nicht geklappt. Ist der Fernstart erlaubt
+            und die Tür zu? / Starting failed. Is remote start allowed and the door closed?
+      - sequence: !input on_problem

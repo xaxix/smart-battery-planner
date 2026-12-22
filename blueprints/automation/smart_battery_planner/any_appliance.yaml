@@ -1,0 +1,137 @@
+blueprint:
+  name: "Smart Battery Planner: Beliebiges Gerät zur günstigsten Zeit starten / start any appliance"
+  description: >-
+    Für Geräte ohne eigenen Blueprint. Du legst fest, wann geplant wird und wie dein Gerät startet, zum Beispiel
+    mit einem Knopf, einem Schalter oder einer Aktion seiner Integration. Strompreise, Sonne und Batterie werden
+    zusammen gerechnet.
+
+    Das Gerät muss im Smart Battery Planner angelegt sein (*Gerät hinzufügen*).
+
+
+    For appliances without a blueprint of their own. You define when to plan and how your appliance starts, e.g.
+    a button, a switch or an action of its integration. The appliance must have been added to Smart Battery
+    Planner (*Add appliance*).
+  domain: automation
+  author: xaxix
+  source_url: https://github.com/xaxix/smart-battery-planner/blob/main/blueprints/automation/smart_battery_planner/any_appliance.yaml
+  homeassistant:
+    min_version: 2025.11.0
+  input:
+    appliance:
+      name: Gerät / appliance
+      description: Das im Smart Battery Planner angelegte Gerät / as added to Smart Battery Planner
+      selector:
+        device:
+          filter:
+            integration: smart_battery_planner
+            model: Appliance
+    start_trigger:
+      name: Auslöser / trigger
+      description: >-
+        Wann soll geplant werden? Zum Beispiel „Gerät wartet auf den Start“ oder ein Taster / when to plan, e.g.
+        the appliance is waiting to start, or a button
+      selector:
+        trigger:
+    latest_end:
+      name: Spätestens fertig / finished by
+      default: "07:00:00"
+      selector:
+        time:
+    method:
+      name: Startart / how it starts
+      default: wait
+      selector:
+        select:
+          options:
+            - value: wait
+              label: Zur Startzeit auslösen / start it when the time has come
+            - value: delay
+              label: Verzögerung sofort übergeben / hand over the delay right away
+    start_action:
+      name: So startet mein Gerät / how my appliance starts
+      description: >-
+        Bei „Verzögerung übergeben“ stehen die Sekunden bis zum Start in {{ plan.delay_seconds }}, die Startzeit in
+        {{ plan.start }} / for “hand over the delay” the seconds are in {{ plan.delay_seconds }}, the start time in
+        {{ plan.start }}
+      selector:
+        action:
+    status:
+      name: Status
+      description: >-
+        Optional: Ändert er sich nach dem Start nicht, wird der Start wiederholt (höchstens dreimal) / optional: if
+        it does not change, starting is repeated (three times at most)
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - sensor
+              - binary_sensor
+    on_problem:
+      name: Bei Problemen / on problems
+      description: >-
+        Zum Beispiel eine Nachricht ans Handy; der Text steht in {{ problem }} / e.g. a notification; the text
+        is in {{ problem }}
+      default: []
+      selector:
+        action:
+
+mode: restart
+max_exceeded: silent
+
+variables:
+  appliance: !input appliance
+  latest_end: !input latest_end
+  method: !input method
+  status: !input status
+
+triggers: !input start_trigger
+
+actions:
+  - action: smart_battery_planner.best_start
+    data:
+      appliance: "{{ appliance }}"
+      latest_end: "{{ today_at(latest_end) + timedelta(days=1 if now() >= today_at(latest_end) else 0) }}"
+      reserve: true
+    response_variable: plan
+    continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ plan is not defined }}"
+    then:
+      - variables:
+          problem: >-
+            {{ device_attr(appliance, 'name') }}: Startzeit konnte nicht berechnet werden, das Gerät wurde nicht
+            gestartet. / No start time found, the appliance was not started.
+      - sequence: !input on_problem
+      - stop: no start time
+  - variables:
+      before: "{{ states(status) if status else '' }}"
+  - if:
+      - condition: template
+        value_template: "{{ method == 'wait' }}"
+    then:
+      - delay:
+          seconds: "{{ plan.delay_seconds }}"
+  # Started, switched off or changed by hand in the meantime: leave it alone. (On the top level:
+  # inside the block above a condition would only end the block.)
+  - condition: template
+    value_template: "{{ not status or not has_value(status) or states(status) == before }}"
+  - repeat:
+      sequence:
+        - sequence: !input start_action
+        - wait_template: "{{ not status or (has_value(status) and states(status) != before) }}"
+          timeout: "00:03:00"
+          continue_on_timeout: true
+      until:
+        - condition: template
+          value_template: "{{ wait.completed or repeat.index >= 3 }}"
+  - if:
+      - condition: template
+        value_template: "{{ status and states(status) in [before, 'unknown', 'unavailable'] }}"
+    then:
+      - variables:
+          problem: >-
+            {{ device_attr(appliance, 'name') }}: Start hat nicht geklappt, bitte am Gerät prüfen. / Starting
+            failed, please check the appliance.
+      - sequence: !input on_problem

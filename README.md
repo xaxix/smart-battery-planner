@@ -531,9 +531,8 @@ Sensoren bleiben, wie sie sind).
 Optional: Für Waschmaschine, Trockner oder Geschirrspüler findet die Integration die **günstigste
 Startzeit** und rechnet den Lauf in den Batterieplan ein. Strompreise, PV-Prognose und Batterie werden
 dabei zusammen gerechnet – ein Lauf mit Sonne oder mit billig geladener Batterie kann günstiger sein als
-der mit dem niedrigsten Strompreis. Gestartet wird das Gerät von deiner Automation; Beispiele für Miele
-und Home Connect stehen in der
-[FAQ](FAQ.md#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten).
+der mit dem niedrigsten Strompreis. Gestartet wird das Gerät von einer Automation – dafür gibt es fertige
+Blueprints (unten).
 
 **Gerät anlegen:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Gerät hinzufügen* und das
 Gerät auswählen. Bei Miele und Home Connect erkennt die Integration die passenden Sensoren selbst, bei
@@ -550,7 +549,17 @@ anderen wählst du sie aus.
 Jedes Gerät bekommt zwei Sensoren: **Geplanter Start** und **Verbrauch pro Lauf** (mit den gelernten
 Werten je Programm).
 
-**Aktion `smart_battery_planner.best_start`** – liefert die beste Startzeit als Antwort:
+**Gerät starten lassen:** Blueprint importieren, *Automation erstellen* und die Felder ausfüllen. Schritt für
+Schritt steht das in der
+[FAQ](FAQ.md#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten).
+
+| Gerät | Blueprint |
+|---|---|
+| **Miele** (SmartStart bzw. Startvorwahl) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fmiele.yaml) |
+| **Bosch, Siemens, Neff, Gaggenau** (Home Connect) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fhome_connect.yaml) |
+| **Alle anderen** – du legst selbst fest, wie dein Gerät startet | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fany_appliance.yaml) |
+
+**Für eigene Automationen: Aktion `smart_battery_planner.best_start`** – liefert die beste Startzeit als Antwort:
 
 | Parameter | Bedeutung |
 |---|---|
@@ -568,7 +577,8 @@ Die Antwort enthält `start`, `end`, `delay_seconds` (Sekunden bis zum Start), `
 
 > Weitere Hersteller ergänzen: Eine Zeile in
 > [`appliance_profiles.py`](custom_components/smart_battery_planner/appliance_profiles.py) genügt, damit
-> die Sensoren ihrer Geräte erkannt werden – Beiträge sind willkommen.
+> die Sensoren ihrer Geräte erkannt werden. Wie du einen eigenen Blueprint beiträgst, steht
+> [hier](blueprints/README.md).
 
 ## Mehrere Batterien / Systeme
 
@@ -768,7 +778,8 @@ battery cannot take counts at the feed-in price – and an "energy flow" card
 the house gets its power from (grid, PV, battery). Household appliances can be added to an instance:
 the action `smart_battery_planner.best_start` returns the cheapest start time of a washing machine,
 dryer or dishwasher – prices, solar power and battery calculated together – and the battery plan counts
-the run; energy and duration are learned per program. See the
+the run; energy and duration are learned per program. Blueprints start Miele, Home Connect and any other
+appliances at that time ([import](blueprints/README.md)). See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
 (the sidebar page and the stored data go with the last one), remove the cards from your dashboards,

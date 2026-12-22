@@ -1,0 +1,117 @@
+blueprint:
+  name: "Smart Battery Planner: Miele zur günstigsten Zeit starten / start at the cheapest time"
+  description: >-
+    Startet Waschmaschine, Trockner oder Geschirrspüler von Miele zur günstigsten Zeit. Strompreise, Sonne
+    und Batterie werden zusammen gerechnet. Am Gerät SmartStart (oder eine Startvorwahl) mit dem spätesten
+    Start einstellen und Fernstart erlauben, den Rest macht die Automation. Erreicht sie das Gerät nicht,
+    startet es von selbst zur eingestellten Zeit.
+
+    Das Gerät muss im Smart Battery Planner angelegt sein (*Gerät hinzufügen*).
+
+
+    Starts a Miele washing machine, dryer or dishwasher at the cheapest time. Prices, solar power and battery
+    are calculated together. Set SmartStart (or a delayed start) with the latest start on the appliance and
+    allow remote start. The appliance must have been added to Smart Battery Planner (*Add appliance*).
+  domain: automation
+  author: xaxix
+  source_url: https://github.com/xaxix/smart-battery-planner/blob/main/blueprints/automation/smart_battery_planner/miele.yaml
+  homeassistant:
+    min_version: 2025.11.0
+  input:
+    status:
+      name: Status
+      description: Sensor „Status“ des Geräts / of the appliance
+      selector:
+        entity:
+          filter:
+            integration: miele
+            domain: sensor
+            device_class: enum
+    latest_start:
+      name: Start
+      description: >-
+        Sensor „Start“ des Geräts: der dort eingestellte späteste Start / sensor “Start”: the latest start set
+        on the appliance
+      selector:
+        entity:
+          filter:
+            integration: miele
+            domain: sensor
+            device_class: timestamp
+    start_button:
+      name: Start-Knopf / start button
+      selector:
+        entity:
+          filter:
+            integration: miele
+            domain: button
+    on_problem:
+      name: Bei Problemen / on problems
+      description: >-
+        Zum Beispiel eine Nachricht ans Handy; der Text steht in {{ problem }} / e.g. a notification; the text
+        is in {{ problem }}
+      default: []
+      selector:
+        action:
+
+mode: restart
+max_exceeded: silent
+
+variables:
+  status: !input status
+  latest_start: !input latest_start
+
+triggers:
+  # Also fires when the connection to the appliance is back, e.g. after a restart: planned anew.
+  - trigger: state
+    entity_id: !input status
+    to: waiting_to_start
+
+actions:
+  - wait_template: "{{ has_value(latest_start) }}"
+    timeout: "00:01:00"
+    continue_on_timeout: true
+  - action: smart_battery_planner.best_start
+    data:
+      appliance: "{{ device_id(status) }}"
+      latest_start: "{{ states(latest_start) }}"
+      reserve: true
+    response_variable: plan
+    continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ plan is not defined }}"
+    then:
+      - variables:
+          problem: >-
+            {{ state_attr(status, 'friendly_name') }}: Startzeit konnte nicht berechnet werden, das Gerät startet
+            zur eingestellten Zeit. / No start time found, the appliance starts at the time set on it.
+      - sequence: !input on_problem
+      - stop: no start time
+  - delay:
+      seconds: "{{ plan.delay_seconds }}"
+  # A short loss of the cloud connection must not cancel the start.
+  - wait_template: "{{ has_value(status) }}"
+    timeout: "00:15:00"
+    continue_on_timeout: true
+  - repeat:
+      while:
+        - condition: template
+          value_template: "{{ repeat.index <= 3 and is_state(status, 'waiting_to_start') }}"
+      sequence:
+        - action: button.press
+          target:
+            entity_id: !input start_button
+          continue_on_error: true
+        - wait_template: "{{ not is_state(status, 'waiting_to_start') }}"
+          timeout: "00:03:00"
+          continue_on_timeout: true
+  - if:
+      - condition: template
+        value_template: "{{ is_state(status, 'waiting_to_start') or not has_value(status) }}"
+    then:
+      - variables:
+          problem: >-
+            {{ state_attr(status, 'friendly_name') }}: Start hat nicht geklappt, bitte am Gerät prüfen. / Starting
+            failed, please check the appliance.
+      - sequence: !input on_problem

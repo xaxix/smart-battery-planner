@@ -40,6 +40,9 @@ direkt aus dem Repo lesen.
   keinen guten Standardwert gibt. Haushaltsgeräte gehören in die Untereinträge (*Gerät hinzufügen*), nicht
   in die Optionen. Herstellerspezifisches Starten gehört in Automationen/Blueprints; die Erkennung der
   Geräte-Sensoren nur in die Tabelle `appliance_profiles.py`.
+- Blueprints (`blueprints/automation/smart_battery_planner/`): Texte deutsch / englisch, geprüft von
+  `tests/test_blueprints.py` (als echte Automation; `block_till_done` hängt dort, solange sie wartet).
+  Sie gehören nicht zur Integration – Änderungen brauchen kein Release und keinen CHANGELOG-Eintrag.
 - Optionsformulare: Abschnitte (`section`) ohne Standardwert anlegen – das Frontend würde ihn als
   Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
 - Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede
