@@ -21,7 +21,9 @@ blueprint:
     start_trigger:
       name: Auslöser / trigger
       description: >-
-        Wann soll geplant werden? Zum Beispiel ein Taster oder eine Schaltfläche / when to plan, e.g. a button
+        Weg 1: Zum Beispiel ein Taster oder eine Schaltfläche. Danach wird das Standardprogramm eingeplant.
+        / Way 1: e.g. a button; the standard program is planned.
+      default: []
       selector:
         trigger:
     operation_state:
@@ -35,15 +37,17 @@ blueprint:
     standard_program:
       name: Standardprogramm / standard program
       description: >-
-        Dieses Programm startet immer, ohne dass du am Gerät etwas auswählst. Für andere Geräte (z. B. eine
-        Waschmaschine) den Namen des Programms aus der Aktion „Home Connect: Programm und Optionen setzen“ eintragen.
-        / This program is always started. For other appliances enter the program name of the Home Connect action.
-      default: ""
+        Dieses Programm startet über den Auslöser, ohne dass du am Gerät etwas auswählst. Für andere Geräte (z. B.
+        eine Waschmaschine) den Namen des Programms aus der Aktion „Home Connect: Programm und Optionen setzen“
+        eintragen. / Started by the trigger. For other appliances enter the program name of the Home Connect action.
+      default: dishcare_dishwasher_program_eco_50
       selector:
         select:
           mode: dropdown
           custom_value: true
           options:
+            - value: selected
+              label: Am Gerät ausgewähltes Programm / program selected on the appliance
             - value: dishcare_dishwasher_program_eco_50
               label: Eco 50 °C
             - value: dishcare_dishwasher_program_auto_2
@@ -74,11 +78,21 @@ blueprint:
               label: Leise / Night wash
             - value: dishcare_dishwasher_program_magic_daily
               label: Magic Daily
+    auto_plan:
+      name: Nach dem Einschalten einplanen / plan when switched on
+      description: >-
+        Weg 2, auch zusätzlich zum Auslöser: Gerät einschalten, Programm auswählen und stehen lassen. Nach
+        5 Minuten wird es eingeplant. Startest du es vorher selbst, passiert nichts. Braucht „Ausgewähltes
+        Programm“ und „Einschalter“. / Way 2: switch the appliance on, select a program and leave it; it is
+        planned after 5 minutes. Needs the selected program and the power switch.
+      default: false
+      selector:
+        boolean:
     program:
       name: Ausgewähltes Programm / selected program
       description: >-
-        Nur nötig ohne Standardprogramm: Dann startet das Programm, das am Gerät ausgewählt ist. / Only without a
-        standard program: the program selected on the appliance is started.
+        Nötig für Weg 2 und wenn als Standardprogramm das am Gerät ausgewählte gilt / needed for way 2 and to
+        use the program selected on the appliance
       default: []
       selector:
         entity:
@@ -94,7 +108,7 @@ blueprint:
     power:
       name: Einschalter / power switch
       description: >-
-        Optional: schaltet das Gerät vorher ein / optional: turns the appliance on first
+        Schaltet das Gerät vor dem Einplanen ein; nötig für Weg 2 / turns the appliance on first; needed for way 2
       default: []
       selector:
         entity:
@@ -120,13 +134,24 @@ variables:
   latest_end: !input latest_end
   power: !input power
 
-triggers: !input start_trigger
+triggers:
+  - triggers: !input start_trigger
+  # Only when switched on by somebody: a planned start that was cancelled is not planned again.
+  - trigger: state
+    id: switched_on
+    entity_id: !input power
+    from: "off"
+    to: "on"
+    for: "00:05:00"
+    enabled: !input auto_plan
 
 conditions:
   - condition: template
     value_template: "{{ states(operation_state) not in ['run', 'pause', 'actionrequired', 'delayedstart'] }}"
 
 actions:
+  - variables:
+      use_selected: "{{ trigger.id | default('') == 'switched_on' or standard_program in ['', 'selected'] }}"
   - if:
       - condition: template
         value_template: "{{ power and is_state(power, 'off') }}"
@@ -136,11 +161,11 @@ actions:
           entity_id: "{{ power }}"
       # The state may read "ready" while the appliance is still switched off.
       - delay: "00:00:15"
-  - wait_template: "{{ is_state(operation_state, 'ready') and (standard_program != '' or has_value(program)) }}"
+  - wait_template: "{{ is_state(operation_state, 'ready') and (not use_selected or has_value(program)) }}"
     timeout: "00:01:00"
     continue_on_timeout: true
   - variables:
-      chosen: "{{ standard_program or states(program) }}"
+      chosen: "{{ states(program) if use_selected else standard_program }}"
   - action: smart_battery_planner.best_start
     data:
       program: "{{ chosen }}"

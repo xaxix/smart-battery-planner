@@ -664,12 +664,19 @@ actions:
 **Miele:** *Status*, *Start* und den *Start-Knopf* deines Geräts auswählen. Danach stellst du am Gerät wie
 gewohnt SmartStart mit dem spätesten Start ein und erlaubst den Fernstart. Sobald das Gerät auf den Start
 wartet, sucht die Automation in diesem Zeitfenster die günstigste Zeit. Alle 30 Minuten rechnet sie neu, falls
-sich Preise oder Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst. Fällt die Verbindung aus, startet das Gerät von selbst zur eingestellten Zeit.
+sich Preise oder Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst. Fällt die Verbindung aus,
+startet das Gerät von selbst zur eingestellten Zeit.
 
-**Home Connect:** *Betriebszustand* und dein *Standardprogramm* auswählen, dazu einen Auslöser (z. B. einen
-Taster) und wann das Gerät spätestens fertig sein soll. Dann genügt ein Tastendruck. Ein anderes Programm
-startest du einfach direkt am Gerät. Das Gerät bekommt die Startvorwahl sofort und startet
-selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät muss der Fernstart erlaubt sein.
+**Home Connect:** *Betriebszustand* auswählen und wann das Gerät spätestens fertig sein soll. Dann gibt es zwei
+Wege, einzeln oder zusammen:
+
+- **Mit einem Tastendruck:** Als *Auslöser* zum Beispiel einen Taster wählen. Eingeplant wird dein
+  *Standardprogramm* (vorbelegt: Eco 50 °C); am Gerät musst du nichts auswählen.
+- **Direkt am Gerät:** *Nach dem Einschalten einplanen* aktivieren, dazu *Ausgewähltes Programm* und
+  *Einschalter*. Gerät einschalten, Programm auswählen und stehen lassen: Nach 5 Minuten wird es eingeplant.
+
+Soll ein Programm sofort laufen, startest du es wie gewohnt am Gerät. Das Gerät bekommt die Startvorwahl sofort
+und startet selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät muss der Fernstart erlaubt sein.
 
 **Andere Geräte:** Unter *So startet mein Gerät* trägst du die Aktion ein, mit der es startet, zum Beispiel
 einen Knopf oder Schalter. Gibst du den *Status* an, wiederholt die Automation den Start, falls sich nichts tut.

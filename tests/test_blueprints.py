@@ -255,7 +255,7 @@ async def _home_connect(
         {
             "start_trigger": [{"trigger": "event", "event_type": "plan_it"}],
             "operation_state": "sensor.dish_state",
-            **(program or {"program": "select.dish_program"}),
+            **(program or {"program": "select.dish_program", "standard_program": "selected"}),
             "power": "switch.dish_power",
         },
     )
@@ -296,6 +296,88 @@ async def test_home_connect_starts_the_standard_program(
     _dev, starts, problems = await _home_connect(hass, freezer, standard_program=quick)
     assert planner["calls"][0]["program"] == quick  # its learned energy and duration
     assert starts[0].data["program"] == quick and not problems
+
+
+async def _switched_on(hass: HomeAssistant, **inputs: Any) -> tuple[list[Any], list[Any]]:
+    """Set up planning after switching on and switch the appliance on by hand."""
+    _device(hass, "home_connect", "sensor.dish_state")
+    hass.states.async_set("sensor.dish_state", "ready")
+    hass.states.async_set("select.dish_program", "dishcare_dishwasher_program_eco_50")
+    hass.states.async_set("switch.dish_power", "off")
+    async_mock_service(hass, "switch", "turn_on")
+    starts = async_mock_service(hass, "home_connect", "set_program_and_options")
+    problems = await _automation(
+        hass,
+        "home_connect",
+        {
+            "operation_state": "sensor.dish_state",
+            "program": "select.dish_program",
+            "power": "switch.dish_power",
+            **inputs,
+        },
+    )
+    hass.states.async_set("switch.dish_power", "on")
+    await _settle()
+    return starts, problems
+
+
+async def test_home_connect_plans_after_switching_on(hass: HomeAssistant, freezer, planner) -> None:
+    """The program left on the appliance is planned, not the standard program."""
+    freezer.move_to(START)
+    starts, problems = await _switched_on(hass, auto_plan=True)
+    await _later(hass, freezer, minutes=4)
+    quick = "dishcare_dishwasher_program_quick_45"
+    hass.states.async_set("select.dish_program", quick)
+    await _settle()
+    assert not starts
+    await _later(hass, freezer, minutes=1, seconds=1)
+    assert planner["calls"][0]["program"] == quick
+    assert [start.data["program"] for start in starts] == [quick]
+    hass.states.async_set("sensor.dish_state", "delayedstart")
+    await _settle()
+    hass.states.async_set("sensor.dish_state", "ready")  # cancelled by hand: stays cancelled
+    await _later(hass, freezer, minutes=10)
+    assert len(starts) == 1 and not problems
+
+
+async def test_home_connect_started_or_switched_off_by_hand(
+    hass: HomeAssistant, freezer, planner
+) -> None:
+    freezer.move_to(START)
+    starts, problems = await _switched_on(hass, auto_plan=True)
+    hass.states.async_set("sensor.dish_state", "run")
+    await _later(hass, freezer, minutes=6)
+    hass.states.async_set("sensor.dish_state", "ready")
+    hass.states.async_set("switch.dish_power", "off")
+    await _settle()
+    hass.states.async_set("switch.dish_power", "on")
+    await _later(hass, freezer, minutes=2)
+    hass.states.async_set("switch.dish_power", "off")
+    await _later(hass, freezer, minutes=10)
+    assert not starts and not problems
+
+
+async def test_home_connect_switching_on_is_ignored_by_default(
+    hass: HomeAssistant, freezer, planner
+) -> None:
+    freezer.move_to(START)
+    starts, problems = await _switched_on(hass)
+    await _later(hass, freezer, minutes=10)
+    assert not starts and not problems
+
+
+async def test_home_connect_needs_no_power_switch(hass: HomeAssistant, freezer, planner) -> None:
+    """With the defaults a trigger and the operation state are enough."""
+    freezer.move_to(START)
+    _device(hass, "home_connect", "sensor.dish_state")
+    hass.states.async_set("sensor.dish_state", "ready")
+    starts = async_mock_service(hass, "home_connect", "set_program_and_options")
+    trigger = [{"trigger": "event", "event_type": "plan_it"}]
+    inputs = {"start_trigger": trigger, "operation_state": "sensor.dish_state"}
+    await _automation(hass, "home_connect", inputs)
+    hass.bus.async_fire("plan_it")
+    await _settle()
+    assert starts[0].data["program"] == "dishcare_dishwasher_program_eco_50"
 
 
 async def test_home_connect_reports_a_refused_start(hass: HomeAssistant, freezer, planner) -> None:
