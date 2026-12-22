@@ -327,6 +327,28 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 > **Tipp:** Neue Einstellungen zuerst einen Tag im Modus **„Nur empfehlen“** beobachten, dann auf
 > **„Automatisch“** stellen.
 
+### Wo finde ich die Diagnose-Datei?
+
+*Batterieplaner → Diagnose →* ganz unten **Diagnose-Datei herunterladen**. Alternativ: *Einstellungen →
+Geräte & Dienste → Smart Battery Planner →* drei Punkte beim Eintrag *→ Diagnose herunterladen*.
+
+Sie enthält deine Einstellungen, den aktuellen Plan, die gelernten Werte, die Bilanz und die gemessene
+Energie je Leistungssensor der letzten 10 Tage. Tibber-Zuhause sowie Anwesenheits- und Rückkehr-Helfer sind
+geschwärzt. Die Namen deiner Sensoren und dein typischer Verbrauch je Stunde stehen darin.
+
+> **Tipp:** Schick die Datei im Forum als private Nachricht.
+
+### Die Bilanz passt nicht zur angezeigten Ersparnis
+
+Prüfe diese drei Punkte:
+
+1. **Hybrid-Wechselrichter:** Steht unter *Batterieplaner → Diagnose → Sensoren* eine Warnung? Laden oder
+   Entladen wird dann doppelt gezählt, oder PV-Leistung fehlt in einem der Felder. Die richtige Belegung
+   zeigt [Hybrid-Wechselrichter mit Batterie](#hybrid-wechselrichter-mit-batterie).
+2. **Mindest-Preisvorteil:** Die Bilanz rechnet ihn als Verschleiß auf jede entladene kWh an, die Ersparnis
+   auf den Kacheln nicht.
+3. **Ladestand:** Ist die Batterie jetzt leerer als zu Beginn, zählt die Bilanz diese Energie als Kosten.
+
 ### Wann und wie oft wird geplant?
 
 Alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach einem Aussetzer

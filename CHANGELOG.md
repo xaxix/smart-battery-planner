@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.4.3] – 2026-12-23
+
+### Neu
+- **Diagnose-Datei mit einem Klick:** Im Reiter *Diagnose* gibt es unten den Knopf *Diagnose-Datei
+  herunterladen*. Die Datei hilft bei der Fehlersuche, zum Beispiel wenn du im Forum eine Frage stellst. Neu
+  darin sind die Bilanz und die gemessene Energie je Sensor. Sie enthält auch die Namen deiner Sensoren und
+  deinen typischen Verbrauch, schick sie deshalb am besten als private Nachricht.
+- **Hinweis bei falsch zugeordneten Sensoren:** Hast du einen Hybrid-Wechselrichter mit eingetragener
+  *Batterieleistung*, warnt die *Diagnose* jetzt, wenn Laden oder Entladen doppelt gezählt wird oder PV-Leistung
+  in einem der Felder fehlt. Solche Fehler verfälschen Bilanz und gelernten Verbrauch.
+
 ## [1.4.2] – 2026-12-22
 
 ### Neu

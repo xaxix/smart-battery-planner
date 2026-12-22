@@ -38,6 +38,7 @@ from .const import (
     Action,
     Mode,
 )
+from .flow_check import DAYS as FLOW_DAYS, async_flows, find_mismatches
 from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
 from .sources import pv_forecast_entries
@@ -285,6 +286,21 @@ async def _history_checks(hass: HomeAssistant, options: dict[str, Any]) -> list[
             )
         )
     return checks
+
+
+async def _flow_checks(hass: HomeAssistant, options: dict[str, Any]) -> list[Check]:
+    """Power sensors that contradict each other (see ``flow_check``)."""
+    return [
+        _check(
+            "sensors",
+            finding.check_id,
+            "warn",
+            first_kwh=round(finding.first, 1),
+            second_kwh=round(finding.second, 1),
+            days=FLOW_DAYS,
+        )
+        for finding in find_mismatches(await async_flows(hass, options), options)
+    ]
 
 
 def history_check(
@@ -633,6 +649,7 @@ async def async_diagnose(
         checks.append(hint)
     try:
         checks += await _history_checks(hass, options)
+        checks += await _flow_checks(hass, options)
     except Exception:  # noqa: BLE001 - recorder may be unavailable
         checks.append(_check("history", "history_unavailable", "warn"))
     checks += _pv_checks(coordinator)

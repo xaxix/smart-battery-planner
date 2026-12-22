@@ -6,6 +6,7 @@ No secrets are stored, but some options identify the household: the Tibber home
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -13,8 +14,23 @@ from homeassistant.core import HomeAssistant
 
 from .const import CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY, CONF_TIBBER_HOME
 from .coordinator import SmartBatteryConfigEntry
+from .flow_check import async_flows, find_mismatches, totals
+from .settings import async_entry_balance
 
 TO_REDACT = {CONF_TIBBER_HOME, CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY}
+
+
+async def _statistics(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> dict[str, Any]:
+    """Monthly balance and the energy per power sensor, to find sensors that do not fit."""
+    try:
+        flows = await async_flows(hass, entry.options)
+        return {
+            "balance": await async_entry_balance(hass, entry),
+            "power_sensors": totals(flows, entry.options),
+            "mismatches": [asdict(f) for f in find_mismatches(flows, entry.options)],
+        }
+    except Exception as err:  # noqa: BLE001 - the recorder may be unavailable
+        return {"error": type(err).__name__}
 
 
 async def async_get_config_entry_diagnostics(
@@ -48,6 +64,7 @@ async def async_get_config_entry_diagnostics(
                 for s in plan.slots
             ],
         },
+        "statistics": await _statistics(hass, entry),
         "load_profile": coordinator.profile.as_dict(),
         "tracker": coordinator.tracker.as_dict(),
         "appliances": coordinator.appliances.as_dict(),

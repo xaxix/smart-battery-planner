@@ -541,15 +541,29 @@ async def ws_balance(
 ) -> None:
     """Monthly balance from the long-term statistics (cached for a few minutes)."""
     entry = _entry(hass, msg["entry_id"])
-    coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
-    price = entry and _entity_id(hass, entry, "sensor", "current_price")
-    if entry is None or coordinator is None or not price:
+    if entry is None or getattr(entry, "runtime_data", None) is None:
         connection.send_error(msg["id"], "not_found", "Entry not loaded")
         return
+    try:
+        result = await async_entry_balance(hass, entry)
+    except Exception as err:  # noqa: BLE001 - the recorder may be unavailable
+        connection.send_error(msg["id"], "unavailable", str(err))
+        return
+    if result is None:
+        connection.send_error(msg["id"], "not_found", "Entry not loaded")
+        return
+    connection.send_result(msg["id"], result)
+
+
+async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:
+    """Balance of a loaded entry; None without its price sensor."""
+    coordinator = entry.runtime_data
+    if not (price := _entity_id(hass, entry, "sensor", "current_price")):
+        return None
     cached = coordinator.balance_cache
     if cached is not None and dt_util.utcnow() - cached[0] < BALANCE_MAX_AGE:
-        connection.send_result(msg["id"], cached[1])
-        return
+        cached_result: dict[str, Any] = cached[1]
+        return cached_result
     src = balance.sources(
         coordinator.options,
         price,
@@ -561,13 +575,9 @@ async def ws_balance(
         for key in balance.SUM_KEYS
         if (entity_id := _entity_id(hass, entry, "sensor", key))
     }
-    try:
-        result, months = await balance.async_balance(
-            hass, coordinator.battery_params(), src, sums, coordinator.balance_months
-        )
-    except Exception as err:  # noqa: BLE001 - the recorder may be unavailable
-        connection.send_error(msg["id"], "unavailable", str(err))
-        return
+    result, months = await balance.async_balance(
+        hass, coordinator.battery_params(), src, sums, coordinator.balance_months
+    )
     coordinator.store_balance_months(months)
     coordinator.balance_cache = (dt_util.utcnow(), result)
-    connection.send_result(msg["id"], result)
+    return result

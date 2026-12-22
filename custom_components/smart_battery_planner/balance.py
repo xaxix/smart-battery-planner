@@ -114,6 +114,7 @@ class Month:
     cost_none: float = 0.0
     cost_simple: float = 0.0
     cost_rule: float = 0.0
+    wear: float = 0.0  # part of cost_actual
     price_sum: float = 0.0
     compared_hours: float = 0.0
     offline_hours: float = 0.0  # real battery unreachable: not compared
@@ -290,6 +291,7 @@ def _compare(
     supplied = (simple.supplied_kwh, rule.supplied_kwh)
     month.compared_hours += h
     month.cost_actual += _cost(step.grid, h, p, feed_in) + step.discharged * h * wear
+    month.wear += step.discharged * h * wear
     month.cost_none += _cost(step.net or 0.0, h, p, feed_in)
     month.cost_simple += _cost(simple.step(step.net or 0.0, h), h, p, feed_in)
     month.cost_rule += _cost(rule.rule_step(step.net or 0.0, h, *rule_inputs), h, p, feed_in)
@@ -331,6 +333,9 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
         "planning_gain": round(simple - actual, 2),
         "rule_gain": round(rule - actual, 2),
         "offline_hours": round(month.offline_hours, 1),
+        # Parts of cost_actual, for the diagnostics file.
+        "wear": round(month.wear, 2),
+        "stored_gain": round(month.stored_gain("real", value), 2),
     }
     return result
 

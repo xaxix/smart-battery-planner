@@ -123,6 +123,10 @@ const TEXT = {
     balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung", rule_gain: "Vorteil ggü. fester Regel" },
     diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
     refresh: "Neu prüfen",
+    diagFile: "Diagnose-Datei",
+    diagFileText: "Hilft bei der Fehlersuche, zum Beispiel für eine Frage im Forum: Einstellungen, Plan, gelernte Werte und Bilanz. Die Datei enthält auch die Namen deiner Sensoren und deinen typischen Verbrauch je Stunde. Schick sie deshalb am besten als private Nachricht.",
+    diagFileButton: "Diagnose-Datei herunterladen",
+    diagFileError: "Der Download hat nicht geklappt. Du findest die Datei auch unter Einstellungen → Geräte & Dienste → Smart Battery Planner → drei Punkte beim Eintrag.",
     resets: {
       money: ["savings", "Ersparnis zurücksetzen", "Ersparnis gesamt, heute, durch günstiges Laden und durch PV auf 0 setzen? Die gespeicherte Energie und ihre Kosten bleiben."],
       efficiency: ["efficiency", "Wirkungsgrad neu messen", "Alle bisherigen Messungen des Wirkungsgrads verwerfen? Bis zu neuen Messungen plant die Integration mit dem eingestellten Wert."],
@@ -171,6 +175,9 @@ const TEXT = {
       wake_failed: "Die Batterie liefert keine Werte, und {attempts} Weck-Impulse (zuletzt {last}) haben sie nicht zurückgeholt. Bitte Gerät und WLAN prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % verhindert, dass sie sich bei 0 % abschaltet.",
       wake_hint: "Der Ladestand-Sensor liefert keine Werte, und die Integration plant mit der Annahme „leer“. Schaltet sich deine Batterie bei leerem Akku ab (z. B. EcoFlow Delta), kann die Integration sie per kurzem Netzladen wecken: Einstellungen → Batterie → Erweitert → Batterie bei Verbindungsverlust aufwecken.",
       prices_missing: "Keine Strompreise – prüfe die Preisquelle unter Strompreis.",
+      charge_twice: "Das Laden der Batterie wird doppelt gezählt: „AC-Ladeleistung der Batterie“ ({first_kwh} kWh) und „Batterieleistung (Hybrid-Wechselrichter)“ ({second_kwh} kWh) melden in den letzten {days} Tagen fast dasselbe. Bei einem Hybrid-Wechselrichter gehört nur die Batterieleistung eingetragen – leere das Feld „AC-Ladeleistung der Batterie“. Sonst stimmen gelernter Verbrauch und Bilanz nicht.",
+      discharge_twice: "Das Entladen der Batterie wird doppelt gezählt: Es steckt in der „Wechselrichter-Ausgangsleistung“ und zusätzlich in der „Batterieleistung (Hybrid-Wechselrichter)“ ({second_kwh} kWh in den letzten {days} Tagen). Trage bei der Wechselrichter-Ausgangsleistung nur die PV-Leistung ein. Sonst stimmen gelernter Verbrauch und Bilanz nicht.",
+      pv_mismatch: "„Wechselrichter-Ausgangsleistung“ ({first_kwh} kWh) und „PV-Erzeugung“ ({second_kwh} kWh) passen nicht zusammen (letzte {days} Tage). Mit einer Batterieleistung vom Hybrid-Wechselrichter gehören in beide Felder dieselben Wechselrichter, ohne Batterie. Sonst stimmen gelernter Verbrauch und Bilanz nicht.",
       sensors_ok: "Alle eingetragenen Sensoren und Geräte liefern Werte.",
       sensor_missing: "„{field}“: {entity} gibt es nicht (mehr) – bitte neu auswählen.",
       sensor_unavailable: "„{field}“: {entity} ist gerade nicht verfügbar.",
@@ -342,6 +349,10 @@ const TEXT = {
     balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning", rule_gain: "Gain vs. fixed rule" },
     diagIntro: "Checks the setup and explains why the plan does (not) charge from the grid. Values as of opening this tab.",
     refresh: "Check again",
+    diagFile: "Diagnostics file",
+    diagFileText: "Helps with troubleshooting, for example for a question in the forum: settings, plan, learned values and balance. The file also contains the names of your sensors and your typical consumption per hour, so it is best sent as a private message.",
+    diagFileButton: "Download diagnostics file",
+    diagFileError: "The download did not work. You also find the file under Settings → Devices & services → Smart Battery Planner → three dots next to the entry.",
     resets: {
       money: ["savings", "Reset savings", "Set savings total, today, by cheap charging and by PV to 0? The stored energy and its cost stay."],
       efficiency: ["efficiency", "Measure efficiency anew", "Discard all efficiency measurements so far? Until new ones exist, planning uses the configured value."],
@@ -390,6 +401,9 @@ const TEXT = {
       wake_failed: "The battery reports no values, and {attempts} wake-up pulses (last {last}) did not bring it back. Please check the device and WLAN. Tip: a minimum state of charge of e.g. 5 % prevents it from switching off at 0 %.",
       wake_hint: "The state of charge sensor reports no values and the integration plans assuming “empty”. If your battery switches off when empty (e.g. EcoFlow Delta), the integration can wake it with a short grid charge: Settings → Battery → Advanced → Wake up battery after connection loss.",
       prices_missing: "No electricity prices – check the price source under Electricity price.",
+      charge_twice: "Charging the battery is counted twice: “Battery AC charging power” ({first_kwh} kWh) and “Battery power (hybrid inverter)” ({second_kwh} kWh) report almost the same for the last {days} days. With a hybrid inverter only the battery power belongs here – clear “Battery AC charging power”. Otherwise the learned consumption and the balance are wrong.",
+      discharge_twice: "Discharging the battery is counted twice: it is part of the “Inverter output power” and also of the “Battery power (hybrid inverter)” ({second_kwh} kWh in the last {days} days). Select only the PV power as inverter output power. Otherwise the learned consumption and the balance are wrong.",
+      pv_mismatch: "“Inverter output power” ({first_kwh} kWh) and “PV production” ({second_kwh} kWh) do not fit together (last {days} days). With the battery power of a hybrid inverter both fields need the same inverters, without the battery. Otherwise the learned consumption and the balance are wrong.",
       sensors_ok: "All selected sensors and devices deliver values.",
       sensor_missing: "“{field}”: {entity} does not exist (anymore) – please select it again.",
       sensor_unavailable: "“{field}”: {entity} is currently unavailable.",
@@ -978,12 +992,31 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .filter((c) => c.group === g)
         .map((c) => this._checkRow(c, labels))
         .join("")}${this._resetButton(g)}</div>`)
-      .join("")}`;
+      .join("")}<div class="section"><h2>${esc(t.diagFile)}</h2><div class="muted">${esc(t.diagFileText)}</div><p><button class="link download">${esc(t.diagFileButton)}</button></p></div>`;
+    main.querySelector(".download").addEventListener("click", (ev) => this._downloadDiagnostics(ev.currentTarget));
     main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
     main.querySelector(".refresh").addEventListener("click", () => {
       this._diagnosis = null;
       this._renderDiagnose(main);
     });
+  }
+
+  // Home Assistant's own diagnostics download, opened with a signed link.
+  async _downloadDiagnostics(button) {
+    button.disabled = true;
+    try {
+      const path = `/api/diagnostics/config_entry/${encodeURIComponent(this._entryId)}`;
+      const signed = await this._hass.callWS({ type: "auth/sign_path", path });
+      const link = document.createElement("a");
+      link.href = this._hass.hassUrl ? this._hass.hassUrl(signed.path) : signed.path;
+      link.download = "";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      button.closest(".section").querySelector(".muted").textContent = this._t.diagFileError;
+    }
+    button.disabled = false;
   }
 
   // ---- appliances -----------------------------------------------------------

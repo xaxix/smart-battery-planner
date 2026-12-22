@@ -284,9 +284,11 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 - **Diagnose:** beantwortet „Warum lädt sie heute Nacht nicht?“ mit den Zahlen des aktuellen Plans
   (günstigster Preis, was eine kWh aus der Batterie dann kostet, erwarteter Verbrauch in den teuren
   Stunden) und prüft die Einrichtung: Liefern alle Sensoren Werte? Reicht ihr gespeicherter Verlauf für
-  das Lernen? Wirkt der gelernte Verbrauch plausibel? Dazu Wirkungsgrad, gespeicherte Energie,
+  das Lernen? Wirkt der gelernte Verbrauch plausibel? Passen die Leistungssensoren eines
+  Hybrid-Wechselrichters zusammen? Dazu Wirkungsgrad, gespeicherte Energie,
   Ersparnis und PV-Prognose – jeweils mit einem Hinweis, was du ändern kannst. Dort lassen sich auch
-  Ersparnis, Wirkungsgrad-Messung und PV-Prognose-Abgleich neu beginnen.
+  Ersparnis, Wirkungsgrad-Messung und PV-Prognose-Abgleich neu beginnen. Für Fragen im Forum gibt es
+  unten die **Diagnose-Datei** zum Herunterladen ([FAQ](FAQ.md#wo-finde-ich-die-diagnose-datei)).
 - **Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration
   neu eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen →
   Konfigurieren → Anlage & Assistent*. Er schlägt dann nur Entitäten der Geräte vor, die du angibst.
@@ -791,7 +793,7 @@ charge, optional wake-up pulse for batteries that switch off when empty, zero ex
 micro inverter), a sidebar page "Battery planner" with overview, a filterable and sortable
 history and plan table (what the battery did and what it will do next, with a reason for each planned block), all settings grouped by topic and a
 diagnosis tab that explains why the plan does (not) charge from the grid and checks sensors, their
-history, learned consumption, efficiency and stored energy; several PV forecasts summed up and
+history, learned consumption, efficiency and stored energy, with a diagnostics file to download; several PV forecasts summed up and
 corrected per hour of the day from the measured production; a one-off mode "charge full once when
 cheapest" that returns to automatic afterwards; and a dashboard card with
 configurable elements and colors, an optional state-of-charge axis and the planned cost of the
