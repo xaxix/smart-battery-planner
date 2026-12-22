@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.3.20] – 2026-12-22
+
+### Geändert
+- **Ladeleistung als eigene Spalte im Reiter „Verlauf & Plan“:** Statt in Klammern hinter „Aus Netz
+  geladen“ steht die mittlere Ladeleistung jetzt in einer eigenen Spalte *Ladeleistung* – mit Überschrift
+  und sortierbar. Mit dem Knopf *Ladeleistung zeigen* lässt sie sich ausblenden; der Browser merkt sich
+  die Wahl.
+
 ## [1.3.19] – 2026-12-22
 
 ### Behoben

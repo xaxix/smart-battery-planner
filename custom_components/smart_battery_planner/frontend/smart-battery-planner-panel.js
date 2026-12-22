@@ -44,8 +44,9 @@ const TEXT = {
     rangeTo: "Bis",
     scopes: { past: "Vergangenheit", plan: "Planung" },
     onlyEnergy: "Nur mit Energiefluss",
+    showPower: "Ladeleistung zeigen",
     columns: { start: "Beginn", end: "Ende", duration: "Dauer", action: "Aktion", soc: "Ladestand",
-      grid: "Aus Netz geladen", pv: "Aus PV geladen", out: "Entladen", price: "Ø Preis", savings: "Ersparnis", reason: "Grund" },
+      grid: "Aus Netz geladen", power: "Ladeleistung", pv: "Aus PV geladen", out: "Entladen", price: "Ø Preis", savings: "Ersparnis", reason: "Grund" },
     totals: "Summe",
     totalsPast: "Summe bisher",
     totalsPlan: "Summe geplant",
@@ -233,8 +234,9 @@ const TEXT = {
     rangeTo: "To",
     scopes: { past: "Past", plan: "Plan" },
     onlyEnergy: "Only with energy flow",
+    showPower: "Show charging power",
     columns: { start: "Start", end: "End", duration: "Duration", action: "Action", soc: "State of charge",
-      grid: "Charged from grid", pv: "Charged from PV", out: "Discharged", price: "Avg. price", savings: "Savings", reason: "Reason" },
+      grid: "Charged from grid", power: "Charging power", pv: "Charged from PV", out: "Discharged", price: "Avg. price", savings: "Savings", reason: "Reason" },
     totals: "Total",
     totalsPast: "Total so far",
     totalsPlan: "Total planned",
@@ -536,6 +538,7 @@ const buildRows = function buildRows(actions, end, s) {
 
 const SORT_KEYS = {
   action: (r) => r.code, soc: (r) => r.socStart ?? -1, price: (r) => r.price ?? -1,
+  power: (r) => chargePower(r) ?? -1,
 };
 
 const sortRows = function sortRows(rows, key, desc) {
@@ -545,10 +548,29 @@ const sortRows = function sortRows(rows, key, desc) {
 };
 
 const kwh = (value) => (value > 0.0005 ? `${value.toFixed(2)} kWh` : "–");
-// Average grid charging power of a charging row, e.g. " (2.14 kW)".
+// Average grid charging power (kW) of a charging row, null for other rows.
 const chargePower = (row) => {
-  if (row.code !== "c" || !(row.grid > 0.01) || !(row.duration >= 60000)) return "";
-  return ` <span class="rate">(${(row.grid / (row.duration / 3600000)).toFixed(2)} kW)</span>`;
+  if (row.code !== "c" || !(row.grid > 0.01) || !(row.duration >= 60000)) return null;
+  return row.grid / (row.duration / 3600000);
+};
+const kw = (value) => (value === null ? "–" : `${value.toFixed(2)} kW`);
+
+// Per-viewer display choices (browser storage may be unavailable).
+const POWER_FLAG = "smart-battery-planner-history-power";
+const loadFlag = (key, fallback) => {
+  try {
+    const value = window.localStorage.getItem(key);
+    return value === null ? fallback : value === "1";
+  } catch (err) {
+    return fallback;
+  }
+};
+const saveFlag = (key, value) => {
+  try {
+    window.localStorage.setItem(key, value ? "1" : "0");
+  } catch (err) {
+    // not stored: the choice lasts until the page is reloaded
+  }
 };
 const CURRENCY_SIGNS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF" };
 const money = (value, currency) =>
@@ -691,7 +713,6 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .check span { min-width: 0; overflow-wrap: anywhere; }
         .reset-row { display: flex; gap: 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--divider-color); }
         .reset-row .muted { margin: 0; }
-        .rate { color: var(--secondary-text-color); font-size: .85em; white-space: nowrap; }
         .bal-actions { margin: 12px 0 0; }
         .bal-actions .reset-row { border-top: 0; padding-top: 0; }
         .check.ok ha-icon { color: var(--success-color, #43a047); }
@@ -1060,7 +1081,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   async _renderHistory(main) {
     const t = this._t;
     this._hist = this._hist || {
-      range: "today", from: dateValue(Date.now() - 7 * DAY_MS), to: dateValue(Date.now()), actions: new Set(ACTIONS), scopes: new Set(["past", "plan"]), onlyEnergy: false, sort: "start", desc: false,
+      range: "today", from: dateValue(Date.now() - 7 * DAY_MS), to: dateValue(Date.now()), actions: new Set(ACTIONS), scopes: new Set(["past", "plan"]), onlyEnergy: false, showPower: loadFlag(POWER_FLAG, true), sort: "start", desc: false,
     };
     const h = this._hist;
     const chips = (items, active) =>
@@ -1072,7 +1093,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
           <label>${esc(t.rangeTo)} <input type="date" class="to" value="${h.to}"></label></div>` : ""}
         <div class="chips scope">${chips(Object.entries(t.scopes), (k) => h.scopes.has(k))}</div>
         <div class="chips act-filter">${chips(actions.map((c) => [c, this._actionLabel(c), ACTION_COLORS[c]]), (k) => h.actions.has(k))}</div>
-        <div class="chips energy">${chips([["energy", t.onlyEnergy]], () => h.onlyEnergy)}</div>
+        <div class="chips energy">${chips([["energy", t.onlyEnergy], ["power", t.showPower]], (k) => (k === "power" ? h.showPower : h.onlyEnergy))}</div>
       </div><div class="table-wrap"><div class="status" style="padding:16px">${esc(t.loading)}</div></div>
       <div class="muted">${esc(t.historyHint)}</div>`;
     const toggle = (set, key) => (set.has(key) ? set.delete(key) : set.add(key));
@@ -1084,7 +1105,13 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     }));
     main.querySelectorAll(".scope .chip").forEach((b) => b.addEventListener("click", () => { toggle(h.scopes, b.dataset.key); this._renderHistory(main); }));
     main.querySelectorAll(".act-filter .chip").forEach((b) => b.addEventListener("click", () => { toggle(h.actions, b.dataset.key); this._renderHistory(main); }));
-    main.querySelector(".energy .chip").addEventListener("click", () => { h.onlyEnergy = !h.onlyEnergy; this._renderHistory(main); });
+    main.querySelectorAll(".energy .chip").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.key === "power") {
+        h.showPower = !h.showPower;
+        saveFlag(POWER_FLAG, h.showPower);
+      } else h.onlyEnergy = !h.onlyEnergy;
+      this._renderHistory(main);
+    }));
     const rowsFor = `${this._entryId}:${h.range}${h.range === "custom" ? `:${h.from}:${h.to}` : ""}`;
     if (!h.rows || h.rowsFor !== rowsFor) {
       h.rows = await this._loadTimeline(...rangeWindow(h.range, h.from, h.to));
@@ -1156,9 +1183,10 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       return;
     }
     const time = this._timeFormat();
-    const keys = ["start", "end", "duration", "action", "soc", "grid", "pv", "out", "price", "savings"];
+    const keys = ["start", "end", "duration", "action", "soc", "grid", "power", "pv", "out", "price", "savings"]
+      .filter((k) => k !== "power" || h.showPower);
     const arrow = (k) => (h.sort === k ? (h.desc ? " ▾" : " ▴") : "");
-    const body = rows.map((r, i) => this._nowLine(rows, i, time, keys.length) + this._historyRow(r, time)).join("");
+    const body = rows.map((r, i) => this._nowLine(rows, i, time, keys.length) + this._historyRow(r, time, keys.length)).join("");
     wrap.innerHTML = `<table><thead><tr>${keys.map((k) => `<th data-key="${k}">${esc(t.columns[k])}${arrow(k)}</th>`).join("")}</tr></thead>
       <tbody>${body}</tbody><tfoot>${this._totals(rows)}</tfoot></table>`;
     wrap.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
@@ -1182,21 +1210,21 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const line = ([label, list]) => {
       const sum = (k) => list.reduce((a, r) => a + (r[k] || 0), 0);
       return `<tr><td>${esc(groups.length > 1 ? label : t.totals)}</td><td></td><td>${fmtDuration(sum("duration"))}</td><td></td><td></td>
-        <td>${kwh(sum("grid"))}</td><td>${kwh(sum("pv"))}</td><td>${kwh(sum("out"))}</td><td></td><td>${money(sum("savings"), this._currency())}</td></tr>`;
+        <td>${kwh(sum("grid"))}</td>${this._hist.showPower ? "<td></td>" : ""}<td>${kwh(sum("pv"))}</td><td>${kwh(sum("out"))}</td><td></td><td>${money(sum("savings"), this._currency())}</td></tr>`;
     };
     return groups.map(line).join("");
   }
 
-  _historyRow(r, time) {
+  _historyRow(r, time, span = 11) {
     const soc = r.socStart === null || r.socStart === undefined ? "–" : `${Math.round(r.socStart)} → ${Math.round(r.socEnd ?? r.socStart)} %`;
     const price = r.price === null || r.price === undefined ? "–" : `${(r.price * 100).toFixed(1)} ct`;
     const mark = r.planned ? `<ha-icon class="plan-icon" icon="mdi:clock-outline" title="${esc(this._t.planned)}"></ha-icon>` : "";
     const reason = this._reason(r.reason, time);
     const cls = [r.planned ? "planned" : "", reason ? "has-reason" : ""].join(" ").trim();
-    const why = reason ? `<tr class="${r.planned ? "planned " : ""}reason-row"><td colspan="10"><div class="why">↳ ${esc(reason)}</div></td></tr>` : "";
+    const why = reason ? `<tr class="${r.planned ? "planned " : ""}reason-row"><td colspan="${span}"><div class="why">↳ ${esc(reason)}</div></td></tr>` : "";
     return `<tr class="${cls}"><td>${mark}${esc(time(r.start))}</td><td>${esc(time(r.end))}</td><td>${fmtDuration(r.duration)}</td>
       <td><span class="chip-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${ACTION_COLORS[r.code]}"></span>${esc(this._actionLabel(r.code))}</td>
-      <td>${soc}</td><td>${kwh(r.grid)}${chargePower(r)}</td><td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
+      <td>${soc}</td><td>${kwh(r.grid)}</td>${this._hist.showPower ? `<td>${kw(chargePower(r))}</td>` : ""}<td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
   }
 
   _reason(reason, time) {

@@ -482,7 +482,8 @@ des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
 
 In der Seitenleiste unter **Batterieplaner → Verlauf & Plan**. Jede Zeile ist ein Abschnitt mit
 gleicher Aktion – mit Ladestand, geladener (Netz und PV) und entladener Energie, Ø Strompreis und
-Ersparnis. Unter der Linie *Jetzt* folgt der Plan: geplante Zeilen mit Uhr-Symbol und dem Grund, warum
+Ersparnis. Bei Lade-Abschnitten zeigt die Spalte *Ladeleistung* die mittlere Leistung – so fällt sofort
+auf, wenn die Batterie langsamer lädt als eingestellt; mit *Ladeleistung zeigen* blendest du sie aus. Unter der Linie *Jetzt* folgt der Plan: geplante Zeilen mit Uhr-Symbol und dem Grund, warum
 die Batterie dann lädt, hält oder entlädt. Mit *Vergangenheit* und *Planung* blendest du einen Teil
 aus, *Morgen* zeigt nur den Plan für morgen.
 
