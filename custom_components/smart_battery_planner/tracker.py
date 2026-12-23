@@ -6,7 +6,8 @@ Savings model
 -------------
 Energy charged into the battery is put into two "pools" together with what it
 cost: grid energy at the import price of that moment, PV energy at the feed-in
-price (what it would have earned when exported). When energy is discharged,
+price (what it would have earned when exported). PV energy the house would have
+used itself counts as grid energy, because the house imports that much more. When energy is discharged,
 the house does not need to buy it at the current price. The saving is
 ``discharged_kwh * current_price - cost of the pool energy that was used``.
 Pools are consumed proportionally and losses are taken into account through
@@ -196,6 +197,7 @@ class SavingsTracker:
         min_soc: float,
         counters_fresh: bool = True,
         ac_efficiency: bool = False,
+        import_share: float | None = None,
     ) -> None:
         """Process new counter readings (kWh totals).
 
@@ -203,6 +205,8 @@ class SavingsTracker:
         they belong to the current state of charge (efficiency measurement).
         ``ac_efficiency``: measure the efficiency from the AC totals (smart plugs)
         instead of the battery counters.
+        ``import_share``: measured share (0..1) of the charged energy that the grid
+        supplied; used without a counter for grid charging.
         """
         self._roll_day(today)
         self._measure_efficiency(
@@ -230,7 +234,7 @@ class SavingsTracker:
         self.last_grid_charged = grid_charged_total
 
         grid_part, pv_part = self._split_charge(
-            d_charge, d_grid, grid_charging_active, capacity_kwh
+            d_charge, d_grid, grid_charging_active, capacity_kwh, import_share
         )
         if grid_part > 0 or pv_part > 0:
             self._charge(grid_part, pv_part, price, feed_in_price)
@@ -271,7 +275,12 @@ class SavingsTracker:
             self.efficiency.update(soc * 100, charged_total, discharged_total, capacity_kwh)
 
     def _split_charge(
-        self, d_charge: float, d_grid: float | None, grid_active: bool, capacity_kwh: float
+        self,
+        d_charge: float,
+        d_grid: float | None,
+        grid_active: bool,
+        capacity_kwh: float,
+        import_share: float | None = None,
     ) -> tuple[float, float]:
         """Charged energy of this update as (from grid, from PV)."""
         if d_grid is not None and d_grid > 0 and d_charge <= 1e-6:
@@ -285,6 +294,8 @@ class SavingsTracker:
             return 0.0, 0.0
         if d_grid is not None:
             grid = min(d_charge, d_grid)
+        elif import_share is not None:
+            grid = d_charge * import_share
         else:
             grid = d_charge if grid_active else 0.0
         return grid, d_charge - grid

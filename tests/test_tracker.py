@@ -1,15 +1,16 @@
 """Savings and efficiency tracking tests."""
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from custom_components.smart_battery_planner.ac_meter import ChargeOrigin
 from custom_components.smart_battery_planner.tracker import SavingsTracker, usable_cost
 
 DAY = date(2026, 11, 29)
 
 
-def _update(t, charged, discharged, price, soc, grid=False, fresh=True):
+def _update(t, charged, discharged, price, soc, grid=False, fresh=True, import_share=None):
     t.update(
         today=DAY,
         charged_total=charged,
@@ -23,6 +24,7 @@ def _update(t, charged, discharged, price, soc, grid=False, fresh=True):
         capacity_kwh=2.0,
         min_soc=0.0,
         counters_fresh=fresh,
+        import_share=import_share,
     )
 
 
@@ -167,3 +169,33 @@ def test_usable_cost_adds_losses_and_wear() -> None:
     assert usable_cost(0.346, 0.85, 0.01) == pytest.approx(0.346 / 0.85 + 0.01)
     assert usable_cost(0.0, 0.85, 0.01) == pytest.approx(0.01)  # free PV: wear only
     assert usable_cost(0.3, 0.1, 0.0) == pytest.approx(1.0)  # implausible efficiency capped
+
+
+def test_charging_while_the_house_imports_costs_the_import_price():
+    """PV the house would have used itself is no cheap surplus."""
+    t = SavingsTracker()
+    _update(t, 0.0, 0.0, 0.20, 0.0)
+    _update(t, 1.0, 0.0, 0.20, 0.45, import_share=0.75)
+    assert (t.charged_grid_kwh, t.charged_pv_kwh) == pytest.approx((0.75, 0.25))
+    assert t.grid_pool_cost == pytest.approx(0.15)
+    # Measured, so the planned action does not matter.
+    _update(t, 2.0, 0.0, 0.20, 0.9, grid=True, import_share=0.0)
+    assert t.charged_pv_kwh == pytest.approx(1.25)
+
+
+def test_charge_origin():
+    """Import counts up to the charging power; gaps and missing values are left out."""
+    start = datetime(2026, 12, 23, 10, tzinfo=UTC)
+    origin = ChargeOrigin()
+    for minute, charge, grid in (
+        (0, 2000, 500),  # 0.5 of 2 kW from the grid
+        (30, 1000, 3000),  # house imports more than the battery takes
+        (60, 1000, -200),  # surplus is left
+        (90, 1000, None),  # grid unknown
+        (120, 1000, 1000),
+        (240, 0, 0),  # gap
+    ):
+        origin.sample(start + timedelta(minutes=minute), charge, grid)
+    assert (origin.charged_kwh, origin.import_kwh) == pytest.approx((2.0, 0.75))
+    assert origin.take(2.0) == pytest.approx(0.375)
+    assert origin.take(1.0) is None  # nothing measured since

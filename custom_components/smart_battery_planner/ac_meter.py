@@ -21,6 +21,8 @@ from datetime import datetime
 
 # Gaps without samples longer than this are not integrated (no reliable data).
 MAX_GAP_HOURS = 1.0
+# The origin of charged energy counts if at least this share of it was measured.
+MIN_MEASURED_SHARE = 0.5
 
 
 @dataclass(slots=True, frozen=True)
@@ -55,3 +57,43 @@ class AcMeter:
             battery_out_w / 1000 * hours,
             last.pv_w / 1000 * hours,
         )
+
+
+class ChargeOrigin:
+    """How much of the charging the grid supplied (left Riemann sum).
+
+    Without the battery the house would have used the PV energy first and only
+    exported the rest. So charging costs the feed-in price only as far as it uses
+    up a surplus; as long as the house imports, it costs the import price.
+    """
+
+    def __init__(self) -> None:
+        """Start without a previous sample."""
+        self._last: tuple[datetime, float, float] | None = None
+        self.charged_kwh = 0.0
+        self.import_kwh = 0.0
+
+    def sample(self, when: datetime, charge_w: float | None, grid_w: float | None) -> None:
+        """Add the energy since the previous sample; ``grid_w``: export is negative."""
+        last = self._last
+        self._last = None
+        if charge_w is not None and grid_w is not None:
+            charge_w = max(0.0, charge_w)
+            self._last = (when, charge_w, min(charge_w, max(0.0, grid_w)))
+        if last is None:
+            return
+        hours = (when - last[0]).total_seconds() / 3600
+        if 0 < hours <= MAX_GAP_HOURS:
+            self.charged_kwh += last[1] / 1000 * hours
+            self.import_kwh += last[2] / 1000 * hours
+
+    def take(self, counted_kwh: float) -> float | None:
+        """Imported share (0..1) of what the battery's counter added; then start over.
+
+        None if too little of it was measured, e.g. after a restart.
+        """
+        charged, imported = self.charged_kwh, self.import_kwh
+        self.charged_kwh = self.import_kwh = 0.0
+        if charged <= 0 or charged < counted_kwh * MIN_MEASURED_SHARE:
+            return None
+        return imported / charged

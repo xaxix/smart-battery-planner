@@ -2,6 +2,17 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.0.0b3] – 2026-12-23
+
+Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b2 die Korrektur aus 1.6.1.
+
+### Behoben
+- **Ersparnis bei Hybrid-Wechselrichtern nicht mehr zu hoch:** Lud die Batterie außerhalb der geplanten Ladezeiten,
+  zählte das immer als günstiger PV-Strom, auch wenn das Haus gleichzeitig Strom aus dem Netz bezog. Jetzt zählt nur
+  noch der Überschuss als PV-Strom, den du sonst eingespeist hättest. Der Rest zählt zum aktuellen Strompreis. Das
+  betrifft Anlagen ohne eigenen Zähler für das Netzladen. Bereits gezählte Beträge ändern sich nicht. Möchtest du neu
+  beginnen, setze die Ersparnis unter *Batterieplaner → Diagnose* zurück.
+
 ## [2.0.0b2] – 2026-12-23
 
 Vorabversion zum Testen. Lege vor dem Update ein Backup an. Zurück geht es, indem du im Marketplace wieder 1.6.0
@@ -25,6 +36,15 @@ installierst.
 ### Behoben
 - **Diagnosedatei ohne Anschrift:** Bei Tibber kann der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird
   in der Diagnosedatei jetzt geschwärzt.
+
+## [1.6.1] – 2026-12-23
+
+### Behoben
+- **Ersparnis bei Hybrid-Wechselrichtern nicht mehr zu hoch:** Lud die Batterie außerhalb der geplanten Ladezeiten,
+  zählte das immer als günstiger PV-Strom, auch wenn das Haus gleichzeitig Strom aus dem Netz bezog. Jetzt zählt nur
+  noch der Überschuss als PV-Strom, den du sonst eingespeist hättest. Der Rest zählt zum aktuellen Strompreis. Das
+  betrifft Anlagen ohne eigenen Zähler für das Netzladen. Bereits gezählte Beträge ändern sich nicht. Möchtest du neu
+  beginnen, setze die Ersparnis unter *Batterieplaner → Diagnose* zurück.
 
 ## [1.6.0] – 2026-12-23
 

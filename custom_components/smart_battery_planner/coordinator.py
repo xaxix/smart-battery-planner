@@ -23,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from .ac_meter import AcMeter
+from .ac_meter import AcMeter, ChargeOrigin
 from .appliances import Appliance, ApplianceManager
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
@@ -290,6 +290,14 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         has_output = has_battery_power or bool(self.options.get(CONF_PV_POWER))
         if has_charge and has_output:
             self._ac_meter = AcMeter()
+        # Without a counter for grid charging: what the grid supplied while charging.
+        self._charge_origin: ChargeOrigin | None = None
+        if (
+            has_charge
+            and self.options.get(CONF_GRID_POWER)
+            and not self.options.get(CONF_GRID_CHARGE_ENERGY)
+        ):
+            self._charge_origin = ChargeOrigin()
         self._soc_anchor: tuple[str, datetime] | None = None
         self._standby_time: datetime | None = None
         if self.options.get(CONF_SOC_ESTIMATE, True) and (has_charge or has_output):
@@ -369,7 +377,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             async_track_state_change_event(self.hass, soc_entities, self._async_on_soc)
         )
         # Feed the energy balance estimator and the AC meter with every power change.
-        if self._estimator is not None or self._ac_meter is not None:
+        if self._measures_power:
             power_entities = [
                 e
                 for key in (
@@ -388,9 +396,18 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _async_on_power(self, event: Event[EventStateChangedData]) -> None:
         self._sample_powers(dt_util.utcnow())
 
+    @property
+    def _measures_power(self) -> bool:
+        return any((self._estimator, self._ac_meter, self._charge_origin))
+
     def _sample_powers(self, now: datetime) -> None:
-        if self._estimator is None and self._ac_meter is None:
+        if not self._measures_power:
             return
+        if self._charge_origin is not None:
+            grid = self._grid_power_raw()
+            self._charge_origin.sample(
+                now, self.charging_w(), None if grid is None else grid * self.load_share
+            )
 
         def total(key: str) -> float:
             return sum(
@@ -1179,6 +1196,13 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return 0.0
         return watts / 1000
 
+    def _import_share(self, charged: float | None) -> float | None:
+        """Measured grid share of what the battery's charge counter added."""
+        last = self.tracker.last_charged
+        if self._charge_origin is None or charged is None or last is None or charged <= last:
+            return None
+        return self._charge_origin.take(charged - last)
+
     def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
         self._measure_standby(data, params, dt_util.utcnow())
         charged = self._sum_states(self.options.get(CONF_CHARGE_ENERGY))
@@ -1191,7 +1215,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self._counter_value = charged
         self.tracker.update(
             today=dt_util.now().date(),
-            charged_total=self._sum_states(self.options.get(CONF_CHARGE_ENERGY)),
+            charged_total=charged,
             discharged_total=self._sum_states(self.options.get(CONF_DISCHARGE_ENERGY)),
             grid_charged_total=self._float_state(self.options.get(CONF_GRID_CHARGE_ENERGY)),
             grid_charging_active=self.controller.last_action is Action.CHARGE,
@@ -1204,6 +1228,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             counters_fresh=self.counter_seen is not None
             and dt_util.utcnow() - self.counter_seen[0] <= COUNTER_FRESH,
             ac_efficiency=self._ac_meter is not None,
+            import_share=self._import_share(charged),
         )
         self._schedule_save()
 
