@@ -6,7 +6,14 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b2 die Korrektur aus 1.6.1.
 
+### Geändert
+- **Seite „Geräte“ einheitlich und kompakter:** Haushaltsgeräte, deine Anlage und Großverbraucher sehen jetzt gleich aus
+  und stehen in dieser Reihenfolge. Rechts siehst du sofort, was los ist, zum Beispiel „startet 01:30“ oder die
+  aktuelle Leistung. Programme, Verbrauch und „Danach läuft“ erscheinen, wenn du das Gerät anklickst.
+
 ### Behoben
+- **Fehlende Werte auf der Seite „Geräte“:** Bei einer PV-Anlage mit mehreren Sensoren steht rechts jetzt die Summe.
+  Ist die Batterie nicht erreichbar, steht dort der Ladestand, mit dem geplant wird, statt „Unbekannt“.
 - **Ersparnis bei Hybrid-Wechselrichtern nicht mehr zu hoch:** Lud die Batterie außerhalb der geplanten Ladezeiten,
   zählte das immer als günstiger PV-Strom, auch wenn das Haus gleichzeitig Strom aus dem Netz bezog. Jetzt zählt nur
   noch der Überschuss als PV-Strom, den du sonst eingespeist hättest. Der Rest zählt zum aktuellen Strompreis. Das

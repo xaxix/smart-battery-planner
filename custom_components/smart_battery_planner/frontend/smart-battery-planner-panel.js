@@ -80,7 +80,7 @@ const TEXT = {
     appliances: "Geräte",
     consumer: {
       title: "Großverbraucher",
-      intro: "Wärmepumpe, Wallbox und andere große Verbraucher werden getrennt vom übrigen Haushalt vorhergesagt: die Wärmepumpe nach der Außentemperatur, das Auto nur, wenn es lädt oder das Laden geplant ist.",
+      intro: "Wärmepumpe, Wallbox und andere große Verbraucher werden getrennt vom übrigen Haushalt vorhergesagt: die Wärmepumpe nach der Außentemperatur, das Auto nur, wenn es lädt oder das Laden geplant ist. Für Einzelheiten anklicken.",
       add: "Großverbraucher hinzufügen",
       addHint: "Öffnet die Seite der Integration. Dort „Großverbraucher hinzufügen“ wählen; zum Ändern auf das Zahnrad neben dem Verbraucher klicken.",
       kinds: { heat_pump: "Wärmepumpe", wallbox: "Wallbox", other: "Anderer Verbraucher" },
@@ -111,7 +111,9 @@ const TEXT = {
     },
     app: {
       title: "Haushaltsgeräte",
-      intro: "Waschmaschine, Trockner oder Geschirrspüler: Die Integration lernt Verbrauch und Dauer, berücksichtigt laufende Geräte im Batterieplan und berechnet die günstigste Startzeit.",
+      intro: "Waschmaschine, Trockner oder Geschirrspüler: Die Integration lernt Verbrauch und Dauer, berücksichtigt laufende Geräte im Batterieplan und berechnet die günstigste Startzeit. Für Einzelheiten anklicken.",
+      kind: "Haushaltsgerät",
+      starts: "startet {start}",
       add: "Gerät hinzufügen",
       addHint: "Öffnet die Seite der Integration. Wähle dort „Gerät hinzufügen“; zum Ändern klickst du auf das Zahnrad beim Gerät.",
       empty: "Noch kein Gerät angelegt.",
@@ -349,7 +351,7 @@ const TEXT = {
     appliances: "Devices",
     consumer: {
       title: "Large consumers",
-      intro: "A heat pump, a wallbox and other large consumers are forecast separately from the rest of the house: the heat pump from the outdoor temperature, the car only while it charges or charging is planned.",
+      intro: "A heat pump, a wallbox and other large consumers are forecast separately from the rest of the house: the heat pump from the outdoor temperature, the car only while it charges or charging is planned. Click one for details.",
       add: "Add large consumer",
       addHint: "Opens the page of the integration. Choose “Add large consumer” there; to change one, click the gear next to it.",
       kinds: { heat_pump: "Heat pump", wallbox: "Wallbox", other: "Other consumer" },
@@ -380,7 +382,9 @@ const TEXT = {
     },
     app: {
       title: "Household appliances",
-      intro: "Washing machine, dryer or dishwasher: the integration learns energy and duration, counts running appliances in the battery plan and calculates the cheapest start time.",
+      intro: "Washing machine, dryer or dishwasher: the integration learns energy and duration, counts running appliances in the battery plan and calculates the cheapest start time. Click one for details.",
+      kind: "Appliance",
+      starts: "starts {start}",
       add: "Add appliance",
       addHint: "Opens the page of the integration. Choose “Add appliance” there; to change one, click the gear next to it.",
       empty: "No appliance added yet.",
@@ -877,7 +881,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         details.device[open] > summary::before { content: "▾"; }
         details.device .name { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; min-width: 0; }
         details.device .name b { font-weight: 500; }
+        details.device .name .muted { margin: 0; }
         details.device .body:not(:empty) { margin-top: 16px; }
+        details.device > summary .now { text-align: right; }
         .actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
         .actions button, .link { font: inherit; padding: 8px 16px; border-radius: 8px; border: none; background: var(--primary-color); color: var(--text-primary-color, #fff); cursor: pointer; text-decoration: none; display: inline-block; }
         .status { font-size: .9em; color: var(--secondary-text-color); }
@@ -1150,15 +1156,16 @@ class SmartBatteryPlannerPanel extends HTMLElement {
 
   // ---- devices --------------------------------------------------------------
 
-  // The energy system keeps its forms while the appliances below are updated.
+  // Household appliances, the energy system, large consumers. The energy system keeps
+  // its forms while the parts around it are updated.
   async _renderDevices(main) {
-    main.innerHTML = `<div class="system"></div><div class="appliances"></div>`;
-    const [system, appliances] = main.children;
-    this._renderAppliances(appliances);
+    main.innerHTML = `<div class="appliances"></div><div class="system"></div><div class="consumers"></div>`;
+    const system = main.querySelector(".system");
+    this._renderAppliances();
     try {
       await this._loadSettings();
     } catch (err) {
-      return; // the part below tells what is wrong
+      return; // the part above tells what is wrong
     }
     if (!system.isConnected) return;
     const t = this._t.system;
@@ -1168,13 +1175,28 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     for (const device of this._devices) system.appendChild(this._deviceCard(device));
   }
 
+  // One look for everything in the devices tab: name, kind and what it does now;
+  // `now` and `body` are HTML.
+  _cardHtml({ id = "", title, kind, now, body = "" }) {
+    return `<details class="section device" data-id="${esc(id)}" ${id && this._opened?.has(id) ? "open" : ""}>
+      <summary><span class="name"><b>${esc(title)}</b><span class="muted">${esc(kind)}</span></span>${now}</summary><div class="body">${body}</div></details>`;
+  }
+
+  // Cards that are rendered again stay open.
+  _keepOpen(root) {
+    this._opened = this._opened || new Set();
+    root.querySelectorAll("details.device").forEach((details) => {
+      details.addEventListener("toggle", () => {
+        if (details.isConnected) this._opened[details.open ? "add" : "delete"](details.dataset.id);
+      });
+    });
+  }
+
   _deviceCard(device) {
+    const holder = document.createElement("div");
     const kind = this._t.system.kinds[device.kind] || device.kind;
-    const entity = this._deviceEntity(device);
-    const details = document.createElement("details");
-    details.className = "section device";
-    details.innerHTML = `<summary><span class="name"><b>${esc(device.title)}</b>${device.title === kind ? "" : `<span class="muted">${esc(kind)}</span>`}</span>
-      ${entity ? `<span class="value" data-power="${esc(entity)}">${esc(this._format(entity))}</span>` : ""}</summary><div class="body"></div>`;
+    holder.innerHTML = this._cardHtml({ title: device.title, kind, now: this._liveValue(this._deviceEntities(device)) });
+    const details = holder.firstElementChild;
     details.addEventListener("toggle", () => {
       const body = details.querySelector(".body");
       if (details.open && !body.hasChildNodes()) this._deviceForm(device, body);
@@ -1182,11 +1204,34 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return details;
   }
 
-  // The sensor whose value stands for the device (none if several are summed).
-  _deviceEntity(device) {
+  // The sensors whose value stands for the device; several are added up.
+  _deviceEntities(device) {
     const field = { battery: "soc_entity", inverter: "pv_power_entity", pv: "pv_production_entity", meter: "grid_power_entity" }[device.kind];
-    const value = [device.data[field] || []].flat();
-    return value.length === 1 ? value[0] : "";
+    const ids = [device.data[field] || []].flat();
+    // The state of charge the planning uses is also known while the battery is offline.
+    const planned = this._entry().soc;
+    return device.kind === "battery" && planned ? [planned] : ids;
+  }
+
+  _hasValue(id) {
+    const state = this._hass.states[id];
+    return Boolean(state) && !["unknown", "unavailable"].includes(state.state);
+  }
+
+  // A value that follows the sensors while the page is open.
+  _liveValue(ids) {
+    return ids.length ? `<span class="value now" data-power="${esc(ids.join(","))}">${esc(this._formatSum(ids))}</span>` : "";
+  }
+
+  _formatSum(ids) {
+    const known = ids.filter((id) => this._hasValue(id));
+    if (ids.length === 1 || !known.length) return this._format(ids[0]);
+    const factors = { W: 1, kW: 1000, MW: 1000000 };
+    const watts = known.reduce((sum, id) => {
+      const state = this._hass.states[id];
+      return sum + Number(state.state) * (factors[state.attributes.unit_of_measurement] || 1);
+    }, 0);
+    return `${Math.round(watts).toLocaleString(this._hass.locale?.language || undefined)} W`;
   }
 
   _deviceForm(device, body) {
@@ -1233,8 +1278,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
 
   // ---- appliances -----------------------------------------------------------
 
-  async _renderAppliances(main) {
+  async _renderAppliances() {
     const t = this._t;
+    const main = this.shadowRoot.querySelector("main .appliances");
+    const consumers = this.shadowRoot.querySelector("main .consumers");
+    if (!main || !consumers) return;
     if (!main.querySelector(".app-list")) main.innerHTML = `<div class="status">${esc(t.loading)}</div>`;
     const entryId = this._entryId;
     let answer;
@@ -1243,13 +1291,14 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     } catch (err) {
       if (Date.now() < (this._reloadingUntil || 0)) {
         // Just saved: the integration is starting again.
-        setTimeout(() => this._tab === "appliances" && this._renderAppliances(main), 1000);
+        setTimeout(() => this._tab === "appliances" && this._renderAppliances(), 1000);
         return;
       }
       if (this._tab === "appliances") main.innerHTML = `<div class="hint"><span>${esc(t.app.error)}</span></div>`;
+      consumers.innerHTML = "";
       return;
     }
-    if (this._tab !== "appliances" || this._entryId !== entryId) return;
+    if (!main.isConnected || this._entryId !== entryId) return;
     const rows = answer.appliances;
     this._watched = rows.flatMap((a) => [a.status_entity, a.program_entity, a.energy_entity, a.planned_start_entity]).filter(Boolean);
     this._watchedStates = this._watched.map((id) => this._hass.states[id]);
@@ -1257,15 +1306,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         ${rows.length ? "" : `<p>${esc(t.app.empty)}</p>`}
         <a class="link" href="${INTEGRATION_URL}">${esc(t.app.add)}</a><div class="muted">${esc(t.app.addHint)}</div>${rows.length > 1 ? `<div class="muted">${esc(t.app.followUpHint)}</div>` : ""}</div>
       ${rows.map((a) => this._applianceSection(a, rows)).join("")}
-      ${this._blueprintSection(rows)}
-      ${this._consumerSections(answer.consumers || [], answer.evcc_battery || [])}`;
-    this._bindIntegrationLink(main);
+      ${this._blueprintSection(rows)}`;
+    consumers.innerHTML = this._consumerSections(answer.consumers || [], answer.evcc_battery || []);
+    for (const part of [main, consumers]) {
+      this._bindIntegrationLink(part);
+      this._keepOpen(part);
+    }
     main.querySelectorAll("select.follow-up").forEach((select) => {
-      select.addEventListener("change", () => this._saveFollowUp(main, select, rows[Number(select.dataset.row)].id));
+      select.addEventListener("change", () => this._saveFollowUp(select, rows[Number(select.dataset.row)].id));
     });
   }
 
-  async _saveFollowUp(main, select, appliance) {
+  async _saveFollowUp(select, appliance) {
     const status = select.parentElement.querySelector(".extra");
     select.disabled = true;
     select.blur();
@@ -1278,7 +1330,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       return;
     }
     this._reloadingUntil = Date.now() + 20000;
-    if (this._tab === "appliances") this._renderAppliances(main);
+    if (this._tab === "appliances") this._renderAppliances();
   }
 
   _followUpField(a, rows) {
@@ -1308,7 +1360,20 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const program = next.program ? `${this._programName(a, next.program)} · ` : "";
     facts.push(fact(t.next, `${kwh(next.energy_kwh)} · ${fmtDuration(next.minutes * 60000)}`, program + (t.sources[next.source] || "")));
     const hint = !a.status_entity ? t.noLearning : !a.energy_entity ? t.noMeter : "";
-    return `<div class="section app-section"><h2>${esc(a.name)}</h2><div class="facts">${facts.join("")}${this._followUpField(a, rows)}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+    const body = `<div class="app-section"><div class="facts">${facts.join("")}${this._followUpField(a, rows)}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+    return this._cardHtml({ id: a.id, title: a.name, kind: t.kind, now: this._applianceNow(a), body });
+  }
+
+  // Finish of the current run, else the planned start, else the reported status.
+  _applianceNow(a) {
+    const t = this._t.app;
+    const text = a.current
+      ? fill(t.until, { end: this._applianceTime(a.current.end) })
+      : a.planned
+        ? fill(t.starts, { start: this._applianceTime(a.planned.start) })
+        : "";
+    if (text) return `<span class="value now">${esc(text)}</span>`;
+    return this._liveValue(a.status_entity ? [a.status_entity] : []);
   }
 
   _consumerSections(consumers, evccBattery) {
@@ -1336,7 +1401,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       facts.push(fact(t.temperature, degrees(today), next));
     }
     const hint = this._consumerHint(c);
-    return `<div class="section app-section"><h2>${esc(c.name)}</h2>${c.name === t.kinds[c.kind] ? "" : `<div class="desc">${esc(t.kinds[c.kind] || c.kind)}</div>`}<div class="facts">${facts.join("")}</div>${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+    const body = `<div class="app-section"><div class="facts">${facts.join("")}</div>${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+    return this._cardHtml({ id: c.id, title: c.name, kind: t.kinds[c.kind] || c.kind, now: this._liveValue([c.power_entity]), body });
   }
 
   _chargingText(c) {
@@ -1398,7 +1464,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   // Load again when an appliance started, finished, was planned or measured.
   _updateAppliances() {
     this.shadowRoot.querySelectorAll("[data-power]").forEach((el) => {
-      const text = this._format(el.dataset.power);
+      const text = this._formatSum(el.dataset.power.split(","));
       if (el.textContent !== text) el.textContent = text;
     });
     const states = this._watched && this._watched.map((id) => this._hass.states[id]);
@@ -1406,7 +1472,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const active = this.shadowRoot.activeElement;
     if (active && active.matches("select.follow-up")) return; // the list may be open
     this._watchedStates = states;
-    this._renderAppliances(this.shadowRoot.querySelector("main .appliances"));
+    this._renderAppliances();
   }
 
   // ---- balance --------------------------------------------------------------
