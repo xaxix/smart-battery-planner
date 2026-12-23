@@ -183,6 +183,7 @@
               "load_share": "Anteil am Hausverbrauch",
               "learning_days": "Lernzeitraum",
               "pv_forecast_learning": "PV-Prognose automatisch anpassen",
+              "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag",
               "away_states": "Zustände für lange Abwesenheit",
               "away_min_hours": "Mindestdauer der Abwesenheit",
               "return_entity": "Rückkehr (optional)"
@@ -198,6 +199,7 @@
               "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
               "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage.",
               "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
+              "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen.",
               "away_states": "Nur diese Zustände der Anwesenheit gelten als lange Abwesenheit – dann sofort, ohne Mindestdauer. Zur Auswahl stehen die Zustände des Anwesenheits-Helfers (sobald er gespeichert ist); eigene Werte lassen sich eintippen. Beispiel: lange Abwesenheit. Leer lassen bei Personen, Zone oder Schalter.",
               "away_min_hours": "Ohne eigene Zustände: So lange muss niemand zu Hause sein (bzw. der Schalter an), bevor mit der Grundlast geplant wird. Beispiel: 24 h.",
               "return_entity": "Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr. Bis dahin plant die Integration mit der Grundlast, ab dann wieder mit dem gelernten Verbrauch – so ist die Batterie bei der Rückkehr günstig vorgeladen. Ohne Helfer gilt die Abwesenheit, bis sich die Anwesenheit ändert."
@@ -452,6 +454,7 @@
               "load_share": "Anteil am Hausverbrauch",
               "learning_days": "Lernzeitraum",
               "pv_forecast_learning": "PV-Prognose automatisch anpassen",
+              "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag",
               "away_states": "Zustände für lange Abwesenheit",
               "away_min_hours": "Mindestdauer der Abwesenheit",
               "return_entity": "Rückkehr (optional)"
@@ -467,6 +470,7 @@
               "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
               "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage.",
               "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
+              "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen.",
               "away_states": "Nur diese Zustände der Anwesenheit gelten als lange Abwesenheit – dann sofort, ohne Mindestdauer. Zur Auswahl stehen die Zustände des Anwesenheits-Helfers (sobald er gespeichert ist); eigene Werte lassen sich eintippen. Beispiel: lange Abwesenheit. Leer lassen bei Personen, Zone oder Schalter.",
               "away_min_hours": "Ohne eigene Zustände: So lange muss niemand zu Hause sein (bzw. der Schalter an), bevor mit der Grundlast geplant wird. Beispiel: 24 h.",
               "return_entity": "Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr. Bis dahin plant die Integration mit der Grundlast, ab dann wieder mit dem gelernten Verbrauch – so ist die Batterie bei der Rückkehr günstig vorgeladen. Ohne Helfer gilt die Abwesenheit, bis sich die Anwesenheit ändert."

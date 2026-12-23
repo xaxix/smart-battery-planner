@@ -463,7 +463,8 @@ Integration vergleicht dafür jeden Tag die Prognose mit der **PV-Erzeugung** un
 Ausschalten lässt sich das unter *PV & Prognose → Erweitert → PV-Prognose automatisch anpassen*.
 
 Weicht die Prognose dauerhaft stark ab (unter 70 % oder über 130 %, im Schnitt mindestens 0,3 kWh am Tag),
-meldet Home Assistant das unter *Reparaturen*. Meist fehlt dann etwas in der Einrichtung:
+meldet Home Assistant das unter *Reparaturen*. Die 0,3 kWh kannst du unter *PV & Prognose → Erweitert →
+PV-Hinweis ab Abweichung pro Tag* ändern. Meist fehlt dann etwas in der Einrichtung:
 
 - **Nicht alle Modulflächen ausgewählt:** Unter *PV-Prognose* lassen sich mehrere Einträge wählen, die
   addiert werden – z. B. je ein Forecast.Solar-Eintrag für Süd- und Westdach. Gibt es einen Eintrag für

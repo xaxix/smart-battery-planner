@@ -57,6 +57,7 @@ from .const import (
     CONF_MIN_SOC,
     CONF_NEGATIVE_PRICE_CHARGE,
     CONF_PV_FORECAST_ENTRY,
+    CONF_PV_HINT_KWH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_RETURN_ENTITY,
@@ -77,6 +78,7 @@ from .const import (
     DEFAULT_LOAD_SHARE,
     DEFAULT_MAX_SOC,
     DEFAULT_MIN_SOC,
+    DEFAULT_PV_HINT_KWH,
     DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
     PRICE_REFRESH_INTERVAL,
@@ -841,7 +843,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Repair hint while the forecast is systematically far off."""
         issue_id = f"pv_forecast_off_{self.config_entry.entry_id}"
         accuracy = self.pv_correction.accuracy
-        if accuracy.ratio is None or not accuracy.far_off:
+        min_kwh = float(self.options.get(CONF_PV_HINT_KWH, DEFAULT_PV_HINT_KWH))
+        if accuracy.ratio is None or not accuracy.far_off(min_kwh):
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
         ir.async_create_issue(

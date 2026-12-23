@@ -19,6 +19,7 @@ from homeassistant.const import (
     PERCENTAGE,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfEnergy,
     UnitOfPower,
     UnitOfTime,
 )
@@ -100,6 +101,7 @@ from .const import (
     CONF_PRICE_VAT,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_FORECAST_FACTOR,
+    CONF_PV_HINT_KWH,
     CONF_PV_LEARN,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
@@ -134,6 +136,7 @@ from .const import (
     DEFAULT_PRICE_MARKUP,
     DEFAULT_PRICE_VAT,
     DEFAULT_PV_FORECAST_FACTOR,
+    DEFAULT_PV_HINT_KWH,
     DEFAULT_REGULATION_INTERVAL,
     DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
@@ -232,6 +235,7 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_GRID_CHARGE_ENERGY: ADVANCED,
     CONF_PV_FORECAST_FACTOR: ADVANCED,
     CONF_PV_LEARN: ADVANCED,
+    CONF_PV_HINT_KWH: ADVANCED,
     CONF_BASE_LOAD_W: ADVANCED,
     CONF_LEARNING_DAYS: ADVANCED,
     CONF_LOAD_SHARE: ADVANCED,
@@ -617,6 +621,9 @@ async def measurement_schema(hass: HomeAssistant, presence_entity: str | None = 
                 0, 5, 0.01
             ),
             vol.Required(CONF_PV_LEARN, default=True): BooleanSelector(),
+            vol.Required(CONF_PV_HINT_KWH, default=DEFAULT_PV_HINT_KWH): _number(
+                0, 50, 0.1, UnitOfEnergy.KILO_WATT_HOUR
+            ),
             vol.Required(CONF_BASE_LOAD_W, default=DEFAULT_BASE_LOAD_W): _number(
                 0, 20000, 10, UnitOfPower.WATT
             ),

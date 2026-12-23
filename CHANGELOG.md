@@ -14,7 +14,8 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ### Geändert
 - **Weniger unnötige Hinweise zur PV-Prognose:** Die Meldung „PV-Prognose weicht stark ab“ erscheint nur noch,
   wenn es um mindestens 0,3 kWh am Tag geht. Bei kleinen Anlagen kam sie im Winter auch dann, wenn an trüben
-  Tagen nur wenige Wattstunden fehlten und alles richtig eingerichtet war.
+  Tagen nur wenige Wattstunden fehlten und alles richtig eingerichtet war. Den Wert änderst du bei Bedarf unter
+  *Einstellungen → PV & Prognose → Erweitert → PV-Hinweis ab Abweichung pro Tag*.
 
 ## [1.4.4] – 2026-12-23
 

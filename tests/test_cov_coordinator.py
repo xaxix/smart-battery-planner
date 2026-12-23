@@ -300,13 +300,17 @@ async def test_outdated_prices_give_no_plan(hass: HomeAssistant) -> None:
     assert _action(hass).attributes["status"] == "no_prices"
 
 
-@pytest.mark.parametrize(("scale", "hint"), [(1.0, True), (0.2, False)])
+@pytest.mark.parametrize(
+    ("scale", "limit", "hint"),
+    [(1.0, {}, True), (0.2, {}, False), (0.2, {"pv_forecast_hint_kwh": 0.1}, True)],
+)
 async def test_pv_forecast_off_issue(
-    hass: HomeAssistant, hass_storage, freezer, scale: float, hint: bool
+    hass: HomeAssistant, hass_storage, freezer, scale: float, limit: dict[str, float], hint: bool
 ) -> None:
     """Measured PV far below the forecast for weeks -> repair hint, a reset removes it.
 
-    Not for a small system in winter, where the difference is next to nothing.
+    Not for a small system in winter, where the difference is next to nothing -
+    unless a lower limit is set.
     """
     freezer.move_to("2026-11-20T20:00:00+00:00")
     _flat_tibber(hass, lambda i: 0.30)
@@ -320,7 +324,7 @@ async def test_pv_forecast_off_issue(
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Battery",
-        options={**OPTIONS, "pv_production_entity": ["sensor.pv1"]},
+        options={**OPTIONS, "pv_production_entity": ["sensor.pv1"], **limit},
         unique_id="x",
     )
     entry.add_to_hass(hass)

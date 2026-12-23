@@ -55,6 +55,7 @@ from .const import (
     CONF_MODE_SELECT,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_FORECAST_FACTOR,
+    CONF_PV_HINT_KWH,
     CONF_PV_LEARN,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
@@ -165,7 +166,13 @@ GROUPS: dict[str, list[str]] = {
         "away_min_hours",
         "return_entity",
     ],
-    "solar": [CONF_PV_PRODUCTION, CONF_PV_FORECAST_ENTRY, CONF_PV_FORECAST_FACTOR, CONF_PV_LEARN],
+    "solar": [
+        CONF_PV_PRODUCTION,
+        CONF_PV_FORECAST_ENTRY,
+        CONF_PV_FORECAST_FACTOR,
+        CONF_PV_LEARN,
+        CONF_PV_HINT_KWH,
+    ],
     "prices": ["*prices"],
     "strategy": ["*strategy"],
 }

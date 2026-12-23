@@ -27,6 +27,7 @@ from .const import (
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
     CONF_LEARNING_DAYS,
+    CONF_PV_HINT_KWH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_SOC_ENTITY,
@@ -35,6 +36,7 @@ from .const import (
     CONF_WAKE_PULSE,
     DEFAULT_EFFICIENCY,
     DEFAULT_LEARNING_DAYS,
+    DEFAULT_PV_HINT_KWH,
     Action,
     Mode,
 )
@@ -456,7 +458,8 @@ def _pv_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         return [
             _check("pv", "pv_learning", "info", days=accuracy.days, needed=MIN_DAYS, percent=ratio)
         ]
-    level = "warn" if accuracy.far_off else "info" if accuracy.outside else "ok"
+    min_kwh = float(coordinator.options.get(CONF_PV_HINT_KWH, DEFAULT_PV_HINT_KWH))
+    level = "warn" if accuracy.far_off(min_kwh) else "info" if accuracy.outside else "ok"
     return [
         _check("pv", "pv_ready", level, days=accuracy.days, percent=ratio, active=correction.active)
     ]

@@ -25,9 +25,8 @@ MIN_HOUR_KWH = 0.01  # forecast below this (night, dawn) says nothing about accu
 GAP_SHARE = 0.05  # a day with less than 5 % of the forecast is treated as missing data
 FACTOR_MIN = 0.5
 FACTOR_MAX = 1.5
-FAR_OFF_LOW = 0.7  # measured / forecast outside this range: worth checking the setup ...
+FAR_OFF_LOW = 0.7  # measured / forecast outside this range: worth checking the setup
 FAR_OFF_HIGH = 1.3
-FAR_OFF_KWH = 0.3  # ... if it is about that much per day (not a small system in winter)
 
 
 @dataclass(slots=True)
@@ -144,10 +143,9 @@ class PvAccuracy:
         """The ratio is far from 100 %."""
         return self.ratio is not None and not FAR_OFF_LOW <= self.ratio <= FAR_OFF_HIGH
 
-    @property
-    def far_off(self) -> bool:
-        """Far off by an amount that matters: the setup is probably incomplete."""
-        return self.ready and self.outside and self.gap_kwh >= FAR_OFF_KWH
+    def far_off(self, min_kwh: float) -> bool:
+        """Far off by an amount per day that matters: the setup is probably incomplete."""
+        return self.ready and self.outside and self.gap_kwh >= min_kwh
 
     @property
     def ready(self) -> bool:

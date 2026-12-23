@@ -194,6 +194,8 @@ def test_pv_checks() -> None:
     off = _pv(0.5, 10, True)
     assert off["level"] == "warn" and off["params"]["percent"] == 50
     assert _pv(0.4, 7, True, gap=0.1)["level"] == "info"  # a small system in winter
+    sources = {CONF_PV_FORECAST_ENTRY: ["abc"], CONF_PV_PRODUCTION: "sensor.pv_energy"}
+    assert _pv(0.4, 7, True, {**sources, "pv_forecast_hint_kwh": 0}, gap=0.1)["level"] == "warn"
 
 
 def test_computed_checks_flag_stale_counter() -> None:
