@@ -462,8 +462,8 @@ Integration vergleicht dafür jeden Tag die Prognose mit der **PV-Erzeugung** un
 7 Tagen mit Messwerten **je Tagesstunde** an – einzelne Wolkentage fallen dabei nicht ins Gewicht.
 Ausschalten lässt sich das unter *PV & Prognose → Erweitert → PV-Prognose automatisch anpassen*.
 
-Weicht die Prognose dauerhaft stark ab (unter 70 % oder über 130 %), meldet Home Assistant das unter
-*Reparaturen*. Meist fehlt dann etwas in der Einrichtung:
+Weicht die Prognose dauerhaft stark ab (unter 70 % oder über 130 %, im Schnitt mindestens 0,3 kWh am Tag),
+meldet Home Assistant das unter *Reparaturen*. Meist fehlt dann etwas in der Einrichtung:
 
 - **Nicht alle Modulflächen ausgewählt:** Unter *PV-Prognose* lassen sich mehrere Einträge wählen, die
   addiert werden – z. B. je ein Forecast.Solar-Eintrag für Süd- und Westdach. Gibt es einen Eintrag für
@@ -706,9 +706,9 @@ und startet selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät
 **Andere Geräte:** Unter *So startet mein Gerät* trägst du die Aktion ein, mit der es startet, zum Beispiel
 einen Knopf oder Schalter. Gibst du den *Status* an, wiederholt die Automation den Start, falls sich nichts tut.
 
-**Nach dem Waschen kommt der Trockner?** Lege beide Geräte an, öffne die Waschmaschine über *Gerät ändern* und
-wähle bei *Danach läuft* den Trockner. Dann wird so gestartet, dass Waschen und Trocknen zusammen am
-günstigsten sind. An der Automation änderst du nichts, und den Trockner startest du wie gewohnt selbst.
+**Nach dem Waschen kommt der Trockner?** Lege beide Geräte an und wähle in der Seitenleiste unter
+**Batterieplaner → Geräte** bei der Waschmaschine unter *Danach läuft* den Trockner. Dann wird so
+gestartet, dass Waschen und Trocknen zusammen am günstigsten sind. An der Automation änderst du nichts, und den Trockner startest du wie gewohnt selbst.
 
 Unter *Bei Problemen* kannst du dir eine Nachricht schicken lassen; der Text steht in `{{ problem }}`.
 Automationen, die deine Geräte bisher gestartet haben, schaltest du aus – sonst starten beide.

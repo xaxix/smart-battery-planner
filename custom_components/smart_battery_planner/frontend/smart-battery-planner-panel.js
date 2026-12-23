@@ -91,6 +91,10 @@ const TEXT = {
       latest: "spätestens {start}",
       expected: "voraussichtlich {start}",
       after: "nach {name}",
+      followUp: "Danach läuft",
+      followUpNone: "kein weiteres Gerät",
+      followUpHint: "Läuft nach einem Gerät meistens gleich ein anderes, z. B. der Trockner nach der Waschmaschine? Wähle es dort bei „Danach läuft“. Dann wird die Startzeit gesucht, zu der beide zusammen am günstigsten sind.",
+      followUpError: "Konnte nicht gespeichert werden.",
       until: "fertig gegen {end}",
       running: "Läuft seit",
       soFar: "bisher {energy}",
@@ -320,6 +324,10 @@ const TEXT = {
       latest: "{start} at the latest",
       expected: "about {start}",
       after: "after {name}",
+      followUp: "Runs next",
+      followUpNone: "no other appliance",
+      followUpHint: "Does another appliance usually run right after one, e.g. the dryer after the washing machine? Select it there under “Runs next”. The start is then chosen so that both together are cheapest.",
+      followUpError: "Could not be saved.",
       until: "done around {end}",
       running: "Running since",
       soFar: "{energy} so far",
@@ -823,6 +831,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .app-section .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; margin-top: 10px; }
         .app-section .label, .app-section .extra { color: var(--secondary-text-color); font-size: .85em; }
         .app-section .value { font-size: 1.1em; margin-top: 2px; overflow-wrap: anywhere; }
+        .app-section select { font: inherit; margin-top: 4px; width: 100%; max-width: 320px; padding: 6px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); }
         .app-section .app-table { overflow-x: auto; margin-top: 12px; }
         .app-section th { cursor: default; }
         .app-section th:not(:first-child), .app-section td:not(:first-child) { text-align: right; }
@@ -1048,6 +1057,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     try {
       rows = (await this._hass.callWS({ type: `${DOMAIN}/appliances`, entry_id: entryId })).appliances;
     } catch (err) {
+      if (Date.now() < (this._reloadingUntil || 0)) {
+        // Just saved: the integration is starting again.
+        setTimeout(() => this._tab === "appliances" && this._renderAppliances(main), 1000);
+        return;
+      }
       if (this._tab === "appliances") main.innerHTML = `<div class="hint"><span>${esc(t.app.error)}</span></div>`;
       return;
     }
@@ -1056,13 +1070,41 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     this._watchedStates = this._watched.map((id) => this._hass.states[id]);
     main.innerHTML = `<div class="section app-list"><h2>${esc(t.app.title)}</h2><div class="desc">${esc(t.app.intro)}</div>
         ${rows.length ? "" : `<p>${esc(t.app.empty)}</p>`}
-        <a class="link" href="${INTEGRATION_URL}">${esc(t.app.add)}</a><div class="muted">${esc(t.app.addHint)}</div></div>
-      ${rows.map((a) => this._applianceSection(a)).join("")}
+        <a class="link" href="${INTEGRATION_URL}">${esc(t.app.add)}</a><div class="muted">${esc(t.app.addHint)}</div>${rows.length > 1 ? `<div class="muted">${esc(t.app.followUpHint)}</div>` : ""}</div>
+      ${rows.map((a) => this._applianceSection(a, rows)).join("")}
       ${this._blueprintSection(rows)}`;
     this._bindIntegrationLink(main);
+    main.querySelectorAll("select.follow-up").forEach((select) => {
+      select.addEventListener("change", () => this._saveFollowUp(main, select, rows[Number(select.dataset.row)].id));
+    });
   }
 
-  _applianceSection(a) {
+  async _saveFollowUp(main, select, appliance) {
+    const status = select.parentElement.querySelector(".extra");
+    select.disabled = true;
+    select.blur();
+    status.textContent = this._t.saving;
+    try {
+      await this._hass.callWS({ type: `${DOMAIN}/follow_up`, entry_id: this._entryId, appliance, follow_up: select.value || null });
+    } catch (err) {
+      select.disabled = false;
+      status.textContent = this._t.app.followUpError;
+      return;
+    }
+    this._reloadingUntil = Date.now() + 20000;
+    if (this._tab === "appliances") this._renderAppliances(main);
+  }
+
+  _followUpField(a, rows) {
+    if (rows.length < 2) return "";
+    const t = this._t.app;
+    const options = rows
+      .filter((other) => other.id !== a.id)
+      .map((other) => `<option value="${esc(other.id)}" ${other.id === a.follow_up ? "selected" : ""}>${esc(other.name)}</option>`);
+    return `<div><div class="label">${esc(t.followUp)}</div><select class="follow-up" data-row="${rows.indexOf(a)}" aria-label="${esc(`${a.name}: ${t.followUp}`)}"><option value="">${esc(t.followUpNone)}</option>${options.join("")}</select><div class="extra"></div></div>`;
+  }
+
+  _applianceSection(a, rows) {
     const t = this._t.app;
     const fact = (label, value, extra = "") =>
       `<div><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
@@ -1080,7 +1122,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const program = next.program ? `${this._programName(a, next.program)} · ` : "";
     facts.push(fact(t.next, `${kwh(next.energy_kwh)} · ${fmtDuration(next.minutes * 60000)}`, program + (t.sources[next.source] || "")));
     const hint = !a.status_entity ? t.noLearning : !a.energy_entity ? t.noMeter : "";
-    return `<div class="section app-section"><h2>${esc(a.name)}</h2><div class="facts">${facts.join("")}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+    return `<div class="section app-section"><h2>${esc(a.name)}</h2><div class="facts">${facts.join("")}${this._followUpField(a, rows)}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
   }
 
   _plannedStart(planned) {
@@ -1127,6 +1169,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _updateAppliances() {
     const states = this._watched && this._watched.map((id) => this._hass.states[id]);
     if (!states || states.every((state, i) => state === this._watchedStates[i])) return;
+    const active = this.shadowRoot.activeElement;
+    if (active && active.matches("select.follow-up")) return; // the list may be open
     this._watchedStates = states;
     this._renderAppliances(this.shadowRoot.querySelector("main"));
   }

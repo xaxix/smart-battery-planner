@@ -292,7 +292,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 <p align="center"><img src="assets/panel-diagnose.png" alt="Diagnose in der Seitenleiste: Erklärung, warum nicht aus dem Netz geladen wird, sowie Prüfungen zu Ladestand, Preisen, Sensoren, gelerntem Verbrauch, Wirkungsgrad, gespeicherter Energie, Verlauf und PV-Prognose" width="720"></p>
 
-<p align="center"><img src="assets/panel-appliances.png" alt="Geräte in der Seitenleiste: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, darunter Links zu den Blueprints" width="720"></p>
+<p align="center"><img src="assets/panel-appliances.png" alt="Geräte in der Seitenleiste: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, der danach voraussichtlich läuft, darunter Links zu den Blueprints" width="720"></p>
 
 <p align="center"><img src="assets/panel-history.png" alt="Verlauf und Planung in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, Energie, Durchschnittspreis und Ersparnis; vergangene Zeilen oben, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit/Planung und Aktionen" width="720"></p>
 
@@ -555,7 +555,8 @@ anderen wählst du sie aus.
 | **Restzeit oder Ende** | Damit ist die Dauer schon vor dem ersten Lauf bekannt. |
 | **Danach läuft** | Optional: das Gerät, das meistens direkt danach läuft, z. B. der Trockner nach der Waschmaschine. Erscheint, sobald ein zweites Gerät angelegt ist. |
 
-**Waschen und Trocknen zusammen planen:** Mit *Danach läuft* sucht die Integration die Startzeit, zu der beide
+**Waschen und Trocknen zusammen planen:** *Danach läuft* wählst du in der Seitenleiste unter
+**Batterieplaner → Geräte** oder über *Gerät ändern*. Damit sucht die Integration die Startzeit, zu der beide
 Läufe zusammen am günstigsten sind. Der späteste Start gilt weiter für das erste Gerät. Das zweite startest du
 wie gewohnt selbst. Bis dahin rechnet die Batterie seinen Lauf als „voraussichtlich“ mit ein; startet es
 nicht binnen zwei Stunden, entfällt er.

@@ -165,8 +165,15 @@ def test_sensor_checks_report_missing_and_unavailable(hass: HomeAssistant) -> No
     assert _ids(sensor_checks(hass, fields, {"pv_power_entity": "sensor.pv"})) == ["sensors_ok"]
 
 
-def _pv(ratio: float | None, days: int, ready: bool, options: dict[str, Any] | None = None):
-    accuracy = PvAccuracy(days=days, ratio=ratio, factors={12: 1.0} if ready else {})
+def _pv(
+    ratio: float | None,
+    days: int,
+    ready: bool,
+    options: dict[str, Any] | None = None,
+    gap: float = 1.0,
+):
+    factors = {12: 1.0} if ready else {}
+    accuracy = PvAccuracy(days=days, ratio=ratio, factors=factors, gap_kwh=gap)
     coordinator = _coordinator(
         options={CONF_PV_FORECAST_ENTRY: ["abc"], CONF_PV_PRODUCTION: "sensor.pv_energy"}
         if options is None
@@ -186,6 +193,7 @@ def test_pv_checks() -> None:
     assert (ready["id"], ready["level"], ready["params"]["active"]) == ("pv_ready", "ok", True)
     off = _pv(0.5, 10, True)
     assert off["level"] == "warn" and off["params"]["percent"] == 50
+    assert _pv(0.4, 7, True, gap=0.1)["level"] == "info"  # a small system in winter
 
 
 def test_computed_checks_flag_stale_counter() -> None:

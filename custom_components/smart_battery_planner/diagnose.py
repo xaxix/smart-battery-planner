@@ -456,7 +456,7 @@ def _pv_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         return [
             _check("pv", "pv_learning", "info", days=accuracy.days, needed=MIN_DAYS, percent=ratio)
         ]
-    level = "ok" if 70 <= (ratio or 0) <= 130 else "warn"
+    level = "warn" if accuracy.far_off else "info" if accuracy.outside else "ok"
     return [
         _check("pv", "pv_ready", level, days=accuracy.days, percent=ratio, active=correction.active)
     ]

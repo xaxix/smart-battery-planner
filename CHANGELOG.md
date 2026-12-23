@@ -5,11 +5,16 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ## [1.5.0] – 2026-12-23
 
 ### Neu
-- **Waschen und Trocknen zusammen planen:** Trocknest du die Wäsche meistens direkt nach dem Waschen, stell das
-  bei der Waschmaschine ein: *Gerät ändern → Danach läuft → Trockner*. Gesucht wird dann die Startzeit, zu der
-  beide Läufe zusammen am günstigsten sind. Den Trockner startest du wie gewohnt selbst. Bis dahin steht er in
-  *Geräte* und in *Verlauf & Plan* als „voraussichtlich“, und die Batterie rechnet ihn schon mit ein. Lässt du
-  ihn aus, verschwindet er nach zwei Stunden wieder aus dem Plan.
+- **Waschen und Trocknen zusammen planen:** Trocknest du die Wäsche meistens direkt nach dem Waschen, wähle in
+  der Seitenleiste unter *Geräte* bei der Waschmaschine *Danach läuft → Trockner*. Gesucht wird dann die
+  Startzeit, zu der beide Läufe zusammen am günstigsten sind. Den Trockner startest du wie gewohnt selbst. Bis
+  dahin steht er in *Geräte* und in *Verlauf & Plan* als „voraussichtlich“, und die Batterie rechnet ihn schon
+  mit ein. Lässt du ihn aus, verschwindet er nach zwei Stunden wieder aus dem Plan.
+
+### Geändert
+- **Weniger unnötige Hinweise zur PV-Prognose:** Die Meldung „PV-Prognose weicht stark ab“ erscheint nur noch,
+  wenn es um mindestens 0,3 kWh am Tag geht. Bei kleinen Anlagen kam sie im Winter auch dann, wenn an trüben
+  Tagen nur wenige Wattstunden fehlten und alles richtig eingerichtet war.
 
 ## [1.4.4] – 2026-12-23
 

@@ -148,8 +148,6 @@ CHARGE_RATE_MIN_W = 50  # below this the plug sees no charging (standby)
 WAKE_LOG_KEEP = timedelta(days=35)
 DEFAULT_START_WINDOW = timedelta(hours=24)  # appliance start without a deadline
 COUNTER_FRESH = timedelta(minutes=15)  # battery counter belongs to the current SoC
-PV_ISSUE_LOW = 0.7  # measured / forecast outside this range: hint to check the setup
-PV_ISSUE_HIGH = 1.3
 
 PRICE_ISSUE_AFTER = timedelta(hours=3)
 
@@ -843,8 +841,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Repair hint while the forecast is systematically far off."""
         issue_id = f"pv_forecast_off_{self.config_entry.entry_id}"
         accuracy = self.pv_correction.accuracy
-        ratio = accuracy.ratio if accuracy.ready else None
-        if ratio is None or PV_ISSUE_LOW <= ratio <= PV_ISSUE_HIGH:
+        if accuracy.ratio is None or not accuracy.far_off:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
         ir.async_create_issue(
@@ -856,7 +853,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             translation_key="pv_forecast_off",
             translation_placeholders={
                 "title": self.config_entry.title,
-                "percent": str(round(ratio * 100)),
+                "percent": str(round(accuracy.ratio * 100)),
                 "days": str(accuracy.days),
             },
         )

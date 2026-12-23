@@ -29,6 +29,7 @@ from homeassistant.util import dt as dt_util
 
 from . import balance, config_flow as cf
 from .const import (
+    CONF_APPLIANCE_FOLLOW_UP,
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_CHARGE_POSITIVE,
@@ -65,6 +66,7 @@ from .const import (
     CONF_WAKE_PULSE,
     CONF_WAKE_PULSE_SECONDS,
     DOMAIN,
+    SUBENTRY_APPLIANCE,
     Mode,
 )
 from .diagnose import async_diagnose
@@ -335,6 +337,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_reset)
     websocket_api.async_register_command(hass, ws_balance)
     websocket_api.async_register_command(hass, ws_appliances)
+    websocket_api.async_register_command(hass, ws_follow_up)
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
@@ -493,7 +496,7 @@ def ws_appliances(hass: HomeAssistant, connection: ActiveConnection, msg: dict[s
     """Household appliances with their runs and what was learned about them."""
     entry = _entry(hass, msg["entry_id"])
     coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
-    if coordinator is None:
+    if entry is None or coordinator is None:
         connection.send_error(msg["id"], "not_found", "Entry not loaded")
         return
     registry = er.async_get(hass)
@@ -502,11 +505,45 @@ def ws_appliances(hass: HomeAssistant, connection: ActiveConnection, msg: dict[s
         | {
             "planned_start_entity": registry.async_get_entity_id(
                 "sensor", DOMAIN, f"{row['id']}_planned_start"
-            )
+            ),
+            "follow_up": entry.subentries[row["id"]].data.get(CONF_APPLIANCE_FOLLOW_UP),
         }
         for row in coordinator.appliances.overview(dt_util.utcnow())
+        if row["id"] in entry.subentries  # removed, the reload is under way
     ]
     connection.send_result(msg["id"], {"appliances": rows})
+
+
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/follow_up",
+        vol.Required("entry_id"): str,
+        vol.Required("appliance"): str,
+        vol.Required("follow_up"): vol.Any(str, None),
+    }
+)
+@require_admin
+@callback
+def ws_follow_up(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Choose the appliance that usually runs next; the entry reloads by itself."""
+    entry = _entry(hass, msg["entry_id"])
+    appliances = {
+        key: subentry
+        for key, subentry in (entry.subentries if entry is not None else {}).items()
+        if subentry.subentry_type == SUBENTRY_APPLIANCE
+    }
+    chosen, follow_up = msg["appliance"], msg["follow_up"]
+    if entry is None or chosen not in appliances:
+        connection.send_error(msg["id"], "not_found", "Appliance not found")
+        return
+    if follow_up is not None and (follow_up == chosen or follow_up not in appliances):
+        connection.send_error(msg["id"], "invalid", "Not another appliance of this entry")
+        return
+    data = {k: v for k, v in appliances[chosen].data.items() if k != CONF_APPLIANCE_FOLLOW_UP}
+    if follow_up is not None:
+        data[CONF_APPLIANCE_FOLLOW_UP] = follow_up
+    hass.config_entries.async_update_subentry(entry, appliances[chosen], data=data)
+    connection.send_result(msg["id"])
 
 
 RESETS = {

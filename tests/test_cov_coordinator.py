@@ -300,8 +300,14 @@ async def test_outdated_prices_give_no_plan(hass: HomeAssistant) -> None:
     assert _action(hass).attributes["status"] == "no_prices"
 
 
-async def test_pv_forecast_off_issue(hass: HomeAssistant, hass_storage, freezer) -> None:
-    """Measured PV far below the forecast for weeks -> repair hint, a reset removes it."""
+@pytest.mark.parametrize(("scale", "hint"), [(1.0, True), (0.2, False)])
+async def test_pv_forecast_off_issue(
+    hass: HomeAssistant, hass_storage, freezer, scale: float, hint: bool
+) -> None:
+    """Measured PV far below the forecast for weeks -> repair hint, a reset removes it.
+
+    Not for a small system in winter, where the difference is next to nothing.
+    """
     freezer.move_to("2026-11-20T20:00:00+00:00")
     _flat_tibber(hass, lambda i: 0.30)
     hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
@@ -309,8 +315,8 @@ async def test_pv_forecast_off_issue(hass: HomeAssistant, hass_storage, freezer)
     today = dt_util.now().date()
     for back in range(1, 11):
         day = (today - timedelta(days=back)).isoformat()
-        learning.record_forecast(day, {10: 0.2, 11: 0.4, 12: 0.5})
-        learning.record_actual(day, {10: 0.1, 11: 0.2, 12: 0.25})
+        learning.record_forecast(day, {10: 0.2 * scale, 11: 0.4 * scale, 12: 0.5 * scale})
+        learning.record_actual(day, {10: 0.1 * scale, 11: 0.2 * scale, 12: 0.25 * scale})
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Battery",
@@ -326,7 +332,10 @@ async def test_pv_forecast_off_issue(hass: HomeAssistant, hass_storage, freezer)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"pv_forecast_off_{entry.entry_id}")
-    assert issue is not None
+    assert entry.runtime_data.pv_correction.accuracy.ratio == pytest.approx(0.5)
+    assert (issue is not None) is hint
+    if not hint:
+        return
     assert issue.translation_placeholders["percent"] == "50"
     assert issue.translation_placeholders["days"] == "10"
     await entry.runtime_data.async_reset_pv_learning()

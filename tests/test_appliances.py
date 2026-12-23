@@ -787,3 +787,35 @@ async def test_choose_what_runs_next(hass: HomeAssistant) -> None:
     await flows.async_configure(flow, form)
     await hass.async_block_till_done()
     assert "follow_up" not in entry.subentries[first].data
+
+
+async def test_choose_what_runs_next_in_the_panel(hass: HomeAssistant, hass_ws_client) -> None:
+    _flat_tibber(hass, lambda i: 0.30)
+    entry = await _setup(hass, WASHER, {"run_energy": 1.5, "run_minutes": 90})
+    washer, dryer = entry.subentries
+    client = await hass_ws_client(hass)
+
+    async def send(kind: str, **data: Any) -> dict[str, Any]:
+        await client.send_json_auto_id(
+            {"type": f"{DOMAIN}/{kind}", "entry_id": entry.entry_id, **data}
+        )
+        return await client.receive_json()
+
+    assert (await send("follow_up", appliance=washer, follow_up=dryer))["success"]
+    await hass.async_block_till_done()
+    manager = entry.runtime_data.appliances
+    assert manager.follow_up(manager.appliances[washer]).id == dryer
+    assert entry.subentries[washer].data == {**WASHER, "follow_up": dryer}
+    rows = (await send("appliances"))["result"]["appliances"]
+    assert [row["follow_up"] for row in rows] == [dryer, None]
+
+    wrong = await send("follow_up", appliance=washer, follow_up=washer)
+    assert wrong["error"]["code"] == "invalid"
+    wrong = await send("follow_up", appliance=washer, follow_up="nope")
+    assert wrong["error"]["code"] == "invalid"
+    wrong = await send("follow_up", appliance="nope", follow_up=None)
+    assert wrong["error"]["code"] == "not_found"
+
+    assert (await send("follow_up", appliance=washer, follow_up=None))["success"]
+    await hass.async_block_till_done()
+    assert dict(entry.subentries[washer].data) == WASHER

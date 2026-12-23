@@ -25,6 +25,9 @@ MIN_HOUR_KWH = 0.01  # forecast below this (night, dawn) says nothing about accu
 GAP_SHARE = 0.05  # a day with less than 5 % of the forecast is treated as missing data
 FACTOR_MIN = 0.5
 FACTOR_MAX = 1.5
+FAR_OFF_LOW = 0.7  # measured / forecast outside this range: worth checking the setup ...
+FAR_OFF_HIGH = 1.3
+FAR_OFF_KWH = 0.3  # ... if it is about that much per day (not a small system in winter)
 
 
 @dataclass(slots=True)
@@ -98,6 +101,8 @@ class PvLearning:
         sum_act = sum(act for values in pairs.values() for _, act in values)
         usable = len(self._usable_days(days))
         result = PvAccuracy(days=usable, ratio=sum_act / sum_fc if sum_fc > 0 else None)
+        if usable:
+            result.gap_kwh = abs(sum_act - sum_fc) / usable
         if usable < MIN_DAYS or result.ratio is None:
             return result
         overall = _clamp(result.ratio)
@@ -132,6 +137,17 @@ class PvAccuracy:
     ratio: float | None = None  # measured / forecast over the usable hours
     overall: float | None = None  # clamped ratio, used for hours with few data
     factors: dict[int, float] = field(default_factory=dict)
+    gap_kwh: float = 0.0  # difference per day
+
+    @property
+    def outside(self) -> bool:
+        """The ratio is far from 100 %."""
+        return self.ratio is not None and not FAR_OFF_LOW <= self.ratio <= FAR_OFF_HIGH
+
+    @property
+    def far_off(self) -> bool:
+        """Far off by an amount that matters: the setup is probably incomplete."""
+        return self.ready and self.outside and self.gap_kwh >= FAR_OFF_KWH
 
     @property
     def ready(self) -> bool:
