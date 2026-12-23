@@ -18,8 +18,11 @@ from custom_components.smart_battery_planner.balance import (
     frozen_starts,
     make_step,
     month_result,
+    note_recorded,
+    periods,
     price_ranks,
     simulate,
+    sources,
 )
 from custom_components.smart_battery_planner.const import (
     CONF_BATTERY_AC_CHARGE_POWER,
@@ -144,7 +147,7 @@ def test_build_steps_prefers_five_minute_values() -> None:
             {"start": hour + 3600, "mean": None},
         ],
     }
-    steps = build_steps(fine, hourly, SRC)
+    steps = build_steps(periods(fine, hourly, SRC), SRC)
     assert len(steps) == 13
     assert steps[0].hours == 1.0 and steps[0].grid == pytest.approx(0.2)
     assert all(s.hours == pytest.approx(1 / 12) and s.grid == pytest.approx(0.1) for s in steps[1:])
@@ -321,8 +324,44 @@ def test_frozen_power_values_are_left_out() -> None:
             {"start": hour + 3600, "mean": 0.3, "min": 0.3, "max": 0.3},
         ],
     }
-    steps = build_steps({}, hourly, SRC)
+    steps = build_steps(periods({}, hourly, SRC), SRC)
     assert [s.start for s in steps] == [hour + 3600]  # the stuck hour is gone, price may stand
+
+
+def test_standing_pv_sensor_in_both_fields_costs_no_hours() -> None:
+    """Hybrid system: PV is output and production; 3 W all night must not matter."""
+    options = {
+        CONF_GRID_POWER: "sensor.grid",
+        CONF_PV_POWER: ["sensor.pv1", "sensor.pv2"],
+        CONF_PV_PRODUCTION: ["sensor.pv2", "sensor.pv1"],
+        "battery_power_entity": ["sensor.battery"],
+    }
+    src = sources(options, "sensor.price", None, 1.0)
+    assert src.comparable and not src.output and not src.pv
+    assert src.ids == {"sensor.grid", "sensor.battery", "sensor.price"}
+    # Only the shared sensor cancels out; with an AC battery the balance stays possible.
+    mixed = {**options, CONF_PV_PRODUCTION: ["sensor.pv1", "sensor.roof"]}
+    src_mixed = sources(mixed, "sensor.price", None, 1.0)
+    assert (src_mixed.output, src_mixed.pv) == (["sensor.pv2"], ["sensor.roof"])
+    ac = {**options, "battery_power_entity": [], CONF_BATTERY_AC_CHARGE_POWER: ["sensor.plug"]}
+    assert sources(ac, "sensor.price", None, 1.0).comparable
+
+    def row(start: float, value: float, stuck: bool = False) -> dict[str, float]:
+        return {"start": start, "mean": value, "min": value, "max": value + (not stuck) * 0.1}
+
+    hours = [DAY + i * 3600 for i in range(4)]
+    hourly = {
+        "sensor.grid": [row(h, 0.5) for h in hours[:3]],  # missing in the last hour
+        "sensor.battery": [row(hours[0], 0.3), row(hours[1], 0.3), row(hours[2], 0.3, True)],
+        "sensor.pv1": [row(h, 0.003, True) for h in hours],
+        "sensor.price": [row(h, 0.3, True) for h in hours],
+    }
+    rows = periods({}, hourly, src)
+    months = simulate(build_steps(rows, src), PARAMS)
+    note_recorded(months, rows, src)
+    result = month_result(months["2026-12"], PARAMS)
+    assert result["hours"] == 2.0 and result["total_hours"] == 4.0
+    assert result["cost_none"] == pytest.approx(2 * 0.8 * 0.3)
 
 
 def test_wear_counts_in_every_scenario() -> None:

@@ -548,9 +548,10 @@ Integration die *AC-Ladeleistung der Batterie* und die *Wechselrichter-Ausgangsl
 Stand ein Messwert eine Stunde oder länger still – etwa weil ein Gerät oder das WLAN ausgefallen war
 und Home Assistant den letzten Wert behalten hat –, bleibt diese Zeit in der Bilanz außen vor. Genauso
 Stunden, in denen deine Batterie gar nicht erreichbar war (ihr Ladestand-Sensor meldet nichts): Dort
-hätten auch die nachgerechneten Batterien nichts tun können. Und jede kWh, die eine Batterie abgibt,
-kostet in allen Varianten den *Mindest-Preisvorteil* als Verschleiß – eine Variante, die viel mehr
-umsetzt, steht so nicht besser da, als sie ist.
+hätten auch die nachgerechneten Batterien nichts tun können. Unter dem Ergebnis steht, wie viele Stunden
+verglichen wurden und warum welche fehlen. Und jede kWh, die eine Batterie abgibt, kostet in allen
+Varianten den *Mindest-Preisvorteil* als Verschleiß – eine Variante, die viel mehr umsetzt, steht so
+nicht besser da, als sie ist.
 
 Abgeschlossene Monate rechnet die Integration nur einmal und merkt sie sich; beim Öffnen rechnet sie nur
 den laufenden Monat neu. Ändert sich eine Einstellung, die die Bilanz beeinflusst (Sensoren, Grenzen der
@@ -562,7 +563,8 @@ Darunter steht für jeden Monat, wie viel aus dem Netz und aus PV geladen, entla
 eingespeist wurde und wie viel die Batterie gespart hat. Die Werte kommen aus der Langzeitstatistik
 von Home Assistant, reichen also bis zur Einrichtung der Integration zurück. Die Ersparnis in der
 Tabelle ist dieselbe wie auf den Kacheln; die Bilanz oben rechnet über den Stromzähler und kann davon
-um ein paar Cent abweichen.
+um ein paar Cent abweichen. Fehlen dort viele Stunden, wird der Unterschied größer, denn die Ersparnis in
+der Tabelle zählt die ganze Zeit.
 
 ---
 

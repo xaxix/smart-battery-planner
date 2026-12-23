@@ -2,6 +2,19 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.5.1] – 2026-12-23
+
+### Neu
+- **Die Bilanz zeigt, wie viel Zeit verglichen wurde:** Unter dem Ergebnis steht zum Beispiel „Verglichen: 144
+  von 160 Stunden“ und warum Stunden fehlen, etwa weil deine Batterie nicht erreichbar war oder ein Messwert
+  stillstand. So erkennst du, wie aussagekräftig der Vergleich ist.
+
+### Behoben
+- **Bilanz zu niedrig bei Hybrid-Wechselrichtern:** Meldete ein PV-Sensor nachts durchgehend denselben kleinen
+  Wert, zum Beispiel 3 W, ließ die Bilanz die ganze Nacht weg. Damit fehlte auch das günstige Laden, und die
+  Batterie schien wenig zu sparen oder sogar Geld zu kosten. PV-Sensoren, die bei *Wechselrichter-Ausgangsleistung*
+  und *PV-Erzeugung* eingetragen sind, schließen jetzt keine Zeiten mehr aus.
+
 ## [1.5.0] – 2026-12-23
 
 ### Neu

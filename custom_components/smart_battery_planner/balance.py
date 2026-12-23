@@ -22,7 +22,9 @@ feed-in tariff, credited):
 
 A power sensor whose value stands still (not zero) for an hour or more is
 stuck - typically Home Assistant kept the last value of a device that had gone
-offline. Its periods are left out, so a frozen reading cannot fake costs.
+offline. Its periods are left out, so a frozen reading cannot fake costs. A sensor
+that is both inverter output and PV production cancels out of N: it is not used,
+so a standing value (e.g. 3 W all night) does not cost any periods.
 
 Wear counts in every scenario: each kWh a battery supplies costs the planner's
 minimum price advantage (``cycle_cost``), so a scenario that cycles more does
@@ -76,7 +78,7 @@ from .const import (
 from .planner import BatteryParams
 
 MONTHS = 12
-CACHE_VERSION = 1  # raise when the calculation changes: cached months are recomputed
+CACHE_VERSION = 2  # raise when the calculation changes: cached months are recomputed
 FIVE_MINUTES = 300.0
 HOUR = 3600.0
 # Planner sensors whose monthly change is shown (key -> sensor key of the planner).
@@ -116,6 +118,7 @@ class Month:
     cost_rule: float = 0.0
     wear: float = 0.0  # part of cost_actual
     price_sum: float = 0.0
+    recorded_hours: float = 0.0  # the planner was running (its price was recorded)
     compared_hours: float = 0.0
     offline_hours: float = 0.0  # real battery unreachable: not compared
     sim_end: tuple[float, float] | None = None  # simulated contents after the last step
@@ -323,6 +326,7 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
     rule = month.cost_rule - month.stored_gain("rule", value)
     result |= {
         "hours": round(month.compared_hours, 1),
+        "total_hours": round(max(month.recorded_hours, month.hours), 1),
         "cost_none": round(month.cost_none, 2),
         "cost_simple": round(simple, 2),
         "cost_rule": round(rule, 2),
@@ -366,6 +370,7 @@ class Sources:
     share: float = 1.0
     battery: list[tuple[str, float]] = field(default_factory=list)  # (id, sign), hybrid systems
     reach: list[str] = field(default_factory=list)  # battery SoC sensors: reachable?
+    paired: bool = False  # output sensors that are PV production as well were left out
 
     @property
     def ids(self) -> set[str]:
@@ -385,7 +390,7 @@ class Sources:
     @property
     def comparable(self) -> bool:
         """The battery's own flows are measured, so the demand without it is known."""
-        return bool((self.output and self.charge) or self.battery)
+        return bool(((self.output or self.paired) and self.charge) or self.battery)
 
 
 def sources(options: Mapping[str, Any], price: str, soc: str | None, share: float) -> Sources:
@@ -393,16 +398,19 @@ def sources(options: Mapping[str, Any], price: str, soc: str | None, share: floa
     grid = [(e, 1.0) for e in _entities(options.get(CONF_GRID_POWER))]
     grid += [(e, -1.0) for e in _entities(options.get(CONF_GRID_EXPORT_POWER))]
     battery_sign = -1.0 if options.get(CONF_BATTERY_POWER_CHARGE_POSITIVE) else 1.0
+    output, pv = _entities(options.get(CONF_PV_POWER)), _entities(options.get(CONF_PV_PRODUCTION))
+    both = set(output) & set(pv)
     return Sources(
         grid=grid,
-        output=_entities(options.get(CONF_PV_POWER)),
+        output=[e for e in output if e not in both],
         charge=_entities(options.get(CONF_BATTERY_AC_CHARGE_POWER)),
-        pv=_entities(options.get(CONF_PV_PRODUCTION)),
+        pv=[e for e in pv if e not in both],
         price=price,
         soc=soc,
         share=share,
         battery=[(e, battery_sign) for e in _entities(options.get(CONF_BATTERY_POWER))],
         reach=_entities(options.get(CONF_SOC_ENTITY)) + _entities(options.get(CONF_SOC_FALLBACK)),
+        paired=bool(both),
     )
 
 
@@ -503,18 +511,34 @@ def make_step(start: float, hours: float, values: Mapping[str, float], src: Sour
     return step
 
 
-def build_steps(
+type Period = tuple[float, float, dict[str, float]]  # start, hours, mean per statistic id
+
+
+def periods(
     fine: Mapping[str, Sequence[Mapping[str, Any]]],
     hourly: Mapping[str, Sequence[Mapping[str, Any]]],
     src: Sources,
-) -> list[Step]:
-    """5-minute steps where the recorder still has them, hourly steps before."""
+) -> list[Period]:
+    """5-minute means where the recorder still has them, hourly means before."""
     fine_table = _means(fine, FIVE_MINUTES, src.powers)
     covered = {start - start % HOUR for start in fine_table}
-    steps = [make_step(s, FIVE_MINUTES / HOUR, v, src) for s, v in fine_table.items()]
+    result = [(s, FIVE_MINUTES / HOUR, v) for s, v in fine_table.items()]
     hourly_table = _means(hourly, HOUR, src.powers)
-    steps += [make_step(s, 1.0, v, src) for s, v in hourly_table.items() if s not in covered]
-    return sorted((s for s in steps if s is not None), key=lambda s: s.start)
+    result += [(s, 1.0, v) for s, v in hourly_table.items() if s not in covered]
+    return sorted(result, key=lambda p: p[0])
+
+
+def build_steps(rows: Sequence[Period], src: Sources) -> list[Step]:
+    """The periods that have a price and a grid value."""
+    steps = (make_step(start, hours, values, src) for start, hours, values in rows)
+    return [s for s in steps if s is not None]
+
+
+def note_recorded(months: Mapping[str, Month], rows: Sequence[Period], src: Sources) -> None:
+    """Hours the planner was running, to show how much of them could be compared."""
+    for start, hours, values in rows:
+        if src.price in values and (month := months.get(month_key(start))) is not None:
+            month.recorded_hours += hours
 
 
 def add_sums(
@@ -651,7 +675,9 @@ async def async_balance(
         None,
         {"change"},
     )
-    months = simulate(build_steps(fine, hourly, src), params, resume.contents)
+    rows_in = periods(fine, hourly, src)
+    months = simulate(build_steps(rows_in, src), params, resume.contents)
+    note_recorded(months, rows_in, src)
     results = {m: month_result(month, params) for m, month in months.items()}
     rows = {m: dict(r) for m, r in (resume.rows | results).items()}
     add_sums(rows, changes, sum_ids)
