@@ -8,7 +8,7 @@ from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, section
 
-from .device_helpers import change_device, frontend_initial_data, suggested
+from .device_helpers import change_device, choose_price_sensor, frontend_initial_data, suggested
 
 
 def _visible(result) -> list[str]:
@@ -39,17 +39,15 @@ async def test_setup_with_visible_fields_only(hass: HomeAssistant) -> None:
             "max_discharge_power": 800,
         },
     )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"price_source": "sensor", "price_entity": "sensor.price"}
-    )
-    assert result["step_id"] == "control"  # strategy is configured later in the options
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    result = await choose_price_sensor(hass, hass.config_entries.flow, result)
+    assert result["step_id"] == "system"  # consumption and strategy keep their defaults
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     options = result["options"]
     assert options["min_soc"] == 10 and options["max_soc"] == 100
     assert options["round_trip_efficiency"] == 85
     assert options["soc_estimate"] is True
+    assert options["learning_days"] == 28
     assert "advanced" not in options  # stored flat, as before
 
 

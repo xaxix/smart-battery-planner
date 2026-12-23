@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -204,7 +205,14 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_USE_MEASURED_EFFICIENCY: ADVANCED,
     CONF_SOC_FALLBACK: ADVANCED,
     CONF_SOC_ESTIMATE: ADVANCED,
+    # assistant: only needed if the detection picks the wrong entities
+    CONF_INSTALL_BATTERY: ADVANCED,
+    CONF_INSTALL_INVERTER: ADVANCED,
+    CONF_INSTALL_METER: ADVANCED,
+    CONF_BATTERY_PLUG: ADVANCED,
+    CONF_INVERTER_PLUG: ADVANCED,
     # prices
+    CONF_TIBBER_HOME: ADVANCED,
     CONF_PRICE_MARKUP: ADVANCED,
     CONF_PRICE_VAT: ADVANCED,
     CONF_FEED_IN_PRICE: ADVANCED,
@@ -411,32 +419,45 @@ def battery_schema() -> vol.Schema:
     )
 
 
-def prices_schema() -> vol.Schema:
-    """Price step."""
-    return vol.Schema(
-        {
-            vol.Required(CONF_PRICE_SOURCE, default=PriceSource.TIBBER): SelectSelector(
-                SelectSelectorConfig(
-                    options=[s.value for s in PriceSource],
-                    translation_key="price_source",
-                    mode=SelectSelectorMode.LIST,
-                )
-            ),
-            vol.Optional(CONF_TIBBER_HOME): TextSelector(),
-            vol.Optional(CONF_NORDPOOL_ENTRY): ConfigEntrySelector(
-                ConfigEntrySelectorConfig(integration="nordpool")
-            ),
-            vol.Optional(CONF_PRICE_ENTITY): _entity(["sensor"]),
-            vol.Required(CONF_PRICE_MARKUP, default=DEFAULT_PRICE_MARKUP): _number(
-                -100, 200, 0.01, "ct/kWh"
-            ),
-            vol.Required(CONF_PRICE_VAT, default=DEFAULT_PRICE_VAT): _number(
-                0, 50, 0.1, PERCENTAGE
-            ),
-            vol.Required(CONF_FEED_IN_PRICE, default=DEFAULT_FEED_IN_PRICE): _number(
-                0, 100, 0.01, "ct/kWh"
-            ),
-        }
+def prices_schema(hass: HomeAssistant, data: Mapping[str, Any]) -> vol.Schema:
+    """Price source and the fields that belong to it."""
+    source = data.get(CONF_PRICE_SOURCE, PriceSource.TIBBER)
+    fields: dict[Any, Any] = {
+        vol.Required(CONF_PRICE_SOURCE, default=PriceSource.TIBBER): SelectSelector(
+            SelectSelectorConfig(
+                options=[s.value for s in PriceSource],
+                translation_key="price_source",
+                mode=SelectSelectorMode.LIST,
+            )
+        )
+    }
+    if source == PriceSource.TIBBER:
+        fields[vol.Optional(CONF_TIBBER_HOME)] = TextSelector()
+    elif source == PriceSource.SENSOR:
+        fields[vol.Optional(CONF_PRICE_ENTITY)] = _entity(["sensor"])
+    elif data.get(CONF_NORDPOOL_ENTRY) or len(hass.config_entries.async_entries("nordpool")) > 1:
+        fields[vol.Optional(CONF_NORDPOOL_ENTRY)] = ConfigEntrySelector(
+            ConfigEntrySelectorConfig(integration="nordpool")
+        )
+    # Tibber prices are complete; an amount that is set nevertheless stays visible.
+    if source != PriceSource.TIBBER or data.get(CONF_PRICE_MARKUP) or data.get(CONF_PRICE_VAT):
+        fields[vol.Required(CONF_PRICE_MARKUP, default=DEFAULT_PRICE_MARKUP)] = _number(
+            -100, 200, 0.01, "ct/kWh"
+        )
+        fields[vol.Required(CONF_PRICE_VAT, default=DEFAULT_PRICE_VAT)] = _number(
+            0, 50, 0.1, PERCENTAGE
+        )
+    fields[vol.Required(CONF_FEED_IN_PRICE, default=DEFAULT_FEED_IN_PRICE)] = _number(
+        0, 100, 0.01, "ct/kWh"
+    )
+    return vol.Schema(fields)
+
+
+def prices_changed(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    """Another price source with fields that have not been shown yet."""
+    source = after.get(CONF_PRICE_SOURCE)
+    return source != before.get(CONF_PRICE_SOURCE, PriceSource.TIBBER) and (
+        source != PriceSource.TIBBER
     )
 
 
@@ -636,10 +657,36 @@ def consumption_schema(hass: HomeAssistant, presence_entity: str | None = None) 
     )
 
 
-async def measurement_schema(hass: HomeAssistant, presence_entity: str | None = None) -> vol.Schema:
-    """Last step of the first setup: all sensors, the forecast and the consumption."""
-    system = await system_schema(hass)
-    return system.extend(consumption_schema(hass, presence_entity).schema)
+# Setup: the entities most installations have are visible, all others are collapsed.
+SETUP_SECTIONS: dict[str, str] = {
+    **FIELD_SECTIONS,
+    CONF_CHARGE_POWER_NUMBER: ADVANCED,
+    CONF_CHARGE_ENERGY: ADVANCED,
+    CONF_DISCHARGE_ENERGY: ADVANCED,
+}
+# Fields of a battery with a charger of its own.
+_CHARGER_KEYS = (
+    CONF_CHARGE_SWITCH,
+    CONF_CHARGE_POWER_NUMBER,
+    CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_GRID_CHARGE_ENERGY,
+)
+
+
+async def setup_schema(hass: HomeAssistant, data: Mapping[str, Any]) -> vol.Schema:
+    """Second half of the first setup: sensors and control that fit the kind of battery."""
+    layout = data.get(CONF_LAYOUT, Layout.OTHER)
+    control = control_schema().schema
+    hidden: set[str] = set()
+    if layout == Layout.RECOMMEND_ONLY:
+        hidden = {str(marker) for marker in control}
+    elif layout == Layout.HYBRID:
+        # The inverter charges the battery; what was found nevertheless stays visible.
+        hidden = {key for key in _CHARGER_KEYS if not data.get(key)}
+        if CONF_CHARGE_SWITCH in hidden:
+            hidden |= {CONF_WAKE_PULSE, CONF_WAKE_PULSE_SECONDS}
+    fields = (await system_schema(hass)).schema | control
+    return vol.Schema({k: v for k, v in fields.items() if str(k) not in hidden})
 
 
 def validate_battery(

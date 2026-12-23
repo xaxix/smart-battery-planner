@@ -213,7 +213,7 @@ async def test_away_states_offer_the_helper_states(hass: HomeAssistant) -> None:
     ]
     assert selector.config["multiple"] and selector.config["custom_value"]
     assert cf.away_states_selector(hass, None).config["options"] == []
-    schema = await cf.measurement_schema(hass, "input_select.presence")
+    schema = cf.consumption_schema(hass, "input_select.presence")
     assert CONF_AWAY_STATES in {str(m) for m in schema.schema}
     assert cf.normalize_away_states({CONF_AWAY_STATES: "lange Abwesenheit, Urlaub"}) == {
         CONF_AWAY_STATES: ["lange Abwesenheit", "Urlaub"]

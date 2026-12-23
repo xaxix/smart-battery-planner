@@ -10,6 +10,14 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.core import HomeAssistant
 
 
+async def choose_price_sensor(hass: HomeAssistant, flow, result, entity: str = "sensor.price"):
+    """Price step of setup or options: the source first, then its own fields."""
+    result = await flow.async_configure(result["flow_id"], {"price_source": "sensor"})
+    assert result["errors"] == {"price_entity": "price_entity_required"}
+    data = {"price_source": "sensor", "price_entity": entity}
+    return await flow.async_configure(result["flow_id"], data)
+
+
 async def change_device(hass: HomeAssistant, entry: MockConfigEntry, kind: str, index: int = 0):
     """Dialog of an existing device (created from the options if necessary)."""
     if not devices.of_type(entry, kind):

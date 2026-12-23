@@ -31,27 +31,29 @@ from . import balance, schemas as cf, system_form
 from .const import (
     CONF_APPLIANCE_FOLLOW_UP,
     CONF_PRESENCE_ENTITY,
+    CONF_PRICE_SOURCE,
     DOMAIN,
     SUBENTRY_APPLIANCE,
     Mode,
+    PriceSource,
 )
 from .consumers import evcc_controls_battery
 from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
 from .timeline import Rules, mean_price, plan_blocks
 
-SchemaFn = Callable[[HomeAssistant, ConfigEntry], vol.Schema]
+SchemaFn = Callable[[HomeAssistant, dict[str, Any]], vol.Schema]
 ValidateFn = Callable[[HomeAssistant, dict[str, Any]], dict[str, str]]
 
 
 # Section name (= options flow step id, also used for translations) -> schema, validation.
 SECTIONS: dict[str, tuple[SchemaFn, ValidateFn]] = {
     "consumption": (
-        lambda h, e: cf.consumption_schema(h, e.options.get(CONF_PRESENCE_ENTITY)),
+        lambda h, o: cf.consumption_schema(h, o.get(CONF_PRESENCE_ENTITY)),
         lambda h, d: {},
     ),
-    "prices": (lambda h, e: cf.prices_schema(), cf.validate_prices),
-    "strategy": (lambda h, e: cf.strategy_schema(), cf.validate_strategy),
+    "prices": (cf.prices_schema, cf.validate_prices),
+    "strategy": (lambda h, o: cf.strategy_schema(), cf.validate_strategy),
 }
 # Strategy in the panel: one collapsible block per rule, options inside their block.
 STRATEGY_BLOCKS = {
@@ -186,13 +188,22 @@ def _form(
     }
 
 
+def _group_form(hass: HomeAssistant, name: str, options: dict[str, Any]) -> dict[str, Any]:
+    """Form of a group of settings; the prices depend on their source (``shape``)."""
+    schema = SECTIONS[name][0](hass, options)
+    form = _form(name, f"options.step.{name}", schema, options, GROUP_SECTIONS)
+    if name == "prices":
+        form["shape"] = str(options.get(CONF_PRICE_SOURCE, PriceSource.TIBBER))
+    return form
+
+
 def field_labels(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     """Translation path of every setting, at the device or in the options."""
     labels: dict[str, str] = {}
     for kind, keys in DEVICE_KEYS.items():
         labels |= _labels(f"config_subentries.{kind}.step.reconfigure", keys, system_form.SECTIONS)
     for name, (schema_fn, _validate) in SECTIONS.items():
-        keys = tuple(str(marker) for marker in schema_fn(hass, entry).schema)
+        keys = tuple(str(marker) for marker in schema_fn(hass, dict(entry.options)).schema)
         labels |= _labels(f"options.step.{name}", keys, cf.FIELD_SECTIONS)
     return labels
 
@@ -224,10 +235,7 @@ async def ws_settings(
         connection.send_error(msg["id"], "not_found", "Entry not found")
         return
     options = cf.normalize_away_states(dict(entry.options))
-    groups = [
-        _form(name, f"options.step.{name}", schema_fn(hass, entry), options, GROUP_SECTIONS)
-        for name, (schema_fn, _validate) in SECTIONS.items()
-    ]
+    groups = [_group_form(hass, name, options) for name in SECTIONS]
     devices = [
         await _device_form(hass, entry, sub, system_form.stored_values(sub))
         for kind in system_form.SYSTEM_TYPES
@@ -250,30 +258,45 @@ def _invalid(err: vol.Invalid) -> dict[str, dict[str, str]]:
         vol.Required("type"): f"{DOMAIN}/save",
         vol.Required("entry_id"): str,
         vol.Required("section"): vol.In(list(SECTIONS)),
+        vol.Optional("shape"): vol.In([source.value for source in PriceSource]),
         vol.Required("data"): dict,
     }
 )
 @require_admin
 @callback
 def ws_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """Validate and store one group; the entry reloads with the new settings."""
+    """Validate and store one group; the entry reloads with the new settings.
+
+    Another price source needs other fields: the reply then holds the new form, and
+    ``saved`` tells whether the settings were stored already.
+    """
     if (entry := _entry(hass, msg["entry_id"])) is None:
         connection.send_error(msg["id"], "not_found", "Entry not found")
         return
     schema_fn, validate = SECTIONS[msg["section"]]
-    schema = schema_fn(hass, entry)
+    shown = dict(entry.options)
+    if "shape" in msg:
+        shown[CONF_PRICE_SOURCE] = msg["shape"]
+    schema = schema_fn(hass, shown)
     try:
         values = _parse(schema, GROUP_SECTIONS, msg["data"])
     except vol.Invalid as err:
         connection.send_result(msg["id"], _invalid(err))
         return
-    options = cf.merged_options(schema, dict(entry.options), values)
+    options = cf.merged_options(schema, shown, values)
+    result: dict[str, Any] = {"errors": {}}
+    if msg["section"] == "prices":
+        result["form"] = _group_form(hass, "prices", options)
+        result["saved"] = not cf.prices_changed(shown, options)
+        if not result["saved"] and "price_source" not in validate(hass, options):
+            connection.send_result(msg["id"], result)
+            return
     if errors := validate(hass, cf.schema_defaults(schema) | options):
         connection.send_result(msg["id"], {"errors": errors})
         return
     hass.config_entries.async_update_entry(entry, options=options)
     hass.config_entries.async_schedule_reload(entry.entry_id)
-    connection.send_result(msg["id"], {"errors": {}})
+    connection.send_result(msg["id"], result)
 
 
 @websocket_command(

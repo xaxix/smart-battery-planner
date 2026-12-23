@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
+from .device_helpers import choose_price_sensor
 from .test_init import _flat_tibber
 
 BASE = {
@@ -126,10 +127,8 @@ async def test_second_instance_flow(hass: HomeAssistant) -> None:
         },
     )
     hass.states.async_set("sensor.price", "0.3", {"unit_of_measurement": "EUR/kWh"})
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"price_source": "sensor", "price_entity": "sensor.price"}
-    )
-    assert result["step_id"] == "control"
+    result = await choose_price_sensor(hass, hass.config_entries.flow, result)
+    assert result["step_id"] == "system"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"charge_switch": "switch.plug_a"}
     )

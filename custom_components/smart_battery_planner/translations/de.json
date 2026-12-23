@@ -3,27 +3,37 @@
     "step": {
       "installation": {
         "title": "Deine Anlage",
-        "description": "Ein paar Fragen zu deiner Anlage – danach sind die folgenden Schritte passend vorbelegt. Alles ist optional; unbekannte Angaben einfach leer lassen.",
+        "description": "Wähle, wie deine Batterie angeschlossen ist. Passende Sensoren und Schalter sucht die Integration dann selbst.",
         "data": {
-          "layout": "Wie ist die Batterie angeschlossen?",
-          "installation_battery": "Integration der Batterie",
-          "installation_inverter": "Integration des Wechselrichters",
-          "installation_meter": "Integration des Stromzählers",
-          "battery_plug_device": "Mess-Steckdose vor der Batterie",
-          "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
+          "layout": "Wie ist die Batterie angeschlossen?"
         },
         "data_description": {
-          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter.",
-          "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
-          "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
-          "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
-          "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
-          "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweiterte Einstellungen",
+            "description": "Nur nötig, wenn im nächsten Schritt die falschen Sensoren vorgeschlagen werden.",
+            "data": {
+              "installation_battery": "Integration der Batterie",
+              "installation_inverter": "Integration des Wechselrichters",
+              "installation_meter": "Integration des Stromzählers",
+              "battery_plug_device": "Mess-Steckdose vor der Batterie",
+              "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
+            },
+            "data_description": {
+              "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+              "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
+              "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
+              "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
+              "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+            }
+          }
         }
       },
       "user": {
         "title": "Batterie",
-        "description": "Funktioniert mit jeder Batterie, jedem Zähler und jedem Preisanbieter. In deiner Installation erkannt: **{detected}**. Passende Entitäten sind in allen Schritten vorausgefüllt – bitte prüfen. Selten benötigte Einstellungen findest du unter „Erweiterte Einstellungen“, die Strategie (Preisschwellen, netzdienliches Laden) später im Menü der Optionen.",
+        "description": "In deiner Installation erkannt: **{detected}**. Passende Werte sind schon eingetragen, bitte prüfe sie.",
         "data": {
           "name": "Name",
           "soc_entity": "Batterie-Ladestand",
@@ -56,7 +66,7 @@
               "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
               "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
               "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
-              "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Benötigt die Sensoren im Schritt „Messung & Prognose“."
+              "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Dafür braucht es die AC-Ladeleistung der Batterie oder die Ausgangsleistung des Wechselrichters."
             }
           }
         }
@@ -66,13 +76,11 @@
         "description": "Mit den Preisen wird günstiges Laden und Entladen zu teuren Zeiten geplant.",
         "data": {
           "price_source": "Preisquelle",
-          "tibber_home": "Tibber-Zuhause (optional)",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
           "price_entity": "Preis-Sensor"
         },
         "data_description": {
           "price_source": "Woher die dynamischen Strompreise kommen.",
-          "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
           "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
           "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
         },
@@ -81,11 +89,13 @@
             "name": "Erweiterte Einstellungen",
             "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
             "data": {
+              "tibber_home": "Tibber-Zuhause (optional)",
               "price_markup": "Zusatzkosten (netto)",
               "price_vat": "Mehrwertsteuer",
               "feed_in_price": "Einspeisevergütung"
             },
             "data_description": {
+              "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
               "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
               "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
               "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
@@ -93,26 +103,43 @@
           }
         }
       },
-      "control": {
-        "title": "Batterie-Steuerung",
-        "description": "Entitäten, die der Planer schaltet – herstellerunabhängig (Schalter, Zahlenwerte, Helfer). Leer lassen für reine Empfehlungen (Binärsensoren in eigenen Automationen nutzen). Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
+      "system": {
+        "title": "Messung & Steuerung",
+        "description": "Das wurde in deiner Installation gefunden. Bitte prüfe es und ergänze, was fehlt. Alles ist optional und lässt sich später am jeweiligen Gerät ändern.",
         "data": {
+          "grid_power_entity": "Netzleistung",
+          "pv_power_entity": "Wechselrichter-Ausgangsleistung",
+          "pv_production_entity": "PV-Erzeugung",
+          "pv_forecast_entry": "PV-Prognose",
           "charge_switch": "Schalter Netzladen",
-          "charge_power_number": "Ladeleistung Netzladen",
           "mode_select": "Modus-Auswahl (optional)",
           "discharge_power_number": "Entladeleistung"
         },
         "data_description": {
+          "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
+          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
+          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
+          "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden.",
           "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
-          "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
           "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Im nächsten Schritt ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (Schritt „Messung & Prognose“)."
+          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist."
         },
         "sections": {
           "advanced": {
             "name": "Erweiterte Einstellungen",
             "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
             "data": {
+              "charge_energy_entity": "Batterie geladene Energie",
+              "discharge_energy_entity": "Batterie entladene Energie",
+              "grid_export_power_entity": "Einspeiseleistung (optional)",
+              "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
+              "battery_power_entity": "Batterieleistung (Hybrid-Wechselrichter)",
+              "battery_power_charge_positive": "Batterieleistung negativ beim Entladen",
+              "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
+              "pv_forecast_factor": "Faktor PV-Prognose",
+              "pv_forecast_learning": "PV-Prognose automatisch anpassen",
+              "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag",
+              "charge_power_number": "Ladeleistung Netzladen",
               "discharge_switch": "Schalter Entladen",
               "discharge_mode": "Art der Entladeleistung",
               "discharge_fixed_power": "Feste Entladeleistung",
@@ -121,6 +148,17 @@
               "wake_pulse_seconds": "Dauer des Weck-Impulses"
             },
             "data_description": {
+              "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
+              "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
+              "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
+              "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
+              "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
+              "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
+              "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
+              "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
+              "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
+              "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen.",
+              "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
               "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
               "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
               "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
@@ -146,66 +184,6 @@
           "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
           "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
         }
-      },
-      "measurement": {
-        "title": "Messung & Prognose",
-        "description": "Optionale Sensoren für Verbrauchslernen, PV-Prognose, Ersparnis und Wirkungsgrad. Vorausgefüllte Werte wurden automatisch erkannt – bitte prüfen.",
-        "data": {
-          "grid_power_entity": "Netzleistung",
-          "pv_power_entity": "Wechselrichter-Ausgangsleistung",
-          "charge_energy_entity": "Batterie geladene Energie",
-          "discharge_energy_entity": "Batterie entladene Energie",
-          "pv_production_entity": "PV-Erzeugung",
-          "pv_forecast_entry": "PV-Prognose",
-          "presence_entity": "Anwesenheit (optional)"
-        },
-        "data_description": {
-          "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
-          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
-          "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
-          "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
-          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
-          "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden.",
-          "presence_entity": "Entität, die eine lange Abwesenheit (z. B. Urlaub) anzeigt. Dann plant die Integration mit der Grundlast statt mit dem gelernten Verbrauch und lässt diese Zeit beim Lernen weg. Kurze Abwesenheiten ändern nichts. Geeignet: ein Helfer mit Zuständen wie „Anwesend / kurze Abwesenheit / lange Abwesenheit“, Personen, Personengruppen, die Zone Home oder ein Schalter „Urlaub“."
-        },
-        "sections": {
-          "advanced": {
-            "name": "Erweiterte Einstellungen",
-            "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
-            "data": {
-              "grid_export_power_entity": "Einspeiseleistung (optional)",
-              "battery_ac_charge_power_entity": "AC-Ladeleistung der Batterie",
-              "battery_power_entity": "Batterieleistung (Hybrid-Wechselrichter)",
-              "battery_power_charge_positive": "Batterieleistung negativ beim Entladen",
-              "grid_charge_energy_entity": "Aus dem Netz geladene Energie (optional)",
-              "pv_forecast_factor": "Faktor PV-Prognose",
-              "base_load": "Grundlast (Rückfallwert)",
-              "load_share": "Anteil am Hausverbrauch",
-              "learning_days": "Lernzeitraum",
-              "pv_forecast_learning": "PV-Prognose automatisch anpassen",
-              "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag",
-              "away_states": "Zustände für lange Abwesenheit",
-              "away_min_hours": "Mindestdauer der Abwesenheit",
-              "return_entity": "Rückkehr (optional)"
-            },
-            "data_description": {
-              "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
-              "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
-              "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
-              "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
-              "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
-              "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
-              "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
-              "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
-              "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage.",
-              "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
-              "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen.",
-              "away_states": "Nur diese Zustände der Anwesenheit gelten als lange Abwesenheit – dann sofort, ohne Mindestdauer. Zur Auswahl stehen die Zustände des Anwesenheits-Helfers (sobald er gespeichert ist); eigene Werte lassen sich eintippen. Beispiel: lange Abwesenheit. Leer lassen bei Personen, Zone oder Schalter.",
-              "away_min_hours": "Ohne eigene Zustände: So lange muss niemand zu Hause sein (bzw. der Schalter an), bevor mit der Grundlast geplant wird. Beispiel: 24 h.",
-              "return_entity": "Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr. Bis dahin plant die Integration mit der Grundlast, ab dann wieder mit dem gelernten Verbrauch – so ist die Batterie bei der Rückkehr günstig vorgeladen. Ohne Helfer gilt die Abwesenheit, bis sich die Anwesenheit ändert."
-            }
-          }
-        }
       }
     },
     "error": {
@@ -220,13 +198,14 @@
       "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
-      "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht eine Entladeleistungs-Entität (Schritt „Batterie-Steuerung“).",
+      "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht die Entladeleistung am Wechselrichter.",
       "grid_friendly_needs_forecast": "Netzdienliches PV-Laden braucht eine PV-Prognose.",
       "unit_power": "Erwartete Einheit: W oder kW.",
       "unit_energy": "Erwartete Einheit: kWh oder Wh (Energiezähler).",
       "unit_watt": "Erwartete Einheit: W.",
       "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh).",
-      "wake_needs_switch": "Zum Aufwecken braucht es einen Schalter Netzladen (z. B. eine smarte Steckdose vor der Batterie)."
+      "wake_needs_switch": "Zum Aufwecken braucht es einen Schalter Netzladen (z. B. eine smarte Steckdose vor der Batterie).",
+      "fields_changed": "Bitte prüfe das Formular noch einmal: Zu deiner Auswahl passen andere Felder."
     },
     "abort": {
       "already_configured": "Diese Batterie ist bereits eingerichtet."
@@ -249,20 +228,30 @@
         "title": "Deine Anlage",
         "description": "Beantworte die Fragen und die Integration erkennt die Entitäten erneut. Erkannte Werte ersetzen die bisherigen. Wähle danach **Speichern** und prüfe Batterie, Wechselrichter, PV-Anlage und Stromzähler.",
         "data": {
-          "layout": "Wie ist die Batterie angeschlossen?",
-          "installation_battery": "Integration der Batterie",
-          "installation_inverter": "Integration des Wechselrichters",
-          "installation_meter": "Integration des Stromzählers",
-          "battery_plug_device": "Mess-Steckdose vor der Batterie",
-          "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
+          "layout": "Wie ist die Batterie angeschlossen?"
         },
         "data_description": {
-          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter.",
-          "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
-          "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
-          "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
-          "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
-          "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweiterte Einstellungen",
+            "description": "Nur nötig, wenn im nächsten Schritt die falschen Sensoren vorgeschlagen werden.",
+            "data": {
+              "installation_battery": "Integration der Batterie",
+              "installation_inverter": "Integration des Wechselrichters",
+              "installation_meter": "Integration des Stromzählers",
+              "battery_plug_device": "Mess-Steckdose vor der Batterie",
+              "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
+            },
+            "data_description": {
+              "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+              "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
+              "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
+              "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
+              "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+            }
+          }
         }
       },
       "consumption": {
@@ -302,13 +291,11 @@
         "description": "Mit den Preisen wird günstiges Laden und Entladen zu teuren Zeiten geplant.",
         "data": {
           "price_source": "Preisquelle",
-          "tibber_home": "Tibber-Zuhause (optional)",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
           "price_entity": "Preis-Sensor"
         },
         "data_description": {
           "price_source": "Woher die dynamischen Strompreise kommen.",
-          "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
           "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
           "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
         },
@@ -317,11 +304,13 @@
             "name": "Erweiterte Einstellungen",
             "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
             "data": {
+              "tibber_home": "Tibber-Zuhause (optional)",
               "price_markup": "Zusatzkosten (netto)",
               "price_vat": "Mehrwertsteuer",
               "feed_in_price": "Einspeisevergütung"
             },
             "data_description": {
+              "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
               "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
               "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
               "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
@@ -395,7 +384,8 @@
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
-      "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh)."
+      "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh).",
+      "fields_changed": "Bitte prüfe das Formular noch einmal: Zu deiner Auswahl passen andere Felder."
     }
   },
   "selector": {

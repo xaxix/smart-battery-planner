@@ -10,6 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.smart_battery_planner import devices, sources
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.devices import flatten, of_type
+from custom_components.smart_battery_planner.sensor import _live_devices
 from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant
@@ -219,6 +220,10 @@ async def test_several_inverters_and_pv_systems(hass: HomeAssistant) -> None:
     assert entry.options["pv_production_entity"] == ["sensor.pv1", "sensor.pv2", "sensor.pv3"]
     assert [s["pv_forecast_factor"] for s in entry.options["pv_systems"]] == [0.8, 1.2]
     assert entry.runtime_data.pv_correction.manual_factor == 1.0
+    # The energy flow card can show each of them.
+    rows = [d for d in _live_devices(entry.runtime_data) if d["kind"] == "pv"]
+    assert [d["power"] for d in rows] == [["sensor.pv1", "sensor.pv2"], ["sensor.pv3"]]
+    assert len(_live_devices(entry.runtime_data)) == 4  # and both inverters
 
     # An older version adds a sensor and drops another: the further devices keep theirs.
     sensors = ["sensor.pv1", "sensor.pv3", "sensor.pv4"]

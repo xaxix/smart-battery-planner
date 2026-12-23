@@ -23,6 +23,7 @@ from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_CHARGE_POSITIVE,
+    CONF_CONSUMER_POWER,
     CONF_FEED_IN_PRICE,
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
@@ -33,9 +34,13 @@ from .const import (
     DEFAULT_FEED_IN_PRICE,
     DEFAULT_MIN_SOC,
     DOMAIN,
+    SUBENTRY_APPLIANCE,
+    SUBENTRY_INVERTER,
+    SUBENTRY_PV,
     Action,
 )
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
+from .devices import of_type
 from .entity import ApplianceEntity, SmartBatteryEntity
 from .planner import ApplianceRun, PlannedSlot
 from .pv_learning import MIN_DAYS
@@ -177,7 +182,36 @@ def _live_entities(c: SmartBatteryCoordinator) -> dict[str, Any]:
         "battery_sign": -1 if opts.get(CONF_BATTERY_POWER_CHARGE_POSITIVE) else 1,
         "price": _own_entity_id(c, "current_price"),
         "savings": _own_entity_id(c, "savings_today"),
+        "devices": _live_devices(c),
     }
+
+
+def _live_devices(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
+    """The single devices behind the sums, large consumers and running appliances."""
+    rows: list[dict[str, Any]] = []
+    for kind, key in ((SUBENTRY_PV, CONF_PV_PRODUCTION), (SUBENTRY_INVERTER, CONF_PV_POWER)):
+        devices = [(sub.title, sub.data.get(key)) for sub in of_type(c.config_entry, kind)]
+        if len(devices) > 1:  # a single one is shown by the diagram already
+            rows += [
+                {"kind": kind, "name": name, "power": _entity_list(entities)}
+                for name, entities in devices
+                if entities
+            ]
+    rows += [
+        {
+            "kind": consumer.kind.value,
+            "name": consumer.name,
+            "power": [consumer.config[CONF_CONSUMER_POWER]],
+        }
+        for consumer in c.consumers.consumers.values()
+    ]
+    now = dt_util.utcnow()
+    for appliance in c.appliances.appliances.values():
+        if appliance.current is not None and (run := appliance.run(now)) is not None:
+            rows.append(
+                {"kind": SUBENTRY_APPLIANCE, "name": appliance.name, "end": run.end.timestamp()}
+            )
+    return rows
 
 
 def _own_entity_id(c: SmartBatteryCoordinator, key: str) -> str | None:

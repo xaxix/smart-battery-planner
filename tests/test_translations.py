@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.smart_battery_planner import schemas as cf, system_form
 from custom_components.smart_battery_planner.actions import SCHEMA as ACTION_SCHEMA
 from custom_components.smart_battery_planner.appliance_flow import details_schema, device_schema
-from custom_components.smart_battery_planner.const import Action, Mode
+from custom_components.smart_battery_planner.const import Action, Mode, PriceSource
 from custom_components.smart_battery_planner.devices import REQUIRED
 from custom_components.smart_battery_planner.sensor import SENSORS
 from custom_components.smart_battery_planner.system_flow import (
@@ -30,19 +30,25 @@ def _load(lang: str) -> dict:
 
 async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
     MockConfigEntry(domain="forecast_solar", title="PV").add_to_hass(hass)
-    measurement = await cf.measurement_schema(hass)
+    for title in ("A", "B"):
+        MockConfigEntry(domain="nordpool", title=title).add_to_hass(hass)
+    prices = cf.vol.Schema({})
+    for source in PriceSource:
+        prices = prices.extend(cf.prices_schema(hass, {"price_source": source}).schema)
     battery = cf.battery_schema()
     user = battery.extend({cf.vol.Required(CONF_NAME): str})
     shared = {
         "installation": await cf.installation_schema(hass),
-        "prices": cf.prices_schema(),
-        "control": cf.control_schema(),
-        "control_select": cf.control_select_schema(["Mode A", "Mode B"]),
-        "measurement": measurement,
+        "prices": prices,
     }
     # The strategy is configured in the options menu only.
     return {
-        "config": {"user": user, **shared},
+        "config": {
+            "user": user,
+            **shared,
+            "system": await cf.setup_schema(hass, {}),
+            "control_select": cf.control_select_schema(["Mode A", "Mode B"]),
+        },
         "options": {
             "installation": shared["installation"],
             "consumption": cf.consumption_schema(hass),
@@ -55,7 +61,8 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
 def _step_fields(schema, step: dict, where: str, missing: list[str]) -> list[tuple]:
     """Flatten a step schema into (marker, validator, translation place, key prefix)."""
     fields = []
-    for marker, validator in cf.sectioned(schema).schema.items():
+    sections = cf.SETUP_SECTIONS if where.endswith(".system") else cf.FIELD_SECTIONS
+    for marker, validator in cf.sectioned(schema, sections).schema.items():
         if not isinstance(validator, cf.section):
             fields.append((marker, validator, step, ""))
             continue

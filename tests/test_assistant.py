@@ -1,13 +1,16 @@
 """Setup assistant: questions about the installation narrow and pre-fill the detection."""
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.detect import Installation, async_detect
 from custom_components.smart_battery_planner.planner import extend_blocks
+from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
+from .device_helpers import frontend_initial_data, suggested
 from .test_detect import _add, _device
 
 
@@ -133,8 +136,10 @@ async def test_assistant_is_first_step_and_stored(hass: HomeAssistant) -> None:
         result["flow_id"],
         {
             "layout": "portable",
-            "installation_battery": "zendure_ha",
-            "battery_plug_device": ids["plug_bat"],
+            "advanced": {
+                "installation_battery": "zendure_ha",
+                "battery_plug_device": ids["plug_bat"],
+            },
         },
     )
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "user"
@@ -165,7 +170,8 @@ async def test_assistant_in_options_applies_detection_after_save(hass: HomeAssis
     )
     assert result["step_id"] == "installation"
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"layout": "portable", "battery_plug_device": ids["plug_bat"]}
+        result["flow_id"],
+        {"layout": "portable", "advanced": {"battery_plug_device": ids["plug_bat"]}},
     )
     assert result["type"] is FlowResultType.MENU
     result = await hass.config_entries.options.async_configure(
@@ -174,3 +180,58 @@ async def test_assistant_in_options_applies_detection_after_save(hass: HomeAssis
     assert entry.options["layout"] == "portable"
     assert entry.options["charge_switch"] == ids["plug_switch"]
     assert entry.options["battery_ac_charge_power_entity"] == [ids["plug_power"]]
+
+
+async def _to_system_step(hass: HomeAssistant, layout: str):
+    """First setup with Tibber up to measuring and control."""
+    MockConfigEntry(domain="tibber").add_to_hass(hass)
+    flow = hass.config_entries.flow
+    result = await flow.async_init(DOMAIN, context={"source": "user"})
+    assert [str(k) for k in result["data_schema"].schema] == ["layout", "advanced"]
+    result = await flow.async_configure(result["flow_id"], {"layout": layout})
+    battery = {"name": "x", "capacity_kwh": 2, "max_charge_power": 800, "max_discharge_power": 800}
+    soc = suggested(result)["soc_entity"] or "sensor.soc"
+    result = await flow.async_configure(result["flow_id"], {**battery, "soc_entity": soc})
+    # Tibber is preselected and asks for nothing else.
+    assert [str(k) for k in result["data_schema"].schema] == ["price_source", "advanced"]
+    result = await flow.async_configure(result["flow_id"], {"price_source": "tibber"})
+    assert result["step_id"] == "system"
+    return result
+
+
+async def test_setup_creates_the_devices(hass: HomeAssistant) -> None:
+    """Accepting what was detected is enough; the devices follow from it."""
+    ids = _setup_two_batteries(hass)
+    result = await _to_system_step(hass, "portable")
+    shown = frontend_initial_data(serialize(result["data_schema"]))
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], shown)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+    await hass.async_block_till_done()
+    assert {sub.subentry_type for sub in entry.subentries.values()} == {
+        "battery",
+        "inverter",
+        "meter",
+    }
+    assert entry.options["grid_power_entity"] == ids["grid"]
+    assert entry.options["discharge_power_number"] == ids["load_power"]
+
+
+@pytest.mark.parametrize(
+    ("layout", "visible"),
+    [
+        ("recommend_only", set()),
+        ("hybrid", {"mode_select", "discharge_power_number"}),
+        ("other", {"charge_switch", "mode_select", "discharge_power_number"}),
+    ],
+)
+async def test_setup_only_asks_what_fits(hass: HomeAssistant, layout: str, visible: set) -> None:
+    """The kind of battery decides which control fields are shown."""
+    hass.states.async_set("sensor.soc", "50", {"unit_of_measurement": "%"})
+    result = await _to_system_step(hass, layout)
+    sensors = {"grid_power_entity", "pv_power_entity", "pv_production_entity"}
+    fields = {str(key) for key in result["data_schema"].schema}
+    assert fields == sensors | visible | {"advanced"}
+    assert ("wake_pulse" in suggested(result)) is (layout == "other")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY

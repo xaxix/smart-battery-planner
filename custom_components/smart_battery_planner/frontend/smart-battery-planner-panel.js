@@ -1220,10 +1220,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       if (this._showErrors(errors, result.errors, `config_subentries.${device.kind}.error`)) return;
       if (result.form) {
         // The answers need other fields: nothing is saved yet.
-        Object.assign(device, result.form, { title: device.title });
-        this._formData[device.name] = device.data;
-        form.schema = device.schema;
-        form.data = device.data;
+        this._useForm(device, form, { ...result.form, title: device.title });
         errors.textContent = t.system.changed;
         return;
       }
@@ -1798,8 +1795,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const card = document.createElement("div");
     card.className = "section";
     card.innerHTML = `<h2>${esc(title)}</h2>${description ? `<div class="desc">${esc(description)}</div>` : ""}${this._formHtml()}`;
-    this._bindForm(section, card.querySelector(".form"));
-    card.querySelector("button").addEventListener("click", () => this._save(section, card));
+    const form = this._bindForm(section, card.querySelector(".form"));
+    card.querySelector("button").addEventListener("click", () => this._save(section, card, form));
     return card;
   }
 
@@ -1824,6 +1821,14 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return form;
   }
 
+  // Other fields for the same section or device.
+  _useForm(section, form, next) {
+    Object.assign(section, next);
+    this._formData[section.name] = section.data;
+    form.schema = section.schema;
+    form.data = section.data;
+  }
+
   _showErrors(holder, errors, path) {
     const codes = Object.entries(errors || {});
     holder.innerHTML = codes
@@ -1842,7 +1847,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return (base && this._localize(`${base}.${kind}.${schema.name}`)) || (kind === "data" ? schema.name : "");
   }
 
-  async _save(section, card) {
+  async _save(section, card, form) {
     const t = this._t;
     const status = card.querySelector(".status");
     const errors = card.querySelector(".errors");
@@ -1852,10 +1857,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       type: `${DOMAIN}/save`,
       entry_id: this._entryId,
       section: section.name,
+      ...(section.shape ? { shape: section.shape } : {}),
       data: this._formData[section.name],
     });
     status.textContent = "";
     if (this._showErrors(errors, result.errors, "options.error")) return;
+    if (result.form) {
+      this._useForm(section, form, result.form);
+      if (!result.saved) {
+        errors.textContent = t.system.changed;
+        return;
+      }
+    }
     status.textContent = t.saved;
     this._sections = null; // reload values (e.g. mode option mapping) on next visit
   }

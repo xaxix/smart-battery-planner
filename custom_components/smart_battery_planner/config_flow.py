@@ -27,6 +27,7 @@ from .const import (
     CONF_DISCHARGE_POWER_NUMBER,
     CONF_MODE_SELECT,
     CONF_PRESENCE_ENTITY,
+    CONF_PRICE_SOURCE,
     CONF_SOC_ENTITY,
     DEFAULT_NAME,
     DOMAIN,
@@ -36,6 +37,7 @@ from .const import (
     SUBENTRY_INVERTER,
     SUBENTRY_METER,
     SUBENTRY_PV,
+    PriceSource,
 )
 from .consumer_flow import ConsumerFlow
 from .detect import Installation, async_detect
@@ -46,19 +48,20 @@ from .schemas import (
     OPTIONAL_ENTITY_KEYS,
     SECTION_KEYS,
     SELECT_OPTION_KEYS,
+    SETUP_SECTIONS,
     battery_schema,
     consumption_schema,
-    control_schema,
     control_select_schema,
     entities_of_other_entries,
     flatten,
     installation_from,
     installation_schema,
-    measurement_schema,
     normalize_away_states,
+    prices_changed,
     prices_schema,
     schema_defaults,
     sectioned,
+    setup_schema,
     strategy_schema,
     suggest_select_mapping,
     validate_battery,
@@ -87,13 +90,18 @@ class _FlowMixin:
             elif key in OPTIONAL_ENTITY_KEYS:
                 self._data.pop(key, None)
 
-    def _flat_input(self, schema: vol.Schema, user_input: dict[str, Any]) -> dict[str, Any]:
+    def _flat_input(
+        self,
+        schema: vol.Schema,
+        user_input: dict[str, Any],
+        sections: dict[str, str] = FIELD_SECTIONS,
+    ) -> dict[str, Any]:
         """Flatten the sections; a section that was not submitted keeps its values."""
         flat = flatten(user_input)
         fallback = schema_defaults(schema) | self._data
         for marker in schema.schema:
             key = str(marker)
-            name = FIELD_SECTIONS.get(key)
+            name = sections.get(key)
             if name and name not in user_input and key not in flat and key in fallback:
                 flat[key] = fallback[key]
         return flat
@@ -104,13 +112,14 @@ class _FlowMixin:
         schema: vol.Schema,
         errors: dict[str, str] | None = None,
         placeholders: dict[str, str] | None = None,
+        sections: dict[str, str] = FIELD_SECTIONS,
     ) -> ConfigFlowResult:
         errors = dict(errors or {})
         suggestions = schema_defaults(schema) | self._data
-        schema = sectioned(schema)
+        schema = sectioned(schema, sections)
         for name in SECTION_KEYS:
             suggestions[name] = {
-                key: value for key, value in suggestions.items() if FIELD_SECTIONS.get(key) == name
+                key: value for key, value in suggestions.items() if sections.get(key) == name
             }
         visible = {str(marker) for marker in schema.schema if str(marker) not in SECTION_KEYS}
         for key in [k for k in errors if k != "base" and k not in visible]:
@@ -137,6 +146,7 @@ class _FlowMixin:
         schema = await installation_schema(self.hass)
         if user_input is None:
             return self._form("installation", schema)
+        user_input = self._flat_input(schema, user_input)
         for key in INSTALLATION_KEYS:
             if user_input.get(key):
                 self._data[key] = user_input[key]
@@ -148,12 +158,17 @@ class _FlowMixin:
         """Price source."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = self._flat_input(prices_schema(), user_input)
-            errors = validate_prices(self.hass, user_input)
-            self._merge(prices_schema(), user_input)
+            before = dict(self._data)
+            schema = prices_schema(self.hass, before)
+            user_input = self._flat_input(schema, user_input)
+            errors = validate_prices(self.hass, before | user_input)
+            self._merge(schema, user_input)
+            if not errors and prices_changed(before, self._data):
+                # Show the fields of the new source before going on.
+                errors = {"base": "fields_changed"}
             if not errors:
                 return await self._async_next("prices")
-        return self._form("prices", prices_schema(), errors)
+        return self._form("prices", prices_schema(self.hass, self._data), errors)
 
     async def async_step_strategy(
         self, user_input: dict[str, Any] | None = None
@@ -167,64 +182,6 @@ class _FlowMixin:
             if not errors:
                 return await self._async_next("strategy")
         return self._form("strategy", strategy_schema(), errors)
-
-    async def async_step_control(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Control entities."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            user_input = self._flat_input(control_schema(), user_input)
-            errors = validate_control(self.hass, user_input, self._own_entry_id)
-            self._merge(control_schema(), user_input)
-            if not errors:
-                if self._data.get(CONF_MODE_SELECT):
-                    return await self.async_step_control_select()
-                for key in SELECT_OPTION_KEYS:
-                    self._data.pop(key, None)
-                return await self._async_next("control")
-        return self._form("control", control_schema(), errors)
-
-    async def async_step_control_select(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Assign options of the mode select to the planned actions."""
-        entity_id = self._data[CONF_MODE_SELECT]
-        state = self.hass.states.get(entity_id)
-        options = list(state.attributes.get("options", [])) if state else []
-        schema = control_select_schema(options)
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            if not any(user_input.get(key) for key in SELECT_OPTION_KEYS):
-                errors["base"] = "select_mapping_required"
-            else:
-                self._merge(schema, user_input)
-                return await self._async_next("control")
-        elif not any(self._data.get(key) for key in SELECT_OPTION_KEYS):
-            self._data.update(
-                suggest_select_mapping(options, bool(self._data.get(CONF_DISCHARGE_POWER_NUMBER)))
-            )
-        return self._form(
-            "control_select",
-            schema,
-            errors,
-            {"entity": state.name if state else entity_id, "options": ", ".join(options) or "–"},
-        )
-
-    async def async_step_measurement(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Measurement and forecast entities."""
-        self._data = normalize_away_states(self._data)
-        schema = await measurement_schema(self.hass, self._data.get(CONF_PRESENCE_ENTITY))
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            user_input = self._flat_input(schema, user_input)
-            errors = validate_measurement(self.hass, user_input, self._data)
-            self._merge(schema, user_input)
-            if not errors:
-                return await self._async_next("measurement")
-        return self._form("measurement", schema, errors)
 
 
 class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
@@ -276,6 +233,7 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
                 exclude=entities_of_other_entries(self.hass, EXCLUSIVE_KEYS, None),
                 installation=self._installation,
             )
+            self._data.setdefault(CONF_PRICE_SOURCE, PriceSource.SENSOR.value)
             self._data.update(detection.suggestions)
             self._detected = detection.summary("–")
         errors: dict[str, str] = {}
@@ -295,13 +253,58 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
         return await self.async_step_user()
 
     async def _async_next(self, done_step: str) -> ConfigFlowResult:
-        # The strategy starts with defaults; it is changed later in the options menu.
-        if done_step in ("prices", "strategy"):
-            return await self.async_step_control()
-        if done_step == "control":
-            return await self.async_step_measurement()
+        # Consumption and strategy start with defaults; they are changed later.
+        return await self.async_step_system()
+
+    async def async_step_system(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Measuring and control: what was detected, to check."""
+        schema = await setup_schema(self.hass, self._data)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input = self._flat_input(schema, user_input, SETUP_SECTIONS)
+            errors = validate_control(self.hass, user_input) | validate_measurement(
+                self.hass, user_input, self._data
+            )
+            self._merge(schema, user_input)
+            if not errors:
+                if self._data.get(CONF_MODE_SELECT):
+                    return await self.async_step_control_select()
+                for key in SELECT_OPTION_KEYS:
+                    self._data.pop(key, None)
+                return self._async_finish()
+        return self._form("system", schema, errors, sections=SETUP_SECTIONS)
+
+    async def async_step_control_select(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Assign options of the mode select to the planned actions."""
+        entity_id = self._data[CONF_MODE_SELECT]
+        state = self.hass.states.get(entity_id)
+        options = list(state.attributes.get("options", [])) if state else []
+        schema = control_select_schema(options)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not any(user_input.get(key) for key in SELECT_OPTION_KEYS):
+                errors["base"] = "select_mapping_required"
+            else:
+                self._merge(schema, user_input)
+                return self._async_finish()
+        elif not any(self._data.get(key) for key in SELECT_OPTION_KEYS):
+            self._data.update(
+                suggest_select_mapping(options, bool(self._data.get(CONF_DISCHARGE_POWER_NUMBER)))
+            )
+        return self._form(
+            "control_select",
+            schema,
+            errors,
+            {"entity": state.name if state else entity_id, "options": ", ".join(options) or "–"},
+        )
+
+    def _async_finish(self) -> ConfigFlowResult:
+        """Create the entry; its devices follow from the options."""
         name = self._data.pop(CONF_NAME, DEFAULT_NAME)
-        return self.async_create_entry(title=name, data={}, options=self._data)
+        options = schema_defaults(consumption_schema(self.hass)) | self._data
+        return self.async_create_entry(title=name, data={}, options=options)
 
 
 class SmartBatteryOptionsFlow(_FlowMixin, OptionsFlowWithReload):

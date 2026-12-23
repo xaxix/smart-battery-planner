@@ -8,6 +8,8 @@ from custom_components.smart_battery_planner.schemas import suggest_select_mappi
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
+from .device_helpers import choose_price_sensor
+
 ECOFLOW = ["Prioritize power supply", "Prioritize power storage"]
 
 
@@ -89,9 +91,7 @@ async def test_flow_mode_select_step(hass: HomeAssistant) -> None:
             "use_measured_efficiency": True,
         },
     )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"price_source": "sensor", "price_entity": "sensor.price"}
-    )
+    result = await choose_price_sensor(hass, hass.config_entries.flow, result)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"mode_select": "select.mode"}
     )
@@ -111,7 +111,5 @@ async def test_flow_mode_select_step(hass: HomeAssistant) -> None:
             "select_option_discharge": "Prioritize power supply",
         },
     )
-    assert result["step_id"] == "measurement"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["options"]["select_option_hold"] == "Prioritize power storage"

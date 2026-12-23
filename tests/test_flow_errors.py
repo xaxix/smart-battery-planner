@@ -10,7 +10,7 @@ from custom_components.smart_battery_planner.schemas import FIELD_SECTIONS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .device_helpers import change_device, submit
+from .device_helpers import change_device, submit, suggested
 from .test_options import BATTERY, OPTS, _go, _open
 
 
@@ -148,11 +148,31 @@ async def test_price_errors(hass: HomeAssistant, entry: MockConfigEntry) -> None
     result = await _step(hass, entry, "prices")
     result = await _submit(hass, result, {"price_source": "nordpool"})
     assert _messages(result) == {"nordpool_missing"}
+    result = await _submit(hass, result, {"price_source": "sensor"})
+    assert _messages(result) == {"price_entity_required"}
     data = {"price_source": "sensor", "price_entity": "sensor.price_w"}
     result = await _submit(hass, result, data)
     assert _messages(result) == {"unit_price"}
     result = await _submit(hass, result, {**data, "price_entity": "sensor.price"})
     assert result["type"] is FlowResultType.MENU
+
+
+async def test_price_fields_follow_the_source(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Nord Pool needs surcharges, so they are shown before going on; Tibber does not."""
+    MockConfigEntry(domain="nordpool").add_to_hass(hass)
+    MockConfigEntry(domain="tibber").add_to_hass(hass)
+    result = await _step(hass, entry, "prices")
+    assert "price_entity" in result["data_schema"].schema
+    result = await _submit(hass, result, {"price_source": "nordpool"})
+    assert _messages(result) == {"fields_changed"}
+    fields = suggested(result)
+    assert "price_markup" in fields and "tibber_home" not in fields
+    assert "nordpool_entry" not in fields  # there is only one
+    result = await _submit(hass, result, {"price_source": "tibber"})
+    assert result["type"] is FlowResultType.MENU
+    result = await _go(hass, result, "prices")
+    assert set(suggested(result)) >= {"price_source", "tibber_home", "feed_in_price"}
+    assert not {"price_entity", "price_markup", "price_vat"} & set(suggested(result))
 
 
 async def test_wake_pulse_needs_switch(hass: HomeAssistant, entry: MockConfigEntry) -> None:

@@ -98,11 +98,41 @@ async def test_save_device_validates_and_stores(hass: HomeAssistant, hass_ws_cli
             "type": f"{DOMAIN}/save",
             "entry_id": entry.entry_id,
             "section": "prices",
+            "shape": "sensor",
             "data": {"price_source": "sensor"},  # sensor source without a sensor
         }
     )
     errors = (await client.receive_json())["result"]["errors"]
     assert errors and entry.options["price_source"] == "tibber"
+
+
+async def test_price_source_shows_its_fields_first(hass: HomeAssistant, hass_ws_client) -> None:
+    """Another source returns the fitting form; only that one is saved."""
+    entry = await _setup(hass)
+    hass.states.async_set("sensor.price", "0.3", {"unit_of_measurement": "EUR/kWh"})
+    client = await hass_ws_client(hass)
+    msg = {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "prices"}
+
+    async def save(shape: str, data: dict) -> dict:
+        await client.send_json_auto_id({**msg, "shape": shape, "data": data})
+        return (await client.receive_json())["result"]
+
+    result = await save("tibber", {"price_source": "nordpool"})
+    assert result == {"errors": {"price_source": "nordpool_missing"}}
+    result = await save("tibber", {"price_source": "sensor"})
+    assert result["saved"] is False and result["form"]["shape"] == "sensor"
+    assert "price_entity" in [f["name"] for f in result["form"]["schema"]]
+    assert entry.options["price_source"] == "tibber"
+    data = {"price_source": "sensor", "price_entity": "sensor.price"}
+    result = await save("sensor", {**data, "advanced": {"price_markup": 2}})
+    assert result["saved"] is True
+    await hass.async_block_till_done()
+    assert entry.options["price_entity"] == "sensor.price" and entry.options["price_markup"] == 2
+    # Tibber needs nothing else and is saved right away; a surcharge that is set stays visible.
+    result = await save("sensor", {**data, "price_source": "tibber"})
+    assert result["saved"] is True and result["form"]["shape"] == "tibber"
+    await hass.async_block_till_done()
+    assert entry.options["price_source"] == "tibber"
 
 
 async def test_save_settings(hass: HomeAssistant, hass_ws_client) -> None:

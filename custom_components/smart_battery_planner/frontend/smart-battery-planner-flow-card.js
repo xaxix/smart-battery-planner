@@ -11,7 +11,7 @@
 { // block scope: nothing leaks into the page (the other cards use their own names)
 const CARD_TYPE = "smart-battery-planner-flow-card";
 const IDLE_KW = 0.02; // below this a line counts as idle (20 W)
-const DEFAULTS = { monochrome: false, font_size: 100, hide_background: false, hide_share: false, hide_details: false, window_hours: 2 };
+const DEFAULTS = { monochrome: false, font_size: 100, hide_background: false, hide_share: false, hide_details: false, show_devices: false, window_hours: 2 };
 const HOUR_MS = 3600000;
 const WAIT_COST = 0.001; // per hour of waiting, ranking only: of two equal windows the earlier wins
 // Layout: the house in the middle, PV above, grid left, battery right; the direct
@@ -72,6 +72,11 @@ const TEXT = {
     hide_background: "Himmel im Hintergrund ausblenden",
     hide_share: "Anteile „Haus versorgt aus“ ausblenden",
     hide_details: "Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden",
+    show_devices: "Einzelne Geräte anzeigen (PV-Anlagen, Wärmepumpe, Wallbox, laufende Haushaltsgeräte)",
+    producing: "Erzeugung",
+    inverters: "Wechselrichter",
+    consuming: "Verbraucher",
+    until: "bis {time}",
   },
   en: {
     name: "Energy flow",
@@ -111,6 +116,11 @@ const TEXT = {
     hide_background: "Hide the sky background",
     hide_share: "Hide the \"House supplied by\" shares",
     hide_details: "Hide price, state of charge, next step and time window",
+    show_devices: "Show single devices (PV systems, heat pump, wallbox, running appliances)",
+    producing: "Production",
+    inverters: "Inverters",
+    consuming: "Consumers",
+    until: "until {time}",
   },
 };
 const NEXT_LABELS = {
@@ -339,6 +349,9 @@ const STYLE = `
   .share { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .85em; margin-top: 2px; }
   .share .cap { color: var(--secondary-text-color); }
   .share b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .devices { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .85em; margin-top: 6px; }
+  .devices .cap { color: var(--secondary-text-color); }
+  .devices strong { font-weight: 500; }
   .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
   .details div { font-size: .85em; color: var(--secondary-text-color); }
   .details.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
@@ -405,6 +418,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     let html = this._head(state, t);
     html += flows ? this._diagram(flows, soc, t) : `<div class="empty">${esc(t.noPower)}</div>`;
     if (flows && this._config.hide_share !== true) html += this._share(flows, t);
+    if (this._config.show_devices === true) html += this._devices(live, t);
     if (this._config.hide_details !== true) html += this._details(fc, live, soc, t);
     return html;
   }
@@ -583,6 +597,20 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     return `<div class="share"><span class="cap">${esc(t.share)}:</span>${legend}</div>`;
   }
 
+  // The single devices: what produces, what is switched on in the house.
+  _devices(live, t) {
+    const row = (caption, devices) => (devices.length ? `<div class="devices"><span class="cap">${esc(caption)}:</span>${devices.join("")}</div>` : "");
+    const chip = (name, value) => `<span>${esc(name)} <strong>${esc(value)}</strong></span>`;
+    const powered = (kinds, idle) => (live.devices || []).filter((d) => kinds.includes(d.kind))
+      .map((d) => ({ name: d.name, kw: sumKw(this._hass, d.power) }))
+      .filter((d) => idle || d.kw === null || Math.abs(d.kw) >= IDLE_KW)
+      .map((d) => chip(d.name, d.kw === null ? "–" : this._kw(Math.max(0, d.kw))));
+    const running = (live.devices || []).filter((d) => d.kind === "appliance" && Number(d.end) * 1000 > Date.now())
+      .map((d) => chip(d.name, fill(t.until, { time: this._clock(Number(d.end)) })));
+    return row(t.producing, powered(["pv"], true)) + row(t.inverters, powered(["inverter"], true))
+      + row(t.consuming, [...powered(["heat_pump", "wallbox", "other"], false), ...running]);
+  }
+
   _details(fc, live, soc, t) {
     const items = [];
     const price = this._number(live.price);
@@ -703,6 +731,7 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
       { name: "hide_background", selector: { boolean: {} } },
       { name: "hide_share", selector: { boolean: {} } },
       { name: "hide_details", selector: { boolean: {} } },
+      { name: "show_devices", selector: { boolean: {} } },
     ];
   }
 }
