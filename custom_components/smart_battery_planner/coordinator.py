@@ -98,6 +98,7 @@ from .const import (
     Mode,
     SignalMeaning,
 )
+from .consumers import CarCharging, ConsumerManager
 from .controller import BatteryController
 from .health import (
     DEVICE_GRACE,
@@ -114,6 +115,7 @@ from .planner import (
     Plan,
     Slot,
     StartChoice,
+    add_charging,
     add_runs,
     below_average_flags,
     best_start,
@@ -274,6 +276,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.wake_log: list[dict[str, Any]] = []  # {"t": iso, "s": seconds, "ok": bool | None}
         self._once_done = False
         self.appliances = ApplianceManager(hass, entry, self._async_appliance_changed)
+        self.consumers = ConsumerManager(
+            hass, entry, self._async_appliance_changed, self._async_on_car_power
+        )
+        self._cars = CarCharging([], [])
+        self._busy: dict[str, datetime] = {}  # appliances whose next run is known
         self._plan_inputs: PlanInputs | None = None
         self._estimator: SocEstimator | None = None
         # Efficiency on the AC side: smart plug in front of the charger + inverter output.
@@ -312,6 +319,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 self._estimator.reset(float(value), when)
         self.last_full = dt_util.parse_datetime(str(stored.get("last_full") or ""))
         self.appliances.restore(stored.get("appliances"))
+        self.consumers.restore(stored.get("consumers"))
         balance_months = stored.get("balance_months")
         self.balance_months = dict(balance_months) if isinstance(balance_months, dict) else {}
         try:
@@ -333,6 +341,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._restore(await self._store.async_load() or {})
 
         self._unsubs.extend(self.appliances.async_start())
+        self._unsubs.extend(self.consumers.async_start())
         # Re-plan at every quarter hour (price slot boundaries).
         self._unsubs.append(
             async_track_time_change(
@@ -484,6 +493,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             data["balance_months"] = self.balance_months
         if self.appliances.appliances:
             data["appliances"] = self.appliances.as_dict()
+        if self.consumers.consumers:
+            data["consumers"] = self.consumers.as_dict()
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
         if self._counter_value is not None:
@@ -515,11 +526,43 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     @callback
     def _async_appliance_changed(self) -> None:
-        """An appliance started or finished: keep what was learned and plan anew."""
+        """An appliance or a car started or finished: keep what was learned and plan anew."""
         self._schedule_save()
         self.config_entry.async_create_task(
             self.hass, self.async_request_refresh(), "appliance run changed", eager_start=False
         )
+
+    @callback
+    def _async_on_car_power(self) -> None:
+        """The charging power changed: the battery supplies the rest of the house only."""
+        if self.controller.follows_grid and self.mode is not Mode.RECOMMEND:
+            self.config_entry.async_create_task(
+                self.hass, self._async_regulate(), "car power changed", eager_start=False
+            )
+
+    def _slots_without(
+        self,
+        slots: list[Slot],
+        appliance: Appliance | None,
+        follow_up: Appliance | None,
+        now: datetime,
+    ) -> list[Slot]:
+        """The slots with the runs of the others, without the usual use of these two."""
+        others = self.appliances.runs(now, exclude=appliance.id if appliance else None)
+        own = {a.id for a in (appliance, follow_up) if a is not None}
+        parts = {key: part for key, part in self.profile.parts.items() if key in own}
+        if not parts:
+            return add_runs(slots, others, now)
+        until = now + timedelta(hours=24)
+
+        def usual(slot: Slot) -> float:
+            if slot.start >= until:
+                return 0.0
+            kwh = self.appliances.usual_kwh(slot.start, parts, self._busy)
+            return kwh * slot.hours * self.load_share * self._load_margin
+
+        slots = [replace(slot, load_kwh=max(0.0, slot.load_kwh - usual(slot))) for slot in slots]
+        return add_runs(slots, others, now)
 
     async def async_best_start(self, request: StartRequest, now: datetime) -> StartChoice:
         """Start time with the lowest cost of house, battery and appliance together."""
@@ -529,11 +572,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         follow_up = self.appliances.follow_up(appliance) if appliance else None
         estimate = follow_up.estimate() if follow_up else None
         if inputs is not None and inputs.slots:
-            others = self.appliances.runs(now, exclude=appliance.id if appliance else None)
+            slots = self._slots_without(inputs.slots, appliance, follow_up, now)
             choice = await self.hass.async_add_executor_job(
                 partial(
                     best_start,
-                    add_runs(inputs.slots, others, now),
+                    slots,
                     inputs.params,
                     self.data.soc if self.data.soc is not None else inputs.params.min_soc,
                     now,
@@ -643,8 +686,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
 
     async def _async_on_grid(self, event: Event[EventStateChangedData]) -> None:
-        if self.mode is Mode.RECOMMEND:
-            return
+        if self.mode is not Mode.RECOMMEND:
+            await self._async_regulate()
+
+    async def _async_regulate(self) -> None:
         power = self._grid_power()
         if power is not None:
             await self.controller.async_regulate(power)
@@ -717,11 +762,20 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             max(0.0, min(100.0, float(self.options.get(CONF_LOAD_SHARE, DEFAULT_LOAD_SHARE)))) / 100
         )
 
+    @property
+    def _load_margin(self) -> float:
+        return 1 + float(self.options.get(CONF_LOAD_MARGIN, DEFAULT_LOAD_MARGIN)) / 100
+
     def _load_kwh_per_hour(self, when: datetime) -> float:
         away, until = self._away
-        if away and (until is None or when < until):
-            return self.profile.base_load_kw * self.load_share
-        return self.profile.kwh_per_hour(when) * self.load_share
+        absent = away and (until is None or when < until)
+        # During an absence the heating goes on, everything else rests.
+        load = self.consumers.kwh_per_hour(when, self.profile, heating_only=absent)
+        if absent:
+            return (load + self.profile.base_load_kw) * self.load_share
+        load += self.profile.kwh_per_hour(when)
+        load += self.appliances.usual_kwh(when, self.profile.parts, self._busy)
+        return load * self.load_share
 
     def _max_charge_kw(self) -> float:
         """Configured charge power, or the measured one while it cannot be set."""
@@ -766,9 +820,14 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         return True, return_time(back.state if back else None, now)
 
     def _grid_power(self) -> float | None:
-        """Grid exchange this instance regulates (its share when several batteries exist)."""
+        """Grid exchange this instance regulates (its share when several batteries exist).
+
+        Without a charging car the battery must not supply.
+        """
         raw = self._grid_power_raw()
-        return None if raw is None else raw * self.load_share
+        if raw is None:
+            return None
+        return (raw - self.consumers.shielded_w(self.profile.beyond)) * self.load_share
 
     def _grid_power_raw(self) -> float | None:
         grid = self._float_state(self.options.get(CONF_GRID_POWER))
@@ -826,9 +885,16 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if self._profile_fetched is None or now - self._profile_fetched >= PROFILE_REFRESH_INTERVAL:
             self._profile_fetched = now
             try:
-                self.profile = await async_learn_load_profile(self.hass, self.options)
+                self.profile = await async_learn_load_profile(
+                    self.hass, self.options, self.appliances.sources() | self.consumers.sources()
+                )
+                await self.consumers.async_learn_days(now)
             except Exception:  # noqa: BLE001 - recorder may be unavailable
                 _LOGGER.exception("Learning the load profile failed")
+
+        weather = await self.consumers.async_refresh_weather(now)
+        if weather is not None:
+            self._availability("weather forecast", weather)
 
     async def _async_refresh_pv_correction(self, now: datetime) -> None:
         try:
@@ -936,6 +1002,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             round(energy_in_window(self._pv, now, horizon_end), 2) if self._pv else None
         )
         runs = sum(r.energy_between(now, horizon_end) for r in self.appliances.runs(now))
+        runs += self._cars.energy_between(now, horizon_end) * self.load_share
         data.load_next_24h = round(
             sum(self._load_kwh_per_hour(now + timedelta(hours=h)) for h in range(24)) + runs, 2
         )
@@ -943,16 +1010,17 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     async def _async_plan(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
         if data.soc is None or not self._prices:
             return
-        margin = 1 + float(self.options.get(CONF_LOAD_MARGIN, DEFAULT_LOAD_MARGIN)) / 100
+        margin = self._load_margin
 
         def load(when: datetime) -> float:
             return self._load_kwh_per_hour(when) * margin
 
-        base = build_slots(self._prices, now, load, self._pv)
+        base = self._add_cars(build_slots(self._prices, now, load, self._pv), now)
         if not base:
             return
         slots = add_runs(base, self.appliances.runs(now), now)
         tail = build_tail(self._prices, slots[-1].end, load, self._pv)
+        running = self.data.action if self.data else None
         flags = self._fill_flags(slots)
         if self.mode is Mode.CHARGE_ONCE:
             once = self._charge_once_flags(slots, data.soc, params)
@@ -961,7 +1029,16 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             window = fill_window_flags(slots, data.soc, params)
             flags = [a or b for a, b in zip(flags, window, strict=True)]
         data.plan = await self.hass.async_add_executor_job(
-            partial(optimize, slots, params, data.soc, now, fill_by=phase_ends(flags), tail=tail)
+            partial(
+                optimize,
+                slots,
+                params,
+                data.soc,
+                now,
+                fill_by=phase_ends(flags),
+                tail=tail,
+                running=running,
+            )
         )
         self._plan_inputs = PlanInputs(base, params, phase_ends(flags), tail)
         if self.options.get(CONF_CHEAP_FILL) == CheapFill.WHEN_CHARGING:
@@ -976,9 +1053,20 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                         now,
                         fill_by=phase_ends(charging),
                         tail=tail,
+                        running=running,
                     )
                 )
         self._apply_grid_friendly(data, slots, params)
+
+    def _add_cars(self, slots: list[Slot], now: datetime) -> list[Slot]:
+        """The slots with the charging of the cars."""
+
+        def share(runs: list[ApplianceRun]) -> list[ApplianceRun]:
+            return [replace(run, energy_kwh=run.energy_kwh * self.load_share) for run in runs]
+
+        slots = add_runs(slots, share(self._cars.shared), now)
+        held = not self.controller.limits_output
+        return add_charging(slots, share(self._cars.shielded), now, held=held)
 
     @staticmethod
     def _charging_phases(flags: list[bool], plan: Plan, slots: list[Slot]) -> list[bool]:
@@ -1136,19 +1224,41 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._away = self._read_absence(now)
         data.away, data.away_until = self._away
         self._observe_pv(data, params, now)
+        self._observe_consumers(now)
         self._fill_forecasts(data, now)
         await self._async_plan(data, params, now)
         self._finish_charge_once(data, params)
         data.action, data.status = self._decide(data)
+        data.action = self._keep_from_car(data.action)
         self._update_tracker(data, params)
         self._note_full(data, params)
         self._check_health(data, params, now)
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
             await self.controller.async_apply(
-                data.action, self._grid_power(), self._pv_production()
+                data.action,
+                self._grid_power(),
+                self._pv_production(),
+                limited=self.consumers.shielded_w(self.profile.beyond) > 0,
             )
             await self._async_wake_if_needed(data, now)
         return data
+
+    def _observe_consumers(self, now: datetime) -> None:
+        """Follow the large consumers and see which runs are known."""
+        self.consumers.observe(now)
+        self.consumers.note_forecasts(now, self.profile)
+        self._busy = self.appliances.busy(now)
+        self._cars = self.consumers.charging(
+            now, self._prices, self._pv_production() or 0.0, self.profile.beyond
+        )
+
+    def _keep_from_car(self, action: Action) -> Action:
+        """Hold while a car charges if the output of the battery cannot be limited."""
+        if action is not Action.DISCHARGE or not self.consumers.shielded_w(self.profile.beyond):
+            return action
+        if self.controller.limits_output and self.mode is not Mode.RECOMMEND:
+            return action
+        return Action.HOLD
 
     def soc_missing(self, data: PlannerData) -> bool:
         """No real state of charge: none since the start, or not even an estimate."""

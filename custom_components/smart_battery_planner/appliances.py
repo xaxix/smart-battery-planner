@@ -47,6 +47,7 @@ from .const import (
     SUBENTRY_APPLIANCE,
 )
 from .planner import ApplianceRun
+from .sources import HourlyAverage, PartSource
 
 RUNS_KEPT = 5  # per program; the median of them is used
 PROGRAMS_KEPT = 30
@@ -60,6 +61,7 @@ MIN_REST = timedelta(minutes=5)  # a run that takes longer than expected goes on
 START_GRACE = timedelta(minutes=30)  # a planned run that did not start by then is dropped
 FOLLOW_UP_GRACE = timedelta(hours=2)  # so long the next appliance is expected to start
 DELAY_JITTER = timedelta(minutes=3)  # the reported start wanders by a minute or so
+USUAL_PAUSE = timedelta(hours=24)  # so long a known run replaces the usual consumption
 LOG_KEPT = 60  # finished runs shown in the history table
 ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
 
@@ -596,6 +598,32 @@ class ApplianceManager:
         runs = [a.run(now) for key, a in self.appliances.items() if key != exclude]
         runs += [e.run for e in self.expected(now) if e.after.id != exclude]
         return [run for run in runs if run is not None]
+
+    def sources(self) -> dict[str, PartSource]:
+        """Energy counters, to take the runs out of the learned household load."""
+        return {
+            key: PartSource(entity_id, counter=True)
+            for key, appliance in self.appliances.items()
+            if (entity_id := appliance.config.get(CONF_APPLIANCE_ENERGY))
+        }
+
+    def usual_kwh(
+        self, when: datetime, parts: Mapping[str, HourlyAverage], busy: Mapping[str, datetime]
+    ) -> float:
+        """Average consumption of the appliances without a known run (kWh per hour)."""
+        return sum(
+            parts[key].at(when) or 0.0
+            for key in self.appliances
+            if key in parts and (key not in busy or when >= busy[key])
+        )
+
+    def busy(self, now: datetime) -> dict[str, datetime]:
+        """Appliances with a known run, and until when it stands for their consumption."""
+        runs = {key: a.run(now) for key, a in self.appliances.items()}
+        runs |= {e.appliance.id: e.run for e in self.expected(now)}
+        return {
+            key: max(now + USUAL_PAUSE, run.end) for key, run in runs.items() if run is not None
+        }
 
     def follow_up(self, appliance: Appliance) -> Appliance | None:
         """The appliance that usually runs right after this one."""

@@ -1,7 +1,8 @@
 """Diagnostics support.
 
 No secrets are stored, but some options identify the household: the Tibber home
-(may be a street address) and the presence and return entities (may name a person).
+(may be a street address), the presence and return entities (may name a person) and
+the weather service of a heat pump (often named after the place).
 """
 
 from __future__ import annotations
@@ -12,12 +13,17 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY, CONF_TIBBER_HOME
+from .const import (
+    CONF_CONSUMER_WEATHER,
+    CONF_PRESENCE_ENTITY,
+    CONF_RETURN_ENTITY,
+    CONF_TIBBER_HOME,
+)
 from .coordinator import SmartBatteryConfigEntry
 from .flow_check import async_flows, find_mismatches, totals
 from .settings import async_entry_balance
 
-TO_REDACT = {CONF_TIBBER_HOME, CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY}
+TO_REDACT = {CONF_TIBBER_HOME, CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY, CONF_CONSUMER_WEATHER}
 
 
 async def _statistics(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> dict[str, Any]:
@@ -71,6 +77,13 @@ async def async_get_config_entry_diagnostics(
         "appliances": {
             key: {k: v for k, v in stored.items() if k != "log"}
             for key, stored in coordinator.appliances.as_dict().items()
+        },
+        "consumers": {
+            key: async_redact_data(
+                {**entry.subentries[key].data, **values} if key in entry.subentries else values,
+                TO_REDACT,
+            )
+            for key, values in coordinator.consumers.diagnostics(coordinator.profile).items()
         },
         "controller": {
             "entities": coordinator.controller.controlled_entities,

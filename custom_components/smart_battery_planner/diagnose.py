@@ -21,6 +21,7 @@ from .const import (
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
     CONF_CHARGE_SWITCH,
+    CONF_CONSUMER_POWER,
     CONF_DISCHARGE_ENERGY,
     CONF_EFFICIENCY,
     CONF_GRID_CHARGE_ENERGY,
@@ -40,10 +41,11 @@ from .const import (
     Action,
     Mode,
 )
+from .consumers import Consumer, HeatPump, evcc_controls_battery
 from .flow_check import DAYS as FLOW_DAYS, async_flows, find_mismatches
 from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
-from .sources import pv_forecast_entries
+from .sources import MIN_PART_HOURS, pv_forecast_entries
 from .standby import MIN_HOURS as STANDBY_MIN_HOURS, StandbyMeter
 from .tracker import (
     MIN_THROUGHPUT_FRACTION,
@@ -142,7 +144,7 @@ def _unplanned_check(
     params: BatteryParams,
 ) -> Check:
     """Charging could pay off but is not planned: covered, eaten by standby, or too small."""
-    need = sum(max(0.0, s.load_kwh - s.pv_kwh) for s in expensive)
+    need = sum(max(0.0, s.load_kwh - s.shielded_kwh - s.pv_kwh) for s in expensive)
     stored = max(0.0, cheapest.soc_start - params.min_soc) * params.capacity_kwh * params.eta
     hours = sum((s.end - s.start).total_seconds() for s in expensive) / 3600
     detail = {**base, "need": round(need, 2), "stored": round(stored, 2), "hours": round(hours, 1)}
@@ -159,7 +161,9 @@ def _standby_outweighs(
     """Gain of charging vs. what the battery's own consumption costs until the energy is used."""
     if params.standby_kw <= 0:
         return None
-    gain = sum(max(0.0, s.load_kwh - s.pv_kwh) * (s.price - cost) for s in expensive)
+    gain = sum(
+        max(0.0, s.load_kwh - s.shielded_kwh - s.pv_kwh) * (s.price - cost) for s in expensive
+    )
     held = (max(s.end for s in expensive) - cheapest.start).total_seconds() / 3600
     loss = params.standby_kw * held * cost
     if gain > loss:
@@ -629,6 +633,36 @@ def presence_check(coordinator: SmartBatteryCoordinator) -> Check | None:
     return _check("load", "presence_away_until", "info", **params, base=base, until=until)
 
 
+def consumer_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
+    """Large consumers: told apart from the house, forecast, and who controls the battery."""
+    manager = coordinator.consumers
+    checks = [_consumer_check(coordinator, consumer) for consumer in manager.consumers.values()]
+    controls = bool(coordinator.controller.has_controls) and coordinator.mode is not Mode.RECOMMEND
+    if manager.wallboxes and controls and (found := evcc_controls_battery(coordinator.hass)):
+        checks.append(_check("load", "evcc_battery", "warn", entities=", ".join(found)))
+    return checks
+
+
+def _consumer_check(coordinator: SmartBatteryCoordinator, consumer: Consumer) -> Check:
+    profile = coordinator.profile
+    name = consumer.name
+    if consumer.power_w is None:
+        entity = consumer.config[CONF_CONSUMER_POWER]
+        return _check("load", "consumer_no_value", "warn", name=name, entity=entity)
+    if consumer.id in profile.beyond:
+        return _check("load", "consumer_beyond", "warn", name=name)
+    if consumer.id not in profile.parts:
+        return _check("load", "consumer_learning", "info", name=name, days=MIN_PART_HOURS // 24)
+    if isinstance(consumer, HeatPump) and consumer.curve is None:
+        return _check("load", "consumer_no_curve", "info", name=name)
+    if (deviation := consumer.deviation()) is None:
+        return _check("load", "consumer_ok", "ok", name=name)
+    share, days = deviation
+    return _check(
+        "load", "consumer_deviation", "ok", name=name, percent=round(share * 100), days=days
+    )
+
+
 async def async_diagnose(
     hass: HomeAssistant, coordinator: SmartBatteryCoordinator, fields: dict[str, Any]
 ) -> list[Check]:
@@ -638,8 +672,11 @@ async def async_diagnose(
     checks = _charge_checks(coordinator)
     checks += _state_checks(coordinator)
     checks += sensor_checks(hass, fields, options)
-    checks.append(profile_check(profile.hours_learned, profile.by_hour, profile.base_load_kw))
+    checks.append(
+        profile_check(profile.hours_learned, profile.total_by_hour(), profile.base_load_kw)
+    )
     checks += _computed_checks(coordinator)
+    checks += consumer_checks(coordinator)
     wake = coordinator.wake
     if hint := wake_check(
         bool(options.get(CONF_WAKE_PULSE)),

@@ -23,6 +23,8 @@ TAIL = timedelta(hours=24)  # lookahead after the horizon (guessed day, see buil
 TAIL_WEIGHT = 0.5  # the copy is a guess: half its value, half the conservative lowest price
 TAIL_MARGIN = 0.02  # and it must promise at least 2 ct/kWh more than it costs
 START_TOLERANCE = 0.005  # appliance starts costing the same within half a cent: the earliest
+MIN_CHARGING_KWH = 0.01  # less car charging than this does not affect a slot
+RESUME_SOC = 0.02  # charging or discharging only starts for at least this much of the capacity
 FILL_PENALTY = 10.0  # currency per kWh missing at a 'must be full' boundary
 _TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
 
@@ -36,6 +38,8 @@ class Slot:
     price: float  # currency / kWh imported
     load_kwh: float  # household consumption in this slot
     pv_kwh: float  # PV energy available in this slot
+    shielded_kwh: float = 0.0  # further consumption the battery must not supply (car)
+    held: bool = False  # the battery can only be held while the car charges
 
     @property
     def hours(self) -> float:
@@ -78,8 +82,9 @@ class PlannedSlot:
     battery_in_kwh: float
     battery_out_kwh: float
     cost: float
-    load_kwh: float = 0.0
+    load_kwh: float = 0.0  # including the shielded part
     pv_kwh: float = 0.0
+    shielded_kwh: float = 0.0
 
 
 @dataclass(slots=True)
@@ -161,7 +166,7 @@ def _simulate(
     hours = slot.hours * fraction
     load = slot.load_kwh * fraction
     pv = slot.pv_kwh * fraction
-    net = load - pv
+    net = load + slot.shielded_kwh * fraction - pv
     deficit = max(0.0, net)
     surplus = max(0.0, -net)
 
@@ -185,8 +190,8 @@ def _simulate(
         grid_in = max(0.0, min(max_in - pv_in, room))
         batt_in += grid_in
         grid_import += grid_in
-    elif action is Action.DISCHARGE and deficit > 0:
-        batt_out = min(deficit, max_out, available)
+    elif action is Action.DISCHARGE and deficit > 0 and not slot.held:
+        batt_out = min(max(0.0, load - pv), max_out, available)
         grid_import -= batt_out
 
     standby = params.standby_kw * hours if stored > e_min else 0.0
@@ -236,6 +241,24 @@ class _Ctx:
         """Actions allowed in slot ``t``."""
         return (Action.CHARGE,) if self.forced[t] else self.allowed
 
+    def worthwhile(self, t: int, stored: float, previous: Action | None) -> list[Action]:
+        """The allowed actions without starts that would move next to nothing.
+
+        Topping up the standby losses of a full battery or releasing the last bit of an
+        empty one gains nothing, but switches the battery back and forth. What already
+        runs goes on to the end, and a battery that must be full is filled.
+        """
+        actions = sorted(self.actions(t), key=_TIE_ORDER.index)
+        if Action.HOLD not in actions:
+            return actions
+        least = RESUME_SOC * self.params.capacity_kwh
+        idle = set()
+        if self.e_max - stored < least and not self.targets:
+            idle.add(Action.CHARGE)
+        if stored - self.e_min < least:
+            idle.add(Action.DISCHARGE)
+        return [a for a in actions if a not in idle or a is previous]
+
     def simulate(self, action: Action, stored: float, t: int) -> _Step:
         """Simulate ``action`` in slot ``t`` starting from ``stored`` kWh."""
         return _simulate(
@@ -274,11 +297,13 @@ def _backward_pass(ctx: _Ctx, terminal_value: list[float]) -> list[list[float]]:
     return values
 
 
-def _choose(ctx: _Ctx, t: int, stored: float, nxt: list[float]) -> tuple[Action, _Step]:
+def _choose(
+    ctx: _Ctx, t: int, stored: float, nxt: list[float], previous: Action | None
+) -> tuple[Action, _Step]:
     """Best action for the exact state; on ties HOLD beats DISCHARGE beats CHARGE."""
     best: tuple[Action, _Step] | None = None
     best_total = math.inf
-    for action in sorted(ctx.actions(t), key=_TIE_ORDER.index):
+    for action in ctx.worthwhile(t, stored, previous):
         sim = ctx.simulate(action, stored, t)
         total = sim.cost + _interp(nxt, sim.soc_next / ctx.step)
         if total < best_total - 1e-9:
@@ -301,8 +326,9 @@ def _planned_slot(slot: Slot, action: Action, sim: _Step, stored: float, cap: fl
         battery_in_kwh=sim.batt_in,
         battery_out_kwh=sim.batt_out,
         cost=sim.cost,
-        load_kwh=slot.load_kwh,
+        load_kwh=slot.load_kwh + slot.shielded_kwh,
         pv_kwh=slot.pv_kwh,
+        shielded_kwh=slot.shielded_kwh,
     )
 
 
@@ -376,6 +402,7 @@ def optimize(
     force_charge: list[bool] | None = None,
     fill_by: set[int] | None = None,
     tail: list[Slot] | None = None,
+    running: Action | None = None,
 ) -> Plan:
     """Find the cost minimal action per slot.
 
@@ -385,7 +412,8 @@ def optimize(
     starts there) at which the battery must be full, e.g. the end of a phase of
     negative prices: the optimizer then fills it in the cheapest way - usually
     in the most negative slots - and as far as physically possible. ``tail``: the
-    guessed day after the horizon, to value the energy left at its end.
+    guessed day after the horizon, to value the energy left at its end. ``running``:
+    what the battery does right now.
     """
     if not slots or params.capacity_kwh <= 0:
         return Plan()
@@ -402,7 +430,8 @@ def optimize(
     plan = Plan(terminal_price=terminal_price)
     stored = min(e_max, max(0.0, soc_now * cap))
     for t, slot in enumerate(slots):
-        action, sim = _choose(ctx, t, stored, values[t + 1])
+        previous = plan.slots[-1].action if plan.slots else running
+        action, sim = _choose(ctx, t, stored, values[t + 1], previous)
         baseline = _simulate(Action.HOLD, e_min, slot, ctx.fractions[t], params, e_min, e_min)
         plan.baseline_cost += baseline.cost
         plan.cost += sim.cost
@@ -446,14 +475,86 @@ def add_runs(slots: list[Slot], runs: Sequence[ApplianceRun], now: datetime) -> 
     """The slots with the consumption of appliance runs on top of the household load."""
     if not runs:
         return slots
-    result = []
-    for slot in slots:
-        begin = max(slot.start, now) if slot.end > now else slot.start
-        extra = sum(run.energy_between(begin, slot.end) for run in runs)
-        # The optimizer counts a slot that is partly over with its remaining share only.
-        share = (slot.end - begin).total_seconds() / (slot.end - slot.start).total_seconds()
-        result.append(replace(slot, load_kwh=slot.load_kwh + extra / share) if extra else slot)
-    return result
+    return [
+        replace(slot, load_kwh=slot.load_kwh + extra)
+        if (extra := _extra(slot, runs, now))
+        else slot
+        for slot in slots
+    ]
+
+
+def _extra(slot: Slot, runs: Sequence[ApplianceRun], now: datetime) -> float:
+    """Energy of the runs in a slot, as if the whole slot were still to come.
+
+    The optimizer counts a slot that is partly over with its remaining share only.
+    """
+    begin = max(slot.start, now) if slot.end > now else slot.start
+    extra = sum(run.energy_between(begin, slot.end) for run in runs)
+    return extra * (slot.end - slot.start).total_seconds() / (slot.end - begin).total_seconds()
+
+
+def add_charging(
+    slots: list[Slot], runs: Sequence[ApplianceRun], now: datetime, *, held: bool
+) -> list[Slot]:
+    """The slots with a charging car the battery must not supply.
+
+    ``held``: the output of the battery cannot be limited, so it does not supply the
+    house either while the car charges.
+    """
+    if not runs:
+        return slots
+    return [
+        replace(slot, shielded_kwh=slot.shielded_kwh + extra, held=slot.held or held)
+        if (extra := _extra(slot, runs, now)) > MIN_CHARGING_KWH
+        else slot
+        for slot in slots
+    ]
+
+
+def spread_cheapest(
+    prices: list[tuple[datetime, datetime, float]],
+    start: datetime,
+    end: datetime,
+    energy_kwh: float,
+    power_kw: float,
+) -> list[ApplianceRun]:
+    """Energy in the cheapest parts of a time window, at most ``power_kw``.
+
+    What does not fit - or a window without prices - is spread evenly.
+    """
+    hours = (end - start).total_seconds() / 3600
+    if hours <= 0 or energy_kwh <= 0:
+        return []
+    parts = [
+        (price, max(s, start), min(e, end))
+        for s, e, price in resample_prices(prices)
+        if s < end and e > start
+    ]
+    known = sum((e - s).total_seconds() for _p, s, e in parts) / 3600
+    if known < hours - 1e-6 or energy_kwh >= power_kw * hours:
+        return [ApplianceRun(start, end, energy_kwh)]
+    left = energy_kwh
+    chosen: list[ApplianceRun] = []
+    for _price, s, e in sorted(parts):
+        if left <= 1e-6:
+            break
+        energy = min(left, power_kw * (e - s).total_seconds() / 3600)
+        chosen.append(ApplianceRun(s, e, energy))
+        left -= energy
+    return _merge_runs(sorted(chosen, key=lambda run: run.start))
+
+
+def _merge_runs(runs: list[ApplianceRun]) -> list[ApplianceRun]:
+    """Join runs that follow each other without a gap."""
+    merged: list[ApplianceRun] = []
+    for run in runs:
+        if merged and merged[-1].end == run.start:
+            last = merged.pop()
+            energy = last.energy_kwh + run.energy_kwh
+            merged.append(ApplianceRun(last.start, run.end, energy))
+        else:
+            merged.append(run)
+    return merged
 
 
 @dataclass(slots=True, frozen=True)
@@ -539,13 +640,14 @@ def _earliest_good_start(
     limit = _interp(waiting[0], stored / ctx.step) + START_TOLERANCE
     spent = 0.0
     best = (0, math.inf)
+    action: Action | None = None
     for t, row in enumerate(started):
         total = spent + _interp(row, stored / ctx.step)
         if total < best[1]:
             best = (t, total)
         if total <= limit or t == len(started) - 1:
             break
-        _action, sim = _choose(ctx, t, stored, waiting[t + 1])
+        action, sim = _choose(ctx, t, stored, waiting[t + 1], action)
         spent += sim.cost
         stored = sim.soc_next
     return best
@@ -692,7 +794,7 @@ def grid_friendly_feed_in(
     for slot in slots:
         if slot.start >= day_end:
             break
-        surplus = slot.pv_kwh - slot.load_kwh
+        surplus = slot.pv_kwh - slot.load_kwh - slot.shielded_kwh
         if surplus <= 0:
             continue
         planned = by_start.get(slot.start)

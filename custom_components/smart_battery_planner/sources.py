@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import partial
 import logging
@@ -365,8 +366,51 @@ def energy_series(points: list[tuple[datetime, float]], end_keyed: bool) -> Pric
 # --- Load profile ---------------------------------------------------------------
 
 
+type HourValues = Mapping[float, float]  # start of the hour (timestamp) -> kWh
+
+MIN_PART_HOURS = 7 * 24  # hours with values before a consumer is told apart from the house
+PART_ACTIVE_KWH = 0.2  # hours in which a consumer clearly runs ...
+PART_TOLERANCE_KWH = 0.1  # ... must not exceed the consumption of the whole house by more
+PART_BEYOND_SHARE = 0.3  # more such hours: the consumer is not behind the grid meter
+PART_BEYOND_HOURS = 5
+PART_MAX_KWH = 50.0  # per hour; more is a jump of the counter
+
+
+@dataclass(slots=True, frozen=True)
+class Part:
+    """Hourly consumption of one consumer within the house."""
+
+    values: HourValues
+    sparse: bool = False  # a counter of an appliance: hours without a value count as zero
+
+
+@dataclass(slots=True, frozen=True)
+class PartSource:
+    """Where the consumption of a part comes from: power (mean) or an energy counter."""
+
+    entity_id: str
+    counter: bool = False
+
+
+@dataclass(slots=True, frozen=True)
+class HourlyAverage:
+    """Average consumption per hour of the day and, with enough data, per weekday."""
+
+    by_hour: dict[int, float]
+    by_weekday: dict[int, dict[int, float]]
+
+    def at(self, when: datetime) -> float | None:
+        """Average at the given time (kWh per hour)."""
+        local = dt_util.as_local(when)
+        value = self.by_weekday.get(local.weekday(), {}).get(local.hour)
+        return self.by_hour.get(local.hour) if value is None else value
+
+
 class LoadProfile:
-    """Average household consumption per weekday and hour (kW == kWh/h)."""
+    """Average household consumption per weekday and hour (kW == kWh/h).
+
+    Without the consumers and appliances in ``parts``, which are forecast separately.
+    """
 
     def __init__(self, base_load_kw: float) -> None:
         """Initialize with a flat fallback."""
@@ -374,6 +418,15 @@ class LoadProfile:
         self.by_weekday: dict[int, dict[int, float]] = {}
         self.by_hour: dict[int, float] = {}
         self.hours_learned = 0
+        self.parts: dict[str, HourlyAverage] = {}
+        self.beyond: set[str] = set()  # consumers that are apparently not behind the grid meter
+
+    def total_by_hour(self) -> dict[int, float]:
+        """Average of the whole house per hour of the day."""
+        return {
+            hour: value + sum(part.by_hour.get(hour, 0.0) for part in self.parts.values())
+            for hour, value in self.by_hour.items()
+        }
 
     def kwh_per_hour(self, when: datetime) -> float:
         """Expected consumption (kWh per hour) at the given time."""
@@ -388,8 +441,18 @@ class LoadProfile:
         return {
             "hours_learned": self.hours_learned,
             "base_load_kw": self.base_load_kw,
-            "by_hour": {h: round(v, 3) for h, v in sorted(self.by_hour.items())},
+            "by_hour": _rounded(self.by_hour),
+            **(
+                {"parts": {k: _rounded(p.by_hour) for k, p in self.parts.items()}}
+                if self.parts
+                else {}
+            ),
+            **({"beyond": sorted(self.beyond)} if self.beyond else {}),
         }
+
+
+def _rounded(by_hour: Mapping[int, float]) -> dict[int, float]:
+    return {h: round(v, 3) for h, v in sorted(by_hour.items())}
 
 
 def load_signs(options: Mapping[str, Any], grid: str) -> dict[str, float]:
@@ -407,11 +470,17 @@ def load_signs(options: Mapping[str, Any], grid: str) -> dict[str, float]:
     return signs
 
 
-async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any]) -> LoadProfile:
+async def async_learn_load_profile(
+    hass: HomeAssistant,
+    options: dict[str, Any],
+    part_sources: Mapping[str, PartSource] | None = None,
+) -> LoadProfile:
     """Build a load profile from long term statistics (hourly means).
 
     house load = grid import - grid export + inverter output - battery AC charging
                  + battery power of a hybrid system (discharging positive)
+
+    ``part_sources``: consumers and appliances to learn separately, by id.
     """
     profile = LoadProfile(float(options.get(CONF_BASE_LOAD_W, DEFAULT_BASE_LOAD_W)) / 1000)
     grid = options.get(CONF_GRID_POWER)
@@ -433,7 +502,43 @@ async def async_learn_load_profile(hass: HomeAssistant, options: dict[str, Any])
         {"mean"},
     )
     excluded = await async_absence_hours(hass, options, start, end)
-    return build_profile(profile, stats, signs, grid, end, excluded)
+    parts = await async_parts(hass, part_sources or {}, start, end)
+    return build_profile(profile, stats, signs, grid, end, excluded, parts)
+
+
+async def async_parts(
+    hass: HomeAssistant, part_sources: Mapping[str, PartSource], start: datetime, end: datetime
+) -> dict[str, Part]:
+    """Hourly consumption of consumers (power) and appliances (energy counters)."""
+    values: dict[str, dict[float, float]] = {}
+    for counter, field_name, units in (
+        (False, "mean", {"power": "kW"}),
+        (True, "change", {"energy": "kWh"}),
+    ):
+        ids = {s.entity_id for s in part_sources.values() if s.counter is counter}
+        if not ids:
+            continue
+        stats = await get_instance(hass).async_add_executor_job(
+            statistics_during_period, hass, start, end, ids, "hour", units, {field_name}
+        )
+        for statistic_id, rows in stats.items():
+            values[statistic_id] = {
+                _row_start(row): float(value)
+                for row in rows
+                if isinstance(value := row.get(field_name), (int, float))
+                and 0 <= value <= PART_MAX_KWH
+            }
+    return {
+        key: Part(found, sparse=source.counter)
+        for key, source in part_sources.items()
+        if (found := values.get(source.entity_id))
+    }
+
+
+def _row_start(row: Mapping[str, Any]) -> float:
+    """Start of a statistics row as a timestamp."""
+    start = row["start"]
+    return start.timestamp() if isinstance(start, datetime) else float(start)
 
 
 async def async_absence_hours(
@@ -472,11 +577,54 @@ def _hourly_totals(
             mean = row.get("mean")
             if mean is None:
                 continue
-            ts = row["start"]
-            ts = ts.timestamp() if isinstance(ts, datetime) else float(ts)
+            ts = _row_start(row)
             totals[ts] += sign * float(mean)
             seen[ts].add(statistic_id)
     return totals, seen
+
+
+def _average(values: HourValues, now: datetime) -> HourlyAverage:
+    """Mean per hour of the day (and weekday, from two weeks on); recent weeks count more."""
+    weekday_sum: dict[int, dict[int, list[float]]] = defaultdict(
+        lambda: defaultdict(lambda: [0.0, 0.0])
+    )
+    hour_sum: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for ts, value in values.items():
+        local = dt_util.as_local(dt_util.utc_from_timestamp(ts))
+        weeks_ago = max(0.0, (now.timestamp() - ts) / (7 * 86400))
+        weight = 1.0 / (1.0 + 0.5 * weeks_ago)
+        for acc in (weekday_sum[local.weekday()][local.hour], hour_sum[local.hour]):
+            acc[0] += value * weight
+            acc[1] += weight
+    by_hour = {h: v[0] / v[1] for h, v in hour_sum.items() if v[1] > 0}
+    if len(values) < 14 * 24:
+        return HourlyAverage(by_hour, {})
+    return HourlyAverage(
+        by_hour,
+        {
+            wd: {h: v[0] / v[1] for h, v in hours.items() if v[1] > 0}
+            for wd, hours in weekday_sum.items()
+        },
+    )
+
+
+def _separable(
+    parts: Mapping[str, Part], present: set[float], totals: HourValues
+) -> tuple[set[float], dict[str, Part], set[str]]:
+    """Parts that can be told apart, the hours left for that, and the parts beyond the meter."""
+    chosen: dict[str, Part] = {}
+    beyond: set[str] = set()
+    for key, part in parts.items():
+        hours = present if part.sparse else present & part.values.keys()
+        if len(hours) < MIN_PART_HOURS:
+            continue
+        active = [ts for ts in hours if part.values.get(ts, 0.0) > PART_ACTIVE_KWH]
+        over = sum(part.values[ts] > totals[ts] + PART_TOLERANCE_KWH for ts in active)
+        if over >= PART_BEYOND_HOURS and over > len(active) * PART_BEYOND_SHARE:
+            beyond.add(key)
+            continue
+        present, chosen[key] = hours, part
+    return present, chosen, beyond
 
 
 def build_profile(
@@ -486,10 +634,13 @@ def build_profile(
     grid: str,
     now: datetime,
     excluded: set[float] | frozenset[float] = frozenset(),
+    parts: Mapping[str, Part] | None = None,
 ) -> LoadProfile:
     """Aggregate hourly statistics rows into the weekday/hour profile.
 
     ``excluded``: start timestamps of hours to leave out (long absences).
+    ``parts``: consumers to take out of the household load; one that has too few
+    values yet simply stays part of it.
     """
     totals, seen = _hourly_totals(stats, signs)
     # An hour only counts when every configured value was recorded: without the
@@ -498,29 +649,16 @@ def build_profile(
     present = {
         ts for ts, ids in seen.items() if grid in ids and ids >= set(signs) and ts not in excluded
     }
+    present, chosen, profile.beyond = _separable(parts or {}, present, totals)
 
-    weekday_sum: dict[int, dict[int, list[float]]] = defaultdict(
-        lambda: defaultdict(lambda: [0.0, 0.0])
-    )
-    hour_sum: dict[int, list[float]] = defaultdict(lambda: [0.0, 0.0])
-    for ts in present:
-        load = max(0.0, totals[ts])
-        local = dt_util.as_local(dt_util.utc_from_timestamp(ts))
-        weeks_ago = max(0.0, (now.timestamp() - ts) / (7 * 86400))
-        weight = 1.0 / (1.0 + 0.5 * weeks_ago)  # recent weeks count more
-        acc = weekday_sum[local.weekday()][local.hour]
-        acc[0] += load * weight
-        acc[1] += weight
-        hacc = hour_sum[local.hour]
-        hacc[0] += load * weight
-        hacc[1] += weight
+    def rest(ts: float) -> float:
+        return max(0.0, totals[ts] - sum(p.values.get(ts, 0.0) for p in chosen.values()))
 
+    average = _average({ts: rest(ts) for ts in present}, now)
     profile.hours_learned = len(present)
-    profile.by_hour = {h: v[0] / v[1] for h, v in hour_sum.items() if v[1] > 0}
-    # Use weekday specific values only when at least two weeks of data exist.
-    if profile.hours_learned >= 14 * 24:
-        profile.by_weekday = {
-            wd: {h: v[0] / v[1] for h, v in hours.items() if v[1] > 0}
-            for wd, hours in weekday_sum.items()
-        }
+    profile.by_hour, profile.by_weekday = average.by_hour, average.by_weekday
+    profile.parts = {
+        key: _average({ts: part.values.get(ts, 0.0) for ts in present}, now)
+        for key, part in chosen.items()
+    }
     return profile

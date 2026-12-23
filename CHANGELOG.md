@@ -2,6 +2,33 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.6.0] – 2026-12-23
+
+### Neu
+- **Wärmepumpe und Wallbox genauer einplanen:** Große Verbraucher kannst du jetzt einzeln anlegen, unter
+  *Einstellungen → Geräte & Dienste → Smart Battery Planner → Großverbraucher hinzufügen*. Die Wärmepumpe wird nach
+  der Außentemperatur vorhergesagt: Wird es morgen kälter, plant die Batterie mehr Verbrauch ein. Das Auto zählt
+  nur, wenn es lädt oder das Laden geplant ist. Nötig ist ein Sensor für die Leistung.
+- **Die Batterie entlädt nicht ins Auto:** Solange das Auto lädt, versorgt die Batterie nur das übrige Haus. Das ist
+  bei jeder Wallbox voreingestellt und lässt sich dort ausschalten.
+- **Zusammenspiel mit evcc:** Wählst du deinen Ladepunkt aus evcc aus, kennt der Planer auch die geplanten
+  Ladezeiten. Unsere Empfehlung: evcc steuert das Auto, der Batterieplaner die Hausbatterie. Schalte dafür die
+  Batteriesteuerung in evcc aus ([FAQ](FAQ.md#wie-spielen-evcc-und-der-batterieplaner-zusammen)).
+
+### Geändert
+- **Haushaltsgeräte zählen nicht mehr doppelt:** Angelegte Geräte mit Energiezähler steckten bisher auch im
+  gelernten Hausverbrauch. Jetzt zählt entweder der geplante Lauf oder der übliche Verbrauch.
+- **„Verlauf & Plan“ ist übersichtlicher:** Wechselt eine fast leere Batterie zwischen Halten und Entladen, ohne dass
+  Strom fließt, steht dafür nur noch eine Zeile. Der Filter *Haushaltsgeräte* heißt jetzt *Geräte*, weil auch das
+  Laden des Autos dort erscheint.
+
+### Behoben
+- **Kein unnötiges Nachladen bei voller Batterie:** Im Plan standen nach dem Vollladen weitere Ladezeiten, zum
+  Beispiel von 07:00 bis 08:00 mit 0,01 kWh, auch bei höherem Preis. Sie glichen nur den Standby-Verlust aus. Geladen
+  wird jetzt erst wieder, wenn mindestens 2 % fehlen.
+- **Kein Hin und Her bei leerer Batterie:** Bei 1 % Ladestand wechselte die Batterie den ganzen Tag zwischen Halten
+  und Entladen. Entladen beginnt jetzt erst ab 2 % über dem minimalen Ladestand.
+
 ## [1.5.1] – 2026-12-23
 
 ### Neu

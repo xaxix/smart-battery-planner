@@ -155,6 +155,9 @@ def _coordinator(hass: HomeAssistant, options: dict) -> SimpleNamespace:
     c.profile = LoadProfile(0.15)
     c.profile.by_hour = {h: 0.6 for h in range(24)}
     c.presence_config = presence_config(options)
+    c.consumers = SimpleNamespace(kwh_per_hour=lambda *_a, **_k: 0.0)
+    c.appliances = SimpleNamespace(usual_kwh=lambda *_a: 0.0)
+    c._busy = {}
     return c
 
 

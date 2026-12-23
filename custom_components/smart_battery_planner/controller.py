@@ -98,6 +98,11 @@ class BatteryController:
         return self.discharge_mode == DischargeMode.FOLLOW_GRID and bool(self.discharge_number)
 
     @property
+    def limits_output(self) -> bool:
+        """The output can be set in watts, so the battery can leave out a charging car."""
+        return bool(self.discharge_number)
+
+    @property
     def controlled_entities(self) -> list[str]:
         """All configured control entities."""
         return [
@@ -118,8 +123,12 @@ class BatteryController:
         grid_power_w: float | None = None,
         pv_production_w: float | None = None,
         force: bool = False,
+        limited: bool = False,
     ) -> None:
         """Bring the battery into the state required for ``action``.
+
+        ``limited``: a car charges that the battery must not supply. The grid power
+        comes without it; a fixed output is then capped at what the house needs.
 
         ``force``: write even within the rate limit (e.g. a device that is back online).
         """
@@ -147,7 +156,7 @@ class BatteryController:
             elif self.follows_grid:
                 target = self._regulated_target(grid_power_w)
             else:
-                target = self.fixed_w
+                target = self._fixed_target(grid_power_w if limited else None)
             await self._async_number(self.discharge_number, target, changed)
 
     @property
@@ -199,6 +208,13 @@ class BatteryController:
             return 0.0
         demand = self._regulated_target(grid_power_w) if self.follows_grid else self.fixed_w
         return max(0.0, min(self._last_pv, demand))
+
+    def _fixed_target(self, grid_power_w: float | None) -> float:
+        """The fixed output, at most the demand if a grid power is given."""
+        if grid_power_w is None:
+            return self.fixed_w
+        demand = (self._number_value(self.discharge_number) or 0.0) + grid_power_w
+        return max(0.0, min(self.fixed_w, demand))
 
     def _feed_in_target(self, pv_production_w: float | None) -> float:
         """Output = PV production (capped), so PV passes through and the battery is not drained."""

@@ -1,5 +1,6 @@
 """Optimizer tests (pure logic)."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from custom_components.smart_battery_planner.const import Action
@@ -229,3 +230,33 @@ def test_no_speculative_charging_at_end_of_horizon():
     params = BatteryParams(4.0, 0.1, 1.0, 2.4, 0.8, 0.95, 0.01)
     plan = optimize(_slots(prices, load=0.2), params, 0.7, NOW)
     assert not any(s.action is Action.CHARGE for s in plan.slots[-2:])
+
+
+def test_full_battery_is_not_topped_up_again_and_again() -> None:
+    """Standby losses of a full battery do not start grid charging in between."""
+    params = replace(PARAMS, standby_kw=0.01)
+    plan = optimize(
+        _slots([0.10, 0.10, 0.11, 0.12, 0.13, *[0.40] * 5], load=0.5), params, 0.97, NOW
+    )
+    running = optimize(
+        _slots([0.10, *[0.4] * 5], load=0.5), params, 0.99, NOW, running=Action.CHARGE
+    )
+    idle = optimize(_slots([0.10, *[0.4] * 5], load=0.5), params, 0.99, NOW)
+    charges = [
+        i
+        for i, s in enumerate(plan.slots)
+        if s.action is Action.CHARGE and (not i or plan.slots[i - 1].action is not Action.CHARGE)
+    ]
+    assert len(charges) == 1
+    assert running.slots[0].action is Action.CHARGE  # what runs goes on to the end
+    assert idle.slots[0].action is not Action.CHARGE
+
+
+def test_last_percent_does_not_start_discharging() -> None:
+    """An almost empty battery stays on hold instead of switching back and forth."""
+    slots = _slots([0.40, 0.42, 0.41], load=0.5)
+    assert {s.action for s in optimize(slots, PARAMS, PARAMS.min_soc + 0.01, NOW).slots} == {
+        Action.HOLD
+    }
+    running = optimize(slots, PARAMS, PARAMS.min_soc + 0.01, NOW, running=Action.DISCHARGE)
+    assert running.slots[0].action is Action.DISCHARGE or running.slots[1].action is Action.HOLD

@@ -41,7 +41,7 @@ const TEXT = {
     awayHint: "lange Abwesenheit – Grundlast",
     sources: { sensor: "Sensor", fallback: "Zweiter Sensor", estimated: "Geschätzt", stale: "Letzter Wert", assumed: "Angenommen: leer (kein Wert)" },
     history: "Verlauf & Plan",
-    actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken", a: "Haushaltsgeräte" },
+    actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen", w: "Aufwecken", a: "Geräte" },
     ranges: { month: "Letzte 30 Tage", week: "Letzte 7 Tage", yesterday: "Gestern", today: "Heute", tomorrow: "Morgen", next2: "Nächste 2 Tage", custom: "Zeitraum" },
     rangeFrom: "Von",
     rangeTo: "Bis",
@@ -57,7 +57,7 @@ const TEXT = {
     planned: "geplant",
     noHistory: "Für diesen Zeitraum gibt es keine Einträge.",
     historyHint: "Vergangenheit aus dem Verlauf von Home Assistant (so weit gespeichert, Standard: 10 Tage). Geplante Zeilen (mit Uhr-Symbol) zeigen den aktuellen Plan – er wird alle 15 Minuten neu berechnet; ihre Ersparnis ist eine Schätzung. Der Verbrauch der Haushaltsgeräte ist im Plan der Batterie enthalten.",
-    runs: { planned: "eingeplant, rund {energy}", latest: "spätester Start laut Gerät, rund {energy}", expected: "voraussichtlich nach {after}, rund {energy}", running: "läuft, bisher {energy}", done: "fertig, {energy}", noEnergy: { running: "läuft", done: "fertig" } },
+    runs: { planned: "eingeplant, rund {energy}", latest: "spätester Start laut Gerät, rund {energy}", expected: "voraussichtlich nach {after}, rund {energy}", running: "läuft, bisher {energy}", done: "fertig, {energy}", charging: "lädt, noch rund {energy}", noEnergy: { running: "läuft", done: "fertig" } },
     reasons: {
       charge_for: "Günstig laden für die teuren Stunden ab {at} (bis {price})",
       charge_threshold: "Preis unter „Immer laden unter“ ({limit})",
@@ -70,6 +70,7 @@ const TEXT = {
       discharge: "Strom ist teurer als Strom aus der Batterie ({cost})",
       discharge_empty: "Batterie leer – nichts zu entladen",
       feed_in: "Netzdienlich: PV-Strom ins Netz, die Batterie wird später voll",
+      idle: "Zeitweise zum Entladen freigegeben, es floss aber kein Strom",
       wake_ok: "Batterie hat sich danach wieder gemeldet",
       wake_failed: "Ohne Erfolg",
       wake_open: "Ergebnis noch offen",
@@ -77,6 +78,28 @@ const TEXT = {
     diagnose: "Diagnose",
     balance: "Bilanz",
     appliances: "Geräte",
+    consumer: {
+      title: "Großverbraucher",
+      intro: "Wärmepumpe, Wallbox und andere große Verbraucher werden getrennt vom übrigen Haushalt vorhergesagt: die Wärmepumpe nach der Außentemperatur, das Auto nur, wenn es lädt oder das Laden geplant ist.",
+      add: "Großverbraucher hinzufügen",
+      addHint: "Öffnet die Seite der Integration. Dort „Großverbraucher hinzufügen“ wählen; zum Ändern auf das Zahnrad neben dem Verbraucher klicken.",
+      kinds: { heat_pump: "Wärmepumpe", wallbox: "Wallbox", other: "Anderer Verbraucher" },
+      power: "Leistung",
+      expected: "Erwartet in 24 Stunden",
+      temperature: "Außentemperatur",
+      tomorrow: "morgen {value}",
+      charging: "Laden",
+      chargingUntil: "lädt bis {end}",
+      chargingPlanned: "ab {start} bis {end}",
+      chargingNone: "nicht geplant",
+      protected: "Die Batterie entlädt nicht ins Auto.",
+      learning: "Lernt noch: Nach etwa einer Woche mit Messwerten wird der Verbrauch getrennt vom Haushalt vorhergesagt.",
+      beyond: "Wird offenbar nicht vom eingetragenen Netzzähler erfasst und zählt deshalb nicht zum Verbrauch, den die Batterie versorgt.",
+      noCurve: "Der Zusammenhang mit der Außentemperatur wird noch gelernt. Bis dahin gelten die üblichen Zeiten.",
+      noWeather: "Ohne Wetterdienst gelten die üblichen Zeiten. Mit einem Wetterdienst richtet sich die Vorhersage nach der Außentemperatur.",
+      evcc: "Tipp: Für das Laden des Autos empfehlen wir evcc. evcc steuert das Auto, der Batterieplaner die Hausbatterie. Mit der Integration „evcc“ aus HACS kennt der Planer auch die geplanten Ladezeiten.",
+      evccBattery: "evcc steuert gerade auch die Hausbatterie ({entities}). Schalte das in evcc aus, sonst arbeiten beide gegeneinander.",
+    },
     app: {
       title: "Haushaltsgeräte",
       intro: "Waschmaschine, Trockner oder Geschirrspüler: Die Integration lernt Verbrauch und Dauer, berücksichtigt laufende Geräte im Batterieplan und berechnet die günstigste Startzeit.",
@@ -164,6 +187,13 @@ const TEXT = {
       pv: "PV-Prognose",
     },
     diag: {
+      consumer_ok: "{name}: Der Verbrauch wird getrennt vom Haushalt vorhergesagt.",
+      consumer_deviation: "{name}: Die Vorhersage wich zuletzt im Schnitt um {percent} % ab ({days} Tage).",
+      consumer_learning: "{name}: Der Verbrauch wird noch gelernt, das dauert etwa {days} Tage. Bis dahin gehört er zum Haushalt.",
+      consumer_no_curve: "{name}: Der Zusammenhang mit der Außentemperatur wird noch gelernt. Nötig sind mindestens 7 Tage mit unterschiedlichen Temperaturen und ein Wetterdienst oder Außenfühler.",
+      consumer_no_value: "{name}: Der Leistungssensor {entity} liefert gerade keinen Wert.",
+      consumer_beyond: "{name}: Der Verbrauch taucht im Netzzähler nicht auf und wird deshalb nicht eingeplant. Prüfe, ob der Netzzähler ihn mit erfasst.",
+      evcc_battery: "evcc steuert auch die Hausbatterie ({entities}). Schalte das in evcc aus, sonst arbeiten evcc und der Batterieplaner gegeneinander.",
       charge_planned: "Laden aus dem Netz ist geplant: ab {start} bis {soc} %.",
       charge_no_plan: "Noch kein Plan – Ladestand oder Strompreise fehlen.",
       charge_no_soc: "Kein Ladestand – ohne ihn plant die Integration nicht.",
@@ -292,7 +322,7 @@ const TEXT = {
     planned: "planned",
     noHistory: "No entries for this period.",
     historyHint: "Past rows come from the Home Assistant history (as far as it is stored, default: 10 days). Planned rows (clock symbol) show the current plan – it is recalculated every 15 minutes; their savings are an estimate. The energy of the appliances is part of the battery plan.",
-    runs: { planned: "scheduled, about {energy}", latest: "latest start according to the appliance, about {energy}", expected: "expected after {after}, about {energy}", running: "running, {energy} so far", done: "finished, {energy}", noEnergy: { running: "running", done: "finished" } },
+    runs: { planned: "scheduled, about {energy}", latest: "latest start according to the appliance, about {energy}", expected: "expected after {after}, about {energy}", running: "running, {energy} so far", done: "finished, {energy}", charging: "charging, about {energy} to go", noEnergy: { running: "running", done: "finished" } },
     reasons: {
       charge_for: "Charge cheaply for the expensive hours from {at} (up to {price})",
       charge_threshold: "Price below “Always charge below” ({limit})",
@@ -305,6 +335,7 @@ const TEXT = {
       discharge: "Grid power costs more than power from the battery ({cost})",
       discharge_empty: "Battery empty – nothing to discharge",
       feed_in: "Grid friendly: PV goes to the grid, the battery fills up later",
+      idle: "Released for discharging at times, but no energy flowed",
       wake_ok: "The battery reported back afterwards",
       wake_failed: "Without success",
       wake_open: "Result still open",
@@ -312,6 +343,28 @@ const TEXT = {
     diagnose: "Diagnosis",
     balance: "Balance",
     appliances: "Appliances",
+    consumer: {
+      title: "Large consumers",
+      intro: "A heat pump, a wallbox and other large consumers are forecast separately from the rest of the house: the heat pump from the outdoor temperature, the car only while it charges or charging is planned.",
+      add: "Add large consumer",
+      addHint: "Opens the page of the integration. Choose “Add large consumer” there; to change one, click the gear next to it.",
+      kinds: { heat_pump: "Heat pump", wallbox: "Wallbox", other: "Other consumer" },
+      power: "Power",
+      expected: "Expected in 24 hours",
+      temperature: "Outdoor temperature",
+      tomorrow: "tomorrow {value}",
+      charging: "Charging",
+      chargingUntil: "charging until {end}",
+      chargingPlanned: "from {start} to {end}",
+      chargingNone: "not planned",
+      protected: "The battery does not discharge into the car.",
+      learning: "Still learning: after about a week of measurements the consumption is forecast separately from the house.",
+      beyond: "Apparently not measured by the selected grid meter, so it does not count as consumption the battery supplies.",
+      noCurve: "The relation to the outdoor temperature is still being learned. Until then the usual times apply.",
+      noWeather: "Without a weather service the usual times apply. With one, the forecast follows the outdoor temperature.",
+      evcc: "Tip: for charging the car we recommend evcc. evcc controls the car, the battery planner the home battery. With the “evcc” integration from HACS the planner also knows the planned charging times.",
+      evccBattery: "evcc currently controls the home battery as well ({entities}). Switch that off in evcc, otherwise the two work against each other.",
+    },
     app: {
       title: "Household appliances",
       intro: "Washing machine, dryer or dishwasher: the integration learns energy and duration, counts running appliances in the battery plan and calculates the cheapest start time.",
@@ -399,6 +452,13 @@ const TEXT = {
       pv: "PV forecast",
     },
     diag: {
+      consumer_ok: "{name}: the consumption is forecast separately from the house.",
+      consumer_deviation: "{name}: the forecast was off by {percent} % on average lately ({days} days).",
+      consumer_learning: "{name}: the consumption is still being learned, which takes about {days} days. Until then it is part of the house.",
+      consumer_no_curve: "{name}: the relation to the outdoor temperature is still being learned. It takes at least 7 days with different temperatures and a weather service or outdoor sensor.",
+      consumer_no_value: "{name}: the power sensor {entity} has no value right now.",
+      consumer_beyond: "{name}: the grid meter does not show this consumption, so it is not planned for. Check whether the grid meter measures it.",
+      evcc_battery: "evcc controls the home battery as well ({entities}). Switch that off in evcc, otherwise evcc and the battery planner work against each other.",
       charge_planned: "Charging from the grid is planned: from {start} up to {soc} %.",
       charge_no_plan: "No plan yet – state of charge or prices are missing.",
       charge_no_soc: "No state of charge – without it the integration does not plan.",
@@ -617,6 +677,26 @@ const average = function average(series, start, end) {
   return valueAt(series, start);
 };
 
+// An almost empty battery may change between "hold" and "discharge" for hours without
+// any energy flowing: one row says the same as twenty.
+const isIdle = (r) => (r.code === "h" || r.code === "d") && r.socStart !== null && r.socEnd !== null
+  && r.grid + r.pv + r.out < 0.005 && Math.abs(r.socEnd - r.socStart) <= 1;
+const joinIdle = function joinIdle(rows, prices) {
+  const joined = [];
+  for (const row of rows) {
+    const last = joined[joined.length - 1];
+    if (!last || !isIdle(last) || !isIdle(row) || Math.abs(row.socEnd - last.socStart) > 1) {
+      joined.push(row);
+      continue;
+    }
+    joined[joined.length - 1] = {
+      ...last, code: "h", end: row.end, duration: row.end - last.start, socEnd: row.socEnd,
+      price: average(prices, last.start, row.end), savings: last.savings + row.savings, reason: { id: "idle" },
+    };
+  }
+  return joined;
+};
+
 // One row per period of the same planned action.
 const buildRows = function buildRows(actions, end, s) {
   const periods = [];
@@ -628,7 +708,7 @@ const buildRows = function buildRows(actions, end, s) {
     if (last) last.end = t;
     periods.push({ code, start: t, end });
   }
-  return periods.map((p) => ({
+  return joinIdle(periods.map((p) => ({
     ...p,
     duration: p.end - p.start,
     socStart: valueAt(s.soc, p.start),
@@ -639,7 +719,7 @@ const buildRows = function buildRows(actions, end, s) {
     price: average(s.price, p.start, p.end),
     savings: valueAt(s.savings, p.end) !== null && valueAt(s.savings, p.start) !== null
       ? valueAt(s.savings, p.end) - valueAt(s.savings, p.start) : 0,
-  }));
+  })), s.price);
 };
 
 const SORT_KEYS = {
@@ -1058,9 +1138,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const t = this._t;
     if (!main.querySelector(".app-list")) main.innerHTML = `<div class="status">${esc(t.loading)}</div>`;
     const entryId = this._entryId;
-    let rows;
+    let answer;
     try {
-      rows = (await this._hass.callWS({ type: `${DOMAIN}/appliances`, entry_id: entryId })).appliances;
+      answer = await this._hass.callWS({ type: `${DOMAIN}/appliances`, entry_id: entryId });
     } catch (err) {
       if (Date.now() < (this._reloadingUntil || 0)) {
         // Just saved: the integration is starting again.
@@ -1071,13 +1151,15 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       return;
     }
     if (this._tab !== "appliances" || this._entryId !== entryId) return;
+    const rows = answer.appliances;
     this._watched = rows.flatMap((a) => [a.status_entity, a.program_entity, a.energy_entity, a.planned_start_entity]).filter(Boolean);
     this._watchedStates = this._watched.map((id) => this._hass.states[id]);
     main.innerHTML = `<div class="section app-list"><h2>${esc(t.app.title)}</h2><div class="desc">${esc(t.app.intro)}</div>
         ${rows.length ? "" : `<p>${esc(t.app.empty)}</p>`}
         <a class="link" href="${INTEGRATION_URL}">${esc(t.app.add)}</a><div class="muted">${esc(t.app.addHint)}</div>${rows.length > 1 ? `<div class="muted">${esc(t.app.followUpHint)}</div>` : ""}</div>
       ${rows.map((a) => this._applianceSection(a, rows)).join("")}
-      ${this._blueprintSection(rows)}`;
+      ${this._blueprintSection(rows)}
+      ${this._consumerSections(answer.consumers || [], answer.evcc_battery || [])}`;
     this._bindIntegrationLink(main);
     main.querySelectorAll("select.follow-up").forEach((select) => {
       select.addEventListener("change", () => this._saveFollowUp(main, select, rows[Number(select.dataset.row)].id));
@@ -1130,6 +1212,50 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return `<div class="section app-section"><h2>${esc(a.name)}</h2><div class="facts">${facts.join("")}${this._followUpField(a, rows)}</div>${this._programTable(a)}${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
   }
 
+  _consumerSections(consumers, evccBattery) {
+    const t = this._t.consumer;
+    const cars = consumers.some((c) => c.kind === "wallbox");
+    const evcc = !cars ? "" : evccBattery.length
+      ? `<div class="hint"><span>${esc(fill(t.evccBattery, { entities: evccBattery.join(", ") }))}</span></div>`
+      : `<div class="muted">${esc(t.evcc)}</div>`;
+    return `<div class="section consumer-list"><h2>${esc(t.title)}</h2><div class="desc">${esc(t.intro)}</div>
+        <a class="link" href="${INTEGRATION_URL}">${esc(t.add)}</a><div class="muted">${esc(t.addHint)}</div>${evcc}</div>
+      ${consumers.map((c) => this._consumerSection(c)).join("")}`;
+  }
+
+  _consumerSection(c) {
+    const t = this._t.consumer;
+    const fact = (label, value, extra = "", attrs = "") =>
+      `<div><div class="label">${esc(label)}</div><div class="value"${attrs}>${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
+    const facts = [fact(t.power, this._format(c.power_entity), "", ` data-power="${esc(c.power_entity)}"`)];
+    if (c.expected_kwh !== null) facts.push(fact(t.expected, `${Number(c.expected_kwh).toFixed(1)} kWh`));
+    if (c.kind === "wallbox") facts.push(fact(t.charging, this._chargingText(c), c.protected ? t.protected : ""));
+    const [today, tomorrow] = c.temperatures || [];
+    const degrees = (v) => `${Number(v).toLocaleString(this._hass.locale?.language || undefined)} °C`;
+    if (today !== null && today !== undefined) {
+      const next = tomorrow === null || tomorrow === undefined ? "" : fill(t.tomorrow, { value: degrees(tomorrow) });
+      facts.push(fact(t.temperature, degrees(today), next));
+    }
+    const hint = this._consumerHint(c);
+    return `<div class="section app-section"><h2>${esc(c.name)}</h2>${c.name === t.kinds[c.kind] ? "" : `<div class="desc">${esc(t.kinds[c.kind] || c.kind)}</div>`}<div class="facts">${facts.join("")}</div>${hint ? `<div class="muted">${esc(hint)}</div>` : ""}</div>`;
+  }
+
+  _chargingText(c) {
+    const t = this._t.consumer;
+    if (!c.start) return t.chargingNone;
+    const times = { start: this._applianceTime(c.start), end: this._applianceTime(c.end) };
+    return fill(c.charging ? t.chargingUntil : t.chargingPlanned, times);
+  }
+
+  _consumerHint(c) {
+    const t = this._t.consumer;
+    if (c.beyond) return t.beyond;
+    if (!c.learned) return t.learning;
+    if (c.kind !== "heat_pump") return "";
+    if (!c.weather) return t.noWeather;
+    return c.curve_days ? "" : t.noCurve;
+  }
+
   _plannedStart(planned) {
     const start = this._applianceTime(planned.start);
     return planned.latest ? fill(this._t.app.latest, { start }) : start;
@@ -1172,6 +1298,10 @@ class SmartBatteryPlannerPanel extends HTMLElement {
 
   // Load again when an appliance started, finished, was planned or measured.
   _updateAppliances() {
+    this.shadowRoot.querySelectorAll("[data-power]").forEach((el) => {
+      const text = this._format(el.dataset.power);
+      if (el.textContent !== text) el.textContent = text;
+    });
     const states = this._watched && this._watched.map((id) => this._hass.states[id]);
     if (!states || states.every((state, i) => state === this._watchedStates[i])) return;
     const active = this.shadowRoot.activeElement;

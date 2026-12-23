@@ -20,6 +20,8 @@ fließen hier ein.
 - [Wie funktioniert die Modus-Auswahl?](#wie-funktioniert-die-modus-auswahl)
 - [Meine Batterie hängt an einer Mess-Steckdose – wo trage ich sie ein?](#meine-batterie-hängt-an-einer-mess-steckdose--wo-trage-ich-sie-ein)
 - [Wie ändere ich Einstellungen später?](#wie-ändere-ich-einstellungen-später)
+- [Lohnt es sich, Wärmepumpe oder Wallbox einzutragen?](#lohnt-es-sich-wärmepumpe-oder-wallbox-einzutragen)
+- [Wie spielen evcc und der Batterieplaner zusammen?](#wie-spielen-evcc-und-der-batterieplaner-zusammen)
 - [Empfohlene Einstellungen je Gerät](#empfohlene-einstellungen)
 
 **Im Betrieb**
@@ -197,6 +199,34 @@ Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. **
 stellt die Fragen zur Anlage erneut und erkennt die Entitäten neu. Selten benötigte Felder
 stehen im eingeklappten Abschnitt **„Erweitert“**, die Netzsignal-Einstellungen im Bereich *Strategie*
 unter **„Netzdienliches Laden“**.
+
+### Lohnt es sich, Wärmepumpe oder Wallbox einzutragen?
+
+Ja, wenn du die Leistung messen kannst. Beide verbrauchen viel und nicht jeden Tag gleich viel. Ohne Eintrag lernt
+die Integration nur den Durchschnitt der letzten Wochen: An einem kalten Tag plant sie dann zu wenig, und eine
+Nacht mit ladendem Auto verschiebt den Durchschnitt nach oben.
+
+1. *Einstellungen → Geräte & Dienste → Smart Battery Planner → Großverbraucher hinzufügen*.
+2. *Art* wählen und, falls vorhanden, das *Gerät*.
+3. *Leistung* prüfen: Der Sensor misst nur diesen Verbraucher, in W oder kW.
+4. Bei der Wärmepumpe einen *Wetterdienst* wählen. Hast du einen eigenen Außenfühler, trage ihn bei
+   *Außentemperatur* ein, dann lernt die Integration sofort aus den gespeicherten Monaten.
+
+Unter **Batterieplaner → Geräte** siehst du den erwarteten Verbrauch der nächsten 24 Stunden, unter *Diagnose*,
+wie weit das Lernen ist und wie gut die Vorhersage zuletzt gepasst hat.
+
+### Wie spielen evcc und der Batterieplaner zusammen?
+
+Sehr gut, mit klarer Aufteilung: **evcc steuert das Auto, der Batterieplaner die Hausbatterie.**
+
+1. evcc einrichten und in HACS die Integration *evcc* ([ha-evcc](https://github.com/marq24/ha-evcc)) installieren.
+2. Beim Batterieplaner *Großverbraucher hinzufügen → Wallbox* wählen und als *Gerät* deinen Ladepunkt aus evcc.
+   Leistung, geplanter Ladebeginn, geplantes Ladeende und Restenergie werden dann ausgefüllt.
+3. In evcc die Steuerung der Hausbatterie ausschalten (Entladesperre, Netzladen, Optimierer). Sonst arbeiten beide
+   gegeneinander. Die Diagnose des Batterieplaners weist darauf hin, wenn sie noch an ist.
+
+Legst du in evcc einen Ladeplan an, rechnet der Batterieplaner das Laden mit ein. Fehlt einer der Sensoren, ist er
+in Home Assistant oft nur deaktiviert: beim Gerät einschalten, dann über *Großverbraucher ändern* auswählen.
 
 ---
 
@@ -512,7 +542,8 @@ die Batterie dann lädt, hält oder entlädt. Mit *Vergangenheit* und *Planung* 
 aus, *Morgen* zeigt nur den Plan für morgen.
 
 Angelegte Haushaltsgeräte haben eigene Zeilen mit Startzeit, Programm und Verbrauch. Startet ein Gerät
-erst nach Mitternacht, wähle *Nächste 2 Tage*. Der Filter *Haushaltsgeräte* blendet die Zeilen ein und aus.
+erst nach Mitternacht, wähle *Nächste 2 Tage*. Laufendes und geplantes Laden des Autos steht ebenfalls dort,
+wenn eine [Wallbox](#lohnt-es-sich-wärmepumpe-oder-wallbox-einzutragen) eingetragen ist. Der Filter *Geräte* blendet die Zeilen ein und aus.
 
 > **Tipp:** Mit *Nur mit Energiefluss* und einem Klick auf *Aus PV geladen* siehst du sofort, wann die
 > Sonne am meisten in die Batterie gebracht hat. Für längere Zeiträume als 10 Tage in den Einstellungen
@@ -860,6 +891,9 @@ AC-Ladeleistung der Batterie*. Damit die Rechnung stimmt:
 Die Prognose nutzt die Langzeitstatistik der letzten 28 Tage (einstellbar unter *Lernzeitraum*) und
 wird täglich neu berechnet. Ab zwei Wochen Daten unterscheidet sie nach Wochentagen; vorher nutzt sie
 einen Tagesverlauf für alle Tage und für fehlende Stunden die *Grundlast* (Standard 300 W).
+
+Schwankt der Verbrauch stark, weil eine Wärmepumpe oder ein Elektroauto dazugehört, trage sie als
+[Großverbraucher](#lohnt-es-sich-wärmepumpe-oder-wallbox-einzutragen) ein.
 
 ### Die Batterie entlädt, obwohl der Plan „Halten“ zeigt
 

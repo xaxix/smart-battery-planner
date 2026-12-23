@@ -576,6 +576,13 @@
         "recommend_only": "Recommendations only, no control",
         "other": "Other / not sure"
       }
+    },
+    "consumer_kind": {
+      "options": {
+        "heat_pump": "Heat pump",
+        "wallbox": "Wallbox",
+        "other": "Other consumer"
+      }
     }
   },
   "entity": {
@@ -853,6 +860,83 @@
       "abort": {
         "already_configured": "This appliance has already been added.",
         "reconfigure_successful": "Appliance changed."
+      }
+    },
+    "consumer": {
+      "entry_type": "Large consumer",
+      "initiate_flow": {
+        "user": "Add large consumer",
+        "reconfigure": "Change large consumer"
+      },
+      "step": {
+        "user": {
+          "title": "Add large consumer",
+          "description": "A heat pump, a wallbox or another large consumer is forecast separately from the rest of the house, so the battery is planned more accurately. The consumer itself is not controlled. For charging the car we recommend evcc.",
+          "data": {
+            "consumer_kind": "Kind",
+            "consumer_device": "Device"
+          },
+          "data_description": {
+            "consumer_kind": "The forecast depends on it: heat pump by outdoor temperature, wallbox only while charging, everything else at its usual times.",
+            "consumer_device": "Optional: the device from its integration, e.g. the evcc loadpoint or the smart plug. The matching sensors are then filled in."
+          }
+        },
+        "heat_pump": {
+          "title": "Heat pump",
+          "description": "From consumption and outdoor temperature the integration learns how much the heat pump needs on cold and mild days.",
+          "data": {
+            "name": "Name",
+            "consumer_power_entity": "Power",
+            "consumer_weather_entity": "Weather service",
+            "consumer_outdoor_entity": "Outdoor temperature"
+          },
+          "data_description": {
+            "name": "Name of the consumer in the integration. Example: heat pump.",
+            "consumer_power_entity": "Sensor with the current power in W or kW, this consumer only. The grid meter has to measure it as well.",
+            "consumer_weather_entity": "Provides the outdoor temperature of the next days. Without it the usual times apply.",
+            "consumer_outdoor_entity": "Optional: your own outdoor sensor. With it the integration also knows the temperatures of the past months and learns right away."
+          }
+        },
+        "wallbox": {
+          "title": "Wallbox",
+          "description": "Current and planned charging is part of the battery plan. evcc controls the car, the battery planner the home battery. Switch off the battery control in evcc.",
+          "data": {
+            "name": "Name",
+            "consumer_power_entity": "Power",
+            "protect_battery": "Do not discharge the battery into the car",
+            "plan_start_entity": "Planned start of charging",
+            "plan_end_entity": "Planned end of charging",
+            "charge_remaining_entity": "Remaining energy"
+          },
+          "data_description": {
+            "name": "Name of the consumer in the integration. Example: heat pump.",
+            "consumer_power_entity": "Sensor with the current power in W or kW, this consumer only. The grid meter has to measure it as well.",
+            "protect_battery": "Recommended. While the car charges, the battery then supplies only the rest of the house.",
+            "plan_start_entity": "Optional: time from the charging plan. With evcc “Plan: projected start”.",
+            "plan_end_entity": "Optional: time from the charging plan. With evcc “Plan: projected end”.",
+            "charge_remaining_entity": "Optional: energy the car still takes, in kWh or Wh."
+          }
+        },
+        "other": {
+          "title": "Other consumer",
+          "description": "The consumption is expected at its usual times of day.",
+          "data": {
+            "name": "Name",
+            "consumer_power_entity": "Power"
+          },
+          "data_description": {
+            "name": "Name of the consumer in the integration. Example: heat pump.",
+            "consumer_power_entity": "Sensor with the current power in W or kW, this consumer only. The grid meter has to measure it as well."
+          }
+        }
+      },
+      "error": {
+        "unit_power": "The power needs a sensor in W or kW.",
+        "sensor_in_use": "This sensor is already used elsewhere, e.g. as grid meter, PV power or for another large consumer.",
+        "plan_incomplete": "The charging plan needs a start and an end."
+      },
+      "abort": {
+        "reconfigure_successful": "Large consumer changed."
       }
     }
   },

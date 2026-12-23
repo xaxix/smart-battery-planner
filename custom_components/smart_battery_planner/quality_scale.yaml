@@ -86,7 +86,7 @@ rules:
   docs-use-cases: done
   dynamic-devices:
     status: done
-    comment: One static service device per entry; appliances are subentries, added after a reload.
+    comment: One static service device per entry; appliances and large consumers are subentries, added after a reload.
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default:

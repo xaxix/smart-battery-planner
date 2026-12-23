@@ -12,12 +12,12 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .const import Action
-from .planner import BatteryParams, PlannedSlot
+from .planner import RESUME_SOC, BatteryParams, PlannedSlot
 from .tracker import SavingsTracker, project_stored_cost, usable_cost
 
 ACTION_CODES = {Action.CHARGE: "c", Action.HOLD: "h", Action.DISCHARGE: "d", Action.FEED_IN: "f"}
 LOOKAHEAD = timedelta(hours=24)  # where a reason looks for the hours the energy is used
-EMPTY = 0.01  # SoC above min that still counts as empty
+EMPTY = RESUME_SOC  # SoC above min that still counts as empty
 
 
 @dataclass(slots=True)

@@ -576,6 +576,13 @@
         "recommend_only": "Nur Empfehlungen, keine Steuerung",
         "other": "Anders / weiß nicht"
       }
+    },
+    "consumer_kind": {
+      "options": {
+        "heat_pump": "Wärmepumpe",
+        "wallbox": "Wallbox",
+        "other": "Anderer Verbraucher"
+      }
     }
   },
   "entity": {
@@ -853,6 +860,83 @@
       "abort": {
         "already_configured": "Dieses Gerät ist schon angelegt.",
         "reconfigure_successful": "Gerät geändert."
+      }
+    },
+    "consumer": {
+      "entry_type": "Großverbraucher",
+      "initiate_flow": {
+        "user": "Großverbraucher hinzufügen",
+        "reconfigure": "Großverbraucher ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Großverbraucher hinzufügen",
+          "description": "Eine Wärmepumpe, eine Wallbox oder ein anderer großer Verbraucher wird getrennt vom übrigen Haushalt vorhergesagt. So plant die Batterie genauer. Gesteuert wird der Verbraucher nicht. Für das Laden des Autos empfehlen wir evcc.",
+          "data": {
+            "consumer_kind": "Art",
+            "consumer_device": "Gerät"
+          },
+          "data_description": {
+            "consumer_kind": "Davon hängt die Vorhersage ab: Wärmepumpe nach der Außentemperatur, Wallbox nur beim Laden, alles andere zu den üblichen Zeiten.",
+            "consumer_device": "Optional: das Gerät aus seiner Integration, z. B. der Ladepunkt von evcc oder die Mess-Steckdose. Die passenden Sensoren werden dann ausgefüllt."
+          }
+        },
+        "heat_pump": {
+          "title": "Wärmepumpe",
+          "description": "Aus Verbrauch und Außentemperatur lernt die Integration, wie viel die Wärmepumpe an kalten und milden Tagen braucht.",
+          "data": {
+            "name": "Name",
+            "consumer_power_entity": "Leistung",
+            "consumer_weather_entity": "Wetterdienst",
+            "consumer_outdoor_entity": "Außentemperatur"
+          },
+          "data_description": {
+            "name": "So heißt der Verbraucher in der Integration. Beispiel: Wärmepumpe.",
+            "consumer_power_entity": "Sensor mit der aktuellen Leistung in W oder kW, nur dieser Verbraucher. Er muss vom Netzzähler mit erfasst werden.",
+            "consumer_weather_entity": "Liefert die Außentemperatur der nächsten Tage. Ohne ihn gelten die üblichen Zeiten.",
+            "consumer_outdoor_entity": "Optional: eigener Außenfühler. Damit kennt die Integration auch die Temperaturen der vergangenen Monate und lernt sofort."
+          }
+        },
+        "wallbox": {
+          "title": "Wallbox",
+          "description": "Laufendes und geplantes Laden wird in den Batterieplan eingerechnet. evcc steuert das Auto, der Batterieplaner die Hausbatterie. Schalte die Batteriesteuerung in evcc aus.",
+          "data": {
+            "name": "Name",
+            "consumer_power_entity": "Leistung",
+            "protect_battery": "Batterie nicht ins Auto entladen",
+            "plan_start_entity": "Geplanter Ladebeginn",
+            "plan_end_entity": "Geplantes Ladeende",
+            "charge_remaining_entity": "Restenergie"
+          },
+          "data_description": {
+            "name": "So heißt der Verbraucher in der Integration. Beispiel: Wärmepumpe.",
+            "consumer_power_entity": "Sensor mit der aktuellen Leistung in W oder kW, nur dieser Verbraucher. Er muss vom Netzzähler mit erfasst werden.",
+            "protect_battery": "Empfohlen. Die Batterie versorgt dann nur das übrige Haus, solange das Auto lädt.",
+            "plan_start_entity": "Optional: Zeitpunkt aus dem Ladeplan. Bei evcc „Plan: voraussichtlicher Start“.",
+            "plan_end_entity": "Optional: Zeitpunkt aus dem Ladeplan. Bei evcc „Plan: voraussichtliches Ende“.",
+            "charge_remaining_entity": "Optional: Energie, die das Auto noch lädt, in kWh oder Wh."
+          }
+        },
+        "other": {
+          "title": "Anderer Verbraucher",
+          "description": "Der Verbrauch wird zu den üblichen Tageszeiten erwartet.",
+          "data": {
+            "name": "Name",
+            "consumer_power_entity": "Leistung"
+          },
+          "data_description": {
+            "name": "So heißt der Verbraucher in der Integration. Beispiel: Wärmepumpe.",
+            "consumer_power_entity": "Sensor mit der aktuellen Leistung in W oder kW, nur dieser Verbraucher. Er muss vom Netzzähler mit erfasst werden."
+          }
+        }
+      },
+      "error": {
+        "unit_power": "Die Leistung braucht einen Sensor in W oder kW.",
+        "sensor_in_use": "Dieser Sensor ist schon an anderer Stelle eingetragen, z. B. als Netzzähler, PV-Leistung oder bei einem anderen Großverbraucher.",
+        "plan_incomplete": "Für den Ladeplan werden Beginn und Ende gebraucht."
+      },
+      "abort": {
+        "reconfigure_successful": "Großverbraucher geändert."
       }
     }
   },

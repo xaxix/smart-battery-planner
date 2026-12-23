@@ -70,6 +70,7 @@ from .const import (
     SUBENTRY_APPLIANCE,
     Mode,
 )
+from .consumers import evcc_controls_battery
 from .diagnose import async_diagnose
 from .timeline import Rules, mean_price, plan_blocks
 
@@ -486,6 +487,7 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
     rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
     planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
     appliances = coordinator.appliances.timeline(dt_util.utcnow())
+    appliances += coordinator.consumers.timeline()
     for row in appliances:
         if row["state"] in ("planned", "latest", "expected"):  # past prices come from the history
             start, end = (datetime.fromisoformat(row[key]) for key in ("start", "end"))
@@ -500,7 +502,7 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
 @require_admin
 @callback
 def ws_appliances(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """Household appliances with their runs and what was learned about them."""
+    """Household appliances with their runs, and the large consumers."""
     entry = _entry(hass, msg["entry_id"])
     coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
     if entry is None or coordinator is None:
@@ -518,7 +520,15 @@ def ws_appliances(hass: HomeAssistant, connection: ActiveConnection, msg: dict[s
         for row in coordinator.appliances.overview(dt_util.utcnow())
         if row["id"] in entry.subentries  # removed, the reload is under way
     ]
-    connection.send_result(msg["id"], {"appliances": rows})
+    consumers = [
+        row
+        for row in coordinator.consumers.overview(dt_util.utcnow(), coordinator.profile)
+        if row["id"] in entry.subentries
+    ]
+    evcc = evcc_controls_battery(hass) if coordinator.consumers.wallboxes else []
+    connection.send_result(
+        msg["id"], {"appliances": rows, "consumers": consumers, "evcc_battery": evcc}
+    )
 
 
 @websocket_command(

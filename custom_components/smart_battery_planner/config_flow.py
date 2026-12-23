@@ -141,6 +141,7 @@ from .const import (
     DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
     SUBENTRY_APPLIANCE,
+    SUBENTRY_CONSUMER,
     CheapFill,
     DischargeMode,
     GridSignal,
@@ -148,6 +149,7 @@ from .const import (
     PriceSource,
     SignalMeaning,
 )
+from .consumer_flow import ConsumerFlow
 from .detect import IGNORED_PLATFORMS, Installation, async_detect, async_integration_name
 from .presence import DEFAULT_AWAY_HOURS
 from .sources import async_solar_forecast_domains
@@ -984,8 +986,8 @@ class SmartBatteryConfigFlow(_FlowMixin, ConfigFlow, domain=DOMAIN):
     def async_get_supported_subentry_types(
         cls, config_entry: ConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
-        """Household appliances can be added to an instance."""
-        return {SUBENTRY_APPLIANCE: ApplianceFlow}
+        """Household appliances and large consumers can be added to an instance."""
+        return {SUBENTRY_APPLIANCE: ApplianceFlow, SUBENTRY_CONSUMER: ConsumerFlow}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Battery settings (after the assistant's questions about the installation)."""

@@ -53,7 +53,7 @@ genannt.
 **Inhalt:** [Was sie macht](#was-sie-macht) · [Was du brauchst](#was-du-brauchst) ·
 [Installation](#installation) · [Einrichtung](#einrichtung) · [Die ersten Tage](#die-ersten-tage) ·
 [Modi und Aktionen](#modi-und-aktionen) · [Seitenleiste](#seitenleiste-batterieplaner) · [Dashboard-Karte](#dashboard-karte) ·
-[Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Haushaltsgeräte](#haushaltsgeräte) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
+[Strategie](#strategie-optionen) · [Entitäten](#entitäten) · [Haushaltsgeräte](#haushaltsgeräte) · [Großverbraucher](#großverbraucher) · [Mehrere Batterien](#mehrere-batterien--systeme) ·
 [EcoFlow & Cloud-Batterien](#ecoflow-und-andere-cloud-batterien) ·
 [Wie gerechnet wird](#wie-gerechnet-wird) · [Entfernen](#entfernen) · [Begriffe](#begriffe)
 
@@ -90,6 +90,9 @@ genannt.
 - **Startet Waschmaschine, Trockner und Geschirrspüler zur günstigsten Zeit** (optional): Strompreise, Sonne
   und Batterie werden zusammen gerechnet, Verbrauch und Dauer je Programm gelernt. Fertige Blueprints gibt es
   für Miele, Home Connect und alle anderen Geräte – siehe [Haushaltsgeräte](#haushaltsgeräte).
+- **Rechnet Wärmepumpe und Wallbox getrennt** (optional): die Wärmepumpe nach der Außentemperatur, das Auto nur,
+  wenn es lädt oder das Laden geplant ist. Die Batterie entlädt dabei nicht ins Auto – siehe
+  [Großverbraucher](#großverbraucher).
 - **Bleibt zuverlässig bei Cloud-Geräten:** Verliert die Batterie die Verbindung, nutzt die
   Integration einen zweiten Sensor oder rechnet den Ladestand aus den Messwerten weiter – siehe
   [EcoFlow und andere Cloud-Batterien](#ecoflow-und-andere-cloud-batterien).
@@ -112,6 +115,7 @@ Entitäten, die andere Integrationen (z. B. die deines Batterieherstellers) scho
 | empfohlen | Energiezähler „geladen“ / „entladen“ der Batterie (kWh) | Ersparnis und Wirkungsgrad | *Cumulative Energy Charge/Discharge* |
 | optional | Steuer-Entitäten der Batterie | automatische Steuerung | Schalter Netzladen, Ladeleistung, Entladeleistung, Betriebsmodus |
 | optional | Vernetzte Haushaltsgeräte | zur günstigsten Zeit starten | Miele, Home Connect (Bosch, Siemens, Neff, Gaggenau) |
+| optional | Leistung von Wärmepumpe oder Wallbox (W oder kW) | Verbrauch genauer vorhersagen | Mess-Steckdose, Hersteller-Integration, evcc |
 | optional | Wechselrichter-Ausgang, PV-Erzeugung | genauerer Verbrauch, PV durchreichen | Mess-Steckdose, *Solar Watts* |
 
 Dazu Home Assistant mit **HACS** (Community-Store für Erweiterungen, siehe [hacs.xyz](https://hacs.xyz)).
@@ -262,7 +266,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   nach *Vergangenheit* / *Planung*, nach Aktion oder *Nur mit Energiefluss*, sortieren per Klick auf
   jede Spalte. Die Spalte *Ladeleistung* (mittlere Leistung beim Netzladen) lässt sich mit *Ladeleistung
   zeigen* ausblenden. Aufweckversuche erscheinen als eigene Zeilen, ebenso geplante, laufende und
-  fertige Läufe der [Haushaltsgeräte](#haushaltsgeräte) mit Programm und Verbrauch.
+  fertige Läufe der [Haushaltsgeräte](#haushaltsgeräte) mit Programm und Verbrauch sowie laufendes und geplantes
+  Laden des Autos.
 - **Bilanz:** Was bringt die Batterie? Deine Stromkosten *ohne Batterie*, mit einer *Batterie ohne
   Planung* (speichert nur Sonnenstrom), mit einer *festen Regel* (günstigste 10 % laden, 30 % halten)
   und *mit Planung* – gemessen am Stromzähler, mit denselben Preisen nachgerechnet; daraus der
@@ -272,7 +277,8 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
   und die *Wechselrichter-Ausgangsleistung* ([FAQ](FAQ.md#wie-viel-bringt-die-planung-wirklich)).
 - **Geräte:** deine [Haushaltsgeräte](#haushaltsgeräte) mit Status, laufendem oder geplantem Start,
   erwartetem Verbrauch und Dauer des nächsten Laufs und den gelernten Werten je Programm. Von hier geht es
-  zu *Gerät hinzufügen* und zu den Blueprints, die deine Geräte starten.
+  zu *Gerät hinzufügen* und zu den Blueprints, die deine Geräte starten. Darunter stehen die
+  [Großverbraucher](#großverbraucher) mit Leistung und erwartetem Verbrauch der nächsten 24 Stunden.
 - **Einstellungen:** alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem
   Netz*, *Entladen & Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*,
   *PV & Prognose*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit
@@ -292,7 +298,7 @@ Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintra
 
 <p align="center"><img src="assets/panel-diagnose.png" alt="Diagnose in der Seitenleiste: Erklärung, warum nicht aus dem Netz geladen wird, sowie Prüfungen zu Ladestand, Preisen, Sensoren, gelerntem Verbrauch, Wirkungsgrad, gespeicherter Energie, Verlauf und PV-Prognose" width="720"></p>
 
-<p align="center"><img src="assets/panel-appliances.png" alt="Geräte in der Seitenleiste: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, der danach voraussichtlich läuft, darunter Links zu den Blueprints" width="720"></p>
+<p align="center"><img src="assets/panel-appliances.png" alt="Geräte in der Seitenleiste: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, der danach voraussichtlich läuft, darunter Links zu den Blueprints sowie Wärmepumpe und Wallbox mit Leistung und erwartetem Verbrauch" width="720"></p>
 
 <p align="center"><img src="assets/panel-history.png" alt="Verlauf und Planung in der Seitenleiste: Tabelle mit Beginn, Ende, Dauer, Aktion, Ladestand, Energie, Durchschnittspreis und Ersparnis; vergangene Zeilen oben, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit/Planung und Aktionen" width="720"></p>
 
@@ -611,6 +617,33 @@ nennt `name`, `start`, `end` und `energy_kwh` des zweiten. Gesucht wird nur, sow
 > die Sensoren ihrer Geräte erkannt werden. Wie du einen eigenen Blueprint beiträgst, steht
 > [hier](blueprints/README.md).
 
+## Großverbraucher
+
+Optional: Wärmepumpe, Wallbox und andere große Verbraucher sagt die Integration getrennt vom übrigen Haushalt
+vorher. So reicht die Batterie auch an kalten Tagen für die teuren Stunden, und ein ladendes Auto bringt den
+gelernten Hausverbrauch nicht durcheinander. Gesteuert werden diese Verbraucher nicht.
+
+**Anlegen:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Großverbraucher hinzufügen*, die *Art*
+und möglichst das *Gerät* auswählen. Passende Sensoren werden vorausgefüllt.
+
+| Art | So wird vorhergesagt | Felder |
+|---|---|---|
+| **Wärmepumpe** | Verbrauch je Tag nach der Außentemperatur, verteilt auf die üblichen Stunden | *Leistung*, *Wetterdienst*, optional *Außentemperatur* (eigener Außenfühler) |
+| **Wallbox** | nur, solange das Auto lädt oder das Laden geplant ist | *Leistung*, *Batterie nicht ins Auto entladen*, optional *Geplanter Ladebeginn*, *Geplantes Ladeende*, *Restenergie* |
+| **Anderer Verbraucher** | zu den üblichen Tageszeiten | *Leistung* |
+
+Der Netzzähler muss den Verbraucher mit erfassen. Nach etwa einer Woche mit Messwerten wird er getrennt
+vorhergesagt, vorher gehört er zum gelernten Hausverbrauch. Die Wärmepumpe braucht außerdem mindestens 7 Tage mit
+unterschiedlichen Temperaturen. Mit einem eigenen Außenfühler nutzt die Integration dafür auch die gespeicherten
+Werte der vergangenen Monate.
+
+**Batterie und Auto:** Mit *Batterie nicht ins Auto entladen* (Standard: an) versorgt die Batterie nur das übrige
+Haus, solange das Auto lädt. Lässt sich ihre Entladeleistung nicht einstellen, hält sie in dieser Zeit.
+
+> **Tipp:** Für das Laden des Autos empfehlen wir [evcc](https://evcc.io). evcc steuert das Auto, der
+> Batterieplaner die Hausbatterie. Die Einrichtung steht in der
+> [FAQ](FAQ.md#wie-spielen-evcc-und-der-batterieplaner-zusammen).
+
 ## Mehrere Batterien / Systeme
 
 Für jedes System eine eigene Instanz anlegen (*Integration hinzufügen → Smart Battery Planner*). Jede
@@ -699,7 +732,10 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
   Liegt die Abweichung dauerhaft unter 70 % oder über 130 %, erscheint eine Reparaturmeldung.
 - **Verbrauch lernen:** Hausverbrauch = Netzbezug − Einspeisung + Wechselrichter-Ausgang −
   AC-Ladeleistung, aus den stündlichen Mittelwerten des Verlaufs. Stunden, in denen einer dieser Werte
-  fehlt, werden ausgelassen.
+  fehlt, werden ausgelassen. [Großverbraucher](#großverbraucher) und Haushaltsgeräte mit Energiezähler werden
+  herausgerechnet und getrennt vorhergesagt.
+- **Kleinstmengen:** Laden oder Entladen beginnt erst ab 2 % der Kapazität. So schaltet eine volle Batterie nicht
+  wegen ihres Standby-Verlusts und eine leere nicht wegen des letzten Prozents hin und her.
 - **Wirkungsgrad:** Erreicht die Batterie einen Ladestand erneut, ergibt `entladen ÷ geladen` im
   Zeitraum dazwischen den echten Gesamtwirkungsgrad. Mit *AC-Ladeleistung der Batterie* und
   *Wechselrichter-Ausgangsleistung* zählt die Integration selbst an den Steckdosen mit (Ausgang minus
@@ -811,7 +847,10 @@ dryer or dishwasher – prices, solar power and battery calculated together – 
 the run; energy and duration are learned per program, and a delayed start set on a Miele or Home Connect
 appliance is recognized. Blueprints start Miele, Home Connect and any other
 appliances at that time: Miele within the SmartStart window set on the appliance, Home Connect by a button or
-after switching the appliance on ([import](blueprints/README.md)). See the
+after switching the appliance on ([import](blueprints/README.md)). Large consumers can be added as well: a heat
+pump is forecast from the outdoor temperature, a wallbox only while the car charges or charging is planned, and
+the battery does not discharge into the car. For charging the car we recommend [evcc](https://evcc.io): evcc
+controls the car, the planner the home battery. See the
 [FAQ](https://github.com/xaxix/smart-battery-planner/blob/main/FAQ.md) (German) and the
 [CHANGELOG](CHANGELOG.md). **Removing:** delete each entry under *Settings → Devices & services*
 (the sidebar page and the stored data go with the last one), remove the cards from your dashboards,

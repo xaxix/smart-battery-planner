@@ -179,6 +179,18 @@ CONF_APPLIANCE_FOLLOW_UP: Final = "follow_up"  # subentry id of the appliance th
 DEFAULT_APPLIANCE_KWH: Final = 1.0
 DEFAULT_APPLIANCE_MINUTES: Final = 120
 
+# Large consumers (config subentries): forecast separately, never controlled
+SUBENTRY_CONSUMER: Final = "consumer"
+CONF_CONSUMER_KIND: Final = "consumer_kind"
+CONF_CONSUMER_DEVICE: Final = "consumer_device"
+CONF_CONSUMER_POWER: Final = "consumer_power_entity"
+CONF_CONSUMER_WEATHER: Final = "consumer_weather_entity"
+CONF_CONSUMER_OUTDOOR: Final = "consumer_outdoor_entity"
+CONF_CONSUMER_PLAN_START: Final = "plan_start_entity"
+CONF_CONSUMER_PLAN_END: Final = "plan_end_entity"
+CONF_CONSUMER_REMAINING: Final = "charge_remaining_entity"
+CONF_CONSUMER_PROTECT: Final = "protect_battery"
+
 UPDATE_INTERVAL: Final = timedelta(minutes=5)
 PRICE_REFRESH_INTERVAL: Final = timedelta(hours=1)
 PRICE_RETRY_INTERVAL: Final = timedelta(minutes=15)
@@ -196,6 +208,14 @@ SOC_STALE_DEVIATION: Final = 0.02
 
 STORAGE_VERSION: Final = 1
 STORAGE_SAVE_DELAY: Final = 120  # seconds - keep flash writes low
+
+
+class ConsumerKind(StrEnum):
+    """What a large consumer is; decides how its consumption is forecast."""
+
+    HEAT_PUMP = "heat_pump"
+    WALLBOX = "wallbox"
+    OTHER = "other"
 
 
 class Mode(StrEnum):
