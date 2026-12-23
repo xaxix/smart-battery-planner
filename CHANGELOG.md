@@ -6,6 +6,14 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b2 die Korrektur aus 1.6.1.
 
+### Neu
+- **Geräte im Batterieplan:** Die Karte „Batterieplan“ zeigt auf Wunsch unter dem Diagramm, wann Spülmaschine,
+  Waschmaschine und Trockner laufen und wann das Auto lädt. So siehst du zum Beispiel, ob die Spülmaschine in der
+  günstigen Zeit startet. Schalte dafür in der Karte unter „Anzeige“ „Haushaltsgeräte und Laden des Autos zeigen“ ein.
+- **Günstige Zeiten für deine Geräte:** In der Karte „Günstige Zeiten“ kannst du jetzt deine angelegten Haushaltsgeräte
+  auswählen. Die Karte rechnet dann mit der gelernten Laufzeit und dem gelernten Verbrauch, zum Beispiel 4:39 h und
+  0,89 kWh für die Spülmaschine. Wähle die Geräte dafür in den Karteneinstellungen aus.
+
 ### Geändert
 - **Seite „Geräte“ einheitlich und kompakter:** Haushaltsgeräte, deine Anlage und Großverbraucher sehen jetzt gleich aus
   und stehen in dieser Reihenfolge. Rechts siehst du sofort, was los ist, zum Beispiel „startet 01:30“ oder die

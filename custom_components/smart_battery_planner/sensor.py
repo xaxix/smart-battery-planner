@@ -160,7 +160,43 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
         "live": _live_entities(c),
+        "runs": _device_runs(c, day_start),
+        "appliances": _appliance_estimates(c),
     }
+
+
+def _device_runs(c: SmartBatteryCoordinator, since: datetime) -> list[dict[str, Any]]:
+    """Runs of the appliances and charging of the cars for the plan card, oldest first."""
+    rows = []
+    for run in c.appliances.timeline(dt_util.utcnow()) + c.consumers.timeline():
+        start, end = (dt_util.parse_datetime(run.get(key) or "") for key in ("start", "end"))
+        if start is None or end is None or end <= since:
+            continue
+        rows.append(
+            {
+                "name": run["name"],
+                "start": int(start.timestamp()),
+                "end": int(end.timestamp()),
+                "state": run["state"],
+            }
+        )
+    return sorted(rows, key=lambda row: row["start"])
+
+
+def _appliance_estimates(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
+    """Learned duration and energy of the appliances for the "cheap times" card."""
+    rows = []
+    for appliance in c.appliances.appliances.values():
+        estimate = appliance.estimate()
+        rows.append(
+            {
+                "id": appliance.id,
+                "name": appliance.name,
+                "minutes": round(estimate.minutes),
+                "kwh": round(estimate.energy_kwh, 2),
+            }
+        )
+    return rows
 
 
 def _entity_list(value: Any) -> list[str]:

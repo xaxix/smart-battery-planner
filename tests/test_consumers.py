@@ -394,6 +394,8 @@ async def test_panel_and_diagnostics(hass: HomeAssistant, hass_ws_client) -> Non
     await client.send_json_auto_id({"type": f"{DOMAIN}/timeline", "entry_id": entry.entry_id})
     timeline = (await client.receive_json())["result"]
     assert timeline["appliances"][0]["state"] == "charging"
+    (run,) = hass.states.get("sensor.planner_action").attributes["forecast"]["runs"]
+    assert run["state"] == "charging" and run["end"] > run["start"]
     data = await async_get_config_entry_diagnostics(hass, entry)
     pump = next(v for v in data["consumers"].values() if v["kind"] == "heat_pump")
     assert pump["consumer_weather_entity"] == "**REDACTED**"
