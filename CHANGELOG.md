@@ -2,6 +2,30 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.0.0b2] – 2026-12-23
+
+Vorabversion zum Testen. Lege vor dem Update ein Backup an. Zurück geht es, indem du im Marketplace wieder 1.6.0
+installierst.
+
+### Neu
+- **Deine Anlage als Geräte:** Batterie, Wechselrichter, PV-Anlage und Stromzähler legst du jetzt einzeln an, so wie
+  bisher schon Waschmaschine und Wärmepumpe. Du wählst das Gerät aus, und die passenden Sensoren werden vorgeschlagen.
+  Deine bisherigen Einstellungen werden beim ersten Start automatisch übernommen. Schau danach einmal in der
+  Seitenleiste unter *Geräte* nach, ob alles stimmt.
+- **Mehrere Wechselrichter und PV-Anlagen:** Jede PV-Anlage bekommt ihre eigene Prognose, zum Beispiel Dach und Garage.
+  Gesteuert wird der erste Wechselrichter, die anderen zählen beim Hausverbrauch mit.
+- **Einzelne Geräte im Energiefluss:** Die Karte „Energiefluss“ zeigt auf Wunsch mehrere PV-Anlagen einzeln, dazu
+  Wärmepumpe, Wallbox und laufende Haushaltsgeräte. Schalte dafür in der Karte „Einzelne Geräte anzeigen“ ein.
+
+### Geändert
+- **Weniger Felder:** Du siehst nur noch, was zu deiner Anlage und deiner Preisquelle passt. Alles Seltene steht unter
+  „Erweiterte Einstellungen“.
+- **Kürzere Ersteinrichtung:** Du gibst an, wie die Batterie angeschlossen ist, und prüfst dann die erkannten Werte.
+
+### Behoben
+- **Diagnosedatei ohne Anschrift:** Bei Tibber kann der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird
+  in der Diagnosedatei jetzt geschwärzt.
+
 ## [1.6.0] – 2026-12-23
 
 ### Neu

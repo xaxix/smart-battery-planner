@@ -4,12 +4,14 @@ name: Release
 # Start: "Run workflow" on main with the version (also via API). The tag is created when the
 # draft is published (target = the checked commit). No tag trigger: publishing creates the tag,
 # which would otherwise start a second run that fails with "release exists".
+# Pre-releases (X.Y.ZbN) are released from a beta/ branch and marked as such: HACS only
+# offers them to testers who include pre-releases.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release (X.Y.Z, must match manifest.json)"
+        description: "Version to release (X.Y.Z, on a beta/ branch X.Y.ZbN; must match manifest.json)"
         required: true
 
 permissions:
@@ -30,7 +32,12 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Run the release on main"; exit 1; }
+          case "$GITHUB_REF" in
+            refs/heads/main) pattern='^[0-9]+\.[0-9]+\.[0-9]+$' ;;
+            refs/heads/beta/*) pattern='^[0-9]+\.[0-9]+\.[0-9]+b[0-9]+$' ;;
+            *) echo "::error::Run the release on main or a beta/ branch"; exit 1 ;;
+          esac
+          [[ "$INPUT_VERSION" =~ $pattern ]] || { echo "::error::$INPUT_VERSION does not fit $GITHUB_REF"; exit 1; }
           tag="v$INPUT_VERSION"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Release $tag from $GITHUB_SHA"
@@ -40,10 +47,10 @@ jobs:
         run: |
           version=$(python3 -c "import json;print(json.load(open('custom_components/smart_battery_planner/manifest.json'))['version'])")
           test "v$version" = "$TAG" || { echo "::error::$TAG != manifest version $version"; exit 1; }
-      - name: Commit is on main
+      - name: Commit is on the branch
         run: |
-          git fetch -q origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Commit is not on main"; exit 1; }
+          git fetch -q origin "$GITHUB_REF_NAME"
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || { echo "::error::Commit is not on $GITHUB_REF_NAME"; exit 1; }
       - name: Release and tag must be new
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,5 +109,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
-          gh release create "$TAG" smart_battery_planner.zip --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+          flags=()
+          [[ "$TAG" == *b* ]] && flags+=(--prerelease)
+          gh release create "$TAG" smart_battery_planner.zip --draft "${flags[@]}" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
           echo "Draft: $(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_STEP_SUMMARY"

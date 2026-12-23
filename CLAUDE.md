@@ -90,6 +90,8 @@ direkt aus dem Repo lesen.
   CHANGELOG (`.github/scripts/release_notes.py`, hängt „Nach dem Update Home Assistant neu starten.“ an).
   Der Workflow hängt `smart_battery_planner.zip` an (Inhalt von `custom_components/smart_battery_planner`);
   HACS installiert diese Zip-Datei (`hacs.json`: `zip_release`), GitHub zählt so die Downloads je Version.
+  Vorabversionen (`X.Y.ZbN`): gleicher Ablauf auf einem Branch `beta/…` (`-f ref=beta/2.0`); der Entwurf ist als
+  Vorabversion markiert, HACS bietet sie nur Testern an, die Vorabversionen einschließen.
   Nie Tags verschieben oder löschen, keine Releases direkt anlegen oder veröffentlichen, keine
   Repo-Einstellungen ändern. Nach dem Lauf prüfen und dem Nutzer den Link zum Entwurf geben.
 - Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
