@@ -100,6 +100,15 @@ const TEXT = {
       evcc: "Tipp: Für das Laden des Autos empfehlen wir evcc. evcc steuert das Auto, der Batterieplaner die Hausbatterie. Mit der Integration „evcc“ aus HACS kennt der Planer auch die geplanten Ladezeiten.",
       evccBattery: "evcc steuert gerade auch die Hausbatterie ({entities}). Schalte das in evcc aus, sonst arbeiten beide gegeneinander.",
     },
+    system: {
+      title: "Deine Anlage",
+      intro: "Batterie, Wechselrichter, PV-Anlage und Stromzähler. Zum Ändern anklicken.",
+      add: "Weiteres Gerät hinzufügen",
+      addHint: "Öffnet die Seite der Integration. Dort kannst du zum Beispiel einen zweiten Wechselrichter oder eine weitere PV-Anlage anlegen und Geräte löschen.",
+      kinds: { battery: "Batterie", inverter: "Wechselrichter", pv: "PV-Anlage", meter: "Stromzähler" },
+      changed: "Zu deiner Auswahl passen andere Felder. Bitte prüfen und speichern.",
+      failed: "Speichern hat nicht geklappt. Bitte lade die Seite neu.",
+    },
     app: {
       title: "Haushaltsgeräte",
       intro: "Waschmaschine, Trockner oder Geschirrspüler: Die Integration lernt Verbrauch und Dauer, berücksichtigt laufende Geräte im Batterieplan und berechnet die günstigste Startzeit.",
@@ -148,7 +157,7 @@ const TEXT = {
     balanceHours: "Verglichen: {hours} von {total} Stunden.",
     balanceOffline: "{hours} Stunden fehlen, weil deine Batterie nicht erreichbar war.",
     balanceGaps: "{hours} Stunden fehlen, weil ein Messwert fehlte oder stillstand.",
-    balanceNeeds: "Für den Vergleich mit „ohne Batterie“ und „ohne Planung“ braucht die Integration die AC-Ladeleistung der Batterie und die Wechselrichter-Ausgangsleistung (Einstellungen → Messung & Prognose).",
+    balanceNeeds: "Für den Vergleich mit „ohne Batterie“ und „ohne Planung“ braucht die Integration die AC-Ladeleistung der Batterie und die Wechselrichter-Ausgangsleistung (Geräte → Batterie und Wechselrichter).",
     balanceMonths: "Monate",
     balanceEmpty: "Noch keine Daten – die Bilanz entsteht aus der Langzeitstatistik von Home Assistant.",
     balanceError: "Die Bilanz konnte nicht berechnet werden (Langzeitstatistik nicht verfügbar).",
@@ -199,7 +208,7 @@ const TEXT = {
       charge_no_soc: "Kein Ladestand – ohne ihn plant die Integration nicht.",
       charge_not_configured: "Laden aus dem Netz ist nicht eingerichtet: unter Einstellungen → „Laden aus dem Netz“ einen Schalter oder eine Ladeleistung eintragen.",
       mode_recommend: "Modus „Empfehlung“: Die Integration plant nur und schaltet nichts.",
-      charge_spread: "Laden lohnt sich gerade nicht. Am günstigsten ist Strom {cheap_at} mit {cheap_price}. Mit {efficiency} % Wirkungsgrad und {cycle_cost} Mindest-Preisvorteil kostet eine kWh aus der Batterie dann {cost} – mehr als der höchste spätere Preis ({peak_price}, {peak_at}). Laden lohnt sich, sobald der Preisunterschied größer ist – oder mit kleinerem Mindest-Preisvorteil (Strategie → Erweitert).",
+      charge_spread: "Laden lohnt sich gerade nicht. Am günstigsten ist Strom {cheap_at} mit {cheap_price}. Mit {efficiency} % Wirkungsgrad und {cycle_cost} Mindest-Preisvorteil kostet eine kWh aus der Batterie dann {cost} – mehr als der höchste spätere Preis ({peak_price}, {peak_at}). Laden lohnt sich, sobald der Preisunterschied größer ist – oder mit kleinerem Mindest-Preisvorteil (Strategie → Erweiterte Einstellungen).",
       charge_covered: "Laden ist nicht nötig. Strom {cheap_at} für {cheap_price} kostet mit Verlusten und Mindest-Preisvorteil {cost} je kWh aus der Batterie. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch – die Batterie hat dafür schon {stored} kWh.",
       charge_standby: "Laden {cheap_at} für {cheap_price} lohnt sich kaum: In den {hours} h mit höheren Preisen würde es rund {gain} sparen (Strom aus der Batterie kostet dann {cost}), der Eigenverbrauch der Batterie ({watts} W) kostet bis dahin etwa {loss}. Deshalb lädt die Planung nicht – bei größeren Preisunterschieden schon.",
       charge_small: "Laden {cheap_at} für {cheap_price} könnte sich lohnen ({cost} je kWh aus der Batterie), ist aber nicht geplant. In den {hours} h mit höheren Preisen erwartet die Planung {need} kWh Verbrauch, die Batterie hat {stored} kWh. Häufige Gründe: der gelernte Verbrauch ist zu niedrig (siehe unten), oder Ladeleistung und Zeit reichen nicht, damit sich die Verluste lohnen.",
@@ -212,7 +221,7 @@ const TEXT = {
       prices_ok: "Strompreise bekannt bis {until}.",
       wake_done: "Die Batterie wurde zuletzt {last} per kurzem Netzladen aufgeweckt.",
       wake_failed: "Die Batterie liefert keine Werte, und {attempts} Weck-Impulse (zuletzt {last}) haben sie nicht zurückgeholt. Bitte Gerät und WLAN prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % verhindert, dass sie sich bei 0 % abschaltet.",
-      wake_hint: "Der Ladestand-Sensor liefert keine Werte, und die Integration plant mit der Annahme „leer“. Schaltet sich deine Batterie bei leerem Akku ab (z. B. EcoFlow Delta), kann die Integration sie per kurzem Netzladen wecken: Einstellungen → Batterie → Erweitert → Batterie bei Verbindungsverlust aufwecken.",
+      wake_hint: "Der Ladestand-Sensor liefert keine Werte, und die Integration plant mit der Annahme „leer“. Schaltet sich deine Batterie bei leerem Akku ab (z. B. EcoFlow Delta), kann die Integration sie per kurzem Netzladen wecken: Geräte → Batterie → Erweiterte Einstellungen → Batterie bei Verbindungsverlust aufwecken.",
       prices_missing: "Keine Strompreise – prüfe die Preisquelle unter Strompreis.",
       charge_twice: "Das Laden der Batterie wird doppelt gezählt: „AC-Ladeleistung der Batterie“ ({first_kwh} kWh) und „Batterieleistung (Hybrid-Wechselrichter)“ ({second_kwh} kWh) melden in den letzten {days} Tagen fast dasselbe. Bei einem Hybrid-Wechselrichter gehört nur die Batterieleistung eingetragen – leere das Feld „AC-Ladeleistung der Batterie“. Sonst stimmen gelernter Verbrauch und Bilanz nicht.",
       discharge_twice: "Das Entladen der Batterie wird doppelt gezählt: Es steckt in der „Wechselrichter-Ausgangsleistung“ und zusätzlich in der „Batterieleistung (Hybrid-Wechselrichter)“ ({second_kwh} kWh in den letzten {days} Tagen). Trage bei der Wechselrichter-Ausgangsleistung nur die PV-Leistung ein. Sonst stimmen gelernter Verbrauch und Bilanz nicht.",
@@ -229,7 +238,7 @@ const TEXT = {
       load_ok: "Im Mittel {average} W, abends (17–22 Uhr) {evening} W – gelernt aus {hours} Stunden.",
       load_low: "Der gelernte Verbrauch wirkt zu niedrig: im Mittel {average} W, abends {evening} W, die Grundlast ist {base} W. Meist fehlt die Ausgangsleistung des Wechselrichters im Verlauf – dann sieht es aus, als bräuchte das Haus nichts, während die Batterie es versorgt. Siehe „Verlauf für das Lernen“.",
       forecast_24h: "Nächste 24 Stunden: erwartet {load} kWh Verbrauch und {pv} kWh PV.",
-      eff_no_counters: "Ohne Zähler für geladene und entladene Energie (Batterie → Erweitert) oder Mess-Steckdosen für „AC-Ladeleistung der Batterie“ und „Wechselrichter-Ausgangsleistung“ kann der Wirkungsgrad nicht gemessen werden – die Planung rechnet mit {configured} %.",
+      eff_no_counters: "Ohne Zähler für geladene und entladene Energie (Batterie → Erweiterte Einstellungen) oder Mess-Steckdosen für „AC-Ladeleistung der Batterie“ und „Wechselrichter-Ausgangsleistung“ kann der Wirkungsgrad nicht gemessen werden – die Planung rechnet mit {configured} %.",
       presence_home: "Anwesenheit ({entity}: {state}): geplant mit dem gelernten Verbrauch.",
       presence_away: "Lange Abwesenheit ({entity}: {state}): geplant mit der Grundlast von {base} W, bis jemand zurück ist.",
       presence_away_until: "Lange Abwesenheit ({entity}: {state}): geplant mit der Grundlast von {base} W bis {until}, danach wieder mit dem gelernten Verbrauch.",
@@ -249,21 +258,16 @@ const TEXT = {
       standby_ok: "Eigenverbrauch der Batterie (Gerät und Wechselrichter im Leerlauf): {watts} W, rund {kwh_day} kWh am Tag. Er wird als fester Verbrauch eingeplant und zählt nicht zum Wirkungsgrad.",
       stored_ok: "In der Batterie: rechnerisch {grid} kWh aus dem Netz und {pv} kWh aus PV. Eine entnommene kWh kostet im Mittel {cost} – mit Lade- und Entladeverlusten und Verschleiß.",
       stored_empty: "Die Batterie ist rechnerisch leer – Kosten der gespeicherten Energie gibt es erst nach dem nächsten Laden.",
-      stored_mismatch: "Die gespeicherte Energie passt nicht zum Ladestand: gerechnet {grid} kWh aus dem Netz und {pv} kWh aus PV, laut Ladestand nutzbar {content} kWh. Die Integration gleicht das von selbst aus: Energie, die kein Zähler gemeldet hat, bewertet sie mit dem aktuellen Strompreis; zu viel gerechnete Energie nimmt sie heraus. Bleibt die Meldung, prüfe die Zähler für geladene und entladene Energie (Batterie → Erweitert).",
+      stored_mismatch: "Die gespeicherte Energie passt nicht zum Ladestand: gerechnet {grid} kWh aus dem Netz und {pv} kWh aus PV, laut Ladestand nutzbar {content} kWh. Die Integration gleicht das von selbst aus: Energie, die kein Zähler gemeldet hat, bewertet sie mit dem aktuellen Strompreis; zu viel gerechnete Energie nimmt sie heraus. Bleibt die Meldung, prüfe die Zähler für geladene und entladene Energie (Batterie → Erweiterte Einstellungen).",
       savings: "Bisher gespart: {total} – {saved_grid} durch günstiges Laden, {saved_pv} durch PV. Genaue Aufteilung über den Zähler für Netzladen: {exact}.",
-      savings_grid_negative: "Günstiges Laden hat bisher {saved_grid} gekostet statt gespart (gesamt {total}). Meist ist der Preisunterschied zu klein für die Verluste: ein größerer Mindest-Preisvorteil (Strategie → Erweitert) lässt nur bei größerem Unterschied laden.",
+      savings_grid_negative: "Günstiges Laden hat bisher {saved_grid} gekostet statt gespart (gesamt {total}). Meist ist der Preisunterschied zu klein für die Verluste: ein größerer Mindest-Preisvorteil (Strategie → Erweiterte Einstellungen) lässt nur bei größerem Unterschied laden.",
       pv_no_forecast: "Keine PV-Prognose ausgewählt – die Planung rechnet ohne Sonne.",
       pv_no_production: "PV-Erzeugung nicht eingetragen – die Prognose kann nicht mit der Messung verglichen werden.",
       pv_learning: "Die Prognose wird mit der Messung verglichen: {days} von {needed} Tagen gesammelt.",
       pv_ready: "Gemessen wurden {percent} % der Prognose (letzte {days} Tage). Automatische Anpassung: {active}.",
     },
     groups: {
-      battery: ["Batterie", "Ladestand, Größe, Leistung und Grenzen der Batterie."],
-      grid_charging: ["Laden aus dem Netz", "Womit die Batterie aus der Steckdose geladen wird und wie das gemessen wird."],
-      discharging: ["Entladen & Wechselrichter", "Wie die Batterie das Haus versorgt und was der Wechselrichter abgibt."],
-      device_mode: ["Betriebsmodus von Batterie oder Wechselrichter", "Optional: Hat deine Batterie oder dein Wechselrichter eine Auswahl für den Betriebsmodus (z. B. Vorrang Speichern / Vorrang Versorgen), stellt die Integration darüber je nach Plan um. Hier wählst du diese Auswahl und legst fest, welcher Modus beim Laden, Halten, Entladen und Einspeisen eingestellt wird. Ohne so eine Auswahl leer lassen."],
-      consumption: ["Stromzähler & Verbrauch", "Woraus der Hausverbrauch gelernt wird."],
-      solar: ["PV & Prognose", "Gemessene PV-Erzeugung und die Prognose für die Planung."],
+      consumption: ["Hausverbrauch", "Woraus der Verbrauch deines Hauses geschätzt wird und was bei langer Abwesenheit gilt."],
       prices: ["Strompreis", "Woher die Preise kommen, Aufschläge und Einspeisevergütung."],
       strategy: ["Strategie", "Zusätzliche Regeln, wann geladen wird – jede Regel in einem eigenen Block. Zum Öffnen anklicken."],
     },
@@ -342,7 +346,7 @@ const TEXT = {
     },
     diagnose: "Diagnosis",
     balance: "Balance",
-    appliances: "Appliances",
+    appliances: "Devices",
     consumer: {
       title: "Large consumers",
       intro: "A heat pump, a wallbox and other large consumers are forecast separately from the rest of the house: the heat pump from the outdoor temperature, the car only while it charges or charging is planned.",
@@ -364,6 +368,15 @@ const TEXT = {
       noWeather: "Without a weather service the usual times apply. With one, the forecast follows the outdoor temperature.",
       evcc: "Tip: for charging the car we recommend evcc. evcc controls the car, the battery planner the home battery. With the “evcc” integration from HACS the planner also knows the planned charging times.",
       evccBattery: "evcc currently controls the home battery as well ({entities}). Switch that off in evcc, otherwise the two work against each other.",
+    },
+    system: {
+      title: "Your energy system",
+      intro: "Battery, inverter, PV system and grid meter. Click to change one.",
+      add: "Add another device",
+      addHint: "Opens the page of the integration. There you can add a second inverter or another PV system, for example, and delete devices.",
+      kinds: { battery: "Battery", inverter: "Inverter", pv: "PV system", meter: "Grid meter" },
+      changed: "Other fields fit your choice. Please check and save.",
+      failed: "Saving failed. Please reload the page.",
     },
     app: {
       title: "Household appliances",
@@ -413,7 +426,7 @@ const TEXT = {
     balanceHours: "Compared: {hours} of {total} hours.",
     balanceOffline: "{hours} hours are missing because your battery was not reachable.",
     balanceGaps: "{hours} hours are missing because a reading was missing or stood still.",
-    balanceNeeds: "To compare with “without battery” and “without planning”, the integration needs the battery's AC charging power and the inverter output power (Settings → Measurement & forecast).",
+    balanceNeeds: "To compare with “without battery” and “without planning”, the integration needs the battery's AC charging power and the inverter output power (Devices → battery and inverter).",
     balanceMonths: "Months",
     balanceEmpty: "No data yet – the balance is built from Home Assistant's long-term statistics.",
     balanceError: "The balance could not be calculated (long-term statistics unavailable).",
@@ -464,7 +477,7 @@ const TEXT = {
       charge_no_soc: "No state of charge – without it the integration does not plan.",
       charge_not_configured: "Charging from the grid is not set up: enter a switch or a charging power under Settings → “Charging from the grid”.",
       mode_recommend: "Mode “Recommend”: the integration only plans and switches nothing.",
-      charge_spread: "Charging does not pay off right now. The cheapest power is at {cheap_at} for {cheap_price}. With {efficiency} % efficiency and a {cycle_cost} minimum price advantage, a kWh from the battery then costs {cost} – more than the highest later price ({peak_price}, {peak_at}). Charging pays off once the price difference is larger – or with a smaller minimum price advantage (Strategy → Advanced).",
+      charge_spread: "Charging does not pay off right now. The cheapest power is at {cheap_at} for {cheap_price}. With {efficiency} % efficiency and a {cycle_cost} minimum price advantage, a kWh from the battery then costs {cost} – more than the highest later price ({peak_price}, {peak_at}). Charging pays off once the price difference is larger – or with a smaller minimum price advantage (Strategy → Advanced settings).",
       charge_covered: "No charging needed. Power at {cheap_at} for {cheap_price} costs {cost} per kWh from the battery including losses and the minimum price advantage. During the {hours} h with higher prices the plan expects {need} kWh consumption – the battery already holds {stored} kWh.",
       charge_standby: "Charging {cheap_at} at {cheap_price} hardly pays off: in the {hours} h with higher prices it would save about {gain} (power from the battery then costs {cost}), while the battery's own consumption ({watts} W) costs about {loss} until then. So the plan does not charge – with larger price differences it will.",
       charge_small: "Charging at {cheap_at} for {cheap_price} could pay off ({cost} per kWh from the battery) but is not planned. During the {hours} h with higher prices the plan expects {need} kWh consumption, the battery holds {stored} kWh. Common reasons: the learned consumption is too low (see below), or charging power and time are not enough to outweigh the losses.",
@@ -477,7 +490,7 @@ const TEXT = {
       prices_ok: "Prices known until {until}.",
       wake_done: "The battery was last woken up {last} by a short grid charge.",
       wake_failed: "The battery reports no values, and {attempts} wake-up pulses (last {last}) did not bring it back. Please check the device and WLAN. Tip: a minimum state of charge of e.g. 5 % prevents it from switching off at 0 %.",
-      wake_hint: "The state of charge sensor reports no values and the integration plans assuming “empty”. If your battery switches off when empty (e.g. EcoFlow Delta), the integration can wake it with a short grid charge: Settings → Battery → Advanced → Wake up battery after connection loss.",
+      wake_hint: "The state of charge sensor reports no values and the integration plans assuming “empty”. If your battery switches off when empty (e.g. EcoFlow Delta), the integration can wake it with a short grid charge: Devices → Battery → Advanced settings → Wake up battery after connection loss.",
       prices_missing: "No electricity prices – check the price source under Electricity price.",
       charge_twice: "Charging the battery is counted twice: “Battery AC charging power” ({first_kwh} kWh) and “Battery power (hybrid inverter)” ({second_kwh} kWh) report almost the same for the last {days} days. With a hybrid inverter only the battery power belongs here – clear “Battery AC charging power”. Otherwise the learned consumption and the balance are wrong.",
       discharge_twice: "Discharging the battery is counted twice: it is part of the “Inverter output power” and also of the “Battery power (hybrid inverter)” ({second_kwh} kWh in the last {days} days). Select only the PV power as inverter output power. Otherwise the learned consumption and the balance are wrong.",
@@ -494,7 +507,7 @@ const TEXT = {
       load_ok: "On average {average} W, in the evening (5–10 pm) {evening} W – learned from {hours} hours.",
       load_low: "The learned consumption looks too low: on average {average} W, in the evening {evening} W, while the base load is {base} W. Usually the inverter output is missing in the history – then it looks as if the house needed nothing while the battery supplies it. See “History for learning”.",
       forecast_24h: "Next 24 hours: {load} kWh consumption and {pv} kWh PV expected.",
-      eff_no_counters: "Without counters for charged and discharged energy (Battery → Advanced) or smart plugs for “Battery AC charging power” and “Inverter output power” the efficiency cannot be measured – planning uses {configured} %.",
+      eff_no_counters: "Without counters for charged and discharged energy (Battery → Advanced settings) or smart plugs for “Battery AC charging power” and “Inverter output power” the efficiency cannot be measured – planning uses {configured} %.",
       presence_home: "Presence ({entity}: {state}): planned with the learned consumption.",
       presence_away: "Long absence ({entity}: {state}): planned with the base load of {base} W until someone is back.",
       presence_away_until: "Long absence ({entity}: {state}): planned with the base load of {base} W until {until}, then with the learned consumption again.",
@@ -514,21 +527,16 @@ const TEXT = {
       standby_ok: "The battery's own consumption (device and inverter idling): {watts} W, about {kwh_day} kWh a day. It is planned as a constant consumption and does not count towards the efficiency.",
       stored_ok: "In the battery: {grid} kWh from the grid and {pv} kWh from PV (computed). A kWh taken out costs {cost} on average – losses and wear included.",
       stored_empty: "The battery is empty by calculation – the cost of stored energy is known again after the next charge.",
-      stored_mismatch: "The stored energy does not match the state of charge: computed {grid} kWh from the grid and {pv} kWh from PV, the state of charge says {content} kWh usable. The integration evens this out by itself: energy no counter reported is valued at the current price, energy counted too much is removed. If the message stays, check the counters for charged and discharged energy (Battery → Advanced).",
+      stored_mismatch: "The stored energy does not match the state of charge: computed {grid} kWh from the grid and {pv} kWh from PV, the state of charge says {content} kWh usable. The integration evens this out by itself: energy no counter reported is valued at the current price, energy counted too much is removed. If the message stays, check the counters for charged and discharged energy (Battery → Advanced settings).",
       savings: "Saved so far: {total} – {saved_grid} by cheap charging, {saved_pv} by PV. Exact split via the grid charging counter: {exact}.",
-      savings_grid_negative: "Cheap charging has cost {saved_grid} so far instead of saving (total {total}). Usually the price difference is too small for the losses: a larger minimum price advantage (Strategy → Advanced) only charges with larger differences.",
+      savings_grid_negative: "Cheap charging has cost {saved_grid} so far instead of saving (total {total}). Usually the price difference is too small for the losses: a larger minimum price advantage (Strategy → Advanced settings) only charges with larger differences.",
       pv_no_forecast: "No PV forecast selected – the plan assumes no sun.",
       pv_no_production: "PV production not selected – the forecast cannot be compared with the measurement.",
       pv_learning: "The forecast is being compared with the measurement: {days} of {needed} days collected.",
       pv_ready: "{percent} % of the forecast was measured (last {days} days). Automatic adjustment: {active}.",
     },
     groups: {
-      battery: ["Battery", "State of charge, size, power and limits of the battery."],
-      grid_charging: ["Charging from the grid", "What charges the battery from the socket and how it is measured."],
-      discharging: ["Discharging & inverter", "How the battery supplies the house and what the inverter delivers."],
-      device_mode: ["Operating mode of battery or inverter", "Optional: if your battery or inverter has a selection for its operating mode (e.g. prioritize storage / prioritize supply), the integration switches it according to the plan. Choose that selection here and set which mode is used when charging, holding, discharging and feeding in. Leave empty if there is no such selection."],
-      consumption: ["Meter & consumption", "What the household consumption is learned from."],
-      solar: ["PV & forecast", "Measured PV production and the forecast used for planning."],
+      consumption: ["Household consumption", "What the consumption of your house is estimated from, and what applies during a long absence."],
       prices: ["Electricity price", "Where prices come from, surcharges and feed-in tariff."],
       strategy: ["Strategy", "Additional rules for when to charge – each rule in its own block. Click to open."],
     },
@@ -821,6 +829,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     try {
       await Promise.all([
         this._hass.loadBackendTranslation("options", DOMAIN),
+        this._hass.loadBackendTranslation("config_subentries", DOMAIN),
         this._hass.loadBackendTranslation("selector", DOMAIN),
       ]);
     } catch (e) {
@@ -862,6 +871,13 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .section { background: var(--card-background-color); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.12)); }
         .section h2 { font-size: 1.2em; font-weight: 500; margin: 0 0 4px; }
         .section .desc { color: var(--secondary-text-color); font-size: .9em; margin-bottom: 12px; }
+        details.device > summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; list-style: none; }
+        details.device > summary::-webkit-details-marker { display: none; }
+        details.device > summary::before { content: "▸"; color: var(--secondary-text-color); }
+        details.device[open] > summary::before { content: "▾"; }
+        details.device .name { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; min-width: 0; }
+        details.device .name b { font-weight: 500; }
+        details.device .body:not(:empty) { margin-top: 16px; }
         .actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
         .actions button, .link { font: inherit; padding: 8px 16px; border-radius: 8px; border: none; background: var(--primary-color); color: var(--text-primary-color, #fff); cursor: pointer; text-decoration: none; display: inline-block; }
         .status { font-size: .9em; color: var(--secondary-text-color); }
@@ -963,7 +979,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     else if (this._tab === "history") this._renderHistory(main);
     else if (this._tab === "diagnose") this._renderDiagnose(main);
     else if (this._tab === "balance") this._renderBalance(main);
-    else if (this._tab === "appliances") this._renderAppliances(main);
+    else if (this._tab === "appliances") this._renderDevices(main);
     else this._renderSettings(main);
   }
 
@@ -1130,6 +1146,92 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       button.closest(".section").querySelector(".muted").textContent = this._t.diagFileError;
     }
     button.disabled = false;
+  }
+
+  // ---- devices --------------------------------------------------------------
+
+  // The energy system keeps its forms while the appliances below are updated.
+  async _renderDevices(main) {
+    main.innerHTML = `<div class="system"></div><div class="appliances"></div>`;
+    const [system, appliances] = main.children;
+    this._renderAppliances(appliances);
+    try {
+      await this._loadSettings();
+    } catch (err) {
+      return; // the part below tells what is wrong
+    }
+    if (!system.isConnected) return;
+    const t = this._t.system;
+    system.innerHTML = `<div class="section"><h2>${esc(t.title)}</h2><div class="desc">${esc(t.intro)}</div>
+        <a class="link" href="${INTEGRATION_URL}">${esc(t.add)}</a><div class="muted">${esc(t.addHint)}</div></div>`;
+    this._bindIntegrationLink(system);
+    for (const device of this._devices) system.appendChild(this._deviceCard(device));
+  }
+
+  _deviceCard(device) {
+    const kind = this._t.system.kinds[device.kind] || device.kind;
+    const entity = this._deviceEntity(device);
+    const details = document.createElement("details");
+    details.className = "section device";
+    details.innerHTML = `<summary><span class="name"><b>${esc(device.title)}</b>${device.title === kind ? "" : `<span class="muted">${esc(kind)}</span>`}</span>
+      ${entity ? `<span class="value" data-power="${esc(entity)}">${esc(this._format(entity))}</span>` : ""}</summary><div class="body"></div>`;
+    details.addEventListener("toggle", () => {
+      const body = details.querySelector(".body");
+      if (details.open && !body.hasChildNodes()) this._deviceForm(device, body);
+    });
+    return details;
+  }
+
+  // The sensor whose value stands for the device (none if several are summed).
+  _deviceEntity(device) {
+    const field = { battery: "soc_entity", inverter: "pv_power_entity", pv: "pv_production_entity", meter: "grid_power_entity" }[device.kind];
+    const value = [device.data[field] || []].flat();
+    return value.length === 1 ? value[0] : "";
+  }
+
+  _deviceForm(device, body) {
+    body.innerHTML = this._formHtml();
+    const form = this._bindForm(device, body.querySelector(".form"));
+    const button = body.querySelector("button");
+    button.addEventListener("click", async () => {
+      const t = this._t;
+      const status = body.querySelector(".status");
+      const errors = body.querySelector(".errors");
+      status.textContent = t.saving;
+      errors.textContent = "";
+      button.disabled = true;
+      let result;
+      try {
+        result = await this._hass.callWS({
+          type: `${DOMAIN}/save_device`,
+          entry_id: this._entryId,
+          device: device.name,
+          shape: device.shape,
+          data: this._formData[device.name],
+        });
+      } catch (err) {
+        status.textContent = "";
+        errors.textContent = t.system.failed;
+        return;
+      } finally {
+        button.disabled = false;
+      }
+      status.textContent = "";
+      if (this._showErrors(errors, result.errors, `config_subentries.${device.kind}.error`)) return;
+      if (result.form) {
+        // The answers need other fields: nothing is saved yet.
+        Object.assign(device, result.form, { title: device.title });
+        this._formData[device.name] = device.data;
+        form.schema = device.schema;
+        form.data = device.data;
+        errors.textContent = t.system.changed;
+        return;
+      }
+      status.textContent = t.saved;
+      body.closest("details").querySelector("summary b").textContent = this._formData[device.name].name;
+      this._sections = null;
+      this._reloadingUntil = Date.now() + 20000;
+    });
   }
 
   // ---- appliances -----------------------------------------------------------
@@ -1307,7 +1409,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const active = this.shadowRoot.activeElement;
     if (active && active.matches("select.follow-up")) return; // the list may be open
     this._watchedStates = states;
-    this._renderAppliances(this.shadowRoot.querySelector("main"));
+    this._renderAppliances(this.shadowRoot.querySelector("main .appliances"));
   }
 
   // ---- balance --------------------------------------------------------------
@@ -1674,14 +1776,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
 
   // ---- settings -------------------------------------------------------------
 
+  async _loadSettings() {
+    if (this._sections) return;
+    const result = await this._hass.callWS({ type: `${DOMAIN}/settings`, entry_id: this._entryId });
+    this._sections = result.sections;
+    this._devices = result.devices;
+    this._formData = Object.fromEntries([...this._sections, ...this._devices].map((s) => [s.name, s.data]));
+  }
+
   async _renderSettings(main) {
-    const t = this._t;
-    if (!this._sections) {
-      main.innerHTML = `<div class="status">${esc(t.loading)}</div>`;
-      const result = await this._hass.callWS({ type: `${DOMAIN}/settings`, entry_id: this._entryId });
-      this._sections = result.sections;
-      this._formData = Object.fromEntries(this._sections.map((s) => [s.name, s.data]));
-    }
+    if (!this._sections) main.innerHTML = `<div class="status">${esc(this._t.loading)}</div>`;
+    await this._loadSettings();
+    if (this._tab !== "settings") return;
     main.innerHTML = "";
     for (const section of this._sections) main.appendChild(this._sectionCard(section));
   }
@@ -1691,10 +1797,18 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const [title, description] = (t.groups && t.groups[section.name]) || [section.name, ""];
     const card = document.createElement("div");
     card.className = "section";
-    card.innerHTML = `<h2>${esc(title)}</h2>
-      ${description ? `<div class="desc">${esc(description)}</div>` : ""}
-      <div class="form"></div><div class="errors"></div>
-      <div class="actions"><button>${esc(t.save)}</button><span class="status"></span></div>`;
+    card.innerHTML = `<h2>${esc(title)}</h2>${description ? `<div class="desc">${esc(description)}</div>` : ""}${this._formHtml()}`;
+    this._bindForm(section, card.querySelector(".form"));
+    card.querySelector("button").addEventListener("click", () => this._save(section, card));
+    return card;
+  }
+
+  _formHtml() {
+    return `<div class="form"></div><div class="errors"></div>
+      <div class="actions"><button>${esc(this._t.save)}</button><span class="status"></span></div>`;
+  }
+
+  _bindForm(section, holder) {
     const form = document.createElement("ha-form");
     form.computeLabel = (schema) => this._label(section, schema, "data");
     form.computeHelper = (schema) => this._label(section, schema, "data_description");
@@ -1706,9 +1820,16 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       this._formData[section.name] = ev.detail.value;
       form.data = ev.detail.value;
     });
-    card.querySelector(".form").appendChild(form);
-    card.querySelector("button").addEventListener("click", () => this._save(section, card));
-    return card;
+    holder.appendChild(form);
+    return form;
+  }
+
+  _showErrors(holder, errors, path) {
+    const codes = Object.entries(errors || {});
+    holder.innerHTML = codes
+      .map(([field, code]) => esc(this._localize(`${path}.${code}`) || `${field}: ${code}`))
+      .join("<br>");
+    return codes.length > 0;
   }
 
   // Texts come from the setup step each field belongs to (paths sent by the server).
@@ -1733,14 +1854,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       section: section.name,
       data: this._formData[section.name],
     });
-    const codes = Object.entries(result.errors || {});
-    if (codes.length) {
-      status.textContent = "";
-      errors.innerHTML = codes
-        .map(([field, code]) => esc(this._localize(`options.error.${code}`) || `${field}: ${code}`))
-        .join("<br>");
-      return;
-    }
+    status.textContent = "";
+    if (this._showErrors(errors, result.errors, "options.error")) return;
     status.textContent = t.saved;
     this._sections = null; // reload values (e.g. mode option mapping) on next visit
   }

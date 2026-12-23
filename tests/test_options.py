@@ -2,9 +2,12 @@
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.smart_battery_planner import devices
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+
+from .device_helpers import change_device, submit
 
 OPTS = {
     "soc_entity": "sensor.soc",
@@ -20,17 +23,13 @@ OPTS = {
     "charge_energy_entity": "sensor.charged",  # v0.1 style single entity
 }
 BATTERY = {
-    k: OPTS[k]
-    for k in (
-        "soc_entity",
-        "capacity_kwh",
-        "min_soc",
-        "max_soc",
-        "max_charge_power",
-        "max_discharge_power",
-        "round_trip_efficiency",
-        "use_measured_efficiency",
-    )
+    "name": "Battery",
+    "battery_charging": "own",
+    "soc_entity": "sensor.soc",
+    "capacity_kwh": 2.0,
+    "max_charge_power": 800,
+    "min_soc": 10,
+    "max_soc": 100,
 }
 
 
@@ -39,11 +38,9 @@ async def _open(hass: HomeAssistant, entry: MockConfigEntry):
     assert result["type"] is FlowResultType.MENU
     assert result["menu_options"] == [
         "installation",
-        "battery",
+        "consumption",
         "prices",
         "strategy",
-        "control",
-        "measurement",
         "save",
     ]
     return result
@@ -60,14 +57,14 @@ async def test_unavailable_soc_does_not_block(hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.soc", "unavailable")
     entry = MockConfigEntry(domain=DOMAIN, options=OPTS, unique_id="sensor.soc")
     entry.add_to_hass(hass)
-    result = await _go(hass, await _open(hass, entry), "battery")
-    assert result["step_id"] == "battery"
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**BATTERY, "capacity_kwh": 2.5}
+    result = await change_device(hass, entry, "battery")
+    result = await submit(
+        hass,
+        result,
+        {**BATTERY, "capacity_kwh": 2.5, "charge_energy_entity": ["sensor.charged"]},
     )
-    assert result["type"] is FlowResultType.MENU
-    result = await _go(hass, result, "save")
-    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["reason"] == "reconfigure_successful"
+    assert devices.sync(hass, entry)
     assert entry.options["capacity_kwh"] == 2.5
     assert entry.options["charge_energy_entity"] == ["sensor.charged"]
 
@@ -100,27 +97,46 @@ async def test_change_soc_sensor(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, options=OPTS, unique_id="sensor.soc")
     entry.add_to_hass(hass)
 
-    result = await _go(hass, await _open(hass, entry), "battery")
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**BATTERY, "soc_entity": "sensor.soc_other"}
-    )
+    result = await change_device(hass, entry, "battery")
+    result = await submit(hass, result, {**BATTERY, "soc_entity": "sensor.soc_other"})
     assert result["errors"] == {"soc_entity": "entity_in_use"}
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**BATTERY, "soc_entity": "sensor.soc_new"}
-    )
-    result = await _go(hass, result, "save")
+    result = await submit(hass, result, {**BATTERY, "soc_entity": "sensor.soc_new"})
+    assert devices.sync(hass, entry)
     assert entry.options["soc_entity"] == "sensor.soc_new"
     assert entry.unique_id == "sensor.soc_new"
 
 
-async def test_hidden_field_error_is_shown_as_base(hass: HomeAssistant) -> None:
-    """Grid friendly without discharge control: error is visible in measurement step."""
+async def test_grid_friendly_needs_a_controlled_inverter(hass: HomeAssistant) -> None:
+    """Grid friendly without discharge control: told at the PV system."""
     hass.states.async_set("sensor.soc", "55", {"unit_of_measurement": "%"})
     entry = MockConfigEntry(
-        domain=DOMAIN, options={**OPTS, "grid_friendly": True}, unique_id="sensor.soc"
+        domain=DOMAIN,
+        options={**OPTS, "grid_friendly": True, "pv_production_entity": ["sensor.pv"]},
+        unique_id="sensor.soc",
     )
     entry.add_to_hass(hass)
-    result = await _go(hass, await _open(hass, entry), "measurement")
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"]["base"] == "grid_friendly_needs_discharge_number"
+    result = await change_device(hass, entry, "pv")
+    data = {"name": "PV", "pv_production_entity": ["sensor.pv"]}
+    result = await submit(hass, result, data)
+    assert result["errors"] == {"base": "grid_friendly_needs_discharge_number"}
+
+
+async def test_consumption(hass: HomeAssistant) -> None:
+    """Presence offers its states; the sensors stay at the devices."""
+    options = {"options": ["home", "holiday"]}
+    hass.states.async_set("input_select.presence", "home", options)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={**OPTS, "presence_entity": "input_select.presence", "away_states": "holiday"},
+        unique_id="sensor.soc",
+    )
+    entry.add_to_hass(hass)
+    result = await _go(hass, await _open(hass, entry), "consumption")
+    assert result["step_id"] == "consumption"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"presence_entity": "input_select.presence", "base_load": 200}
+    )
+    assert result["type"] is FlowResultType.MENU
+    await _go(hass, result, "save")
+    assert entry.options["base_load"] == 200 and entry.options["away_states"] == ["holiday"]
+    assert entry.options["soc_entity"] == "sensor.soc"

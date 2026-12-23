@@ -1,14 +1,13 @@
 """Settings for the sidebar panel (websocket API).
 
-The panel shows the same fields, validation and translations as the options
-flow, but arranged by topic (battery, charging, discharging, ...) instead of by
-setup step. Saving a group merges it into the entry options, runs the checks of
-every setup step the group touches and reloads the entry.
+The panel shows the same fields, checks and translations as the options flow, and
+every device of the energy system with the form of its dialog. Saving a group merges
+it into the entry options; saving a device changes its subentry. The entry reloads.
 """
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -21,164 +20,39 @@ from homeassistant.components.websocket_api.decorators import (
     require_admin,
     websocket_command,
 )
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er, selector
 from homeassistant.util import dt as dt_util
 
-from . import balance, config_flow as cf
+from . import balance, schemas as cf, system_form
 from .const import (
     CONF_APPLIANCE_FOLLOW_UP,
-    CONF_BATTERY_AC_CHARGE_POWER,
-    CONF_BATTERY_POWER,
-    CONF_BATTERY_POWER_CHARGE_POSITIVE,
-    CONF_CAPACITY_KWH,
-    CONF_CHARGE_ENERGY,
-    CONF_CHARGE_POWER_NUMBER,
-    CONF_CHARGE_SWITCH,
-    CONF_DISCHARGE_ENERGY,
-    CONF_DISCHARGE_FIXED_W,
-    CONF_DISCHARGE_MODE,
-    CONF_DISCHARGE_POWER_NUMBER,
-    CONF_DISCHARGE_SWITCH,
-    CONF_EFFICIENCY,
-    CONF_GRID_CHARGE_ENERGY,
-    CONF_GRID_EXPORT_POWER,
-    CONF_GRID_POWER,
-    CONF_LEARNING_DAYS,
-    CONF_LOAD_SHARE,
-    CONF_MAX_CHARGE_W,
-    CONF_MAX_DISCHARGE_W,
-    CONF_MAX_SOC,
-    CONF_MIN_SOC,
-    CONF_MODE_SELECT,
-    CONF_PV_FORECAST_ENTRY,
-    CONF_PV_FORECAST_FACTOR,
-    CONF_PV_HINT_KWH,
-    CONF_PV_LEARN,
-    CONF_PV_POWER,
-    CONF_PV_PRODUCTION,
-    CONF_REGULATION_INTERVAL,
-    CONF_SOC_ENTITY,
-    CONF_SOC_ESTIMATE,
-    CONF_SOC_FALLBACK,
-    CONF_USE_MEASURED_EFFICIENCY,
-    CONF_WAKE_PULSE,
-    CONF_WAKE_PULSE_SECONDS,
+    CONF_PRESENCE_ENTITY,
     DOMAIN,
     SUBENTRY_APPLIANCE,
     Mode,
 )
 from .consumers import evcc_controls_battery
+from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
 from .timeline import Rules, mean_price, plan_blocks
 
-SchemaFn = Callable[[HomeAssistant, ConfigEntry], Awaitable[vol.Schema | None]]
-ValidateFn = Callable[[HomeAssistant, ConfigEntry, dict[str, Any]], dict[str, str]]
-
-
-async def _battery(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema:
-    return cf.battery_schema()
-
-
-async def _prices(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema:
-    return cf.prices_schema()
-
-
-async def _strategy(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema:
-    return cf.strategy_schema()
-
-
-async def _control(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema:
-    return cf.control_schema()
-
-
-async def _control_select(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema | None:
-    """Mode option mapping - only when a mode select is configured."""
-    entity_id = entry.options.get(CONF_MODE_SELECT)
-    if not entity_id:
-        return None
-    state = hass.states.get(entity_id)
-    return cf.control_select_schema(list(state.attributes.get("options", [])) if state else [])
-
-
-async def _measurement(hass: HomeAssistant, entry: ConfigEntry) -> vol.Schema:
-    return await cf.measurement_schema(hass, entry.options.get("presence_entity"))
+SchemaFn = Callable[[HomeAssistant, ConfigEntry], vol.Schema]
+ValidateFn = Callable[[HomeAssistant, dict[str, Any]], dict[str, str]]
 
 
 # Section name (= options flow step id, also used for translations) -> schema, validation.
 SECTIONS: dict[str, tuple[SchemaFn, ValidateFn]] = {
-    "battery": (_battery, lambda h, e, d: cf.validate_battery(h, d, e.entry_id)),
-    "prices": (_prices, lambda h, e, d: cf.validate_prices(h, d)),
-    "strategy": (_strategy, lambda h, e, d: cf.validate_strategy(h, d)),
-    "control": (_control, lambda h, e, d: cf.validate_control(h, d, e.entry_id)),
-    "control_select": (_control_select, lambda h, e, d: {}),
-    "measurement": (
-        _measurement,
-        lambda h, e, d: cf.validate_measurement(h, d, {**e.options, **d}),
+    "consumption": (
+        lambda h, e: cf.consumption_schema(h, e.options.get(CONF_PRESENCE_ENTITY)),
+        lambda h, d: {},
     ),
+    "prices": (lambda h, e: cf.prices_schema(), cf.validate_prices),
+    "strategy": (lambda h, e: cf.strategy_schema(), cf.validate_strategy),
 }
-
-
-# Panel groups: field order by topic. "*" takes all remaining fields of that step.
-GROUPS: dict[str, list[str]] = {
-    "battery": [
-        CONF_SOC_ENTITY,
-        CONF_CAPACITY_KWH,
-        CONF_MIN_SOC,
-        CONF_MAX_SOC,
-        CONF_EFFICIENCY,
-        CONF_USE_MEASURED_EFFICIENCY,
-        CONF_SOC_FALLBACK,
-        CONF_SOC_ESTIMATE,
-        CONF_CHARGE_ENERGY,
-        CONF_DISCHARGE_ENERGY,
-        CONF_WAKE_PULSE,
-        CONF_WAKE_PULSE_SECONDS,
-    ],
-    "grid_charging": [
-        CONF_CHARGE_SWITCH,
-        CONF_CHARGE_POWER_NUMBER,
-        CONF_MAX_CHARGE_W,
-        CONF_BATTERY_AC_CHARGE_POWER,
-        CONF_GRID_CHARGE_ENERGY,
-    ],
-    "discharging": [
-        CONF_DISCHARGE_POWER_NUMBER,
-        CONF_MAX_DISCHARGE_W,
-        CONF_PV_POWER,
-        CONF_BATTERY_POWER,
-        CONF_BATTERY_POWER_CHARGE_POSITIVE,
-        CONF_DISCHARGE_SWITCH,
-        CONF_DISCHARGE_MODE,
-        CONF_DISCHARGE_FIXED_W,
-        CONF_REGULATION_INTERVAL,
-    ],
-    "device_mode": [CONF_MODE_SELECT, *cf.SELECT_OPTION_KEYS],
-    "consumption": [
-        CONF_GRID_POWER,
-        CONF_GRID_EXPORT_POWER,
-        CONF_LOAD_SHARE,
-        "base_load",
-        CONF_LEARNING_DAYS,
-        "presence_entity",
-        "away_states",
-        "away_min_hours",
-        "return_entity",
-    ],
-    "solar": [
-        CONF_PV_PRODUCTION,
-        CONF_PV_FORECAST_ENTRY,
-        CONF_PV_FORECAST_FACTOR,
-        CONF_PV_LEARN,
-        CONF_PV_HINT_KWH,
-    ],
-    "prices": ["*prices"],
-    "strategy": ["*strategy"],
-}
-# Fields shown openly in the panel although the options flow tucks them away.
-PROMOTED = {CONF_BATTERY_AC_CHARGE_POWER}
 # Strategy in the panel: one collapsible block per rule, options inside their block.
 STRATEGY_BLOCKS = {
     "always_charge_price": "block_always_charge",
@@ -194,77 +68,8 @@ STRATEGY_BLOCKS = {
     "grid_signal_high_means": "block_grid_friendly",
     "grid_friendly_reserve": "block_grid_friendly",
 }
-GROUP_SECTIONS = {
-    **{k: v for k, v in cf.FIELD_SECTIONS.items() if k not in PROMOTED},
-    **STRATEGY_BLOCKS,
-}
+GROUP_SECTIONS = {**cf.FIELD_SECTIONS, **STRATEGY_BLOCKS}
 SECTION_NAMES = frozenset(GROUP_SECTIONS.values())
-
-Field = tuple[str, Any, Any]  # source step, marker, validator
-
-
-async def source_fields(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Field]:
-    """Every option field with the setup step it comes from."""
-    fields: dict[str, Field] = {}
-    for step, (schema_fn, _validate) in SECTIONS.items():
-        if (schema := await schema_fn(hass, entry)) is None:
-            continue
-        for marker, validator in schema.schema.items():
-            fields[str(marker)] = (step, marker, validator)
-    return fields
-
-
-def group_fields(name: str, fields: dict[str, Field]) -> list[str]:
-    """Field keys of a group that exist for this entry, in display order."""
-    keys: list[str] = []
-    for key in GROUPS[name]:
-        if key.startswith("*"):
-            keys += [k for k, (step, _m, _v) in fields.items() if step == key[1:]]
-        elif key in fields:
-            keys.append(key)
-    return keys
-
-
-def group_schema(keys: list[str], fields: dict[str, Field]) -> vol.Schema:
-    """Flat schema of a group."""
-    return vol.Schema({fields[k][1]: fields[k][2] for k in keys})
-
-
-def label_paths(keys: list[str], fields: dict[str, Field]) -> dict[str, str]:
-    """Translation path of every field (where the options flow keeps its texts)."""
-    paths = {}
-    for key in keys:
-        base = f"options.step.{fields[key][0]}"
-        paths[key] = f"{base}.sections.{sec}" if (sec := cf.FIELD_SECTIONS.get(key)) else base
-    return paths
-
-
-def section_titles(keys: list[str], fields: dict[str, Field]) -> dict[str, str]:
-    """Translation key of the collapsible sections used in a group."""
-    titles: dict[str, str] = {}
-    for key in keys:
-        if (sec := GROUP_SECTIONS.get(key)) and not sec.startswith("block_"):
-            titles.setdefault(sec, f"options.step.{fields[key][0]}.sections.{sec}.name")
-    return titles
-
-
-def validate_group(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    keys: list[str],
-    fields: dict[str, Field],
-    options: dict[str, Any],
-) -> dict[str, str]:
-    """Run the checks of every setup step the group touches on the new options."""
-    errors: dict[str, str] = {}
-    for step in dict.fromkeys(fields[k][0] for k in keys):
-        step_schema = vol.Schema({m: v for s, m, v in fields.values() if s == step})
-        data = cf.schema_defaults(step_schema) | {
-            k: options[k] for k in map(str, step_schema.schema) if k in options
-        }
-        for field, code in SECTIONS[step][1](hass, entry, data).items():
-            errors[field if field in keys else "base"] = code
-    return errors
 
 
 def serialize(schema: vol.Schema) -> list[dict[str, Any]]:
@@ -307,24 +112,6 @@ def form_data(
     return data
 
 
-def merged_options(
-    schema: vol.Schema, options: dict[str, Any], values: dict[str, Any]
-) -> dict[str, Any]:
-    """New options: given values replace the section; cleared optional fields are removed."""
-    new = dict(options)
-    for marker in schema.schema:
-        key = str(marker)
-        value = values.get(key)
-        if value not in (None, "", []):
-            new[key] = value
-        elif isinstance(marker, vol.Optional):
-            new.pop(key, None)
-    if not new.get(CONF_MODE_SELECT):
-        for key in cf.SELECT_OPTION_KEYS:
-            new.pop(key, None)
-    return new
-
-
 def _entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry | None:
     entry = hass.config_entries.async_get_entry(entry_id)
     return entry if entry is not None and entry.domain == DOMAIN else None
@@ -340,6 +127,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_entries)
     websocket_api.async_register_command(hass, ws_settings)
     websocket_api.async_register_command(hass, ws_save)
+    websocket_api.async_register_command(hass, ws_save_device)
     websocket_api.async_register_command(hass, ws_diagnose)
     websocket_api.async_register_command(hass, ws_timeline)
     websocket_api.async_register_command(hass, ws_reset)
@@ -375,73 +163,165 @@ def ws_entries(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str,
     connection.send_result(msg["id"], {"entries": entries})
 
 
+def _labels(base: str, keys: Iterable[str], sections: dict[str, str]) -> dict[str, str]:
+    return {k: f"{base}.sections.{sections[k]}" if k in sections else base for k in keys}
+
+
+def _form(
+    name: str, base: str, schema: vol.Schema, values: dict[str, Any], sections: dict[str, str]
+) -> dict[str, Any]:
+    """Form of the panel; ``base``: translation path of the step with the texts."""
+    keys = [str(marker) for marker in schema.schema]
+    own = base.startswith("config_subentries")
+    return {
+        "name": name,
+        "schema": serialize(cf.sectioned(schema, sections)),
+        "data": form_data(schema, values, sections),
+        "labels": _labels(base, keys, sections if own else cf.FIELD_SECTIONS),
+        "section_titles": {
+            sections[k]: f"{base}.sections.{sections[k]}.name"
+            for k in keys
+            if k in sections and not sections[k].startswith("block_")
+        },
+    }
+
+
+def field_labels(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Translation path of every setting, at the device or in the options."""
+    labels: dict[str, str] = {}
+    for kind, keys in DEVICE_KEYS.items():
+        labels |= _labels(f"config_subentries.{kind}.step.reconfigure", keys, system_form.SECTIONS)
+    for name, (schema_fn, _validate) in SECTIONS.items():
+        keys = tuple(str(marker) for marker in schema_fn(hass, entry).schema)
+        labels |= _labels(f"options.step.{name}", keys, cf.FIELD_SECTIONS)
+    return labels
+
+
+async def _device_form(
+    hass: HomeAssistant, entry: ConfigEntry, sub: ConfigSubentry, values: dict[str, Any]
+) -> dict[str, Any]:
+    """Form of a battery, inverter, PV system or meter."""
+    kind = sub.subentry_type
+    schema = await system_form.form_schema(
+        hass, kind, values, system_form.is_further(entry, kind, sub.subentry_id)
+    )
+    base = f"config_subentries.{kind}.step.reconfigure"
+    return _form(sub.subentry_id, base, schema, values, system_form.SECTIONS) | {
+        "kind": kind,
+        "title": sub.title,
+        "shape": system_form.shape(kind, values),
+    }
+
+
 @websocket_command({vol.Required("type"): f"{DOMAIN}/settings", vol.Required("entry_id"): str})
 @require_admin
 @async_response
 async def ws_settings(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Form schema, current values and translation paths of every group."""
+    """Form schema, current values and translation paths of every group and device."""
     if (entry := _entry(hass, msg["entry_id"])) is None:
         connection.send_error(msg["id"], "not_found", "Entry not found")
         return
-    fields = await source_fields(hass, entry)
-    groups = []
-    for name in GROUPS:
-        if not (keys := group_fields(name, fields)):
-            continue
-        schema = group_schema(keys, fields)
-        groups.append(
-            {
-                "name": name,
-                "schema": serialize(cf.sectioned(schema, GROUP_SECTIONS)),
-                "data": form_data(
-                    schema, cf.normalize_away_states(dict(entry.options)), GROUP_SECTIONS
-                ),
-                "labels": label_paths(keys, fields),
-                "section_titles": section_titles(keys, fields),
-            }
-        )
-    connection.send_result(msg["id"], {"sections": groups})
+    options = cf.normalize_away_states(dict(entry.options))
+    groups = [
+        _form(name, f"options.step.{name}", schema_fn(hass, entry), options, GROUP_SECTIONS)
+        for name, (schema_fn, _validate) in SECTIONS.items()
+    ]
+    devices = [
+        await _device_form(hass, entry, sub, system_form.stored_values(sub))
+        for kind in system_form.SYSTEM_TYPES
+        for sub in of_type(entry, kind)
+    ]
+    connection.send_result(msg["id"], {"sections": groups, "devices": devices})
+
+
+def _parse(schema: vol.Schema, sections: dict[str, str], data: dict[str, Any]) -> dict[str, Any]:
+    """Values of a submitted form; raises ``vol.Invalid``."""
+    return cf.flatten(cf.sectioned(schema, sections)(data), SECTION_NAMES)
+
+
+def _invalid(err: vol.Invalid) -> dict[str, dict[str, str]]:
+    return {"errors": {str(err.path[-1]) if err.path else "base": "invalid"}}
 
 
 @websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/save",
         vol.Required("entry_id"): str,
-        vol.Required("section"): vol.In(list(GROUPS)),
+        vol.Required("section"): vol.In(list(SECTIONS)),
+        vol.Required("data"): dict,
+    }
+)
+@require_admin
+@callback
+def ws_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Validate and store one group; the entry reloads with the new settings."""
+    if (entry := _entry(hass, msg["entry_id"])) is None:
+        connection.send_error(msg["id"], "not_found", "Entry not found")
+        return
+    schema_fn, validate = SECTIONS[msg["section"]]
+    schema = schema_fn(hass, entry)
+    try:
+        values = _parse(schema, GROUP_SECTIONS, msg["data"])
+    except vol.Invalid as err:
+        connection.send_result(msg["id"], _invalid(err))
+        return
+    options = cf.merged_options(schema, dict(entry.options), values)
+    if errors := validate(hass, cf.schema_defaults(schema) | options):
+        connection.send_result(msg["id"], {"errors": errors})
+        return
+    hass.config_entries.async_update_entry(entry, options=options)
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    connection.send_result(msg["id"], {"errors": {}})
+
+
+@websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/save_device",
+        vol.Required("entry_id"): str,
+        vol.Required("device"): str,
+        vol.Required("shape"): str,
         vol.Required("data"): dict,
     }
 )
 @require_admin
 @async_response
-async def ws_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
-    """Validate and store one group; the entry reloads with the new settings."""
-    if (entry := _entry(hass, msg["entry_id"])) is None:
-        connection.send_error(msg["id"], "not_found", "Entry not found")
+async def ws_save_device(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Validate and store one device; the entry reloads by itself.
+
+    Answers that need other fields are not saved yet: the reply holds the new form.
+    """
+    entry = _entry(hass, msg["entry_id"])
+    sub = entry.subentries.get(msg["device"]) if entry is not None else None
+    if entry is None or sub is None or sub.subentry_type not in system_form.SYSTEM_TYPES:
+        connection.send_error(msg["id"], "not_found", "Device not found")
         return
-    fields = await source_fields(hass, entry)
-    if not (keys := group_fields(msg["section"], fields)):
-        connection.send_error(msg["id"], "not_available", "Section not available")
-        return
-    schema = group_schema(keys, fields)
+    kind = sub.subentry_type
+    further = system_form.is_further(entry, kind, sub.subentry_id)
+    # The form as it was shown: its shape may already differ from the stored device.
+    shown = system_form.with_shape(kind, dict(sub.data), msg["shape"])
+    schema = await system_form.form_schema(hass, kind, shown, further)
     try:
-        values = cf.flatten(cf.sectioned(schema, GROUP_SECTIONS)(msg["data"]), SECTION_NAMES)
+        values = _parse(schema, system_form.SECTIONS, msg["data"])
     except vol.Invalid as err:
-        field = str(err.path[-1]) if err.path else "base"
-        connection.send_result(msg["id"], {"errors": {field: "invalid"}})
+        connection.send_result(msg["id"], _invalid(err))
         return
-    options = merged_options(schema, dict(entry.options), values)
-    if errors := validate_group(hass, entry, keys, fields, options):
+    data = cf.merged_options(schema, shown, values)
+    if system_form.shape(kind, data) != msg["shape"]:
+        data = system_form.suggest_modes(hass, data)
+        connection.send_result(
+            msg["id"], {"errors": {}, "form": await _device_form(hass, entry, sub, data)}
+        )
+        return
+    title = data[CONF_NAME]
+    data = system_form.clean(kind, data, further)
+    if errors := system_form.validate(hass, entry, kind, data, sub.subentry_id):
         connection.send_result(msg["id"], {"errors": errors})
         return
-    new_soc = options.get(CONF_SOC_ENTITY)
-    hass.config_entries.async_update_entry(
-        entry,
-        options=options,
-        unique_id=new_soc if new_soc and new_soc != entry.unique_id else entry.unique_id,
-    )
-    hass.config_entries.async_schedule_reload(entry.entry_id)
+    hass.config_entries.async_update_subentry(entry, sub, title=title, data=data)
     connection.send_result(msg["id"], {"errors": {}})
 
 
@@ -457,9 +337,8 @@ async def ws_diagnose(
     if entry is None or coordinator is None:
         connection.send_error(msg["id"], "not_found", "Entry not loaded")
         return
-    fields = await source_fields(hass, entry)
-    checks = await async_diagnose(hass, coordinator, fields)
-    labels = label_paths(list(fields), fields)
+    labels = field_labels(hass, entry)
+    checks = await async_diagnose(hass, coordinator, labels)
     connection.send_result(msg["id"], {"checks": checks, "labels": labels})
 
 

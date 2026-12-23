@@ -132,6 +132,7 @@ async def test_diagnostics(hass: HomeAssistant, hass_client) -> None:
     coordinator = entry.runtime_data
 
     private = {"tibber_home": "Musterstr. 1", "presence_entity": "person.someone"}
+    private["grid_signal_entity"] = "sensor.musterstr_1_price"  # Tibber names it after the home
     hass.config_entries.async_update_entry(entry, options={**entry.options, **private})
     await hass.async_block_till_done()
 
@@ -141,6 +142,9 @@ async def test_diagnostics(hass: HomeAssistant, hass_client) -> None:
     # The household's address and persons are not part of the download.
     assert diag["options"]["tibber_home"] == "**REDACTED**"
     assert diag["options"]["presence_entity"] == "**REDACTED**"
+    assert diag["options"]["grid_signal_entity"] == "**REDACTED**"
+    devices = {d["type"]: d for d in diag["devices"]}
+    assert devices["battery"]["capacity_kwh"] == 2.0 and "inverter" in devices
     assert diag["mode"] == "auto"
     assert diag["soc"] == coordinator.data.soc
     assert diag["price"] == 0.30

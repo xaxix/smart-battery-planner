@@ -9,6 +9,7 @@ only *suggestions*: the user confirms every field in the wizard.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -483,6 +484,55 @@ async def async_detect(
         [await async_integration_name(hass, p) for p in platforms if p], key=str.lower
     )
     return detection
+
+
+async def async_detect_device(
+    hass: HomeAssistant,
+    keys: Iterable[str],
+    device_id: str | None,
+    exclude: set[str],
+    only_device: bool = False,
+) -> dict[str, Any]:
+    """Suggest the fields ``keys`` of one device of the energy system.
+
+    Entities of the chosen device come first; the rest of the installation fills the
+    gaps unless ``only_device`` (a further inverter or PV system).
+    """
+    everything = [c for c in _candidates(hass) if c.entity_id not in exclude]
+    wanted = set(keys)
+    pools = [[c for c in everything if c.device_id == device_id]] if device_id else []
+    if not only_device:
+        pools.append(everything)
+    suggestions: dict[str, Any] = {}
+    for cands in pools:
+        _fill_gaps(cands, wanted, suggestions)
+    _derive_limits(hass, suggestions)
+    if CONF_PV_FORECAST_ENTRY in wanted and (free := await _free_forecast(hass, exclude)):
+        suggestions[CONF_PV_FORECAST_ENTRY] = [free]
+    return {key: value for key, value in suggestions.items() if key in wanted}
+
+
+def _fill_gaps(cands: list[_Candidate], wanted: set[str], suggestions: dict[str, Any]) -> None:
+    """Add suggestions for the wanted fields that have none yet."""
+    used = {
+        entity
+        for value in suggestions.values()
+        for entity in (value if isinstance(value, list) else [value])
+    }
+    found: dict[str, Any] = {}
+    _assign_entities(cands, found, set(), Installation(), used)
+    for key in wanted - suggestions.keys():
+        if key in found:
+            suggestions[key] = found[key]
+
+
+async def _free_forecast(hass: HomeAssistant, exclude: set[str]) -> str | None:
+    """The first PV forecast that no other PV system uses."""
+    for domain in await async_solar_forecast_domains(hass):
+        for entry in hass.config_entries.async_entries(domain):
+            if entry.entry_id not in exclude:
+                return entry.entry_id
+    return None
 
 
 def _pool(

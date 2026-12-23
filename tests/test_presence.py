@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.smart_battery_planner import config_flow as cf, diagnose, sources
+from custom_components.smart_battery_planner import diagnose, schemas as cf, sources
 from custom_components.smart_battery_planner.const import (
     CONF_AWAY_HOURS,
     CONF_AWAY_STATES,

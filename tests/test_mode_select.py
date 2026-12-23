@@ -2,9 +2,9 @@
 
 from pytest_homeassistant_custom_component.common import async_mock_service
 
-from custom_components.smart_battery_planner.config_flow import suggest_select_mapping
 from custom_components.smart_battery_planner.const import DOMAIN, Action
 from custom_components.smart_battery_planner.controller import BatteryController
+from custom_components.smart_battery_planner.schemas import suggest_select_mapping
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 

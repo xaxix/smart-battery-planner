@@ -104,7 +104,8 @@ async def test_diagnose_websocket(hass: HomeAssistant, hass_ws_client) -> None:
     result = (await client.receive_json())["result"]
     groups = {c["group"] for c in result["checks"]}
     assert {"charge", "state", "sensors", "load", "history", "pv"} <= groups
-    assert result["labels"]["soc_entity"] == "options.step.battery"
+    assert result["labels"]["soc_entity"] == "config_subentries.battery.step.reconfigure"
+    assert result["labels"]["base_load"] == "options.step.consumption.sections.advanced"
 
 
 def test_efficiency_checks() -> None:

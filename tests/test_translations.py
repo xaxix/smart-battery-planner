@@ -7,11 +7,15 @@ import re
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.smart_battery_planner import config_flow as cf
+from custom_components.smart_battery_planner import schemas as cf, system_form
 from custom_components.smart_battery_planner.actions import SCHEMA as ACTION_SCHEMA
 from custom_components.smart_battery_planner.appliance_flow import details_schema, device_schema
 from custom_components.smart_battery_planner.const import Action, Mode
+from custom_components.smart_battery_planner.devices import REQUIRED
 from custom_components.smart_battery_planner.sensor import SENSORS
+from custom_components.smart_battery_planner.system_flow import (
+    device_schema as device_schema_system,
+)
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.selector import SelectSelector
@@ -39,7 +43,12 @@ async def _steps(hass: HomeAssistant) -> dict[str, dict[str, object]]:
     # The strategy is configured in the options menu only.
     return {
         "config": {"user": user, **shared},
-        "options": {"battery": battery, "strategy": cf.strategy_schema(), **shared},
+        "options": {
+            "installation": shared["installation"],
+            "consumption": cf.consumption_schema(hass),
+            "prices": shared["prices"],
+            "strategy": cf.strategy_schema(),
+        },
     }
 
 
@@ -96,15 +105,7 @@ async def test_flow_fields_translated(hass: HomeAssistant, lang: str) -> None:
         for step_id, schema in steps.items():
             _check_step(tr, flow, step_id, schema, missing)
     menu = tr["options"]["step"].get("init", {}).get("menu_options", {})
-    for option in (
-        "installation",
-        "battery",
-        "prices",
-        "strategy",
-        "control",
-        "measurement",
-        "save",
-    ):
+    for option in ("installation", "consumption", "prices", "strategy", "save"):
         if not menu.get(option):
             missing.append(f"options.step.init.menu_options.{option}")
     assert not missing, missing
@@ -113,18 +114,19 @@ async def test_flow_fields_translated(hass: HomeAssistant, lang: str) -> None:
 @pytest.mark.parametrize("lang", LANGS)
 def test_errors_translated(lang: str) -> None:
     """Every error code used in the flow exists for config and options."""
-    source = (BASE / "config_flow.py").read_text(encoding="utf-8")
+    source = "".join(
+        (BASE / f).read_text(encoding="utf-8") for f in ("config_flow.py", "schemas.py")
+    )
     codes = set(re.findall(r'errors\[[^\]]+\] = "([a-z_]+)"', source))
     codes |= set(re.findall(r'return \{[A-Z_]+: "([a-z_]+)"\}', source))
     codes |= set(re.findall(r'"(unit_[a-z]+)"', source))
     assert codes, "no error codes found - regex outdated?"
     tr = _load(lang)
-    missing = [
-        f"{flow}.error.{code}"
-        for flow in ("config", "options")
-        for code in sorted(codes)
-        if not tr[flow].get("error", {}).get(code)
-    ]
+    missing = [c for c in sorted(codes) if not tr["config"].get("error", {}).get(c)]
+    # In the options only prices and strategy are checked, the rest at the devices.
+    changed = {c for form in tr["config_subentries"].values() for c in form.get("error", {})}
+    changed |= set(tr["options"]["error"])
+    missing += [f"changing: {code}" for code in sorted(codes - changed)]
     assert not missing, missing
     assert tr["config"]["abort"]["already_configured"]
 
@@ -187,6 +189,35 @@ def test_appliances_translated(lang: str) -> None:
                 missing += _missing_fields(place, validator.schema.schema, f"{step}.{marker}")
             else:
                 missing += _missing_fields(steps[step], [marker], step)
+    assert not missing, missing
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("kind", system_form.SYSTEM_TYPES)
+async def test_devices_translated(hass: HomeAssistant, lang: str, kind: str) -> None:
+    """Every field in every shape of a device form, the questions and the messages."""
+    tr = _load(lang)
+    MockConfigEntry(domain="forecast_solar", title="PV").add_to_hass(hass)
+    texts = tr["config_subentries"][kind]
+    question, answers = system_form.QUESTIONS.get(kind, ("", [None]))
+    missing = _missing_fields(texts["step"]["user"], device_schema_system(kind).schema, "user")
+    for answer in answers:
+        data = {question: answer, "mode_select": "select.mode"}
+        schema = await system_form.form_schema(hass, kind, data, False)
+        for step in ("details", "reconfigure"):
+            for marker, validator in cf.sectioned(schema, system_form.SECTIONS).schema.items():
+                if isinstance(validator, cf.section):
+                    place = texts["step"][step]["sections"][str(marker)]
+                    missing += _missing_fields(place, validator.schema.schema, f"{step}.{marker}")
+                else:
+                    missing += _missing_fields(texts["step"][step], [marker], step)
+                    _check_select_options(validator, tr, missing)
+    messages = {"fields_changed"} if question else set()
+    missing += [code for code in messages if not texts["error"].get(code)]
+    if kind in system_form.SINGLE_TYPES and not texts["abort"].get("single_device"):
+        missing.append("single_device")
+    if kind in REQUIRED:
+        missing += [t for t in ("issues", "exceptions") if not tr[t].get(f"{kind}_missing")]
     assert not missing, missing
 
 

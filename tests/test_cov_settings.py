@@ -6,6 +6,7 @@ import voluptuous as vol
 
 from custom_components.smart_battery_planner import settings
 from custom_components.smart_battery_planner.const import DOMAIN
+from custom_components.smart_battery_planner.devices import of_type
 from homeassistant.core import HomeAssistant
 
 from .test_init import OPTIONS, _flat_tibber
@@ -21,7 +22,8 @@ async def _call(client, msg: dict) -> dict:
     ("command", "extra", "message"),
     [
         ("settings", {}, "Entry not found"),
-        ("save", {"section": "battery", "data": {}}, "Entry not found"),
+        ("save", {"section": "prices", "data": {}}, "Entry not found"),
+        ("save_device", {"device": "x", "shape": "", "data": {}}, "Device not found"),
         ("diagnose", {}, "Entry not loaded"),
         ("timeline", {}, "Entry not loaded"),
         ("appliances", {}, "Entry not loaded"),
@@ -76,16 +78,16 @@ async def test_mode_select_mapping_offers_its_options(hass: HomeAssistant, hass_
 
     client = await hass_ws_client(hass)
     msg = {"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id}
-    sections = {s["name"]: s for s in (await _call(client, msg))["result"]["sections"]}
-    group = sections["device_mode"]
+    devices = {s["kind"]: s for s in (await _call(client, msg))["result"]["devices"]}
+    group = devices["inverter"]
     names = [f["name"] for f in group["schema"]]
-    assert names[0] == "mode_select"
+    assert names[:2] == ["name", "inverter_control"] and "mode_select" in names
     assert "select_option_charge" in names
     field = next(f for f in group["schema"] if f["name"] == "select_option_charge")
     offered = field["selector"]["select"]["options"]
     assert offered == ["Self use", "Force charge", "Backup"]
     assert group["data"]["select_option_charge"] == "Force charge"
-    assert group["labels"]["select_option_charge"] == "options.step.control_select"
+    assert group["labels"]["select_option_charge"] == "config_subentries.inverter.step.reconfigure"
 
 
 async def test_mode_select_missing_entity_offers_no_options(
@@ -102,8 +104,8 @@ async def test_mode_select_missing_entity_offers_no_options(
 
     client = await hass_ws_client(hass)
     msg = {"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id}
-    sections = {s["name"]: s for s in (await _call(client, msg))["result"]["sections"]}
-    field = next(f for f in sections["device_mode"]["schema"] if f["name"] == "select_option_hold")
+    devices = {s["kind"]: s for s in (await _call(client, msg))["result"]["devices"]}
+    field = next(f for f in devices["inverter"]["schema"] if f["name"] == "select_option_hold")
     assert field["selector"]["select"]["options"] == []
 
 
@@ -111,33 +113,21 @@ async def test_save_rejects_invalid_value(hass: HomeAssistant, hass_ws_client) -
     """A value the form schema rejects marks that field and changes nothing."""
     entry = await _setup(hass)
     client = await hass_ws_client(hass)
-    data = {"soc_entity": "sensor.battery_soc", "capacity_kwh": "lots"}
-    msg = {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "battery"}
-    response = await _call(client, {**msg, "data": data})
+    battery = of_type(entry, "battery")[0].subentry_id
+    msg = {"type": f"{DOMAIN}/save_device", "entry_id": entry.entry_id, "device": battery}
+    msg["shape"] = "own"
+    data = {"name": "B", "soc_entity": "sensor.battery_soc", "max_charge_power": 800}
+    response = await _call(client, {**msg, "data": {**data, "capacity_kwh": "lots"}})
     assert response["result"] == {"errors": {"capacity_kwh": "invalid"}}
 
     # Inside a collapsible section the field itself is named, not the section.
-    data = {"soc_entity": "sensor.battery_soc", "capacity_kwh": 4.0, "advanced": {"min_soc": "x"}}
+    data |= {"capacity_kwh": 4.0, "advanced": {"min_soc": "x"}}
     response = await _call(client, {**msg, "data": data})
     assert response["result"] == {"errors": {"min_soc": "invalid"}}
+    msg = {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "consumption"}
+    response = await _call(client, {**msg, "data": {"advanced": {"base_load": "x"}}})
+    assert response["result"] == {"errors": {"base_load": "invalid"}}
     assert entry.options["capacity_kwh"] == OPTIONS["capacity_kwh"]
-
-
-async def test_group_without_fields(
-    hass: HomeAssistant, hass_ws_client, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A group none of whose fields exist for this entry is hidden and cannot be saved."""
-    entry = await _setup(hass)
-    monkeypatch.setitem(settings.GROUPS, "solar", ["not_an_option"])
-    client = await hass_ws_client(hass)
-
-    msg = {"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id}
-    names = [s["name"] for s in (await _call(client, msg))["result"]["sections"]]
-    assert "solar" not in names and "battery" in names
-
-    msg = {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "solar", "data": {}}
-    response = await _call(client, msg)
-    assert response["error"]["code"] == "not_available"
 
 
 def test_serialize_plain_validator() -> None:

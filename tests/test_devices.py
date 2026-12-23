@@ -10,11 +10,14 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.smart_battery_planner import devices, sources
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.devices import flatten, of_type
+from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.util import dt as dt_util
 
+from .device_helpers import add_device, change_device, frontend_initial_data, submit, suggested
 from .test_init import _flat_tibber
 
 HOUSE = {"price_source": "tibber", "base_load": 250, "grid_friendly": False, "cheap_fill": "off"}
@@ -262,3 +265,167 @@ async def test_forecast_with_a_factor_per_pv_system(
     ]
     series = await sources.async_fetch_pv_forecast(hass, {"pv_systems": systems})
     assert series == [(start, end, 3.0)]
+
+
+# --- dialogs ------------------------------------------------------------------------------
+
+
+def _device(hass: HomeAssistant, name: str, sensors: dict[str, tuple[str, str, str]]) -> str:
+    """A device with sensors: object id -> (domain, device class, unit)."""
+    source = MockConfigEntry(domain="shelly", title=name)
+    source.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source.entry_id, identifiers={("shelly", name)}, name=name
+    )
+    for object_id, (domain, device_class, unit) in sensors.items():
+        er.async_get(hass).async_get_or_create(
+            domain,
+            "shelly",
+            object_id,
+            suggested_object_id=object_id,
+            original_device_class=device_class,
+            original_name=object_id.replace("_", " "),
+            device_id=device.id,
+        )
+        hass.states.async_set(f"{domain}.{object_id}", "5", {"unit_of_measurement": unit})
+    return device.id
+
+
+async def test_add_a_meter_with_its_sensors(hass: HomeAssistant) -> None:
+    """The chosen device is searched first; a second meter is refused."""
+    _device(hass, "Other", {"house_total_power": ("sensor", "power", "W")})
+    chosen = _device(hass, "3EM", {"main_total_power": ("sensor", "power", "W")})
+    entry = await _setup(hass, RECOMMEND)
+    result = await add_device(hass, entry, "meter", system_device=chosen)
+    assert result["step_id"] == "details"
+    assert suggested(result)["name"] == "3EM"
+    assert suggested(result)["grid_power_entity"] == "sensor.main_total_power"
+    result = await submit(
+        hass, result, {"name": "Main meter", "grid_power_entity": "sensor.main_total_power"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["grid_power_entity"] == "sensor.main_total_power"
+    assert of_type(entry, "meter")[0].title == "Main meter"
+    for kind in ("meter", "battery"):
+        assert (await add_device(hass, entry, kind))["reason"] == "single_device"
+
+
+async def test_add_a_second_inverter_and_pv_system(hass: HomeAssistant) -> None:
+    """Further devices only ask for what they add, without guesses from elsewhere."""
+    entry = await _setup(hass, PLUG)
+    result = await add_device(hass, entry, "inverter")
+    assert set(suggested(result)) == {"name", "pv_power_entity"}
+    assert suggested(result)["name"] == "Inverter"
+    hass.states.async_set("sensor.garage", "5", {"unit_of_measurement": "kWh"})
+    data = {"name": "Garage", "pv_power_entity": ["sensor.garage"]}
+    result = await submit(hass, result, data)
+    assert result["errors"] == {"pv_power_entity": "unit_power"}
+    hass.states.async_set("sensor.garage", "5", {"unit_of_measurement": "W"})
+    await submit(hass, result, data)
+    await hass.async_block_till_done()
+    assert entry.options["pv_power_entity"] == ["sensor.inverter", "sensor.garage"]
+
+    MockConfigEntry(domain="forecast_solar", entry_id="west", title="West").add_to_hass(hass)
+    result = await add_device(hass, entry, "pv")
+    shown = suggested(result)
+    assert set(shown) == {
+        "name",
+        "pv_production_entity",
+        "pv_forecast_entry",
+        "pv_forecast_factor",
+    }
+    assert shown["pv_forecast_entry"] == ["west"]
+    await submit(
+        hass, result, {"name": "West", "pv_forecast_entry": ["west"], "pv_forecast_factor": 0.5}
+    )
+    await hass.async_block_till_done()
+    assert entry.options["pv_forecast_entry"] == ["west"]
+    assert entry.options["pv_systems"][1]["pv_forecast_factor"] == 0.5
+
+
+async def test_change_the_control_of_the_inverter(hass: HomeAssistant) -> None:
+    """Another control shows its fields before it is saved; the old ones disappear."""
+    entry = await _setup(hass, PLUG)
+    modes = {"options": ["Self use", "Force charge"]}
+    hass.states.async_set("select.mode", "Self use", modes)
+    result = await change_device(hass, entry, "inverter")
+    assert result["step_id"] == "reconfigure"
+    values = {"name": "Inverter", "max_discharge_power": 800, "inverter_control": "power"}
+    result = await submit(hass, result, values)
+    assert result["errors"] == {"base": "control_required"}
+    result = await submit(hass, result, {**values, "inverter_control": "mode"})
+    assert result["errors"] == {"base": "fields_changed"}
+    values |= {"inverter_control": "mode", "mode_select": "select.mode"}
+    result = await submit(hass, result, values)
+    assert result["errors"] == {"base": "fields_changed"}
+    assert suggested(result)["select_option_charge"] == "Force charge"
+    assert (await submit(hass, result, values))["errors"] == {"base": "select_mapping_required"}
+    values["select_option_charge"] = "Force charge"
+    result = await submit(hass, result, values)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.options["select_option_charge"] == "Force charge"
+    assert "discharge_power_number" not in entry.options
+    assert entry.options["discharge_mode"] == "follow_grid"  # the section was not sent
+
+
+async def test_battery_charged_by_the_inverter(hass: HomeAssistant) -> None:
+    """Without a switch of its own the fields for it are gone."""
+    entry = await _setup(hass, PLUG)
+    result = await change_device(hass, entry, "battery")
+    values = {
+        "name": "Battery",
+        "battery_charging": "inverter",
+        "soc_entity": "sensor.battery_soc",
+        "capacity_kwh": 4,
+        "max_charge_power": 2400,
+    }
+    result = await submit(hass, result, values)
+    assert result["errors"] == {"base": "fields_changed"}
+    assert not {"charge_switch", "wake_pulse"} & set(suggested(result))
+    await submit(hass, result, values)
+    await hass.async_block_till_done()
+    assert not {"charge_switch", "charge_power_number", "wake_pulse"} & set(entry.options)
+    assert entry.options["min_soc"] == 5
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_names_without_known_devices(hass: HomeAssistant) -> None:
+    """Sensors that belong to no device: named after the type."""
+    entry = await _setup(hass, PLUG)
+    assert [s.title for s in entry.subentries.values()] == [
+        "Battery",
+        "Inverter",
+        "PV system",
+        "Grid meter",
+    ]
+
+
+@pytest.mark.parametrize("options", [PLUG, HYBRID])
+async def test_saving_every_device_unchanged_keeps_the_options(
+    hass: HomeAssistant, options: dict[str, Any]
+) -> None:
+    """Also with mode and power together and a forecast stored by version 0.1."""
+    MockConfigEntry(domain="forecast_solar", entry_id="fc", title="Roof").add_to_hass(hass)
+    modes = {"options": ["Self use", "Force charge"]}
+    hass.states.async_set("select.mode", "Self use", modes)
+    options = {
+        **options,
+        "mode_select": "select.mode",
+        "select_option_charge": "Force charge",
+        "select_option_discharge": "Self use",
+        "pv_forecast_entry": "fc",
+    }
+    entry = await _setup(hass, options)
+    for sub in list(entry.subentries.values()):
+        result = await change_device(hass, entry, sub.subentry_type)
+        shown = frontend_initial_data(serialize(result["data_schema"]))
+        result = await hass.config_entries.subentries.async_configure(result["flow_id"], shown)
+        assert result.get("reason") == "reconfigure_successful", (sub.subentry_type, result)
+        await hass.async_block_till_done()
+    lists = {"pv_forecast_entry", "pv_power_entity"}
+    if options["layout"] == "hybrid":
+        options.pop("wake_pulse")  # off and not offered: the inverter charges the battery
+    kept = {k: devices.as_list(v) if k in lists else v for k, v in options.items()}
+    assert {key: entry.options.get(key) for key in kept} == kept

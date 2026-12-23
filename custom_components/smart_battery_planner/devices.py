@@ -262,6 +262,12 @@ def _further_data(sub: ConfigSubentry, options: Mapping[str, Any]) -> dict[str, 
     return data
 
 
+def default_name(hass: HomeAssistant, kind: str) -> str:
+    """Name of the type in the server language."""
+    german = str(hass.config.language or "en").lower().startswith("de")
+    return NAMES[kind][0 if german else 1]
+
+
 def _name(hass: HomeAssistant, kind: str, data: Mapping[str, Any]) -> str:
     """Name of the device behind the first entity, otherwise the type."""
     entities = er.async_get(hass)
@@ -273,8 +279,7 @@ def _name(hass: HomeAssistant, kind: str, data: Mapping[str, Any]) -> str:
             device = dr.async_get(hass).async_get(entity.device_id)
             if device is not None and (name := device.name_by_user or device.name):
                 return name
-    german = str(hass.config.language or "en").lower().startswith("de")
-    return NAMES[kind][0 if german else 1]
+    return default_name(hass, kind)
 
 
 def _planned_devices(

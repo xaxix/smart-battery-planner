@@ -1,7 +1,8 @@
 """Diagnostics support.
 
 No secrets are stored, but some options identify the household: the Tibber home
-(may be a street address), the presence and return entities (may name a person) and
+(may be a street address, also in the names of
+its price sensors), the presence and return entities (may name a person) and
 the weather service of a heat pump (often named after the place).
 """
 
@@ -15,15 +16,25 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_CONSUMER_WEATHER,
+    CONF_GRID_SIGNAL_ENTITY,
     CONF_PRESENCE_ENTITY,
+    CONF_PRICE_ENTITY,
     CONF_RETURN_ENTITY,
     CONF_TIBBER_HOME,
 )
 from .coordinator import SmartBatteryConfigEntry
+from .devices import DEVICE_KEYS
 from .flow_check import async_flows, find_mismatches, totals
 from .settings import async_entry_balance
 
-TO_REDACT = {CONF_TIBBER_HOME, CONF_PRESENCE_ENTITY, CONF_RETURN_ENTITY, CONF_CONSUMER_WEATHER}
+TO_REDACT = {
+    CONF_TIBBER_HOME,
+    CONF_PRICE_ENTITY,
+    CONF_GRID_SIGNAL_ENTITY,
+    CONF_PRESENCE_ENTITY,
+    CONF_RETURN_ENTITY,
+    CONF_CONSUMER_WEATHER,
+}
 
 
 async def _statistics(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> dict[str, Any]:
@@ -48,6 +59,12 @@ async def async_get_config_entry_diagnostics(
     plan = data.plan
     return {
         "options": async_redact_data(dict(entry.options), TO_REDACT),
+        # Without the names: they may tell a place or a person.
+        "devices": [
+            {"type": sub.subentry_type, **async_redact_data(dict(sub.data), TO_REDACT)}
+            for sub in entry.subentries.values()
+            if sub.subentry_type in DEVICE_KEYS
+        ],
         "mode": coordinator.mode.value,
         "status": data.status,
         "soc": data.soc,

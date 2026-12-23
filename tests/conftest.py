@@ -18,15 +18,21 @@ def submit_sections_like_the_frontend(monkeypatch):
     Nest them the same way before they reach the flow (only keys that live in a
     section are moved), so tests stay readable and exercise the real schema.
     """
-    from custom_components.smart_battery_planner.config_flow import (  # noqa: PLC0415
+    from custom_components.smart_battery_planner.schemas import (  # noqa: PLC0415
         FIELD_SECTIONS,
     )
+    from homeassistant.config_entries import ConfigSubentryFlowManager  # noqa: PLC0415
     from homeassistant.data_entry_flow import FlowManager  # noqa: PLC0415
 
     original = FlowManager.async_configure
 
     async def configure(self, flow_id, user_input=None):
-        if isinstance(user_input, dict) and any(k in FIELD_SECTIONS for k in user_input):
+        devices = isinstance(self, ConfigSubentryFlowManager)  # sections of their own
+        if (
+            not devices
+            and isinstance(user_input, dict)
+            and any(k in FIELD_SECTIONS for k in user_input)
+        ):
             nested: dict = {}
             for key, value in user_input.items():
                 name = FIELD_SECTIONS.get(key)

@@ -40,6 +40,13 @@ direkt aus dem Repo lesen.
   keinen guten Standardwert gibt. Haushaltsgeräte gehören in die Untereinträge (*Gerät hinzufügen*), nicht
   in die Optionen. Herstellerspezifisches Starten gehört in Automationen/Blueprints; die Erkennung der
   Geräte-Sensoren nur in die Tabelle `appliance_profiles.py`.
+- Leitlinie 2.0: robust, modular, einfach und intuitiv. Voreinstellungen passen möglichst überall; sichtbar ist nur,
+  was die meisten brauchen, Feinheiten stehen unter „Erweiterte Einstellungen“. Felder, die zur gewählten Bauart nicht
+  passen, gar nicht erst zeigen.
+- Aufbau der Einstellungen (2.0): Batterie, Wechselrichter, PV-Anlage und Stromzähler sind Untereinträge. `devices.py`
+  gleicht sie mit den flachen Optionen ab, die Planung, Steuerung und Bilanz lesen (ein Feld gehört zu genau einem
+  Gerät, `DEVICE_KEYS`). `schemas.py`: Felder und Prüfungen; `system_form.py`: Formular je Gerät für Dialog und
+  Seitenleiste; `system_flow.py`: Dialoge.
 - Blueprints (`blueprints/automation/smart_battery_planner/`): Texte deutsch / englisch, geprüft von
   `tests/test_blueprints.py` (als echte Automation; `block_till_done` hängt dort, solange sie wartet).
   Sie gehören nicht zur Integration – Änderungen brauchen kein Release und keinen CHANGELOG-Eintrag.

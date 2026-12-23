@@ -4,6 +4,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner import PANEL_URL
 from custom_components.smart_battery_planner.const import DOMAIN
+from custom_components.smart_battery_planner.devices import of_type
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
@@ -35,42 +36,62 @@ async def test_entries_and_settings(hass: HomeAssistant, hass_ws_client) -> None
         assert hass.states.get(result[0][key]) is not None
 
     await client.send_json_auto_id({"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id})
-    sections = {s["name"]: s for s in (await client.receive_json())["result"]["sections"]}
-    assert list(sections)[:3] == ["battery", "grid_charging", "discharging"]
-    assert {"consumption", "solar", "prices", "strategy"} <= set(sections)
-    battery = sections["battery"]
-    # Labels keep the texts of the setup step the field comes from.
-    assert battery["labels"]["capacity_kwh"] == "options.step.battery"
-    assert battery["labels"]["min_soc"] == "options.step.battery.sections.advanced"
+    result = (await client.receive_json())["result"]
+    sections = {s["name"]: s for s in result["sections"]}
+    assert list(sections) == ["consumption", "prices", "strategy"]
+    assert sections["consumption"]["labels"]["presence_entity"] == "options.step.consumption"
+    devices = {s["kind"]: s for s in result["devices"]}
+    assert list(devices) == [k for k in ("battery", "inverter", "pv", "meter") if k in devices]
+    battery = devices["battery"]
+    # Labels are the texts of the dialog.
+    base = "config_subentries.battery.step.reconfigure"
+    assert battery["labels"]["capacity_kwh"] == base
+    assert battery["labels"]["min_soc"] == f"{base}.sections.advanced"
+    assert battery["section_titles"] == {"advanced": f"{base}.sections.advanced.name"}
     advanced = next(f for f in battery["schema"] if f["name"] == "advanced")
-    assert "wake_pulse" in [f["name"] for f in advanced["schema"]]  # wake-up sits with the battery
-    assert battery["labels"]["wake_pulse"] == "options.step.control.sections.advanced"
-    charging = sections["grid_charging"]
-    assert charging["data"]["charge_switch"] == "switch.ac_charging"
-    assert "battery_ac_charge_power_entity" in [f["name"] for f in charging["schema"]]
+    assert "wake_pulse" in [f["name"] for f in advanced["schema"]]
+    assert battery["data"]["charge_switch"] == "switch.ac_charging"
+    assert "battery_ac_charge_power_entity" in [f["name"] for f in battery["schema"]]
     assert battery["data"]["soc_entity"] == "sensor.battery_soc"
     assert battery["data"]["advanced"]["min_soc"] == 10  # default shown
-    assert any(f.get("type") == "expandable" for f in battery["schema"])
 
 
-async def test_save_section_validates_and_stores(hass: HomeAssistant, hass_ws_client) -> None:
-    """Saving validates like the options flow; valid data is stored and reloads."""
+def _save(entry: MockConfigEntry, form: dict, **values) -> dict:
+    return {
+        "type": f"{DOMAIN}/save_device",
+        "entry_id": entry.entry_id,
+        "device": form["name"],
+        "shape": form["shape"],
+        "data": {**form["data"], **values},
+    }
+
+
+async def _device(client, entry: MockConfigEntry, kind: str) -> dict:
+    await client.send_json_auto_id({"type": f"{DOMAIN}/settings", "entry_id": entry.entry_id})
+    devices = (await client.receive_json())["result"]["devices"]
+    return next(d for d in devices if d["kind"] == kind)
+
+
+async def test_save_device_validates_and_stores(hass: HomeAssistant, hass_ws_client) -> None:
+    """Saving validates like the dialog; valid data is stored and reloads."""
     entry = await _setup(hass)
     client = await hass_ws_client(hass)
-
-    data = {
-        "soc_entity": "sensor.battery_soc",
-        "capacity_kwh": 4.0,
-        "advanced": {"min_soc": 5, "max_soc": 100},
-    }
-    await client.send_json_auto_id(
-        {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "battery", "data": data}
-    )
-    assert (await client.receive_json())["result"]["errors"] == {}
+    form = await _device(client, entry, "battery")
+    advanced = {**form["data"]["advanced"], "min_soc": 5}
+    msg = _save(entry, form, name="Akku", capacity_kwh=4.0, advanced=advanced)
+    await client.send_json_auto_id(msg)
+    assert (await client.receive_json())["result"] == {"errors": {}}
     await hass.async_block_till_done()
+    assert of_type(entry, "battery")[0].title == "Akku"
     assert entry.options["capacity_kwh"] == 4.0
     assert entry.options["min_soc"] == 5
-    assert entry.options["charge_switch"] == "switch.ac_charging"  # other sections untouched
+    assert entry.options["charge_switch"] == "switch.ac_charging"
+    assert entry.runtime_data.battery_params().capacity_kwh == 4.0
+
+    msg = _save(entry, form, soc_entity="sensor.missing")
+    await client.send_json_auto_id(msg)
+    errors = (await client.receive_json())["result"]["errors"]
+    assert errors == {"soc_entity": "entity_not_found"}
 
     await client.send_json_auto_id(
         {
@@ -84,18 +105,57 @@ async def test_save_section_validates_and_stores(hass: HomeAssistant, hass_ws_cl
     assert errors and entry.options["price_source"] == "tibber"
 
 
+async def test_save_settings(hass: HomeAssistant, hass_ws_client) -> None:
+    """A group of settings is stored and leaves the devices alone."""
+    entry = await _setup(hass)
+    devices = {k: dict(sub.data) for k, sub in entry.subentries.items()}
+    client = await hass_ws_client(hass)
+    data = {"advanced": {"base_load": 150}}
+    msg = {"type": f"{DOMAIN}/save", "entry_id": entry.entry_id, "section": "consumption"}
+    await client.send_json_auto_id({**msg, "data": data})
+    assert (await client.receive_json())["result"] == {"errors": {}}
+    await hass.async_block_till_done()
+    assert entry.options["base_load"] == 150
+    assert {k: dict(sub.data) for k, sub in entry.subentries.items()} == devices
+
+
+async def test_other_control_shows_other_fields_first(hass: HomeAssistant, hass_ws_client) -> None:
+    """A new answer returns the fitting form; only that one is saved."""
+    entry = await _setup(hass)
+    hass.states.async_set("select.mode", "Self use", {"options": ["Self use", "Force charge"]})
+    client = await hass_ws_client(hass)
+    form = await _device(client, entry, "inverter")
+    stored = dict(entry.options)
+    await client.send_json_auto_id(_save(entry, form, inverter_control="mode"))
+    form = (await client.receive_json())["result"]["form"]
+    names = [f["name"] for f in form["schema"]]
+    assert "mode_select" in names and "select_option_charge" not in names
+    await client.send_json_auto_id(_save(entry, form, mode_select="select.mode"))
+    form = (await client.receive_json())["result"]["form"]
+    assert form["data"]["select_option_charge"] == "Force charge"  # suggested
+    assert entry.options == stored
+    await client.send_json_auto_id(_save(entry, form))
+    assert (await client.receive_json())["result"] == {"errors": {}}
+    await hass.async_block_till_done()
+    assert entry.options["mode_select"] == "select.mode"
+    assert entry.options["select_option_charge"] == "Force charge"
+
+    form = await _device(client, entry, "inverter")
+    await client.send_json_auto_id(_save(entry, form, inverter_control="none"))
+    form = (await client.receive_json())["result"]["form"]
+    await client.send_json_auto_id(_save(entry, form))
+    assert (await client.receive_json())["result"] == {"errors": {}}
+    await hass.async_block_till_done()
+    assert not {"mode_select", "select_option_charge", "discharge_power_number"} & {*entry.options}
+
+
 async def test_cleared_optional_field_is_removed(hass: HomeAssistant, hass_ws_client) -> None:
     """A field emptied in the panel is removed from the options."""
     entry = await _setup(hass)
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id(
-        {
-            "type": f"{DOMAIN}/save",
-            "entry_id": entry.entry_id,
-            "section": "grid_charging",
-            "data": {"max_charge_power": 800},
-        }
-    )
+    form = await _device(client, entry, "battery")
+    del form["data"]["charge_switch"]
+    await client.send_json_auto_id(_save(entry, form))
     assert (await client.receive_json())["result"]["errors"] == {}
     await hass.async_block_till_done()
     assert "charge_switch" not in entry.options

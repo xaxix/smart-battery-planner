@@ -2,11 +2,13 @@
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.smart_battery_planner import config_flow as cf, settings
+from custom_components.smart_battery_planner import devices, schemas as cf, settings
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, section
+
+from .device_helpers import change_device, frontend_initial_data, suggested
 
 
 def _visible(result) -> list[str]:
@@ -67,15 +69,10 @@ async def test_options_prefill_inside_sections(hass: HomeAssistant) -> None:
         },
     )
     entry.add_to_hass(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": "battery"}
-    )
-    advanced = next(v for k, v in result["data_schema"].schema.items() if str(k) == "advanced")
-    suggested = {
-        str(k): (k.description or {}).get("suggested_value") for k in advanced.schema.schema
-    }
-    assert suggested["min_soc"] == 5
+    result = await change_device(hass, entry, "battery")
+    values = suggested(result)
+    assert values["min_soc"] == 5
+    assert values["max_soc"] == 100  # default of a setting an older version did not store
 
 
 async def test_options_prefill_defaults_for_missing_settings(hass: HomeAssistant) -> None:
@@ -97,32 +94,12 @@ async def test_options_prefill_defaults_for_missing_settings(hass: HomeAssistant
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": "measurement"}
+        result["flow_id"], {"next_step_id": "consumption"}
     )
-    advanced = next(v for k, v in result["data_schema"].schema.items() if str(k) == "advanced")
-    suggested = {
-        str(k): (k.description or {}).get("suggested_value") for k in advanced.schema.schema
-    }
-    assert suggested["base_load"] == 300
-    assert suggested["load_share"] == 100
-    assert suggested["learning_days"] == 14  # stored value wins over the default
-    assert suggested["grid_charge_energy_entity"] == "sensor.grid_charged"
-
-
-def _frontend_initial_data(fields: list[dict]) -> dict:
-    """Port of the frontend's computeInitialHaFormData (relevant branches)."""
-    data: dict = {}
-    for field in fields:
-        suggested = (field.get("description") or {}).get("suggested_value")
-        if suggested is not None:
-            data[field["name"]] = suggested
-        elif "default" in field:
-            data[field["name"]] = field["default"]
-        elif field.get("type") == "expandable":
-            inner = _frontend_initial_data(field["schema"])
-            if field.get("required") or inner:
-                data[field["name"]] = inner
-    return data
+    values = suggested(result)
+    assert values["base_load"] == 300
+    assert values["load_share"] == 100
+    assert values["learning_days"] == 14  # stored value wins over the default
 
 
 async def test_frontend_shows_stored_values_inside_sections(hass: HomeAssistant) -> None:
@@ -142,24 +119,18 @@ async def test_frontend_shows_stored_values_inside_sections(hass: HomeAssistant)
         },
     )
     entry.add_to_hass(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": "measurement"}
-    )
-    fields = serialize(result["data_schema"])
-    advanced = _frontend_initial_data(fields)["advanced"]
-    assert advanced["grid_charge_energy_entity"] == "sensor.grid_charged"
-    assert advanced["battery_ac_charge_power_entity"] == ["sensor.plug"]
-    assert advanced["base_load"] == 300
+    result = await change_device(hass, entry, "battery")
+    shown = frontend_initial_data(serialize(result["data_schema"]))
+    assert shown["advanced"]["grid_charge_energy_entity"] == "sensor.grid_charged"
+    assert shown["battery_ac_charge_power_entity"] == ["sensor.plug"]
+    assert shown["advanced"]["round_trip_efficiency"] == 85
 
     # Saving the form unchanged keeps every value.
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"advanced": advanced}
-    )
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"next_step_id": "save"}
-    )
-    assert entry.options["grid_charge_energy_entity"] == "sensor.grid_charged"
+    before = dict(entry.options)
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], shown)
+    assert result["reason"] == "reconfigure_successful"
+    assert devices.sync(hass, entry)
+    assert {k: entry.options[k] for k in before} == before
 
 
 def test_sections_stay_next_to_their_setting() -> None:
