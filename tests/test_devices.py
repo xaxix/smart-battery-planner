@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.smart_battery_planner import devices, sources
+from custom_components.smart_battery_planner import SUBENTRIES, devices, sources
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.devices import flatten, of_type
 from custom_components.smart_battery_planner.sensor import _live_devices
@@ -178,6 +178,39 @@ async def test_options_changed_by_an_older_version_win(hass: HomeAssistant) -> N
     assert _types(entry) == ["battery", "inverter", "pv"]
 
 
+@pytest.mark.parametrize("kinds", [("battery", "inverter", "pv", "meter"), ("battery",), ("pv",)])
+async def test_devices_removed_under_an_older_version_come_back(
+    hass: HomeAssistant, kinds: tuple[str, ...]
+) -> None:
+    """Version 1.x lists the devices without using them; tidying up there loses nothing."""
+    entry = await _setup(hass, PLUG)
+    before = _types(entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+    for kind in kinds:
+        hass.config_entries.async_remove_subentry(entry, of_type(entry, kind)[0].subentry_id)
+    hass.data[SUBENTRIES].clear()  # Home Assistant starts again with this version
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert dict(entry.options) == PLUG
+    assert sorted(_types(entry)) == sorted(before)
+
+
+async def test_second_pv_system_removed_under_an_older_version(hass: HomeAssistant) -> None:
+    """Its sensors are kept, now with the first PV system."""
+    entry = await _setup(hass, PLUG)
+    further = _add(hass, entry, "pv", {"pv_production_entity": ["sensor.pv3"]})
+    await hass.async_block_till_done()
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass.config_entries.async_remove_subentry(entry, further)
+    hass.data[SUBENTRIES].clear()
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    sensors = ["sensor.pv1", "sensor.pv2", "sensor.pv3"]
+    assert entry.options["pv_production_entity"] == sensors
+    assert of_type(entry, "pv")[0].data["pv_production_entity"] == sensors
+
+
 async def test_a_removed_battery_stops_planning_until_there_is_a_new_one(
     hass: HomeAssistant,
 ) -> None:
@@ -321,7 +354,7 @@ async def test_add_a_second_inverter_and_pv_system(hass: HomeAssistant) -> None:
     entry = await _setup(hass, PLUG)
     result = await add_device(hass, entry, "inverter")
     assert set(suggested(result)) == {"name", "pv_power_entity"}
-    assert suggested(result)["name"] == "Inverter"
+    assert suggested(result)["name"] == "Inverter 2"
     hass.states.async_set("sensor.garage", "5", {"unit_of_measurement": "kWh"})
     data = {"name": "Garage", "pv_power_entity": ["sensor.garage"]}
     result = await submit(hass, result, data)
@@ -394,6 +427,21 @@ async def test_battery_charged_by_the_inverter(hass: HomeAssistant) -> None:
     assert not {"charge_switch", "charge_power_number", "wake_pulse"} & set(entry.options)
     assert entry.options["min_soc"] == 5
     assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_further_devices_are_numbered(hass: HomeAssistant) -> None:
+    entry = await _setup(hass, PLUG)
+    assert devices.new_name(hass, entry, "pv") == "PV system 2"
+    for title in ("PV system 2", "PV system 3"):
+        hass.config_entries.async_add_subentry(
+            entry,
+            ConfigSubentry(
+                data=MappingProxyType({}), subentry_type="pv", title=title, unique_id=None
+            ),
+        )
+    assert devices.new_name(hass, entry, "pv") == "PV system 4"
+    hass.config_entries.async_remove_subentry(entry, of_type(entry, "meter")[0].subentry_id)
+    assert devices.new_name(hass, entry, "meter") == "Grid meter"
 
 
 async def test_names_without_known_devices(hass: HomeAssistant) -> None:

@@ -2,6 +2,27 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.0.0b4] – 2026-12-24
+
+Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b3 die Korrektur aus 1.6.2.
+
+### Geändert
+- **Weitere PV-Anlagen und Wechselrichter haben eigene Namen:** Eine zweite PV-Anlage heißt jetzt zum Beispiel
+  „PV-Anlage 2“, wenn du nichts anderes eingibst.
+
+### Behoben
+- **Einstellungen bleiben nach einem Ausflug zu 1.6 erhalten:** Wer von der Beta auf 1.6 zurückging, dort die übrig
+  gebliebenen Zeilen für Batterie oder Wechselrichter löschte und später wieder 2.0 installierte, verlor diese
+  Einstellungen, und der Planer startete nicht. Jetzt legt 2.0 die Geräte wieder an.
+- **Gleiche Preisangabe in allen Karten:** „Energiefluss“ konnte denselben Preis „günstig“ nennen, den „Günstige
+  Zeiten“ als „mittel“ anzeigte. Beide vergleichen den Preis jetzt auf dieselbe Weise mit den nächsten 24 Stunden.
+- **Hybrid-Wechselrichter lädt beim Halten nicht mehr aus dem Netz:** Für „Halten“ konnte die Einrichtung eine Option
+  wie „Force Charge“ vorschlagen. Damit lädt der Wechselrichter aus dem Netz, statt die Ladung zu halten. Jetzt wird
+  eine passende Option wie „Standby“ oder „Backup“ vorgeschlagen. Gibt es keine, bleibt das Feld leer, und der
+  Planer schaltet nach dem Laden zurück auf die Option für „Entladen“. **Bitte prüfen:** Wählst du den Betriebsmodus
+  deines Wechselrichters über den Planer, sieh nach, was bei „Option für: Halten“ steht. Gespeicherte Angaben ändert
+  das Update nicht.
+
 ## [2.0.0b3] – 2026-12-23
 
 Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b2 die Korrektur aus 1.6.1.
@@ -49,6 +70,16 @@ installierst.
 ### Behoben
 - **Diagnosedatei ohne Anschrift:** Bei Tibber kann der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird
   in der Diagnosedatei jetzt geschwärzt.
+
+## [1.6.2] – 2026-12-24
+
+### Behoben
+- **Hybrid-Wechselrichter lädt beim Halten nicht mehr aus dem Netz:** Für „Halten“ konnte die Einrichtung eine Option
+  wie „Force Charge“ vorschlagen. Damit lädt der Wechselrichter aus dem Netz, statt die Ladung zu halten. Jetzt wird
+  eine passende Option wie „Standby“ oder „Backup“ vorgeschlagen. Gibt es keine, bleibt das Feld leer, und der
+  Planer schaltet nach dem Laden zurück auf die Option für „Entladen“. **Bitte prüfen:** Wählst du den Betriebsmodus
+  deines Wechselrichters über den Planer, sieh nach, was bei „Option für: Halten“ steht. Gespeicherte Angaben ändert
+  das Update nicht.
 
 ## [1.6.1] – 2026-12-23
 

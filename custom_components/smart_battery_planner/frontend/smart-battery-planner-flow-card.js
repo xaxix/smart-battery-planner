@@ -295,17 +295,19 @@ const wholePercents = function wholePercents(shares) {
   return result;
 };
 
-// Cheap / medium / expensive compared with the next 24 hours of the plan.
-const priceLevel = function priceLevel(fc, price) {
-  if (!fc || !fc.p || !fc.p.length || price === null) return null;
-  const now = Date.now() / 1000;
-  const next = fc.p.filter((_p, i) => fc.t[i] >= now - 3600 && fc.t[i] <= now + 86400);
-  if (next.length < 4) return null;
-  const min = Math.min(...next);
-  const max = Math.max(...next);
-  if (max - min < 0.005) return "mid";
-  const pos = (price - min) / (max - min);
-  return pos < 1 / 3 ? "low" : pos > 2 / 3 ? "high" : "mid";
+// Cheap / medium / expensive compared with the next 24 hours, with the same
+// calculation as the "cheap times" card: the rank among the prices, not the distance.
+const priceLevel = function priceLevel(fc) {
+  if (!fc || !fc.p || !fc.p.length) return null;
+  const segs = segments(fc);
+  const now = Math.max(Date.now(), segs[0].s);
+  const current = segs.find((g) => g.s <= now && g.e > now);
+  const prices = segs.filter((g) => g.e > now && g.s < now + 24 * HOUR_MS).map((g) => g.eff).sort((a, b) => a - b);
+  if (!current) return null;
+  if (prices.length < 3) return "mid";
+  const third = (q) => prices[Math.min(prices.length - 1, Math.floor(prices.length * q))];
+  if (current.eff <= third(1 / 3)) return "low";
+  return current.eff >= third(2 / 3) ? "high" : "mid";
 };
 
 // First planned slot whose action differs from the current one.
@@ -615,7 +617,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const items = [];
     const price = this._number(live.price);
     if (price !== null) {
-      const level = priceLevel(fc, price);
+      const level = priceLevel(fc);
       items.push([t.price, `${(price * 100).toFixed(1).replace(".", this._decimal())} ct`, level ? t.levels[level] : ""]);
     }
     if (soc !== null) items.push([t.soc, `${Math.round(soc)} %`, ""]);

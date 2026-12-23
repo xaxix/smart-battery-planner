@@ -180,7 +180,7 @@
         },
         "data_description": {
           "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
-          "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“.",
+          "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
           "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
           "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
         }
@@ -839,7 +839,7 @@
             "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (PV-Anlage).",
             "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Danach ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
             "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
-            "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“.",
+            "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
             "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
             "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
           },
@@ -889,7 +889,7 @@
             "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (PV-Anlage).",
             "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Danach ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
             "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
-            "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“.",
+            "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
             "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
             "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
           },

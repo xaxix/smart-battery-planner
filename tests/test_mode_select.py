@@ -1,5 +1,6 @@
 """Mode select (e.g. EcoFlow PowerStream 'Power supply mode') and PV pass-through."""
 
+import pytest
 from pytest_homeassistant_custom_component.common import async_mock_service
 
 from custom_components.smart_battery_planner.const import DOMAIN, Action
@@ -113,3 +114,43 @@ async def test_flow_mode_select_step(hass: HomeAssistant) -> None:
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["options"]["select_option_hold"] == "Prioritize power storage"
+
+
+@pytest.mark.parametrize(
+    ("options", "charge", "hold", "discharge"),
+    [
+        (["Self Use", "Force Charge", "Backup"], "Force Charge", "Backup", "Self Use"),
+        (["Backup", "Eco Charge", "Eco Discharge"], "Eco Charge", "Backup", "Eco Discharge"),
+        (["Eigenverbrauch", "Netzladen", "Halten"], "Netzladen", "Halten", "Eigenverbrauch"),
+        (["self_use", "force_charge", "standby"], "force_charge", "standby", "self_use"),
+        (["Self Use", "Force Charge"], "Force Charge", None, "Self Use"),
+    ],
+)
+def test_holding_never_suggests_forced_charging(
+    options: list[str], charge: str, hold: str | None, discharge: str
+) -> None:
+    suggestion = suggest_select_mapping(options, False)
+    assert suggestion["select_option_charge"] == charge
+    assert suggestion.get("select_option_hold") == hold
+    assert suggestion["select_option_discharge"] == discharge
+
+
+async def test_charging_ends_without_an_option_for_holding(hass: HomeAssistant) -> None:
+    """No option fits holding: the inverter must not stay in its charging mode."""
+    options = {"options": ["Self Use", "Force Charge"]}
+    select = async_mock_service(hass, "select", "select_option")
+    ctrl = BatteryController(
+        hass,
+        {
+            "mode_select": "select.mode",
+            "select_option_charge": "Force Charge",
+            "select_option_discharge": "Self Use",
+        },
+    )
+    hass.states.async_set("select.mode", "Force Charge", options)
+    await ctrl.async_apply(Action.HOLD)
+    assert [call.data["option"] for call in select] == ["Self Use"]
+    # Any other mode was not set for charging and stays.
+    hass.states.async_set("select.mode", "Self Use", options)
+    await ctrl.async_apply(Action.HOLD, force=True)
+    assert len(select) == 1

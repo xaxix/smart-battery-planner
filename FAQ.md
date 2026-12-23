@@ -183,11 +183,13 @@ welche Option zu welcher Aktion gehört:
 | Aktion der Integration | typische Option |
 |---|---|
 | Aus Netz laden | Zwangsladen, Netzladen, „Prioritize storage“ |
-| Halten | Backup, Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird |
+| Halten | Standby, Backup, Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird |
 | Entladen | Eigenverbrauch, „Prioritize supply“ |
 | PV einspeisen | wie Entladen (oder leer lassen) |
 
-Die Integration stellt den Modus dann passend zur geplanten Aktion um.
+Die Integration stellt den Modus dann passend zur geplanten Aktion um. Nimm für *Halten* keine Option,
+die das Laden aus dem Netz erzwingt. Gibt es keine passende, lass das Feld leer: Nach dem Laden
+schaltet der Planer dann zurück auf die Option für *Entladen*.
 
 ### Wie ändere ich Einstellungen später?
 

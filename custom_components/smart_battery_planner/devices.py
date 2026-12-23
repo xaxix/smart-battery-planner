@@ -268,6 +268,18 @@ def default_name(hass: HomeAssistant, kind: str) -> str:
     return NAMES[kind][0 if german else 1]
 
 
+def new_name(hass: HomeAssistant, entry: ConfigEntry, kind: str) -> str:
+    """Name for a further device without a known one: numbered if the type is taken."""
+    base = default_name(hass, kind)
+    taken = {sub.title for sub in of_type(entry, kind)}
+    if base not in taken:
+        return base
+    number = 2
+    while f"{base} {number}" in taken:
+        number += 1
+    return f"{base} {number}"
+
+
 def _name(hass: HomeAssistant, kind: str, data: Mapping[str, Any]) -> str:
     """Name of the device behind the first entity, otherwise the type."""
     entities = er.async_get(hass)
@@ -331,19 +343,36 @@ def _apply_options(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-def sync(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+def _only_removed(before: Mapping[str, Any], now: Mapping[str, Any]) -> bool:
+    """Nothing new and nothing changed since the last sync, there is only less."""
+    return all(
+        set(as_list(value)) <= set(as_list(before.get(key)))
+        if key in JOINED_KEYS
+        else value == before.get(key)
+        for key, value in now.items()
+        if key != CONF_PV_SYSTEMS
+    )
+
+
+def sync(hass: HomeAssistant, entry: ConfigEntry, first: bool = False) -> bool:
     """Bring devices and options to the same state; False if that is not possible.
 
     Options that changed since the last time win: they come from the settings, the
     first setup or an older version. Otherwise the devices are the newer ones.
+
+    ``first``: the first time since Home Assistant started. Devices that are missing then
+    were removed under an older version, which lists them without using them: this version
+    notices a removal at once. They are created again from the options.
     """
     synced = entry.data.get(DATA_SYNCED) or {}
     options = dict(entry.options)
-    if synced.get("options") != device_part(options):
+    before, now = synced.get("devices") or {}, entry_flat(entry)
+    removed_before = first and before != now and _only_removed(before, now)
+    if removed_before or synced.get("options") != device_part(options):
         if not _apply_options(hass, entry):
             _LOGGER.error("%s: the options do not fit into devices", entry.title)
             return False
-    elif synced.get("devices") != entry_flat(entry):
+    elif before != now:
         options = {k: v for k, v in options.items() if k not in ALL_KEYS}
     flat = entry_flat(entry)
     options.pop(CONF_PV_SYSTEMS, None)

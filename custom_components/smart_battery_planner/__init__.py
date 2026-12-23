@@ -95,7 +95,8 @@ def _async_reload_on_device_change(hass: HomeAssistant) -> None:
 @callback
 def _async_sync_devices(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> None:
     """Bring devices and options together, report what does not work."""
-    synced = devices.sync(hass, entry)
+    first = entry.entry_id not in hass.data[SUBENTRIES]
+    synced = devices.sync(hass, entry, first)
     hass.data[SUBENTRIES][entry.entry_id] = _subentry_data(entry)
     _async_issue(hass, entry, "devices_not_created", not synced)
     missing = devices.missing_devices(entry.options)

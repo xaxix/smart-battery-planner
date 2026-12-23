@@ -20,7 +20,7 @@ from .const import (
     SUBENTRY_PV,
 )
 from .detect import async_detect_device
-from .devices import DEVICE_KEYS, FURTHER_KEYS, as_list, default_name, of_type
+from .devices import DEVICE_KEYS, FURTHER_KEYS, as_list, new_name, of_type
 
 
 def device_schema(kind: str, further: bool = False) -> vol.Schema:
@@ -60,7 +60,7 @@ class SystemFlow(ConfigSubentryFlow):
         device = dr.async_get(self.hass).async_get(device_id) if device_id else None
         name = (device.name_by_user or device.name) if device else None
         self._data |= await self._async_detect(device_id)
-        self._data[CONF_NAME] = name or default_name(self.hass, self.kind)
+        self._data[CONF_NAME] = name or new_name(self.hass, self._get_entry(), self.kind)
         self._data = form.suggest_modes(self.hass, self._data)
         return await self.async_step_details()
 
