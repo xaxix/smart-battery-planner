@@ -382,6 +382,7 @@ class Wallbox(Consumer):
         """Current and planned charging for the history table."""
         return [
             {
+                "id": self.id,
                 "name": self.name,
                 "program_entity": None,
                 "program": None,

@@ -321,8 +321,6 @@ Die Karte wird mit der Integration installiert. Im Dashboard *Bearbeiten → Kar
   Energie** als Linie auf der Preisachse – heute aus dem Verlauf des Sensors, in der Zukunft aus dem
   Plan. So siehst du, was eine kWh in der Batterie gekostet hat, und kannst sie direkt mit dem
   Strompreis vergleichen.
-- **Geräte (zuschaltbar):** Unter dem Diagramm steht je Haushaltsgerät und Wallbox eine Zeile mit den Läufen von heute
-  und den geplanten. Voraussichtliche Läufe sind gestrichelt, fertige blass.
 - Antippen oder Überfahren zeigt die Details je Viertelstunde; fehlt ein Ladestand-Wert, steht dort
   „Wert fehlt“.
 
@@ -349,7 +347,6 @@ show_kpis: true             # Kennzahlen über dem Diagramm
 show_soc_axis: false        # eigene Achse für den Ladestand (%)
 show_stored_cost: false     # Kosten der gespeicherten Energie (ct/kWh, Plan)
 show_past_actions: false    # heutige Aktionen im Vergangenheitsbereich, schraffiert
-show_devices: false         # Läufe der Haushaltsgeräte und Laden des Autos unter dem Diagramm
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays (Farben werden dann ignoriert)
 colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g, b]
   price: "#90caf9"
@@ -362,7 +359,6 @@ colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g
   soc: "#7e57c2"
   load: "#78909c"
   stored_cost: "#d81b60"
-  devices: "#8d6e63"
 ```
 
 Bei mehreren Batterien eine Karte pro Instanz anlegen.
@@ -384,9 +380,6 @@ Planner)“ und wieder den Sensor **„Aktion“** wählen.
   zuerst: Wegen 0,2 ct wartet niemand bis morgen.
   Die Karte merkt sich die zuletzt gewählte Laufzeit. Mit *Vorausgewählte Laufzeit* startet sie
   stattdessen immer mit derselben, praktisch für Wandtablets und E-Ink-Displays.
-- **Geräte auswählen:** Unter *Geräte zur Auswahl* stehen deine angelegten Haushaltsgeräte. Gewählte Geräte erscheinen
-  als Knöpfe neben den Laufzeiten; die Karte rechnet dann mit gelernter Laufzeit und gelerntem Verbrauch. Solange noch
-  nichts gelernt ist, gelten die Werte aus den Einstellungen des Geräts.
 - **☀ Sonnenstrom:** Würde laut Plan PV-Strom ins Netz gehen, weil die Batterie ihn nicht aufnehmen
   kann, zählt er mit deiner Einspeisevergütung – so viel kostet er dich tatsächlich. PV-Strom, der
   sonst in die Batterie ginge, zählt dagegen zum normalen Preis, denn er fehlt dir später.
@@ -402,8 +395,6 @@ Planner)“ und wieder den Sensor **„Aktion“** wählen.
 type: custom:smart-battery-planner-price-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
 title: Wann waschen?        # optional
-appliances:                 # optional: angelegte Haushaltsgeräte zur Auswahl (Name)
-  - Geschirrspüler
 durations: 1, 2, 3          # Laufzeiten zur Auswahl in Stunden
 default_hours: 2            # optional: vorausgewählte Laufzeit (sonst die zuletzt gewählte)
 power: 1                    # Leistung des Geräts in kW (für Sonnenstrom und Ersparnis)
@@ -414,6 +405,29 @@ price_size: 100             # Größe des aktuellen Preises in %
 hide_durations: false       # Laufzeit-Knöpfe ausblenden (Displays ohne Touch)
 hide_timeline: false        # Zeitstrahl (Preisband) ausblenden
 hide_legend: false          # Erklärung der Symbole ausblenden
+```
+
+### Karte „Geplante Geräte“
+
+Wann startet die Spülmaschine, und wann lädt das Auto? *Karte hinzufügen →* „Geplante Geräte (Smart Battery Planner)“
+und den Sensor **„Aktion“** wählen.
+
+<p align="center"><img src="assets/devices-card-preview.png" alt="Karte Geplante Geräte: oben das farbige Preisband, darunter je Gerät eine Zeile mit Start, Ende, Verbrauch und Kosten und einem Balken auf demselben Zeitstrahl" width="420"></p>
+
+- **Eine Zeile je Gerät** mit Start und Ende, Programm, Verbrauch und ungefähren Kosten zum Strompreis dieser Zeit.
+- **Preisband** (grün = günstig, rot = teuer) mit einem Balken je Gerät darunter: So siehst du, ob es in der günstigen
+  Zeit läuft. Schraffierte Balken sind voraussichtliche Läufe, zum Beispiel der Trockner nach der Waschmaschine.
+- **Geräte auswählen:** Ohne Auswahl erscheint alles, was läuft oder geplant ist. Ausgewählte Geräte stehen immer da,
+  auch mit „nicht geplant“.
+
+```yaml
+type: custom:smart-battery-planner-devices-card
+entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
+title: Geplante Geräte      # optional
+devices:                    # optional: nur diese Geräte (Name)
+  - Geschirrspüler
+hide_timeline: false        # Zeitstrahl (Preisband und Balken) ausblenden
+monochrome: false           # Schwarz-Weiß für E-Ink-Displays
 ```
 
 ### Karte „Energiefluss“
@@ -781,7 +795,7 @@ Welche Entitäten bei EcoFlow wohin gehören, steht in der FAQ unter
    Bei mehreren Batterien jeden Eintrag einzeln. Mit dem letzten verschwindet auch die Seite
    **Batterieplaner** aus der Seitenleiste. Gelernter Verbrauch, Ersparnis und Wirkungsgrad werden mit
    gelöscht.
-2. Karten „Batterieplan“ und „Günstige Zeiten“ aus deinen Dashboards entfernen und Automationen anpassen, die
+2. Karten der Integration aus deinen Dashboards entfernen und Automationen anpassen, die
    Sensoren der Integration nutzen.
 3. In HACS (ab Home Assistant 2026.11: *Einstellungen → Marketplace*) „Smart Battery Planner“ → Menü ⋮ →
    **Entfernen**, dann Home Assistant neu starten.

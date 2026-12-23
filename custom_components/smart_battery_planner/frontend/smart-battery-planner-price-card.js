@@ -34,16 +34,12 @@ const TEXT = {
     charging: "Batterie lädt dann auch aus dem Netz",
     saves: "spart {money}",
     legend: "☀ Sonnenstrom, den die Batterie nicht mehr aufnimmt · {charge} Batterie lädt aus dem Netz",
-    waitFor: "{name} ab {start}: rund {price}, spart etwa {money}.",
-    windowsFor: "Günstigste Zeiten: {name}, {duration}\u00a0h, {energy}\u00a0kWh",
-    noWindowFor: "Die bekannten Preise reichen nicht für {name} ({duration} h).",
     noPlan: "Noch kein Plan vorhanden (keine Preise?).",
     noWindow: "Die bekannten Preise reichen nicht für {hours} h.",
     noEntity: "Entität nicht gefunden",
     wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ der Integration wählen.",
     entity: "Aktions-Sensor",
     title: "Titel",
-    appliances: "Geräte zur Auswahl (mit gelernter Laufzeit und gelerntem Verbrauch)",
     durations: "Laufzeiten zur Auswahl (Stunden, z. B. 1, 2, 3)",
     default_hours: "Vorausgewählte Laufzeit (Stunden, leer = zuletzt gewählte)",
     power: "Leistung des Geräts (kW)",
@@ -71,16 +67,12 @@ const TEXT = {
     charging: "the battery also charges from the grid then",
     saves: "saves {money}",
     legend: "☀ solar power the battery cannot take · {charge} battery charges from the grid",
-    waitFor: "{name} from {start}: about {price}, saves around {money}.",
-    windowsFor: "Cheapest times: {name}, {duration}\u00a0h, {energy}\u00a0kWh",
-    noWindowFor: "The known prices do not cover {name} ({duration} h).",
     noPlan: "No plan yet (no prices?).",
     noWindow: "The known prices do not cover {hours} h.",
     noEntity: "Entity not found",
     wrongEntity: "provides no plan data. Please select the integration's \"Action\" sensor in the card settings.",
     entity: "Action sensor",
     title: "Title",
-    appliances: "Appliances to choose from (with learned run time and consumption)",
     durations: "Run times to choose from (hours, e.g. 1, 2, 3)",
     default_hours: "Preselected run time (hours, empty = last chosen)",
     power: "Appliance power (kW)",
@@ -131,13 +123,6 @@ const parseDurations = function parseDurations(value) {
   const list = Array.isArray(value) ? value : String(value ?? DEFAULTS.durations).split(/[,;\s]+/);
   const hours = list.map((v) => Number(String(v).replace(",", "."))).filter((h) => h >= 0.25 && h <= 12);
   return hours.length ? [...new Set(hours)] : [1, 2, 3];
-};
-
-// Configured appliances (id or name) that the integration knows, in the configured order.
-const chosenAppliances = function chosenAppliances(wanted, known) {
-  const list = Array.isArray(wanted) ? wanted : [wanted].filter(Boolean);
-  const found = list.map((w) => (known || []).find((a) => a.id === w || a.name === w)).filter(Boolean);
-  return [...new Set(found)].filter((a) => Number(a.minutes) > 0);
 };
 
 // Plan slots -> segments with the effective price for an appliance of powerKw.
@@ -279,9 +264,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     if (preset && preset !== this._preset) this._hours = preset;
     else if (!this._durations.includes(this._hours)) this._hours = preset || this._storedHours();
     this._preset = preset;
-    this._picked = undefined; // appliance: undefined = not chosen yet, "" = a run time instead
     this._key = null;
-    this._appliances = [];
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
   }
@@ -312,44 +295,13 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
 
   _choose(hours) {
     this._hours = hours;
-    this._picked = "";
-    this._remember("hours", hours);
-    if (this._appliances.length) this._remember("appliance", "");
-    this._key = null;
-    this._render();
-  }
-
-  _pick(id) {
-    this._picked = id;
-    this._remember("appliance", id);
-    this._key = null;
-    this._render();
-  }
-
-  _remember(key, value) {
     try {
-      window.localStorage.setItem(`${CARD_TYPE}:${key}`, String(value));
+      window.localStorage.setItem(`${CARD_TYPE}:hours`, String(hours));
     } catch (err) {
       // remembering the choice is a convenience only
     }
-  }
-
-  // Appliance the times are for: the choice, else a configured run time, else the
-  // last choice, else the first one. Without buttons nothing can be chosen.
-  _appliance() {
-    const list = this._appliances;
-    if (!list.length) return null;
-    let id = this._picked;
-    if (id === undefined && this._preset) id = "";
-    if (id === undefined && this._config.hide_durations !== true) {
-      try {
-        id = window.localStorage.getItem(`${CARD_TYPE}:appliance`) ?? undefined;
-      } catch (err) {
-        // no storage (private mode): use the default
-      }
-    }
-    if (id === "") return null;
-    return list.find((a) => a.id === id) || list[0];
+    this._key = null;
+    this._render();
   }
 
   _render() {
@@ -363,10 +315,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
     const mono = this._mono() ? ' class="mono"' : "";
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}${this._sizeStyle()}>${title}${this._body(state, t)}</ha-card>`;
-    this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
-      if (b.dataset.appliance) this._pick(b.dataset.appliance);
-      else this._choose(Number(b.dataset.hours));
-    }));
+    this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => this._choose(Number(b.dataset.hours))));
   }
 
   _body(state, t) {
@@ -375,14 +324,10 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     if (fc === undefined) return `<div class="empty">${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}</div>`;
     if (!fc || !fc.t || !fc.t.length) return `<div class="empty">${esc(t.noPlan)}</div>`;
     const now = Math.max(Date.now(), fc.t[0] * 1000);
-    this._appliances = chosenAppliances(this._config.appliances, fc.appliances);
-    const appliance = this._appliance();
-    const hours = appliance ? Number(appliance.minutes) / 60 : this._hours;
-    const energy = appliance ? Number(appliance.kwh) || 0 : this._power() * hours;
-    const segs = segments(fc, Math.max(0.1, energy / hours));
-    const ctx = { t, fc, now, segs, hours, energy, appliance, cur: fc.cur || "EUR" };
-    ctx.windows = cheapest(segs, now, hours, Math.min(5, Math.max(1, Number(this._config.count) || DEFAULTS.count)));
-    ctx.current = average(segs, now, now + hours * HOUR_MS);
+    const segs = segments(fc, Math.max(0.1, Number(this._config.power) || DEFAULTS.power));
+    const ctx = { t, fc, now, segs, hours: this._hours, cur: fc.cur || "EUR" };
+    ctx.windows = cheapest(segs, now, this._hours, Math.min(5, Math.max(1, Number(this._config.count) || DEFAULTS.count)));
+    ctx.current = average(segs, now, now + this._hours * HOUR_MS);
     const c = this._config;
     const legend = c.hide_legend === true ? "" : `<div class="legend">${esc(fill(t.legend, { charge: this._chargeMark() }))}</div>`;
     return this._nowBlock(ctx) + this._verdict(ctx) + (c.hide_timeline === true ? "" : this._band(ctx))
@@ -406,8 +351,8 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
       const until = this._when(ctx.segs[ctx.segs.length - 1].e, ctx.now);
       return `<div class="verdict good"><strong>${esc(t.good)}</strong><span>${esc(fill(t.goodDetail, { until }))}</span></div>`;
     }
-    const money = this._money(gain * ctx.energy, ctx.cur);
-    const detail = fill(ctx.appliance ? t.waitFor : t.waitDetail, { ...this._names(ctx), start: this._when(best.start, ctx.now), price: this._ct(best.avg) + (best.sun >= 0.3 ? " ☀" : ""), money });
+    const money = this._money(gain * this._power() * ctx.hours, ctx.cur);
+    const detail = fill(t.waitDetail, { start: this._when(best.start, ctx.now), price: this._ct(best.avg) + (best.sun >= 0.3 ? " ☀" : ""), money, hours: this._num(ctx.hours) });
     return `<div class="verdict wait"><strong>${esc(t.wait)}</strong><span>${esc(detail)}</span></div>`;
   }
 
@@ -435,33 +380,21 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     return ticks.join("");
   }
 
-  // What the times are for, for the texts: the appliance or the run time.
-  _names(ctx) {
-    const minutes = Math.round(ctx.hours * 60);
-    return {
-      hours: this._num(ctx.hours),
-      name: ctx.appliance ? ctx.appliance.name : "",
-      duration: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`,
-      energy: this._num(ctx.energy),
-    };
-  }
-
   _chips(ctx) {
-    const devices = this._appliances.map((a) => `<button class="chip ${a === ctx.appliance ? "on" : ""}" data-appliance="${esc(a.id)}">${esc(a.name)}</button>`).join("");
-    return `<div class="chips">${devices}${this._durations.map((h) => `<button class="chip ${!ctx.appliance && h === ctx.hours ? "on" : ""}" data-hours="${h}">${esc(this._num(h))} h</button>`).join("")}</div>`;
+    return `<div class="chips">${this._durations.map((h) => `<button class="chip ${h === ctx.hours ? "on" : ""}" data-hours="${h}">${esc(this._num(h))} h</button>`).join("")}</div>`;
   }
 
   _list(ctx) {
     const t = ctx.t;
-    if (!ctx.windows.length) return `<div class="empty">${esc(fill(ctx.appliance ? t.noWindowFor : t.noWindow, this._names(ctx)))}</div>`;
+    if (!ctx.windows.length) return `<div class="empty">${esc(fill(t.noWindow, { hours: this._num(ctx.hours) }))}</div>`;
     const rows = ctx.windows.map((w, i) => {
       const notes = [w.sun >= 0.3 ? `☀ ${t.sun}` : "", w.charge ? `${this._chargeMark()} ${t.charging}` : ""].filter(Boolean).join(" · ");
-      const gain = ctx.current ? (ctx.current.avg - w.avg) * ctx.energy : 0;
+      const gain = ctx.current ? (ctx.current.avg - w.avg) * this._power() * ctx.hours : 0;
       const saves = gain >= 0.01 ? `<small>${esc(fill(t.saves, { money: this._money(gain, ctx.cur) }))}</small>` : "";
       return `<li><span class="rank">${i + 1}</span><span class="when">${esc(this._range(w, ctx.now))}${notes ? `<small>${esc(notes)}</small>` : ""}</span>
         <span class="price">${this._ct(w.avg)}${saves}</span></li>`;
     }).join("");
-    return `<div class="head">${esc(fill(ctx.appliance ? t.windowsFor : t.windows, this._names(ctx)))}</div><ol>${rows}</ol>`;
+    return `<div class="head">${esc(fill(t.windows, { hours: this._num(ctx.hours) }))}</div><ol>${rows}</ol>`;
   }
 
   // Font size and price size in percent; nothing is added at 100 % (unchanged look).
@@ -544,7 +477,6 @@ const compactConfig = function compactConfig(value) {
   for (const [key, def] of Object.entries(DEFAULTS)) {
     if (config[key] === def || config[key] === "" || config[key] === undefined) delete config[key];
   }
-  if (Array.isArray(config.appliances) && !config.appliances.length) delete config.appliances;
   return config;
 };
 
@@ -571,15 +503,10 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    const state = resolvePlanState(this._hass, this._config.entity);
-    const known = ((state && state.attributes.forecast) || {}).appliances || [];
     this._form.data = { ...DEFAULTS, ...this._config };
-    if (known.length) this._form.data.appliances = chosenAppliances(this._config.appliances, known).map((a) => a.id);
-    const options = known.map((a) => ({ value: a.id, label: a.name }));
     this._form.schema = [
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
       { name: "title", selector: { text: {} } },
-      ...(options.length ? [{ name: "appliances", selector: { select: { multiple: true, mode: "list", options } } }] : []),
       { name: "durations", selector: { text: {} } },
       { name: "default_hours", selector: { number: { min: 0.25, max: 12, step: 0.25, mode: "box", unit_of_measurement: "h" } } },
       { name: "power", selector: { number: { min: 0.1, max: 11, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },

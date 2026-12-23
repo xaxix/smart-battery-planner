@@ -160,43 +160,42 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
         "live": _live_entities(c),
-        "runs": _device_runs(c, day_start),
-        "appliances": _appliance_estimates(c),
+        "runs": _planned_runs(c),
+        "devices": _plannable_devices(c),
     }
 
 
-def _device_runs(c: SmartBatteryCoordinator, since: datetime) -> list[dict[str, Any]]:
-    """Runs of the appliances and charging of the cars for the plan card, oldest first."""
+def _planned_runs(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
+    """Running and coming runs of the appliances and cars, oldest first."""
     rows = []
     for run in c.appliances.timeline(dt_util.utcnow()) + c.consumers.timeline():
         start, end = (dt_util.parse_datetime(run.get(key) or "") for key in ("start", "end"))
-        if start is None or end is None or end <= since:
+        if run["state"] == "done" or start is None or end is None:
             continue
         rows.append(
             {
+                "id": run["id"],
                 "name": run["name"],
+                "state": run["state"],
                 "start": int(start.timestamp()),
                 "end": int(end.timestamp()),
-                "state": run["state"],
+                "kwh": run["energy_kwh"],
+                "program": run["program"],
+                "program_entity": run["program_entity"],
             }
         )
     return sorted(rows, key=lambda row: row["start"])
 
 
-def _appliance_estimates(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
-    """Learned duration and energy of the appliances for the "cheap times" card."""
-    rows = []
-    for appliance in c.appliances.appliances.values():
-        estimate = appliance.estimate()
-        rows.append(
-            {
-                "id": appliance.id,
-                "name": appliance.name,
-                "minutes": round(estimate.minutes),
-                "kwh": round(estimate.energy_kwh, 2),
-            }
-        )
-    return rows
+def _plannable_devices(c: SmartBatteryCoordinator) -> list[dict[str, str]]:
+    """Appliances and wallboxes to choose from in the "planned devices" card."""
+    rows = [
+        {"id": a.id, "name": a.name, "kind": SUBENTRY_APPLIANCE}
+        for a in c.appliances.appliances.values()
+    ]
+    return rows + [
+        {"id": b.id, "name": b.name, "kind": b.kind.value} for b in c.consumers.wallboxes
+    ]
 
 
 def _entity_list(value: Any) -> list[str]:

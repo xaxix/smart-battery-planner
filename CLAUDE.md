@@ -72,6 +72,7 @@ direkt aus dem Repo lesen.
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
   `assets/make_overview_diagram.py` (Überblick, de + en), Icons über `assets/make_icons.py`;
   Kartenvorschau `assets/card-preview.png`, Karte „Günstige Zeiten“ `assets/price-card-preview.png`,
+  Karte „Geplante Geräte“ `assets/devices-card-preview.png`,
   Karte „Energiefluss“ `assets/flow-card-preview.png`.
 - CHANGELOG = Release-Text: nur, was Nutzer bemerken (Neues, geändertes Verhalten, behobene Probleme
   mit dem Symptom, nötige Schritte) – keine Tests, CI/Workflows, Refactorings oder Umsetzungsdetails.

@@ -45,9 +45,6 @@ const TEXT = {
     show_soc_axis: "Achse für Ladestand (%) zeigen",
     show_stored_cost: "Kosten gespeicherte Energie zeigen",
     show_past_actions: "Vergangene Aktionen zeigen (schraffiert)",
-    show_devices: "Haushaltsgeräte und Laden des Autos zeigen",
-    devices: "Geräte",
-    runs: { done: "fertig", running: "läuft", planned: "geplant", latest: "spätester Start", expected: "voraussichtlich", charging: "lädt" },
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
     storedCost: "Kosten gespeicherte Energie",
     color_stored_cost: "Kosten gespeicherte Energie",
@@ -60,7 +57,6 @@ const TEXT = {
     color_pv_actual: "PV (Ist)",
     color_soc: "Ladestand",
     color_load: "Verbrauch",
-    color_devices: "Geräte",
   },
   en: {
     name: "Battery plan",
@@ -100,9 +96,6 @@ const TEXT = {
     show_soc_axis: "Show state of charge axis (%)",
     show_stored_cost: "Show cost of stored energy",
     show_past_actions: "Show past actions (hatched)",
-    show_devices: "Show appliances and car charging",
-    devices: "Devices",
-    runs: { done: "finished", running: "running", planned: "scheduled", latest: "latest start", expected: "expected", charging: "charging" },
     monochrome: "Black and white (for e-ink displays)",
     storedCost: "Cost of stored energy",
     color_stored_cost: "Cost of stored energy",
@@ -115,7 +108,6 @@ const TEXT = {
     color_pv_actual: "PV (actual)",
     color_soc: "State of charge",
     color_load: "Consumption",
-    color_devices: "Devices",
   },
 };
 
@@ -132,7 +124,6 @@ const DEFAULT_COLORS = {
   soc: "#7e57c2",
   load: "#78909c",
   stored_cost: "#d81b60",
-  devices: "#8d6e63",
 };
 const PRICE_OPACITY = { h: 0.55, c: 0.9, d: 0.75, f: 0.75, past: 0.45, past_c: 0.7, past_d: 0.7, past_f: 0.7 };
 // Black and white (e-ink): patterns instead of hues, line styles instead of colors.
@@ -163,14 +154,8 @@ const DEFAULT_OPTIONS = {
   show_soc_axis: false,
   show_stored_cost: false,
   show_past_actions: false,
-  show_devices: false,
   monochrome: false,
 };
-// Lanes with the device runs below the time axis.
-const LANE_H = 20;
-const RUN_H = 15;
-const RUN_CHAR = 6.2; // estimated width of a character of the labels
-const RUN_OPEN = ["expected", "latest"]; // not certain: outlined only
 
 // Accept "#rrggbb", a valid CSS color string or [r, g, b] (color picker). Colors end up in
 // markup (legend, chart, tooltip): anything that is not a plain color is rejected.
@@ -380,7 +365,6 @@ class SmartBatteryPlannerCard extends HTMLElement {
   }
 
   getGridOptions() {
-    if (this._config && this._config.show_devices === true) return { columns: 12, min_columns: 6, rows: "auto" };
     return { columns: 12, min_columns: 6, rows: 6, min_rows: 4 };
   }
 
@@ -584,7 +568,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     }
   }
 
-  _legend(t, hasHistoryPv, hasHistorySoc, hasRuns) {
+  _legend(t, hasHistoryPv, hasHistorySoc) {
     const cfg = this._config;
     const col = this._colors;
     const items = [this._mono
@@ -596,7 +580,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       }
     }
     if (this._mono) {
-      items.push(...this._monoLegendLines(t, hasHistoryPv, hasHistorySoc)); // the runs carry their names
+      items.push(...this._monoLegendLines(t, hasHistoryPv, hasHistorySoc));
       this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
       return;
     }
@@ -618,7 +602,6 @@ class SmartBatteryPlannerCard extends HTMLElement {
     if (cfg.show_stored_cost) {
       items.push(`<span><i class="ln" style="border-color:${col.stored_cost}"></i>${t.storedCost}</span>`);
     }
-    if (hasRuns) items.push(`<span><i class="sw" style="background:${col.devices}"></i>${t.devices}</span>`);
     this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
   }
 
@@ -686,7 +669,6 @@ class SmartBatteryPlannerCard extends HTMLElement {
     }
     const hist = this._historySeries(fc, t0, Math.min(now, t1), slotMs);
     const g = this._geometry(fc, visible, hist, { t0, t1, width, slotMs });
-    const runs = this._placeRuns(g, fc);
     const planVisible = visible.filter((s) => s.plan !== undefined);
     const timeAxis = this._drawTimeAxis(g);
     const parts = [
@@ -700,10 +682,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
       ...this._drawStoredCost(g, fc, planVisible),
       ...this._drawStoredCostHistory(g, hist),
       ...timeAxis.parts,
-      ...this._drawRuns(g, runs),
       ...this._drawNow(g, now, t),
-      `<line class="hover" x1="0" x2="0" y1="${g.m.t}" y2="${g.lanesBottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`,
-      `<rect class="hit" x="${g.m.l}" y="${g.m.t}" width="${g.innerW}" height="${g.lanesBottom - g.m.t}" fill="transparent"/>`,
+      `<line class="hover" x1="0" x2="0" y1="${g.m.t}" y2="${g.bottom}" stroke="var(--secondary-text-color)" visibility="hidden"/>`,
+      `<rect class="hit" x="${g.m.l}" y="${g.m.t}" width="${g.innerW}" height="${g.plotH}" fill="transparent"/>`,
     ];
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${g.height}`);
@@ -712,9 +693,9 @@ class SmartBatteryPlannerCard extends HTMLElement {
     svg.setAttribute("aria-label", this._config.title || t.name);
     svg.innerHTML = (this._mono ? parts.flatMap(withHalo) : parts).join("");
     container.insertBefore(svg, container.firstChild);
-    this._legend(t, Boolean(hist.pv), Boolean(hist.soc), runs.length > 0);
+    this._legend(t, Boolean(hist.pv), Boolean(hist.soc));
     this._interact(svg, container, {
-      runs, visible, fc, hist, t0, t1, slotMs, width, m: g.m, innerW: g.innerW, t, hourFmt: timeAxis.hourFmt,
+      visible, fc, hist, t0, t1, slotMs, width, m: g.m, innerW: g.innerW, t, hourFmt: timeAxis.hourFmt,
     });
   }
 
@@ -800,7 +781,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const histPv = (hist.pv || []).filter((v) => v !== null);
     const kMax = Math.max(0.2, ...planPv, ...planLoad, ...histPv) * 1.12;
     return {
-      m, plotH, bottom, lanesBottom: bottom, innerW, width, height: m.t + plotH + m.b, t0, t1, slotMs, pMin, pMax, kMax, x,
+      m, plotH, bottom, innerW, width, height: m.t + plotH + m.b, t0, t1, slotMs, pMin, pMax, kMax, x,
       yP: (v) => bottom - ((v - pMin) / (pMax - pMin)) * plotH,
       yK: (v) => bottom - (Math.max(0, v) / kMax) * plotH,
       yS: (v) => bottom - (Math.min(100, Math.max(0, v)) / 100) * plotH,
@@ -1007,65 +988,6 @@ class SmartBatteryPlannerCard extends HTMLElement {
     return { parts, hourFmt };
   }
 
-  // Runs of the appliances and charging of the cars below the time axis, one lane
-  // per device; the chart grows by the lanes.
-  _placeRuns(g, fc) {
-    if (this._config.show_devices !== true) return [];
-    const lanes = new Map();
-    for (const r of fc.runs || []) {
-      const [start, end] = [Number(r.start) * 1000, Number(r.end) * 1000];
-      if (!(end > start && end > g.t0 && start < g.t1)) continue;
-      const x1 = g.x(start);
-      const name = String(r.name ?? "");
-      if (!lanes.has(name)) lanes.set(name, []);
-      const lane = [...lanes.keys()].indexOf(name);
-      lanes.get(name).push({ name, start, end, state: r.state, lane, x1, x2: Math.max(g.x(end), x1 + 3) });
-    }
-    if (!lanes.size) return [];
-    lanes.forEach((runs) => this._placeRunLabel(g, runs));
-    g.runsTop = g.bottom + 24;
-    g.lanesBottom = g.runsTop + lanes.size * LANE_H;
-    g.height = g.lanesBottom + 8;
-    return [...lanes.values()].flat();
-  }
-
-  // The name stands once per lane: in a bar, else in the first gap that is wide enough.
-  _placeRunLabel(g, runs) {
-    const text = runs[0].name.length * RUN_CHAR + 8;
-    const wide = runs.find((r) => r.x2 - r.x1 >= text);
-    if (wide) {
-      wide.label = { x: (wide.x1 + wide.x2) / 2, anchor: "middle", inside: true };
-      return;
-    }
-    const free = runs.find((r, i) => (i + 1 < runs.length ? runs[i + 1].x1 : g.width) - r.x2 >= text);
-    if (free) free.label = { x: free.x2 + 4, anchor: "start" };
-    else runs[0].label = { x: runs[0].x1 - 4, anchor: "end" };
-  }
-
-  _drawRuns(g, runs) {
-    return runs.flatMap((r) => {
-      const y = g.runsTop + r.lane * LANE_H;
-      const look = this._runLook(r.state);
-      const bar = `<rect x="${r.x1}" y="${y}" width="${r.x2 - r.x1}" height="${RUN_H}" rx="3" ${look.bar}/>`;
-      if (!r.label) return [bar];
-      const color = r.label.inside ? look.text : "var(--primary-text-color)";
-      return [bar, `<text x="${r.label.x}" y="${y + 11.5}" text-anchor="${r.label.anchor}" style="fill:${color}">${esc(r.name)}</text>`];
-    });
-  }
-
-  // Certain runs are filled, expected ones outlined, finished ones pale (white in black and white).
-  _runLook(state) {
-    const color = this._colors.devices;
-    const plain = "var(--primary-text-color)";
-    if (RUN_OPEN.includes(state)) {
-      return { bar: `fill="${color}" fill-opacity="${this._mono ? 0 : 0.15}" stroke="${color}" stroke-dasharray="3 2"`, text: plain };
-    }
-    if (state !== "done") return { bar: `fill="${color}"`, text: "#fff" };
-    return this._mono
-      ? { bar: `fill="#fff" stroke="#000"`, text: "#000" }
-      : { bar: `fill="${color}" fill-opacity="0.35"`, text: plain };
-  }
-
   // "Now" marker with vertical tag.
   _drawNow(g, now, t) {
     if (now < g.t0 || now > g.t1) return [];
@@ -1079,18 +1001,6 @@ class SmartBatteryPlannerCard extends HTMLElement {
   }
 
   _tipLines(ctx, s) {
-    return this._tipSlot(ctx, s).concat(this._tipRuns(ctx, s));
-  }
-
-  _tipRuns(ctx, s) {
-    const time = (ms) => ctx.hourFmt.format(new Date(ms));
-    return ctx.runs.filter((r) => r.start < s.end && r.end > s.start).map((r) => {
-      const state = ctx.t.runs[r.state] ? ` (${ctx.t.runs[r.state]})` : "";
-      return `<i style="background:${this._colors.devices}"></i>${esc(r.name)}: ${time(r.start)}–${time(r.end)}${state}`;
-    });
-  }
-
-  _tipSlot(ctx, s) {
     const { fc, t } = ctx;
     const cfg = this._config;
     const col = this._colors;
@@ -1217,7 +1127,7 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
         flatten: true,
         title: t.display,
         schema: ["show_charge", "show_discharge", "show_feed_in", "show_pv_forecast", "show_pv_actual", "show_soc",
-          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost", "show_past_actions", "show_devices", "monochrome"].map(toggle),
+          "show_load", "show_history", "show_kpis", "show_soc_axis", "show_stored_cost", "show_past_actions", "monochrome"].map(toggle),
       },
       {
         type: "expandable",

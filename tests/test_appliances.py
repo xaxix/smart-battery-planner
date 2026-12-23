@@ -691,19 +691,14 @@ async def test_follow_up_is_expected_until_it_runs(hass: HomeAssistant, freezer)
     assert manager.runs(now, exclude=_washer.id) == []  # neither the washer nor what follows
     row = manager.timeline(now)[-1]
     assert (row["state"], row["after"], row["energy_kwh"]) == ("expected", "Washer 0", 1.5)
-    # The cards show the runs and calculate with what was learned.
+    # The card "planned devices" shows both.
     fc = hass.states.get("sensor.battery_action").attributes["forecast"]
-    assert [(r["name"], r["state"]) for r in fc["runs"]] == [
-        ("Washer 0", "running"),
-        (dryer.name, "expected"),
+    assert [(r["id"], r["state"]) for r in fc["runs"]] == [
+        (_washer.id, "running"),
+        (dryer.id, "expected"),
     ]
-    assert fc["runs"][1]["start"] == int(ends.timestamp())
-    assert fc["appliances"][1] == {
-        "id": dryer.id,
-        "name": dryer.name,
-        "minutes": 90,
-        "kwh": 1.5,
-    }
+    assert fc["runs"][1]["start"] == int(ends.timestamp()) and fc["runs"][1]["kwh"] == 1.5
+    assert fc["devices"][1] == {"id": dryer.id, "name": dryer.name, "kind": "appliance"}
     shown = manager.overview(now)
     assert shown[0]["expected"] is None and shown[1]["expected"]["after"] == "Washer 0"
     assert shown[1]["planned"] is None

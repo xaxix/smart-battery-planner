@@ -33,6 +33,8 @@ CARD_URL = f"/{DOMAIN}/smart-battery-planner-card.js"
 CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-card.js"
 PRICE_CARD_URL = f"/{DOMAIN}/smart-battery-planner-price-card.js"
 PRICE_CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-price-card.js"
+DEVICES_CARD_URL = f"/{DOMAIN}/smart-battery-planner-devices-card.js"
+DEVICES_CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-devices-card.js"
 FLOW_CARD_URL = f"/{DOMAIN}/smart-battery-planner-flow-card.js"
 FLOW_CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-flow-card.js"
 PANEL_URL = f"/{DOMAIN}/smart-battery-planner-panel.js"
@@ -210,6 +212,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
             [
                 StaticPathConfig(CARD_URL, str(CARD_FILE), cache_headers=False),
                 StaticPathConfig(PRICE_CARD_URL, str(PRICE_CARD_FILE), cache_headers=False),
+                StaticPathConfig(DEVICES_CARD_URL, str(DEVICES_CARD_FILE), cache_headers=False),
                 StaticPathConfig(FLOW_CARD_URL, str(FLOW_CARD_FILE), cache_headers=False),
                 StaticPathConfig(PANEL_URL, str(PANEL_FILE), cache_headers=False),
             ]
@@ -217,6 +220,7 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         # Version in the URL so browsers pick up a new card after an update.
         add_extra_js_url(hass, f"{CARD_URL}?v={version}")
         add_extra_js_url(hass, f"{PRICE_CARD_URL}?v={version}")
+        add_extra_js_url(hass, f"{DEVICES_CARD_URL}?v={version}")
         add_extra_js_url(hass, f"{FLOW_CARD_URL}?v={version}")
     except (ImportError, KeyError, RuntimeError) as err:
         _LOGGER.warning("Dashboard card could not be registered: %s", err)

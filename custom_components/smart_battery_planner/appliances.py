@@ -485,7 +485,11 @@ class Appliance:
                     "state": "latest" if self.is_latest(run) else "planned",
                 }
             )
-        shown = {"name": self.name, "program_entity": self.config.get(CONF_APPLIANCE_PROGRAM)}
+        shown = {
+            "id": self.id,
+            "name": self.name,
+            "program_entity": self.config.get(CONF_APPLIANCE_PROGRAM),
+        }
         return [shown | row for row in rows]
 
     def finished(self) -> datetime | None:
@@ -650,6 +654,7 @@ class ApplianceManager:
         rows = [row for appliance in self.appliances.values() for row in appliance.timeline(now)]
         return rows + [
             {
+                "id": e.appliance.id,
                 "name": e.appliance.name,
                 "program_entity": e.appliance.config.get(CONF_APPLIANCE_PROGRAM),
                 "start": e.run.start.isoformat(),

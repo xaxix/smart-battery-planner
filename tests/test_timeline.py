@@ -112,6 +112,7 @@ async def test_timeline_shows_appliances(hass: HomeAssistant, hass_ws_client, fr
     now = dt_util.utcnow()
     assert await rows() == [
         {
+            "id": appliance.id,
             "name": "Washer 0",
             "program_entity": "sensor.washer_program",
             "program": "cottons",
