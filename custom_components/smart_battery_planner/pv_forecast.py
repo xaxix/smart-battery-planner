@@ -21,6 +21,7 @@ from .const import (
     CONF_PV_FORECAST_FACTOR,
     CONF_PV_LEARN,
     CONF_PV_PRODUCTION,
+    CONF_PV_SYSTEMS,
     DEFAULT_PV_FORECAST_FACTOR,
 )
 from .pv_learning import KEEP_DAYS, WINDOW_DAYS, PvAccuracy, PvLearning
@@ -79,7 +80,9 @@ class PvForecastCorrector:
 
     @property
     def manual_factor(self) -> float:
-        """Fixed factor from the options."""
+        """Fixed factor from the options (several PV systems: already in the forecast)."""
+        if self.options.get(CONF_PV_SYSTEMS):
+            return 1.0
         return float(self.options.get(CONF_PV_FORECAST_FACTOR, DEFAULT_PV_FORECAST_FACTOR))
 
     @property

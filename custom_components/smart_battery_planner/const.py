@@ -179,6 +179,32 @@ CONF_APPLIANCE_FOLLOW_UP: Final = "follow_up"  # subentry id of the appliance th
 DEFAULT_APPLIANCE_KWH: Final = 1.0
 DEFAULT_APPLIANCE_MINUTES: Final = 120
 
+# The energy system itself (config subentries, see devices.py)
+SUBENTRY_BATTERY: Final = "battery"
+SUBENTRY_INVERTER: Final = "inverter"
+SUBENTRY_PV: Final = "pv"
+SUBENTRY_METER: Final = "meter"
+CONF_SYSTEM_DEVICE: Final = "system_device"  # question when adding: where to look for entities
+CONF_BATTERY_CHARGING: Final = "battery_charging"
+CONF_INVERTER_CONTROL: Final = "inverter_control"
+CONF_PV_SYSTEMS: Final = "pv_systems"  # derived: forecast and factor of several PV systems
+
+
+class BatteryCharging(StrEnum):
+    """What charges the battery from the grid."""
+
+    OWN = "own"  # its own switch or power setting, e.g. a power station at a smart plug
+    INVERTER = "inverter"  # the (hybrid) inverter
+
+
+class InverterControl(StrEnum):
+    """How the planner controls the inverter."""
+
+    POWER = "power"
+    MODE = "mode"
+    NONE = "none"
+
+
 # Large consumers (config subentries): forecast separately, never controlled
 SUBENTRY_CONSUMER: Final = "consumer"
 CONF_CONSUMER_KIND: Final = "consumer_kind"

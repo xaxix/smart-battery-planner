@@ -236,7 +236,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             update_interval=UPDATE_INTERVAL,
             always_update=False,
         )
-        self.options: dict[str, Any] = {**entry.data, **entry.options}
+        self.options: dict[str, Any] = dict(entry.options)
         self.controller = BatteryController(hass, self.options)
         self.tracker = SavingsTracker()
         self.mode: Mode = Mode.AUTO

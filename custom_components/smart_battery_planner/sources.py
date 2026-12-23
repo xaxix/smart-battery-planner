@@ -32,7 +32,9 @@ from .const import (
     CONF_PRICE_SOURCE,
     CONF_PRICE_VAT,
     CONF_PV_FORECAST_ENTRY,
+    CONF_PV_FORECAST_FACTOR,
     CONF_PV_POWER,
+    CONF_PV_SYSTEMS,
     CONF_TIBBER_HOME,
     DEFAULT_BASE_LOAD_W,
     DEFAULT_LEARNING_DAYS,
@@ -275,8 +277,18 @@ async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) 
 
     The manual factor and the learned correction are applied by the coordinator,
     so the comparison with the measurement always uses the unchanged forecast.
+    Only the factors of several PV systems have to be applied before the sum.
     """
-    series = [await _async_fetch_entry(hass, entry_id) for entry_id in pv_forecast_entries(options)]
+    if systems := options.get(CONF_PV_SYSTEMS):
+        # Several PV systems: each forecast with the factor of its own system.
+        series = [
+            [(start, end, kwh * float(system[CONF_PV_FORECAST_FACTOR])) for start, end, kwh in part]
+            for system in systems
+            for entry_id in system[CONF_PV_FORECAST_ENTRY]
+            for part in [await _async_fetch_entry(hass, entry_id)]
+        ]
+    else:
+        series = [await _async_fetch_entry(hass, e) for e in pv_forecast_entries(options)]
     series = [s for s in series if s]
     if len(series) <= 1:
         return series[0] if series else []

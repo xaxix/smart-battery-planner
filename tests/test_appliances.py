@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner.appliances import CurrentRun, Learned
 from custom_components.smart_battery_planner.const import DOMAIN
+from custom_components.smart_battery_planner.devices import of_type
 from custom_components.smart_battery_planner.planner import ApplianceRun
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
@@ -531,7 +532,7 @@ async def test_add_change_and_remove(hass: HomeAssistant) -> None:
     result = await flows.async_configure(result["flow_id"], form)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    subentry = next(iter(entry.subentries.values()))
+    subentry = of_type(entry, "appliance")[0]
     assert subentry.title == "Waschmaschine"
     assert {k: v for k, v in subentry.data.items() if k.endswith("_entity")} == {
         k: v for k, v in WASHER.items() if k.endswith("_entity")
@@ -664,7 +665,7 @@ async def _washer_and_dryer(hass: HomeAssistant) -> tuple[MockConfigEntry, Any, 
     hass.states.async_set("sensor.dryer_status", "off")
     dryer = {"status_entity": "sensor.dryer_status", "run_energy": 1.5, "run_minutes": 90}
     entry = await _setup(hass, WASHER, dryer)
-    first, second = entry.subentries.values()
+    first, second = of_type(entry, "appliance")
     hass.config_entries.async_update_subentry(
         entry, first, data={**first.data, "follow_up": second.subentry_id}
     )
@@ -755,7 +756,7 @@ async def test_choose_what_runs_next(hass: HomeAssistant) -> None:
     _flat_tibber(hass, lambda i: 0.30)
     entry = await _setup(hass, {**WASHER, "appliance_device": "a"})
     flows = hass.config_entries.subentries
-    first = next(iter(entry.subentries))
+    first = of_type(entry, "appliance")[0].subentry_id
     form = {"name": "Washer", "run_energy": 0.8, "run_minutes": 120}
 
     async def reconfigure() -> tuple[str, dict[str, Any]]:
@@ -792,7 +793,7 @@ async def test_choose_what_runs_next(hass: HomeAssistant) -> None:
 async def test_choose_what_runs_next_in_the_panel(hass: HomeAssistant, hass_ws_client) -> None:
     _flat_tibber(hass, lambda i: 0.30)
     entry = await _setup(hass, WASHER, {"run_energy": 1.5, "run_minutes": 90})
-    washer, dryer = entry.subentries
+    washer, dryer = (sub.subentry_id for sub in of_type(entry, "appliance"))
     client = await hass_ws_client(hass)
 
     async def send(kind: str, **data: Any) -> dict[str, Any]:

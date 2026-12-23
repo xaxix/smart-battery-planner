@@ -13,14 +13,15 @@ from homeassistant.config_entries import (
     ConfigEntryState,
 )
 from homeassistant.const import Platform
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import actions, settings
+from . import actions, devices, settings
 from .const import DOMAIN, STORAGE_VERSION
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 
@@ -38,6 +39,14 @@ PANEL_URL = f"/{DOMAIN}/smart-battery-planner-panel.js"
 PANEL_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-panel.js"
 PANEL_PATH = "smart-battery-planner"
 
+SUBENTRIES = f"{DOMAIN}_subentries"  # hass.data: devices of every instance as it was started
+# States in which a changed device needs a restart of the instance.
+RELOAD_STATES = (
+    ConfigEntryState.LOADED,
+    ConfigEntryState.SETUP_ERROR,
+    ConfigEntryState.SETUP_RETRY,
+)
+
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
@@ -47,50 +56,85 @@ PLATFORMS: list[Platform] = [
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the action, also while no instance is loaded."""
+    """Register the action and the device listener, also while no instance is loaded."""
     actions.async_register(hass)
+    hass.data[SUBENTRIES] = {}
+    _async_reload_on_device_change(hass)
     return True
 
 
-def _appliance_settings(entry: SmartBatteryConfigEntry) -> dict[str, tuple[str, dict[str, Any]]]:
+def _subentry_data(entry: ConfigEntry) -> dict[str, tuple[str, dict[str, Any]]]:
     """Snapshot of the subentries (Home Assistant changes them in place)."""
     return {key: (sub.title, dict(sub.data)) for key, sub in entry.subentries.items()}
 
 
 @callback
-def _async_reload_on_appliance_change(
-    hass: HomeAssistant, entry: SmartBatteryConfigEntry
-) -> CALLBACK_TYPE:
-    """Reload when an appliance was added, changed or removed.
+def _async_reload_on_device_change(hass: HomeAssistant) -> None:
+    """Reload an instance when one of its devices was added, changed or removed.
 
-    The options flow reloads by itself, which rules out an update listener.
+    Registered once for all instances: an instance that could not start because a device
+    is missing has to start as soon as it was added. The options flow reloads by itself,
+    which rules out an update listener.
     """
-    loaded = _appliance_settings(entry)
 
     @callback
-    def changed(change: ConfigEntryChange, changed_entry: ConfigEntry) -> None:
+    def changed(change: ConfigEntryChange, entry: ConfigEntry) -> None:
         if (
             change is ConfigEntryChange.UPDATED
-            and changed_entry.entry_id == entry.entry_id
-            and entry.state is ConfigEntryState.LOADED
-            and _appliance_settings(entry) != loaded
+            and entry.domain == DOMAIN
+            and entry.state in RELOAD_STATES
+            and _subentry_data(entry) != hass.data[SUBENTRIES].get(entry.entry_id)
         ):
             hass.config_entries.async_schedule_reload(entry.entry_id)
 
-    return async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
+    async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed)
+
+
+@callback
+def _async_sync_devices(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> None:
+    """Bring devices and options together, report what does not work."""
+    synced = devices.sync(hass, entry)
+    hass.data[SUBENTRIES][entry.entry_id] = _subentry_data(entry)
+    _async_issue(hass, entry, "devices_not_created", not synced)
+    missing = devices.missing_devices(entry.options)
+    for kind in devices.REQUIRED:
+        _async_issue(hass, entry, f"{kind}_missing", kind in missing)
+    if missing:
+        raise ConfigEntryError(
+            translation_domain=DOMAIN,
+            translation_key=f"{missing[0]}_missing",
+            translation_placeholders={"title": entry.title},
+        )
+
+
+@callback
+def _async_issue(hass: HomeAssistant, entry: ConfigEntry, key: str, active: bool) -> None:
+    issue_id = f"{key}_{entry.entry_id}"
+    if not active:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key=key,
+        translation_placeholders={"title": entry.title},
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> bool:
     """Set up Smart Battery Planner from a config entry."""
     await _async_register_card(hass)
     await _async_register_panel(hass)
+    _async_sync_devices(hass, entry)
     coordinator = SmartBatteryCoordinator(hass, entry)
     await coordinator.async_load()
     entry.runtime_data = coordinator
     entry.async_on_unload(coordinator.async_shutdown)
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(_async_reload_on_appliance_change(hass, entry))
     return True
 
 
@@ -101,6 +145,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry
 
 async def async_remove_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry) -> None:
     """Delete the stored data; remove the sidebar entry together with the last instance."""
+    hass.data[SUBENTRIES].pop(entry.entry_id, None)
+    for key in ("devices_not_created", *(f"{kind}_missing" for kind in devices.REQUIRED)):
+        ir.async_delete_issue(hass, DOMAIN, f"{key}_{entry.entry_id}")
     await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
     if hass.config_entries.async_entries(DOMAIN) or not hass.data.pop(f"{DOMAIN}_panel", False):
         return

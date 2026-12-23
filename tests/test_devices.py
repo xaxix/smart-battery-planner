@@ -1,0 +1,264 @@
+"""The energy system as devices: created from the options, kept equal, options unchanged."""
+
+from datetime import timedelta
+from types import MappingProxyType
+from typing import Any
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.smart_battery_planner import devices, sources
+from custom_components.smart_battery_planner.const import DOMAIN
+from custom_components.smart_battery_planner.devices import flatten, of_type
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.util import dt as dt_util
+
+from .test_init import _flat_tibber
+
+HOUSE = {"price_source": "tibber", "base_load": 250, "grid_friendly": False, "cheap_fill": "off"}
+PLUG = {
+    **HOUSE,
+    "layout": "portable",
+    "soc_entity": "sensor.battery_soc",
+    "capacity_kwh": 4.0,
+    "min_soc": 5,
+    "max_soc": 100,
+    "max_charge_power": 2400,
+    "max_discharge_power": 800,
+    "soc_fallback_entity": "sensor.soc_2",
+    "charge_switch": "switch.ac_charging",
+    "charge_power_number": "number.ac_power",
+    "battery_ac_charge_power_entity": ["sensor.plug"],
+    "wake_pulse": True,
+    "wake_pulse_seconds": 15,
+    "discharge_power_number": "number.feed_in",
+    "discharge_mode": "follow_grid",
+    "pv_power_entity": ["sensor.inverter"],
+    "grid_power_entity": "sensor.grid_power",
+    "grid_export_power_entity": "sensor.grid_export",
+    "pv_production_entity": ["sensor.pv1", "sensor.pv2"],
+    "pv_forecast_factor": 0.8,
+    "pv_forecast_learning": True,
+}
+HYBRID = {
+    **HOUSE,
+    "layout": "hybrid",
+    "soc_entity": "sensor.battery_soc",
+    "capacity_kwh": 10,
+    "max_charge_power": 5000,
+    "max_discharge_power": 5000,
+    "mode_select": "select.mode",
+    "select_option_charge": "Force charge",
+    "select_option_discharge": "Self use",
+    "battery_power_entity": ["sensor.battery_power"],
+    "battery_power_charge_positive": True,
+    "wake_pulse": False,
+    "pv_power_entity": "sensor.inverter",  # stored by version 0.1
+    "grid_power_entity": "sensor.grid_power",
+}
+RECOMMEND = {
+    **HOUSE,
+    "layout": "recommend_only",
+    "soc_entity": "sensor.battery_soc",
+    "capacity_kwh": 2,
+    "max_charge_power": 800,
+    "max_discharge_power": 800,
+    "pv_forecast_factor": 1.0,  # default stored without any PV system
+}
+
+
+async def _setup(hass: HomeAssistant, options: dict[str, Any], **kwargs: Any) -> MockConfigEntry:
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="House", options=options, unique_id="sensor.battery_soc", **kwargs
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def _types(entry: MockConfigEntry) -> list[str]:
+    return [sub.subentry_type for sub in entry.subentries.values()]
+
+
+def _add(hass: HomeAssistant, entry: MockConfigEntry, kind: str, data: dict[str, Any]) -> str:
+    sub = ConfigSubentry(
+        data=MappingProxyType(data), subentry_type=kind, title=kind, unique_id=None
+    )
+    hass.config_entries.async_add_subentry(entry, sub)
+    return sub.subentry_id
+
+
+def _change(hass: HomeAssistant, entry: MockConfigEntry, kind: str, **values: Any) -> None:
+    sub = of_type(entry, kind)[0]
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, **values})
+
+
+@pytest.mark.parametrize(
+    ("options", "types", "kinds"),
+    [
+        (PLUG, ["battery", "inverter", "pv", "meter"], ("own", "power")),
+        (HYBRID, ["battery", "inverter", "meter"], ("inverter", "mode")),
+        (RECOMMEND, ["battery", "inverter"], ("own", "none")),
+    ],
+)
+async def test_existing_installation_moves_by_itself(
+    hass: HomeAssistant, options: dict[str, Any], types: list[str], kinds: tuple[str, str]
+) -> None:
+    """The devices appear on the first start and stand for exactly the same options."""
+    entry = await _setup(hass, options)
+    assert entry.state is ConfigEntryState.LOADED
+    assert _types(entry) == types
+    assert dict(entry.options) == options
+    flat = flatten((s.subentry_type, s.data) for s in entry.subentries.values())
+    assert flat == {key: options[key] for key in flat}
+    assert of_type(entry, "battery")[0].data["battery_charging"] == kinds[0]
+    assert of_type(entry, "inverter")[0].data["inverter_control"] == kinds[1]
+
+    ids = list(entry.subentries)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert list(entry.subentries) == ids and dict(entry.options) == options
+
+
+def test_every_key_belongs_to_one_device() -> None:
+    keys = [key for keys in devices.DEVICE_KEYS.values() for key in keys]
+    assert len(keys) == len(set(keys)) == 38
+
+
+async def test_devices_are_named_like_the_real_ones(hass: HomeAssistant) -> None:
+    """The device behind the sensor gives the name, otherwise the type in the server language."""
+    source = MockConfigEntry(domain="ecoflow")
+    source.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source.entry_id, identifiers={("ecoflow", "1")}, name="Delta 2 Max"
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor", "ecoflow", "soc", suggested_object_id="battery_soc", device_id=device.id
+    )
+    hass.config.language = "de"
+    entry = await _setup(hass, RECOMMEND)
+    assert [s.title for s in entry.subentries.values()] == ["Delta 2 Max", "Wechselrichter"]
+
+
+async def test_changed_device_changes_the_options(hass: HomeAssistant) -> None:
+    """The entry reloads by itself; emptied fields disappear from the options."""
+    entry = await _setup(hass, PLUG)
+    _change(hass, entry, "battery", capacity_kwh=5.5)
+    await hass.async_block_till_done()
+    assert entry.options == {**PLUG, "capacity_kwh": 5.5}
+    assert entry.runtime_data.battery_params().capacity_kwh == 5.5
+
+    hass.config_entries.async_remove_subentry(entry, of_type(entry, "meter")[0].subentry_id)
+    await hass.async_block_till_done()
+    assert "grid_power_entity" not in entry.options
+    assert "grid_export_power_entity" not in entry.options
+    assert entry.state is ConfigEntryState.LOADED and "meter" not in _types(entry)
+
+
+async def test_options_changed_by_an_older_version_win(hass: HomeAssistant) -> None:
+    """Back to 1.x, settings changed there, forward again: the devices follow."""
+    entry = await _setup(hass, PLUG)
+    battery = of_type(entry, "battery")[0].subentry_id
+    options = {**PLUG, "capacity_kwh": 6.0}
+    del options["grid_power_entity"], options["grid_export_power_entity"]
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.options == options
+    assert entry.subentries[battery].data["capacity_kwh"] == 6.0
+    assert _types(entry) == ["battery", "inverter", "pv"]
+
+
+async def test_a_removed_battery_stops_planning_until_there_is_a_new_one(
+    hass: HomeAssistant,
+) -> None:
+    entry = await _setup(hass, PLUG)
+    old = of_type(entry, "battery")[0]
+    issues = ir.async_get(hass)
+    hass.config_entries.async_remove_subentry(entry, old.subentry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert "soc_entity" not in entry.options and entry.options["base_load"] == 250
+    assert issues.async_get_issue(DOMAIN, f"battery_missing_{entry.entry_id}")
+
+    hass.states.async_set("sensor.new_soc", "40", {"unit_of_measurement": "%"})
+    _add(hass, entry, "battery", {**old.data, "soc_entity": "sensor.new_soc"})
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.unique_id == "sensor.new_soc"
+    assert not issues.async_get_issue(DOMAIN, f"battery_missing_{entry.entry_id}")
+
+    hass.config_entries.async_remove_subentry(entry, of_type(entry, "inverter")[0].subentry_id)
+    await hass.async_block_till_done()
+    assert issues.async_get_issue(DOMAIN, f"inverter_missing_{entry.entry_id}")
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert not issues.async_get_issue(DOMAIN, f"inverter_missing_{entry.entry_id}")
+
+
+async def test_several_inverters_and_pv_systems(hass: HomeAssistant) -> None:
+    """Outputs are summed, control stays with the first; every PV system has its factor."""
+    entry = await _setup(hass, PLUG)
+    _add(hass, entry, "inverter", {"pv_power_entity": ["sensor.garage"], "max_discharge_power": 1})
+    pv = _add(
+        hass,
+        entry,
+        "pv",
+        {"pv_production_entity": ["sensor.pv3"], "pv_forecast_factor": 1.2},
+    )
+    await hass.async_block_till_done()
+    assert entry.options["pv_power_entity"] == ["sensor.inverter", "sensor.garage"]
+    assert entry.options["max_discharge_power"] == 800
+    assert entry.options["pv_production_entity"] == ["sensor.pv1", "sensor.pv2", "sensor.pv3"]
+    assert [s["pv_forecast_factor"] for s in entry.options["pv_systems"]] == [0.8, 1.2]
+    assert entry.runtime_data.pv_correction.manual_factor == 1.0
+
+    # An older version adds a sensor and drops another: the further devices keep theirs.
+    sensors = ["sensor.pv1", "sensor.pv3", "sensor.pv4"]
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "pv_production_entity": sensors}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    first, second = of_type(entry, "pv")
+    assert first.data["pv_production_entity"] == ["sensor.pv1", "sensor.pv4"]
+    assert second.data["pv_production_entity"] == ["sensor.pv3"]
+    assert sorted(entry.options["pv_production_entity"]) == sensors
+
+    hass.config_entries.async_remove_subentry(entry, pv)
+    await hass.async_block_till_done()
+    assert "pv_systems" not in entry.options
+    assert entry.runtime_data.pv_correction.manual_factor == 0.8
+
+
+async def test_nothing_changes_if_the_devices_would_differ(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The comparison fails: no devices, planning goes on, a repair issue tells it."""
+    monkeypatch.setattr(devices, "flatten", lambda _devices: {"capacity_kwh": 99})
+    entry = await _setup(hass, PLUG)
+    assert entry.state is ConfigEntryState.LOADED
+    assert not entry.subentries and dict(entry.options) == PLUG
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"devices_not_created_{entry.entry_id}")
+
+
+async def test_forecast_with_a_factor_per_pv_system(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    start = dt_util.utcnow()
+    end = start + timedelta(hours=1)
+
+    async def fetch(_hass: HomeAssistant, entry_id: str):
+        return [(start, end, {"south": 2.0, "west": 1.0}[entry_id])]
+
+    monkeypatch.setattr(sources, "_async_fetch_entry", fetch)
+    systems = [
+        {"pv_forecast_entry": ["south"], "pv_forecast_factor": 0.5},
+        {"pv_forecast_entry": ["west"], "pv_forecast_factor": 2.0},
+    ]
+    series = await sources.async_fetch_pv_forecast(hass, {"pv_systems": systems})
+    assert series == [(start, end, 3.0)]

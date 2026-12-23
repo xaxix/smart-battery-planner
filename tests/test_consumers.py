@@ -10,6 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.smart_battery_planner import consumers as module
 from custom_components.smart_battery_planner.const import DOMAIN, Action, Mode
 from custom_components.smart_battery_planner.consumers import HeatPump, Wallbox
+from custom_components.smart_battery_planner.devices import of_type
 from custom_components.smart_battery_planner.diagnose import consumer_checks
 from custom_components.smart_battery_planner.diagnostics import async_get_config_entry_diagnostics
 from custom_components.smart_battery_planner.heat_curve import fit
@@ -455,7 +456,7 @@ async def test_flow_detects_evcc(hass: HomeAssistant) -> None:
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    subentry = next(iter(entry.subentries.values()))
+    subentry = of_type(entry, "consumer")[0]
     assert subentry.title == "Car" and subentry.data["consumer_kind"] == "wallbox"
     assert len(entry.runtime_data.consumers.wallboxes) == 1
 
@@ -480,7 +481,7 @@ async def test_flow_checks_the_power_sensor(hass: HomeAssistant) -> None:
             result["flow_id"], {"name": "Pump", "consumer_power_entity": sensor}
         )
         assert result["errors"] == {"consumer_power_entity": error}
-    subentry_id = next(iter(entry.subentries))
+    subentry_id = of_type(entry, "consumer")[0].subentry_id
     context = {"source": SOURCE_RECONFIGURE, "subentry_id": subentry_id}
     result = await flows.async_init((entry.entry_id, "consumer"), context=context)
     assert result["step_id"] == "other"
