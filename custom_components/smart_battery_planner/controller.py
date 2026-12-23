@@ -145,7 +145,10 @@ class BatteryController:
         if self.charge_number:
             await self._async_number(self.charge_number, self._charge_power(charging), changed)
         await self._async_switch(self.discharge_switch, discharging, changed)
-        await self._async_select(self.select_options.get(action), changed)
+        if option := self.select_options.get(action):
+            await self._async_select(option, changed)
+        else:
+            await self._async_leave_charge_mode()
         if self.discharge_number:
             if feed_in:
                 target = self._feed_in_target(pv_production_w)
@@ -251,14 +254,17 @@ class BatteryController:
         await self._async_switch(self.charge_switch, False, True)
         if self.charge_number and not self.keeps_charge_power:
             await self._async_number(self.charge_number, 0, True)
-        if self.mode_select and (state := self.hass.states.get(self.mode_select)) is not None:
-            charge_option = self.select_options.get(Action.CHARGE)
-            if charge_option and state.state == charge_option:
-                normal = self.select_options.get(Action.DISCHARGE) or self.select_options.get(
-                    Action.HOLD
-                )
-                await self._async_select(normal, True)
+        await self._async_leave_charge_mode()
         self.last_action = None
+
+    async def _async_leave_charge_mode(self) -> None:
+        """Without an option for the action, at least grid charging must not go on."""
+        charge_option = self.select_options.get(Action.CHARGE)
+        state = self.hass.states.get(self.mode_select) if self.mode_select else None
+        if state is None or not charge_option or state.state != charge_option:
+            return
+        normal = self.select_options.get(Action.DISCHARGE) or self.select_options.get(Action.HOLD)
+        await self._async_select(normal, True)
 
     def _regulated_target(self, grid_power_w: float | None) -> float:
         current = self._number_value(self.discharge_number) or 0.0

@@ -162,21 +162,19 @@ SELECT_OPTION_KEYS = (
 )
 
 # Keywords to suggest which option of a mode select fits which action.
-_STORE_HINTS = (
-    "storage",
-    "speicher",
-    "backup",
-    "reserve",
+_FORCE_HINTS = (
     "force charge",
+    "forced charge",
     "grid charg",
+    "charge from grid",
+    "eco charge",
     "zwangslad",
     "netzlad",
 )
-_OPTION_HINTS: dict[str, tuple[str, ...]] = {
-    CONF_SELECT_CHARGE: _STORE_HINTS,
-    CONF_SELECT_DISCHARGE: ("supply", "self", "eigen", "discharge", "entlad", "load first", "auto"),
-    CONF_SELECT_FEED_IN: ("feed", "export", "einspeis", "grid first", "supply"),
-}
+_STORE_HINTS = ("storage", "speicher", "backup", "reserve")
+_HOLD_HINTS = ("hold", "halten", "standby", "stand-by", "idle", "pause", "freeze")
+_DISCHARGE_HINTS = ("supply", "self", "eigen", "discharge", "entlad", "load first", "auto")
+_FEED_IN_HINTS = ("feed", "export", "einspeis", "grid first", "supply")
 
 # Optional entity fields: they are stored only when set, so they can be cleared.
 OPTIONAL_ENTITY_KEYS = (
@@ -462,28 +460,37 @@ def control_select_schema(options: list[str]) -> vol.Schema:
     return vol.Schema({vol.Optional(key): selector for key in SELECT_OPTION_KEYS})
 
 
+def _matching_option(options: list[str], *hints: tuple[str, ...]) -> str | None:
+    """First option with one of the keywords; an earlier group of keywords wins."""
+    return next(
+        (
+            option
+            for group in hints
+            for option in options
+            if any(hint in option.lower().replace("_", " ") for hint in group)
+        ),
+        None,
+    )
+
+
 def suggest_select_mapping(options: list[str], has_power_setpoint: bool) -> dict[str, str]:
     """Guess which option belongs to which action from the option names.
 
     With a controllable discharge power the setpoint already holds the battery
     (0 W, or at most the PV power so PV still supplies the house); holding then
-    uses the same option as discharging. Without it, holding uses the storing
-    option.
+    uses the same option as discharging. Without it, holding uses an option that
+    holds or stores - never one that forces charging from the grid.
     """
-    suggestion: dict[str, str] = {}
-    for key, hints in _OPTION_HINTS.items():
-        for option in options:
-            if any(hint in option.lower() for hint in hints):
-                suggestion[key] = option
-                break
-    hold = (
-        suggestion.get(CONF_SELECT_DISCHARGE)
+    discharge = _matching_option(options, _DISCHARGE_HINTS)
+    suggestion = {
+        CONF_SELECT_CHARGE: _matching_option(options, _FORCE_HINTS, _STORE_HINTS),
+        CONF_SELECT_HOLD: discharge
         if has_power_setpoint
-        else suggestion.get(CONF_SELECT_CHARGE)
-    )
-    if hold:
-        suggestion[CONF_SELECT_HOLD] = hold
-    return suggestion
+        else _matching_option(options, _HOLD_HINTS, _STORE_HINTS),
+        CONF_SELECT_DISCHARGE: discharge,
+        CONF_SELECT_FEED_IN: _matching_option(options, _FEED_IN_HINTS),
+    }
+    return {key: option for key, option in suggestion.items() if option}
 
 
 def strategy_schema() -> vol.Schema:

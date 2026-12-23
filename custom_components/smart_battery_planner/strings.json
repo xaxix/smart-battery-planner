@@ -142,7 +142,7 @@
         },
         "data_description": {
           "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
-          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“.",
+          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
           "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
           "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
         }
@@ -413,7 +413,7 @@
         },
         "data_description": {
           "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
-          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“.",
+          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
           "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
           "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
         }

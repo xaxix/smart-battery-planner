@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.6.2] – 2026-12-24
+
+### Behoben
+- **Hybrid-Wechselrichter lädt beim Halten nicht mehr aus dem Netz:** Für „Halten“ konnte die Einrichtung eine Option
+  wie „Force Charge“ vorschlagen. Damit lädt der Wechselrichter aus dem Netz, statt die Ladung zu halten. Jetzt wird
+  eine passende Option wie „Standby“ oder „Backup“ vorgeschlagen. Gibt es keine, bleibt das Feld leer, und der
+  Planer schaltet nach dem Laden zurück auf die Option für „Entladen“. **Bitte prüfen:** Wählst du den Betriebsmodus
+  deines Wechselrichters über den Planer, sieh nach, was bei „Option für: Halten“ steht. Gespeicherte Angaben ändert
+  das Update nicht.
+
 ## [1.6.1] – 2026-12-23
 
 ### Behoben
