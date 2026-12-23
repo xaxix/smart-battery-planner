@@ -118,6 +118,8 @@ async def _async_best_start(call: ServiceCall) -> ServiceResponse:
     if (end := _utc(data.get(ATTR_LATEST_END))) is not None:
         limits.append(end - duration)
     deadline = min((limit for limit in limits if limit is not None), default=None)
+    if deadline is None and appliance is not None:
+        deadline = appliance.latest_start(now)
     request = StartRequest(
         duration, energy, deadline, appliance, reserve=bool(data[ATTR_RESERVE] and appliance)
     )

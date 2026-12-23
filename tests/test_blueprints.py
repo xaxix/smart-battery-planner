@@ -231,6 +231,23 @@ async def test_miele_plans_anew_after_a_lost_connection(
     assert not presses and not problems
 
 
+async def test_miele_without_the_start_time(hass: HomeAssistant, freezer, planner) -> None:
+    """Switched off and on again to add laundry: "Start" stays unknown, it is planned anyway."""
+    freezer.move_to(START)
+    device, presses, problems = await _miele(hass)
+    hass.states.async_set("sensor.wm_status", "off")
+    hass.states.async_set("sensor.wm_start", "unknown")
+    await _settle()
+    hass.states.async_set("sensor.wm_status", "waiting_to_start")
+    await _settle()
+    await _later(hass, freezer, minutes=1, seconds=1)
+    assert planner["calls"][-1] == {"appliance": device, "reserve": True}
+    hass.states.async_set("sensor.wm_start", "2026-12-23T05:00:00+00:00")
+    await _settle()  # the time is back: planned within the window
+    assert dt_util.parse_datetime(str(planner["calls"][-1]["latest_start"])).hour == 5
+    assert not presses and not problems
+
+
 async def test_miele_without_a_plan_reports(hass: HomeAssistant, freezer, planner) -> None:
     freezer.move_to(START)
     planner["delay"] = None

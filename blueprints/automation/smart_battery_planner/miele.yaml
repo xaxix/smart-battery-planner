@@ -90,10 +90,11 @@ actions:
             window: "{{ states(latest_start) }}"
             plan: null
         - action: smart_battery_planner.best_start
-          data:
-            appliance: "{{ device_id(status) }}"
-            latest_start: "{{ window }}"
-            reserve: true
+          # “Start” can stay unknown, e.g. after switching off and on to add laundry. Without it Smart
+          # Battery Planner takes the window from the time left that the appliance reports.
+          data: >-
+            {{ dict({'appliance': device_id(status), 'reserve': true},
+                    **({'latest_start': window} if window | as_datetime(none) is not none else {})) }}
           response_variable: plan
           continue_on_error: true
         - if:

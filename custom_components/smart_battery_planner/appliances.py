@@ -198,21 +198,19 @@ class Appliance:
             self.integration or "", ApplianceProfile(status=(), running=RUNNING_STATES)
         )
         self._device_id = registered.device_id if registered else None
-        self._start_entity = self._sibling(self._profile.start)
-        self._finish_entity = self._sibling(self._profile.finish)
+        self._start_entities = self._siblings(self._profile.start)
+        self._finish_entities = self._siblings(self._profile.finish)
 
-    def _sibling(self, translation_keys: tuple[str, ...]) -> str | None:
-        """Entity of the same device and integration with one of these translation keys."""
+    def _siblings(self, translation_keys: tuple[str, ...]) -> list[str]:
+        """Entities of the same device and integration, in the order of the translation keys."""
         if not translation_keys or self._device_id is None:
-            return None
-        for entry in er.async_entries_for_device(er.async_get(self.hass), self._device_id):
-            if (
-                entry.platform == self.integration
-                and entry.translation_key in translation_keys
-                and entry.disabled_by is None
-            ):
-                return entry.entity_id
-        return None
+            return []
+        found = {
+            entry.translation_key: entry.entity_id
+            for entry in er.async_entries_for_device(er.async_get(self.hass), self._device_id)
+            if entry.platform == self.integration and entry.disabled_by is None
+        }
+        return [found[key] for key in translation_keys if key in found]
 
     # --- readings -----------------------------------------------------------------
 
@@ -228,7 +226,7 @@ class Appliance:
         """Entities followed for the runs."""
         keys = (CONF_APPLIANCE_STATUS, CONF_APPLIANCE_ENERGY, CONF_APPLIANCE_PROGRAM)
         selected = [self.config[key] for key in keys if self.config.get(key)]
-        return [*selected, *(e for e in (self._start_entity, self._finish_entity) if e)]
+        return [*selected, *self._start_entities, *self._finish_entities]
 
     @property
     def program(self) -> str | None:
@@ -256,9 +254,14 @@ class Appliance:
         state = self.hass.states.get(self.config[CONF_APPLIANCE_REMAINING])
         return _duration(state) if state else None
 
-    def _reported_time(self, entity_id: str | None) -> datetime | None:
+    def _reported_time(self, entity_ids: list[str]) -> datetime | None:
+        """The first of these entities that has a value."""
+        times = (self._time_of(entity_id) for entity_id in entity_ids)
+        return next((when for when in times if when is not None), None)
+
+    def _time_of(self, entity_id: str) -> datetime | None:
         """A time, or the time left: counted from when the appliance said it."""
-        state = self.hass.states.get(entity_id) if entity_id else None
+        state = self.hass.states.get(entity_id)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
         if (when := dt_util.parse_datetime(state.state)) is not None:
@@ -268,9 +271,9 @@ class Appliance:
 
     def _delayed_start(self) -> datetime | None:
         """When the delayed start set on the appliance begins."""
-        if (start := self._reported_time(self._start_entity)) is not None:
+        if (start := self._reported_time(self._start_entities)) is not None:
             return start
-        if (finish := self._reported_time(self._finish_entity)) is not None:
+        if (finish := self._reported_time(self._finish_entities)) is not None:
             return finish - timedelta(minutes=self.estimate().minutes)
         return None
 
@@ -389,6 +392,13 @@ class Appliance:
         minutes = self.expected_minutes(now)
         energy = self.estimate().energy_kwh
         return ApplianceRun(start, start + timedelta(minutes=minutes), energy)
+
+    def latest_start(self, now: datetime) -> datetime | None:
+        """End of the time window set on the waiting appliance (Miele SmartStart)."""
+        if not self.waiting or not self._profile.start_is_latest:
+            return None
+        self._follow_delay(now)
+        return self.reported
 
     def is_latest(self, run: ApplianceRun | None) -> bool:
         """The start is only the end of a time window (Miele SmartStart)."""

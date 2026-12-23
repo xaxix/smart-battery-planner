@@ -864,7 +864,7 @@
         },
         "latest_start": {
           "name": "Spätester Start",
-          "description": "Danach soll das Gerät nicht mehr starten. Ohne Grenze gelten die nächsten 24 Stunden."
+          "description": "Danach soll das Gerät nicht mehr starten. Ohne Angabe gilt das am Gerät eingestellte Zeitfenster (Miele SmartStart), sonst die nächsten 24 Stunden."
         },
         "latest_end": {
           "name": "Spätestens fertig",

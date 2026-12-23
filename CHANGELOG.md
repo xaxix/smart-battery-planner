@@ -10,6 +10,12 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   So siehst du auf einen Blick, was die Batterie währenddessen macht. Auch laufende und fertige Läufe stehen
   dort, fertige ab diesem Update. Mit dem Filter *Haushaltsgeräte* blendest du die Zeilen aus.
 
+### Behoben
+- **Miele: Nach dem Nachlegen von Wäsche wurde nicht mehr geplant:** Wurde das Gerät dafür aus- und wieder
+  eingeschaltet, stand dort „nichts geplant“, und es startete erst zur spätesten Zeit. Jetzt bleibt das am
+  Gerät eingestellte Zeitfenster bekannt. Nutzt du die fertige Automation für Miele, importiere sie bitte
+  einmal neu (Link in der FAQ), damit sie danach wieder den günstigsten Start sucht.
+
 ## [1.4.3] – 2026-12-23
 
 ### Neu

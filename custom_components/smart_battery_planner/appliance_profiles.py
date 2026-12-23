@@ -6,7 +6,8 @@ another manufacturer recognized when an appliance is added. ``status``,
 of language and entity id), ``running`` the status values of a running program.
 ``waiting`` is the status of a delayed start; ``start`` or ``finish`` tell when
 it begins or ends (a time, or the time left). These two are looked up on the
-device of the status entity, so nobody has to select them.
+device of the status entity, so nobody has to select them; the first one with a
+value counts.
 Unknown integrations work too: the entities are then selected by hand.
 """
 
@@ -38,7 +39,8 @@ PROFILES: dict[str, ApplianceProfile] = {
         remaining=("remaining_time",),
         running=frozenset({"in_use", "pause", "rinse_hold"}),
         waiting=frozenset({"waiting_to_start"}),
-        start=("start",),
+        # The time is missing after switching off and on again, the time left is not.
+        start=("start", "start_time"),
         start_is_latest=True,  # SmartStart: end of the time window
     ),
     "home_connect": ApplianceProfile(

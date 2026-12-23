@@ -864,7 +864,7 @@
         },
         "latest_start": {
           "name": "Latest start",
-          "description": "The appliance should not start later. Without a limit the next 24 hours count."
+          "description": "The appliance should not start later. Without a limit the time window set on the appliance counts (Miele SmartStart), otherwise the next 24 hours."
         },
         "latest_end": {
           "name": "Finished by",

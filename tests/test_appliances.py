@@ -43,6 +43,7 @@ def _miele(hass: HomeAssistant) -> str:
         ("remaining", "remaining_time"),
         ("forecast", "energy_forecast"),
         ("start", "start"),
+        ("start_in", "start_time"),
     ):
         er.async_get(hass).async_get_or_create(
             "sensor",
@@ -623,3 +624,27 @@ async def test_panel_lists_appliances(hass: HomeAssistant, hass_ws_client, freez
     appliance.planned = ApplianceRun(start, start + timedelta(hours=2), 0.7)
     planned = (await rows())[0]["planned"]
     assert dt_util.parse_datetime(planned["start"]) == start
+
+
+async def test_window_from_the_time_left(hass: HomeAssistant, freezer) -> None:
+    """Miele: "Start" stays unknown after switching off and on, "Start in" tells the window."""
+    freezer.move_to("2026-12-22T10:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30 if i < 26 else 0.10)  # cheap after the window
+    device = _miele(hass)
+    _set(hass, "off")
+    entry = await _setup(hass, WASHER | {"appliance_device": device})
+    hass.states.async_set("sensor.washer_start", "unknown")
+    hass.states.async_set("sensor.washer_start_in", "3.5", {"unit_of_measurement": "h"})
+    _set(hass, "waiting_to_start", left=95)
+    await hass.async_block_till_done()
+    planned = _appliance(entry).overview(dt_util.utcnow())["planned"]
+    assert planned["latest"] is True
+    assert dt_util.parse_datetime(planned["start"]) == _in(hours=3, minutes=30)
+    result = await _best(hass, appliance=device)
+    assert datetime.fromisoformat(result["start"]) <= _in(hours=3, minutes=30)
+    assert result["deadline_met"]
+    _set(hass, "off")  # not waiting: the usual 24 hours
+    await hass.async_block_till_done()
+    assert _appliance(entry).latest_start(dt_util.utcnow()) is None
+    result = await _best(hass, appliance=device)
+    assert datetime.fromisoformat(result["start"]) > _in(hours=3, minutes=30)
