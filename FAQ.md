@@ -706,6 +706,10 @@ und startet selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät
 **Andere Geräte:** Unter *So startet mein Gerät* trägst du die Aktion ein, mit der es startet, zum Beispiel
 einen Knopf oder Schalter. Gibst du den *Status* an, wiederholt die Automation den Start, falls sich nichts tut.
 
+**Nach dem Waschen kommt der Trockner?** Lege beide Geräte an, öffne die Waschmaschine über *Gerät ändern* und
+wähle bei *Danach läuft* den Trockner. Dann wird so gestartet, dass Waschen und Trocknen zusammen am
+günstigsten sind. An der Automation änderst du nichts, und den Trockner startest du wie gewohnt selbst.
+
 Unter *Bei Problemen* kannst du dir eine Nachricht schicken lassen; der Text steht in `{{ problem }}`.
 Automationen, die deine Geräte bisher gestartet haben, schaltest du aus – sonst starten beide.
 

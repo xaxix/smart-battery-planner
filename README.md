@@ -553,6 +553,12 @@ anderen wählst du sie aus.
 | **Programm** | Verbrauch und Dauer werden je Programm gelernt (Median der letzten fünf Läufe). |
 | **Energieverbrauch** | Zähler des Geräts oder seiner Mess-Steckdose (kWh oder Wh). |
 | **Restzeit oder Ende** | Damit ist die Dauer schon vor dem ersten Lauf bekannt. |
+| **Danach läuft** | Optional: das Gerät, das meistens direkt danach läuft, z. B. der Trockner nach der Waschmaschine. Erscheint, sobald ein zweites Gerät angelegt ist. |
+
+**Waschen und Trocknen zusammen planen:** Mit *Danach läuft* sucht die Integration die Startzeit, zu der beide
+Läufe zusammen am günstigsten sind. Der späteste Start gilt weiter für das erste Gerät. Das zweite startest du
+wie gewohnt selbst. Bis dahin rechnet die Batterie seinen Lauf als „voraussichtlich“ mit ein; startet es
+nicht binnen zwei Stunden, entfällt er.
 
 **Startvorwahl am Gerät:** Stellst du den Start bei Miele oder Home Connect am Gerät oder in der App ein,
 erkennt die Integration das und rechnet den Lauf in den Batterieplan ein. Bei Miele SmartStart ist das der
@@ -595,7 +601,8 @@ Seitenleiste unter **Batterieplaner → Geräte**. Schritt für Schritt steht al
 Die Antwort enthält `start`, `end`, `delay_seconds` (Sekunden bis zum Start), `cost` und `cost_now`
 (Kosten des Laufs zur besten Zeit bzw. sofort), `savings`, `energy_kwh`, `duration_minutes`,
 `energy_source` (`learned`, `learned_other`, `configured` oder `given`), `deadline_met` und
-`prices_until`. Gesucht wird nur, soweit Strompreise bekannt sind; die für morgen kommen meist gegen
+`prices_until`. Ist beim Gerät *Danach läuft* eingestellt, gelten die Kosten für beide Läufe, und `follow_up`
+nennt `name`, `start`, `end` und `energy_kwh` des zweiten. Gesucht wird nur, soweit Strompreise bekannt sind; die für morgen kommen meist gegen
 13 Uhr.
 
 > Weitere Hersteller ergänzen: Eine Zeile in

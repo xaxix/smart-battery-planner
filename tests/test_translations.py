@@ -181,7 +181,7 @@ def test_appliances_translated(lang: str) -> None:
     steps = _load(lang)["config_subentries"]["appliance"]["step"]
     missing = _missing_fields(steps["user"], device_schema().schema, "user")
     for step in ("details", "reconfigure"):
-        for marker, validator in details_schema().schema.items():
+        for marker, validator in details_schema(others={"1": "Dryer"}).schema.items():
             if isinstance(validator, cf.section):
                 place = steps[step]["sections"][str(marker)]
                 missing += _missing_fields(place, validator.schema.schema, f"{step}.{marker}")

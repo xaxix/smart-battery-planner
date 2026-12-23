@@ -17,10 +17,12 @@ from homeassistant.core import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.util import dt as dt_util
+from homeassistant.util.json import JsonObjectType, JsonValueType
 
 from .appliances import Appliance
 from .const import CONF_APPLIANCE_DEVICE, DOMAIN
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator, StartRequest
+from .planner import ApplianceRun
 
 SERVICE_BEST_START = "best_start"
 ATTR_APPLIANCE = "appliance"
@@ -98,6 +100,14 @@ def _utc(value: datetime | None) -> datetime | None:
     return dt_util.as_utc(value) if value else None
 
 
+def _deadline(call: ServiceCall, duration: timedelta) -> datetime | None:
+    """Latest start according to the limits of the call."""
+    limits = [_utc(call.data.get(ATTR_LATEST_START))]
+    if (end := _utc(call.data.get(ATTR_LATEST_END))) is not None:
+        limits.append(end - duration)
+    return min((limit for limit in limits if limit is not None), default=None)
+
+
 async def _async_best_start(call: ServiceCall) -> ServiceResponse:
     coordinator, appliance = _find(call.hass, call)
     data = call.data
@@ -114,10 +124,7 @@ async def _async_best_start(call: ServiceCall) -> ServiceResponse:
             energy, source = estimate.energy_kwh, estimate.source
         minutes = minutes or appliance.expected_minutes(now, program)
     duration = timedelta(minutes=minutes)
-    limits = [_utc(data.get(ATTR_LATEST_START))]
-    if (end := _utc(data.get(ATTR_LATEST_END))) is not None:
-        limits.append(end - duration)
-    deadline = min((limit for limit in limits if limit is not None), default=None)
+    deadline = _deadline(call, duration)
     if deadline is None and appliance is not None:
         deadline = appliance.latest_start(now)
     request = StartRequest(
@@ -125,7 +132,7 @@ async def _async_best_start(call: ServiceCall) -> ServiceResponse:
     )
     choice = await coordinator.async_best_start(request, now)
     until = coordinator.data.prices_until
-    return {
+    response: dict[str, JsonValueType] = {
         "start": _local(choice.start),
         "end": _local(choice.start + duration),
         "delay_seconds": max(0, round((choice.start - now).total_seconds())),
@@ -138,6 +145,22 @@ async def _async_best_start(call: ServiceCall) -> ServiceResponse:
         "currency": call.hass.config.currency,
         "deadline_met": deadline is None or choice.start <= deadline,
         "prices_until": _local(until) if until else None,
+    }
+    if appliance is not None and choice.follow_up is not None:
+        response["follow_up"] = _follow_up(coordinator, appliance, choice.follow_up)
+    return response
+
+
+def _follow_up(
+    coordinator: SmartBatteryCoordinator, appliance: Appliance, run: ApplianceRun
+) -> JsonObjectType:
+    """The run right after this one; its costs are included."""
+    other = coordinator.appliances.follow_up(appliance)
+    return {
+        "name": other.name if other else None,
+        "start": _local(run.start),
+        "end": _local(run.end),
+        "energy_kwh": round(run.energy_kwh, 2),
     }
 
 

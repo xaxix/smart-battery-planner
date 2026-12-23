@@ -173,6 +173,7 @@ CONF_APPLIANCE_ENERGY: Final = "energy_entity"
 CONF_APPLIANCE_REMAINING: Final = "remaining_entity"
 CONF_APPLIANCE_KWH: Final = "run_energy"
 CONF_APPLIANCE_MINUTES: Final = "run_minutes"
+CONF_APPLIANCE_FOLLOW_UP: Final = "follow_up"  # subentry id of the appliance that runs next
 DEFAULT_APPLIANCE_KWH: Final = 1.0
 DEFAULT_APPLIANCE_MINUTES: Final = 120
 

@@ -1,6 +1,7 @@
 """Appliances: recognize, learn, plan, and the action best_start."""
 
 from datetime import datetime, timedelta
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -9,7 +10,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.smart_battery_planner.appliances import CurrentRun, Learned
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.planner import ApplianceRun
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigSubentryData
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigSubentry,
+    ConfigSubentryData,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -648,3 +654,136 @@ async def test_window_from_the_time_left(hass: HomeAssistant, freezer) -> None:
     assert _appliance(entry).latest_start(dt_util.utcnow()) is None
     result = await _best(hass, appliance=device)
     assert datetime.fromisoformat(result["start"]) > _in(hours=3, minutes=30)
+
+
+# --- an appliance that usually runs next ----------------------------------------------------
+
+
+async def _washer_and_dryer(hass: HomeAssistant) -> tuple[MockConfigEntry, Any, Any]:
+    """Washer 0 is followed by Washer 1, a dryer with a status only."""
+    hass.states.async_set("sensor.dryer_status", "off")
+    dryer = {"status_entity": "sensor.dryer_status", "run_energy": 1.5, "run_minutes": 90}
+    entry = await _setup(hass, WASHER, dryer)
+    first, second = entry.subentries.values()
+    hass.config_entries.async_update_subentry(
+        entry, first, data={**first.data, "follow_up": second.subentry_id}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry, *entry.runtime_data.appliances.appliances.values()
+
+
+async def test_follow_up_is_expected_until_it_runs(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-22T10:02:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "in_use", 0, 60)
+    entry, _washer, dryer = await _washer_and_dryer(hass)
+    manager = entry.runtime_data.appliances
+    now = dt_util.utcnow()
+    ends = now + timedelta(hours=1)
+    (expected,) = manager.expected(now)
+    assert (expected.appliance, expected.after) == (dryer, _washer)
+    assert expected.run.start == ends and expected.run.energy_kwh == 1.5
+    assert expected.run.end == ends + timedelta(minutes=90)
+    assert expected.run in manager.runs(now)
+    assert manager.runs(now, exclude=_washer.id) == []  # neither the washer nor what follows
+    row = manager.timeline(now)[-1]
+    assert (row["state"], row["after"], row["energy_kwh"]) == ("expected", "Washer 0", 1.5)
+    shown = manager.overview(now)
+    assert shown[0]["expected"] is None and shown[1]["expected"]["after"] == "Washer 0"
+    assert shown[1]["planned"] is None
+
+    # Washing is done: the dryer may start any moment, but is not waited for forever.
+    freezer.tick(timedelta(hours=1))
+    _set(hass, "program_ended", 0.6, 0)
+    await hass.async_block_till_done()
+    later = dt_util.utcnow() + timedelta(minutes=40)
+    assert manager.expected(later)[0].run.start == later
+    assert manager.expected(later + timedelta(hours=2)) == []
+
+    # It runs: counted as such, and not expected once more afterwards.
+    freezer.tick(timedelta(minutes=20))
+    hass.states.async_set("sensor.dryer_status", "on")
+    await hass.async_block_till_done()
+    assert dryer.current is not None and manager.expected(dt_util.utcnow()) == []
+    freezer.tick(timedelta(minutes=30))
+    hass.states.async_set("sensor.dryer_status", "off")
+    await hass.async_block_till_done()
+    assert dryer.current is None and manager.expected(dt_util.utcnow()) == []
+
+
+async def test_follow_up_with_a_start_of_its_own(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-22T10:02:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "in_use", 0, 60)
+    entry, _washer, dryer = await _washer_and_dryer(hass)
+    manager = entry.runtime_data.appliances
+    now = dt_util.utcnow()
+    dryer.planned = ApplianceRun(now + timedelta(hours=3), now + timedelta(hours=4), 1.5)
+    assert manager.expected(now) == []
+    dryer.planned = None
+    # Still busy with the load before: the next one has to wait for it.
+    hass.states.async_set("sensor.dryer_status", "on")
+    await hass.async_block_till_done()
+    assert manager.expected(now)[0].run.start == now + timedelta(minutes=90)
+
+
+async def test_best_start_with_a_follow_up(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-22T20:02:00+00:00")
+    _flat_tibber(hass, _cheap_at_two)
+    _miele(hass)
+    _set(hass, "waiting_to_start", left=90)
+    entry, washer, dryer = await _washer_and_dryer(hass)
+    own = dr.async_get(hass).async_get_device({(DOMAIN, washer.id)})
+    result = await _best(hass, appliance=own.id, reserve=True)
+    await hass.async_block_till_done()
+    second = result["follow_up"]
+    assert second["name"] == "Washer 1" and second["energy_kwh"] == 1.5
+    assert second["start"] == result["end"]
+    midnight = dt_util.start_of_local_day() + timedelta(days=1)
+    # The dryer needs more: it gets the cheap hours, the washer runs before them.
+    assert datetime.fromisoformat(second["start"]) <= midnight + timedelta(hours=2.5)
+    now = dt_util.utcnow()
+    (expected,) = entry.runtime_data.appliances.expected(now)
+    assert expected.appliance is dryer and expected.run.start == washer.planned.end
+
+
+async def test_choose_what_runs_next(hass: HomeAssistant) -> None:
+    """Only other appliances are offered; the choice can be taken back."""
+    _flat_tibber(hass, lambda i: 0.30)
+    entry = await _setup(hass, {**WASHER, "appliance_device": "a"})
+    flows = hass.config_entries.subentries
+    first = next(iter(entry.subentries))
+    form = {"name": "Washer", "run_energy": 0.8, "run_minutes": 120}
+
+    async def reconfigure() -> tuple[str, dict[str, Any]]:
+        result = await flows.async_init(
+            (entry.entry_id, "appliance"),
+            context={"source": SOURCE_RECONFIGURE, "subentry_id": first},
+        )
+        return result["flow_id"], {str(k): v for k, v in result["data_schema"].schema.items()}
+
+    flow, fields = await reconfigure()
+    assert "follow_up" not in fields  # there is no other one
+    flows.async_abort(flow)
+    dryer = ConfigSubentry(
+        data=MappingProxyType({"appliance_device": "b"}),
+        subentry_type="appliance",
+        title="Dryer",
+        unique_id=None,
+    )
+    hass.config_entries.async_add_subentry(entry, dryer)
+    await hass.async_block_till_done()
+    flow, fields = await reconfigure()
+    options = fields["follow_up"].config["options"]
+    assert options == [{"value": dryer.subentry_id, "label": "Dryer"}]
+    await flows.async_configure(flow, {**form, "follow_up": dryer.subentry_id})
+    await hass.async_block_till_done()
+    manager = entry.runtime_data.appliances
+    assert manager.follow_up(manager.appliances[first]).name == "Dryer"
+    flow, _fields = await reconfigure()
+    await flows.async_configure(flow, form)
+    await hass.async_block_till_done()
+    assert "follow_up" not in entry.subentries[first].data

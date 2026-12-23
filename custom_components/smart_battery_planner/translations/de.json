@@ -780,12 +780,14 @@
           "data": {
             "name": "Name",
             "run_energy": "Verbrauch pro Lauf",
-            "run_minutes": "Dauer pro Lauf"
+            "run_minutes": "Dauer pro Lauf",
+            "follow_up": "Danach läuft"
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration. Beispiel: Waschmaschine.",
             "run_energy": "Gilt, bis der erste Lauf gemessen ist – ohne Energiezähler dauerhaft. Beispiele: Geschirrspüler Eco 0,9 kWh, Waschmaschine 40 °C 0,8 kWh, Wärmepumpentrockner 1,5 kWh.",
-            "run_minutes": "Gilt, bis der erste Lauf gemessen ist, und wenn das Gerät keine Restzeit meldet. Beispiel: 180 min."
+            "run_minutes": "Gilt, bis der erste Lauf gemessen ist, und wenn das Gerät keine Restzeit meldet. Beispiel: 180 min.",
+            "follow_up": "Optional: das Gerät, das meistens direkt danach läuft, z. B. der Trockner nach der Waschmaschine. Dann wird die Startzeit gesucht, zu der beide Läufe zusammen am günstigsten sind. Das zweite Gerät startest du wie gewohnt selbst."
           },
           "sections": {
             "sensors": {
@@ -812,12 +814,14 @@
           "data": {
             "name": "Name",
             "run_energy": "Verbrauch pro Lauf",
-            "run_minutes": "Dauer pro Lauf"
+            "run_minutes": "Dauer pro Lauf",
+            "follow_up": "Danach läuft"
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration. Beispiel: Waschmaschine.",
             "run_energy": "Gilt, bis der erste Lauf gemessen ist – ohne Energiezähler dauerhaft. Beispiele: Geschirrspüler Eco 0,9 kWh, Waschmaschine 40 °C 0,8 kWh, Wärmepumpentrockner 1,5 kWh.",
-            "run_minutes": "Gilt, bis der erste Lauf gemessen ist, und wenn das Gerät keine Restzeit meldet. Beispiel: 180 min."
+            "run_minutes": "Gilt, bis der erste Lauf gemessen ist, und wenn das Gerät keine Restzeit meldet. Beispiel: 180 min.",
+            "follow_up": "Optional: das Gerät, das meistens direkt danach läuft, z. B. der Trockner nach der Waschmaschine. Dann wird die Startzeit gesucht, zu der beide Läufe zusammen am günstigsten sind. Das zweite Gerät startest du wie gewohnt selbst."
           },
           "sections": {
             "sensors": {

@@ -2,6 +2,15 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.5.0] – 2026-12-23
+
+### Neu
+- **Waschen und Trocknen zusammen planen:** Trocknest du die Wäsche meistens direkt nach dem Waschen, stell das
+  bei der Waschmaschine ein: *Gerät ändern → Danach läuft → Trockner*. Gesucht wird dann die Startzeit, zu der
+  beide Läufe zusammen am günstigsten sind. Den Trockner startest du wie gewohnt selbst. Bis dahin steht er in
+  *Geräte* und in *Verlauf & Plan* als „voraussichtlich“, und die Batterie rechnet ihn schon mit ein. Lässt du
+  ihn aus, verschwindet er nach zwei Stunden wieder aus dem Plan.
+
 ## [1.4.4] – 2026-12-23
 
 ### Neu

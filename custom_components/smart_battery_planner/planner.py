@@ -463,6 +463,7 @@ class StartChoice:
     start: datetime
     cost: float  # what the run adds to the electricity cost (currency)
     cost_now: float  # the same when starting right now
+    follow_up: ApplianceRun | None = None  # the run right after it, included in the costs
 
 
 def best_start(
@@ -476,6 +477,7 @@ def best_start(
     *,
     fill_by: set[int] | None = None,
     tail: list[Slot] | None = None,
+    follow_up: tuple[timedelta, float] | None = None,
 ) -> StartChoice | None:
     """Start time with the lowest total cost of house, appliance and battery.
 
@@ -485,22 +487,37 @@ def best_start(
     supply the appliance, or charge for it, wherever that is cheapest. Of starts
     that cost the same within ``START_TOLERANCE`` the earliest wins. None: the
     known prices do not cover a whole run.
+
+    ``follow_up`` is the duration and energy of a second appliance that starts when
+    the first one is done (washing machine, then dryer): the start is the best one
+    for both. It is left out if the known prices do not cover both runs.
     """
     if not slots or params.capacity_kwh <= 0 or duration <= timedelta(0):
         return None
     starts = [max(now, slots[0].start), *(s.start for s in slots[1:])]
     latest = max(latest_start, starts[0])
-    count = sum(1 for s in starts if s <= latest and s + duration <= slots[-1].end)
+
+    def covered(span: timedelta) -> int:
+        return sum(1 for s in starts if s <= latest and s + span <= slots[-1].end)
+
+    count = covered(duration + follow_up[0]) if follow_up else 0
+    if not count:
+        follow_up, count = None, covered(duration)
     if not count:
         return None
+
+    def runs(start: datetime) -> list[ApplianceRun]:
+        done = start + duration
+        first = ApplianceRun(start, done, energy_kwh)
+        return (
+            [first, ApplianceRun(done, done + follow_up[0], follow_up[1])] if follow_up else [first]
+        )
+
     allowed = (Action.CHARGE, Action.HOLD, Action.DISCHARGE)
     ctx = _context(slots, params, now, allowed, None, fill_by)
     price = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
     idle = _backward_pass(ctx, _terminal_value(ctx, price, tail))
-    started = [
-        _started_row(ctx, idle, t, ApplianceRun(starts[t], starts[t] + duration, energy_kwh), now)
-        for t in range(count)
-    ]
+    started = [_started_row(ctx, idle, t, runs(starts[t]), now) for t in range(count)]
     waiting: list[list[float]] = [[] for _ in range(count)]
     waiting[-1] = started[-1]
     for t in range(count - 2, -1, -1):
@@ -511,7 +528,8 @@ def best_start(
     without = _interp(idle[0], stored / ctx.step)
     cost_now = _interp(started[0], stored / ctx.step) - without
     index, total = _earliest_good_start(ctx, started, waiting, stored)
-    return StartChoice(starts[index], total - without, cost_now)
+    second = runs(starts[index])[1] if follow_up else None
+    return StartChoice(starts[index], total - without, cost_now, second)
 
 
 def _earliest_good_start(
@@ -534,12 +552,12 @@ def _earliest_good_start(
 
 
 def _started_row(
-    ctx: _Ctx, idle: list[list[float]], t: int, run: ApplianceRun, now: datetime
+    ctx: _Ctx, idle: list[list[float]], t: int, runs: list[ApplianceRun], now: datetime
 ) -> list[float]:
     """Cost-to-go per SoC level when the appliance starts in slot t."""
-    end = next(i for i, slot in enumerate(ctx.slots) if slot.end >= run.end) + 1
+    end = next(i for i, slot in enumerate(ctx.slots) if slot.end >= runs[-1].end) + 1
     loaded = replace(
-        ctx, slots=[*ctx.slots[:t], *add_runs(ctx.slots[t:end], [run], now), *ctx.slots[end:]]
+        ctx, slots=[*ctx.slots[:t], *add_runs(ctx.slots[t:end], runs, now), *ctx.slots[end:]]
     )
     row = idle[end]
     for i in range(end - 1, t - 1, -1):

@@ -780,12 +780,14 @@
           "data": {
             "name": "Name",
             "run_energy": "Energy per run",
-            "run_minutes": "Duration per run"
+            "run_minutes": "Duration per run",
+            "follow_up": "Runs next"
           },
           "data_description": {
             "name": "Name of the appliance in the integration. Example: Washing machine.",
             "run_energy": "Used until the first run has been measured – permanently without an energy sensor. Examples: dishwasher Eco 0.9 kWh, washing machine 40 °C 0.8 kWh, heat pump dryer 1.5 kWh.",
-            "run_minutes": "Used until the first run has been measured and while the appliance reports no remaining time. Example: 180 min."
+            "run_minutes": "Used until the first run has been measured and while the appliance reports no remaining time. Example: 180 min.",
+            "follow_up": "Optional: the appliance that usually runs right after this one, e.g. the dryer after the washing machine. The start is then chosen so that both runs together are cheapest. You start the second appliance yourself as usual."
           },
           "sections": {
             "sensors": {
@@ -812,12 +814,14 @@
           "data": {
             "name": "Name",
             "run_energy": "Energy per run",
-            "run_minutes": "Duration per run"
+            "run_minutes": "Duration per run",
+            "follow_up": "Runs next"
           },
           "data_description": {
             "name": "Name of the appliance in the integration. Example: Washing machine.",
             "run_energy": "Used until the first run has been measured – permanently without an energy sensor. Examples: dishwasher Eco 0.9 kWh, washing machine 40 °C 0.8 kWh, heat pump dryer 1.5 kWh.",
-            "run_minutes": "Used until the first run has been measured and while the appliance reports no remaining time. Example: 180 min."
+            "run_minutes": "Used until the first run has been measured and while the appliance reports no remaining time. Example: 180 min.",
+            "follow_up": "Optional: the appliance that usually runs right after this one, e.g. the dryer after the washing machine. The start is then chosen so that both runs together are cheapest. You start the second appliance yourself as usual."
           },
           "sections": {
             "sensors": {

@@ -526,6 +526,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         inputs = self._plan_inputs.at(now) if self._plan_inputs is not None else None
         appliance = request.appliance
         choice = None
+        follow_up = self.appliances.follow_up(appliance) if appliance else None
+        estimate = follow_up.estimate() if follow_up else None
         if inputs is not None and inputs.slots:
             others = self.appliances.runs(now, exclude=appliance.id if appliance else None)
             choice = await self.hass.async_add_executor_job(
@@ -540,6 +542,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                     request.latest_start or now + DEFAULT_START_WINDOW,
                     fill_by=inputs.fill_by,
                     tail=inputs.tail,
+                    follow_up=(timedelta(minutes=estimate.minutes), estimate.energy_kwh)
+                    if estimate
+                    else None,
                 )
             )
         if choice is None:

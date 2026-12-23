@@ -19,6 +19,10 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
 )
 
@@ -26,6 +30,7 @@ from .appliance_profiles import PROFILES
 from .const import (
     CONF_APPLIANCE_DEVICE,
     CONF_APPLIANCE_ENERGY,
+    CONF_APPLIANCE_FOLLOW_UP,
     CONF_APPLIANCE_KWH,
     CONF_APPLIANCE_MINUTES,
     CONF_APPLIANCE_PROGRAM,
@@ -65,8 +70,12 @@ def device_schema() -> vol.Schema:
     return vol.Schema({vol.Required(CONF_APPLIANCE_DEVICE): DeviceSelector()})
 
 
-def details_schema(*, show_sensors: bool = False) -> vol.Schema:
+def details_schema(
+    *, show_sensors: bool = False, others: Mapping[str, str] | None = None
+) -> vol.Schema:
     """Second step: name, values for the first run and the recognized entities.
+
+    ``others``: names of the other appliances by id; one of them may run next.
 
     The section has no default - the frontend would use it as initial data and
     ignore the suggested values inside.
@@ -87,6 +96,15 @@ def details_schema(*, show_sensors: bool = False) -> vol.Schema:
             ),
         }
     )
+    follow_up = SelectSelector(
+        SelectSelectorConfig(
+            options=[SelectOptionDict(value=k, label=v) for k, v in (others or {}).items()],
+            mode=SelectSelectorMode.DROPDOWN,
+        )
+    )
+    optional: dict[vol.Marker, SelectSelector] = (
+        {vol.Optional(CONF_APPLIANCE_FOLLOW_UP): follow_up} if others else {}
+    )
     return vol.Schema(
         {
             vol.Required(CONF_NAME): TextSelector(),
@@ -96,6 +114,7 @@ def details_schema(*, show_sensors: bool = False) -> vol.Schema:
             vol.Required(CONF_APPLIANCE_MINUTES, default=DEFAULT_APPLIANCE_MINUTES): _number(
                 5, 720, 5, UnitOfTime.MINUTES
             ),
+            **optional,
             vol.Optional(SENSORS_SECTION): section(sensors, {"collapsed": not show_sensors}),
         }
     )
@@ -199,9 +218,20 @@ class ApplianceFlow(ConfigSubentryFlow):
                 )
         return self._details_form("reconfigure", errors)
 
+    def _others(self) -> dict[str, str]:
+        """Names of the other appliances of this entry."""
+        own = self._data.get(CONF_APPLIANCE_DEVICE)
+        return {
+            subentry.subentry_id: subentry.title
+            for subentry in self._get_entry().subentries.values()
+            if subentry.subentry_type == SUBENTRY_APPLIANCE
+            and subentry.data.get(CONF_APPLIANCE_DEVICE) != own
+        }
+
     def _take(self, user_input: dict[str, Any]) -> dict[str, str]:
         """Merge the form into the data; a section that was not sent keeps its values."""
         values = dict(user_input)
+        self._data.pop(CONF_APPLIANCE_FOLLOW_UP, None)  # an emptied field is not sent
         sensors = values.pop(SENSORS_SECTION, None)
         if sensors is not None:
             for key in SENSOR_KEYS:
@@ -214,7 +244,10 @@ class ApplianceFlow(ConfigSubentryFlow):
         # Open when something is left to choose, e.g. the smart plug of an appliance
         # that does not report its energy itself.
         complete = {CONF_APPLIANCE_STATUS, CONF_APPLIANCE_ENERGY} <= self._data.keys()
-        schema = details_schema(show_sensors=bool(errors) or not complete)
+        others = self._others()
+        if self._data.get(CONF_APPLIANCE_FOLLOW_UP) not in others:
+            self._data.pop(CONF_APPLIANCE_FOLLOW_UP, None)  # has been removed
+        schema = details_schema(show_sensors=bool(errors) or not complete, others=others)
         suggested = {
             CONF_APPLIANCE_KWH: DEFAULT_APPLIANCE_KWH,
             CONF_APPLIANCE_MINUTES: DEFAULT_APPLIANCE_MINUTES,

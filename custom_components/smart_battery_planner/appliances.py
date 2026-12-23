@@ -36,6 +36,7 @@ from homeassistant.util import dt as dt_util
 from .appliance_profiles import OFFLINE_STATES, PROFILES, RUNNING_STATES, ApplianceProfile
 from .const import (
     CONF_APPLIANCE_ENERGY,
+    CONF_APPLIANCE_FOLLOW_UP,
     CONF_APPLIANCE_KWH,
     CONF_APPLIANCE_MINUTES,
     CONF_APPLIANCE_PROGRAM,
@@ -57,6 +58,7 @@ MIN_RUN_KWH = 0.02
 MAX_RUN_KWH = 15.0
 MIN_REST = timedelta(minutes=5)  # a run that takes longer than expected goes on this long
 START_GRACE = timedelta(minutes=30)  # a planned run that did not start by then is dropped
+FOLLOW_UP_GRACE = timedelta(hours=2)  # so long the next appliance is expected to start
 DELAY_JITTER = timedelta(minutes=3)  # the reported start wanders by a minute or so
 LOG_KEPT = 60  # finished runs shown in the history table
 ENERGY_FACTORS = {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0}
@@ -484,6 +486,16 @@ class Appliance:
         shown = {"name": self.name, "program_entity": self.config.get(CONF_APPLIANCE_PROGRAM)}
         return [shown | row for row in rows]
 
+    def finished(self) -> datetime | None:
+        """End of the last run."""
+        return _parse(self.log[-1].get("end")) if self.log else None
+
+    def started_since(self, when: datetime) -> bool:
+        """A run began after this time."""
+        last = _parse(self.log[-1].get("start")) if self.log else None
+        begun = self.current.start if self.current is not None else last
+        return begun is not None and begun >= when
+
     # --- storage ------------------------------------------------------------------
 
     def as_dict(self) -> dict[str, Any]:
@@ -519,6 +531,15 @@ class Appliance:
         start, end = _parse(planned.get("start")), _parse(planned.get("end"))
         if start and end:
             self.planned = ApplianceRun(start, end, float(planned.get("kwh", 0)))
+
+
+@dataclass(slots=True, frozen=True)
+class ExpectedRun:
+    """A run that usually follows another one, e.g. the dryer after the washing machine."""
+
+    appliance: Appliance
+    after: Appliance
+    run: ApplianceRun
 
 
 class ApplianceManager:
@@ -568,6 +589,77 @@ class ApplianceManager:
         return changed
 
     def runs(self, now: datetime, exclude: str | None = None) -> list[ApplianceRun]:
-        """Current and planned runs for the battery plan."""
-        runs = (a.run(now) for key, a in self.appliances.items() if key != exclude)
+        """Current, planned and expected runs for the battery plan.
+
+        ``exclude``: without this appliance and what is expected to run after it.
+        """
+        runs = [a.run(now) for key, a in self.appliances.items() if key != exclude]
+        runs += [e.run for e in self.expected(now) if e.after.id != exclude]
         return [run for run in runs if run is not None]
+
+    def follow_up(self, appliance: Appliance) -> Appliance | None:
+        """The appliance that usually runs right after this one."""
+        other = self.appliances.get(str(appliance.config.get(CONF_APPLIANCE_FOLLOW_UP)))
+        return None if other is appliance else other
+
+    def expected(self, now: datetime) -> list[ExpectedRun]:
+        """Runs that usually follow a current, planned or just finished one."""
+        found: dict[str, ExpectedRun] = {}
+        for first in self.appliances.values():
+            if (second := self.follow_up(first)) is None:
+                continue
+            start = _follow_up_start(first, second, now)
+            if start is None or (second.id in found and found[second.id].run.start <= start):
+                continue
+            estimate = second.estimate()
+            end = start + timedelta(minutes=estimate.minutes)
+            run = ApplianceRun(start, end, estimate.energy_kwh)
+            found[second.id] = ExpectedRun(second, first, run)
+        return list(found.values())
+
+    def timeline(self, now: datetime) -> list[dict[str, Any]]:
+        """Rows of all appliances for the history table."""
+        rows = [row for appliance in self.appliances.values() for row in appliance.timeline(now)]
+        return rows + [
+            {
+                "name": e.appliance.name,
+                "program_entity": e.appliance.config.get(CONF_APPLIANCE_PROGRAM),
+                "start": e.run.start.isoformat(),
+                "end": e.run.end.isoformat(),
+                "program": e.appliance.program,
+                "energy_kwh": round(e.run.energy_kwh, 3),
+                "state": "expected",
+                "after": e.after.name,
+            }
+            for e in self.expected(now)
+        ]
+
+    def overview(self, now: datetime) -> list[dict[str, Any]]:
+        """What the panel shows of each appliance."""
+        expected = {
+            e.appliance.id: {
+                "start": e.run.start.isoformat(),
+                "end": e.run.end.isoformat(),
+                "after": e.after.name,
+            }
+            for e in self.expected(now)
+        }
+        return [
+            appliance.overview(now) | {"expected": expected.get(key)}
+            for key, appliance in self.appliances.items()
+        ]
+
+
+def _follow_up_start(first: Appliance, second: Appliance, now: datetime) -> datetime | None:
+    """When the second appliance is expected to start; None: nothing to expect."""
+    own = second.run(now)
+    if (run := first.run(now)) is not None:
+        if own is not None and second.current is None and own.start >= run.start:
+            return None  # it has a start of its own
+        return max(run.end, own.end) if own is not None else run.end
+    done = first.finished()
+    if done is None or now > done + FOLLOW_UP_GRACE or second.started_since(done):
+        return None
+    if own is None:
+        return now
+    return own.end if second.current is not None else None  # still busy with the load before

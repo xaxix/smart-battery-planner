@@ -82,3 +82,27 @@ def test_no_start_without_enough_prices() -> None:
     assert best_start(slots, EMPTY, 0.0, T0, 4 * HOUR, 1.0, T0 + HOUR) is None
     assert best_start([], EMPTY, 0.0, T0, HOUR, 1.0, T0) is None
     assert best_start(slots, EMPTY, 0.0, T0, timedelta(0), 1.0, T0) is None
+
+
+def test_follow_up_is_planned_together() -> None:
+    """Alone the washer takes the cheap hours; together they are worth more to the dryer."""
+    prices = [0.20, 0.40, 0.40, 0.40, 0.30, 0.15, 0.15, 0.40]
+    slots = _slots(prices)
+    deadline = T0 + 20 * HOUR
+    dryer = (2 * HOUR, 2.0)
+    alone = best_start(slots, EMPTY, 0.0, T0, HOUR, 0.5, deadline)
+    assert alone.start == T0 + 5 * HOUR and alone.follow_up is None
+    both = best_start(slots, EMPTY, 0.0, T0, HOUR, 0.5, deadline, follow_up=dryer)
+    assert both.start == T0 + 4 * HOUR
+    assert both.follow_up == ApplianceRun(T0 + 5 * HOUR, T0 + 7 * HOUR, 2.0)
+    assert both.cost == pytest.approx(0.5 * 0.30 + 2.0 * 0.15)
+    assert both.cost_now == pytest.approx(0.5 * 0.20 + 2.0 * 0.40)
+    # The deadline is about the first appliance only.
+    limited = best_start(slots, EMPTY, 0.0, T0, HOUR, 0.5, T0 + 4 * HOUR, follow_up=dryer)
+    assert limited.start == T0 + 4 * HOUR
+
+
+def test_follow_up_beyond_the_known_prices() -> None:
+    slots = _slots([0.40, 0.20, 0.40])
+    choice = best_start(slots, EMPTY, 0.0, T0, HOUR, 0.5, T0 + 9 * HOUR, follow_up=(4 * HOUR, 2.0))
+    assert choice.start == T0 + HOUR and choice.follow_up is None

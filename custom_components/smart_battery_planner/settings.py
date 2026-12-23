@@ -475,13 +475,9 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
     slots = coordinator.data.plan.slots if coordinator.data else []
     rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
     planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
-    appliances = [
-        row
-        for appliance in coordinator.appliances.appliances.values()
-        for row in appliance.timeline(dt_util.utcnow())
-    ]
+    appliances = coordinator.appliances.timeline(dt_util.utcnow())
     for row in appliances:
-        if row["state"] in ("planned", "latest"):  # past prices come from the history
+        if row["state"] in ("planned", "latest", "expected"):  # past prices come from the history
             start, end = (datetime.fromisoformat(row[key]) for key in ("start", "end"))
             row["price"] = mean_price(slots, start, end)
     connection.send_result(
@@ -501,15 +497,14 @@ def ws_appliances(hass: HomeAssistant, connection: ActiveConnection, msg: dict[s
         connection.send_error(msg["id"], "not_found", "Entry not loaded")
         return
     registry = er.async_get(hass)
-    now = dt_util.utcnow()
     rows = [
-        appliance.overview(now)
+        row
         | {
             "planned_start_entity": registry.async_get_entity_id(
-                "sensor", DOMAIN, f"{appliance.id}_planned_start"
+                "sensor", DOMAIN, f"{row['id']}_planned_start"
             )
         }
-        for appliance in coordinator.appliances.appliances.values()
+        for row in coordinator.appliances.overview(dt_util.utcnow())
     ]
     connection.send_result(msg["id"], {"appliances": rows})
 

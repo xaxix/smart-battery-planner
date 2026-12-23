@@ -57,7 +57,7 @@ const TEXT = {
     planned: "geplant",
     noHistory: "Für diesen Zeitraum gibt es keine Einträge.",
     historyHint: "Vergangenheit aus dem Verlauf von Home Assistant (so weit gespeichert, Standard: 10 Tage). Geplante Zeilen (mit Uhr-Symbol) zeigen den aktuellen Plan – er wird alle 15 Minuten neu berechnet; ihre Ersparnis ist eine Schätzung. Der Verbrauch der Haushaltsgeräte ist im Plan der Batterie enthalten.",
-    runs: { planned: "eingeplant, rund {energy}", latest: "spätester Start laut Gerät, rund {energy}", running: "läuft, bisher {energy}", done: "fertig, {energy}", noEnergy: { running: "läuft", done: "fertig" } },
+    runs: { planned: "eingeplant, rund {energy}", latest: "spätester Start laut Gerät, rund {energy}", expected: "voraussichtlich nach {after}, rund {energy}", running: "läuft, bisher {energy}", done: "fertig, {energy}", noEnergy: { running: "läuft", done: "fertig" } },
     reasons: {
       charge_for: "Günstig laden für die teuren Stunden ab {at} (bis {price})",
       charge_threshold: "Preis unter „Immer laden unter“ ({limit})",
@@ -89,6 +89,8 @@ const TEXT = {
       planned: "Geplanter Start",
       notPlanned: "nichts geplant",
       latest: "spätestens {start}",
+      expected: "voraussichtlich {start}",
+      after: "nach {name}",
       until: "fertig gegen {end}",
       running: "Läuft seit",
       soFar: "bisher {energy}",
@@ -284,7 +286,7 @@ const TEXT = {
     planned: "planned",
     noHistory: "No entries for this period.",
     historyHint: "Past rows come from the Home Assistant history (as far as it is stored, default: 10 days). Planned rows (clock symbol) show the current plan – it is recalculated every 15 minutes; their savings are an estimate. The energy of the appliances is part of the battery plan.",
-    runs: { planned: "scheduled, about {energy}", latest: "latest start according to the appliance, about {energy}", running: "running, {energy} so far", done: "finished, {energy}", noEnergy: { running: "running", done: "finished" } },
+    runs: { planned: "scheduled, about {energy}", latest: "latest start according to the appliance, about {energy}", expected: "expected after {after}, about {energy}", running: "running, {energy} so far", done: "finished, {energy}", noEnergy: { running: "running", done: "finished" } },
     reasons: {
       charge_for: "Charge cheaply for the expensive hours from {at} (up to {price})",
       charge_threshold: "Price below “Always charge below” ({limit})",
@@ -316,6 +318,8 @@ const TEXT = {
       planned: "Planned start",
       notPlanned: "nothing planned",
       latest: "{start} at the latest",
+      expected: "about {start}",
+      after: "after {name}",
       until: "done around {end}",
       running: "Running since",
       soFar: "{energy} so far",
@@ -554,7 +558,7 @@ const applianceRows = function applianceRows(runs, start, end, prices) {
     .filter((r) => r.start < end && r.end > start)
     .map((r) => ({
       code: "a", start: r.start, end: r.end, duration: r.end - r.start, socStart: null, socEnd: null,
-      grid: 0, pv: 0, out: 0, savings: 0, run: r, planned: r.state === "planned" || r.state === "latest",
+      grid: 0, pv: 0, out: 0, savings: 0, run: r, planned: ["planned", "latest", "expected"].includes(r.state),
       price: r.state === "done" ? average(prices, r.start, r.end) : r.price ?? null,
     }));
 };
@@ -1067,6 +1071,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (current) {
       const energy = current.energy_kwh === null ? "" : `${fill(t.soFar, { energy: `${current.energy_kwh.toFixed(2)} kWh` })} · `;
       facts.push(fact(t.running, this._applianceTime(current.start), energy + fill(t.until, { end: this._applianceTime(current.end) })));
+    } else if (a.expected && !planned) {
+      const start = this._applianceTime(a.expected.start);
+      facts.push(fact(t.planned, fill(t.expected, { start }), fill(t.after, { name: a.expected.after })));
     } else {
       facts.push(fact(t.planned, planned ? this._plannedStart(planned) : t.notPlanned, planned ? fill(t.until, { end: this._applianceTime(planned.end) }) : ""));
     }
@@ -1452,7 +1459,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _runText(run) {
     const t = this._t.runs;
     const measured = run.energy_kwh !== null && run.energy_kwh !== undefined;
-    const text = measured ? fill(t[run.state], { energy: `${Number(run.energy_kwh).toFixed(2)} kWh` }) : t.noEnergy[run.state];
+    const text = measured ? fill(t[run.state], { energy: `${Number(run.energy_kwh).toFixed(2)} kWh`, after: run.after }) : t.noEnergy[run.state];
     return `${run.name}: ${run.program ? `${this._programName(run, run.program)} · ` : ""}${text}`;
   }
 
