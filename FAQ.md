@@ -552,7 +552,9 @@ wenn eine [Wallbox](#lohnt-es-sich-wärmepumpe-oder-wallbox-einzutragen) eingetr
 ### Wie wird die Ersparnis berechnet?
 
 Jede geladene kWh merkt sich, was sie gekostet hat: Netzstrom den Preis beim Laden, PV-Strom die
-Einspeisevergütung (Standard 0 ct). Gibt die Batterie Energie ab, muss das Haus diese nicht zum
+Einspeisevergütung (Standard 0 ct). Als PV-Strom zählt nur der Überschuss, den du sonst eingespeist
+hättest: Bezieht das Haus beim Laden Strom aus dem Netz, kostet dieser Teil den aktuellen Strompreis. Mit einem
+Energiezähler für das Netzladen zählt stattdessen dessen Wert. Gibt die Batterie Energie ab, muss das Haus diese nicht zum
 aktuellen Preis kaufen. Die Ersparnis ist der Unterschied – inklusive der Speicherverluste. Sie wird
 getrennt nach *günstigem Laden* und *PV* ausgewiesen.
 

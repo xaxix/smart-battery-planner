@@ -1,5 +1,6 @@
 """Battery power of hybrid systems: signed, counted as output or charging."""
 
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -8,6 +9,9 @@ from custom_components.smart_battery_planner.balance import Sources, make_step, 
 from custom_components.smart_battery_planner.coordinator import SmartBatteryCoordinator as C
 from custom_components.smart_battery_planner.sources import load_signs
 from homeassistant.core import HomeAssistant
+
+from .test_cov_coordinator import _setup
+from .test_init import _flat_tibber
 
 HYBRID = {
     "grid_power_entity": "sensor.grid",
@@ -75,3 +79,40 @@ def test_balance_counts_the_battery_power() -> None:
     assert missing is not None and missing.net is None
     plain = Sources([("sensor.grid", 1.0)], [], [], [], "sensor.price", None)
     assert not plain.comparable
+
+
+@pytest.mark.parametrize(("grid_counter", "grid_kwh"), [(False, 1.5), (True, 0.0)])
+async def test_savings_follow_the_measured_import(
+    hass: HomeAssistant, freezer, grid_counter: bool, grid_kwh: float
+) -> None:
+    """Hybrid charging outside the plan: only the surplus is PV energy."""
+    freezer.move_to("2026-12-07T01:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+
+    async def put(entity: str, value: float, unit: str = "W") -> None:
+        hass.states.async_set(entity, str(value), {"unit_of_measurement": unit})
+        await hass.async_block_till_done()
+
+    options = {
+        **HYBRID,
+        "charge_energy_entity": ["sensor.charged"],
+        "discharge_energy_entity": ["sensor.discharged"],
+    }
+    if grid_counter:
+        options["grid_charge_energy_entity"] = "sensor.grid_charged"
+        await put("sensor.grid_charged", 5, "kWh")
+    await put("sensor.battery_soc", 30, "%")
+    await put("sensor.charged", 100, "kWh")
+    await put("sensor.discharged", 90, "kWh")
+    await put("sensor.grid", 1500)
+    await put("sensor.battery", -2000)
+    entry = await _setup(hass, options)
+    coordinator = entry.runtime_data
+    await coordinator.async_refresh()
+    freezer.tick(timedelta(minutes=60))
+    await put("sensor.battery", -2001)
+    await put("sensor.charged", 102, "kWh")
+    await coordinator.async_refresh()
+    tracker = coordinator.tracker
+    assert tracker.charged_grid_kwh == pytest.approx(grid_kwh, abs=0.01)
+    assert tracker.charged_pv_kwh == pytest.approx(2 - grid_kwh, abs=0.01)
