@@ -381,6 +381,39 @@ async def test_energy_counters_units_and_counter_change(hass: HomeAssistant, fre
     assert coordinator.tracker.last_charged == pytest.approx(1.6)
 
 
+@pytest.mark.parametrize("grid_counter", [True, False])
+async def test_charging_counts_while_the_battery_is_offline(
+    hass: HomeAssistant, freezer, grid_counter: bool
+) -> None:
+    """The smart plug goes on counting, with or without its own energy counter."""
+    freezer.move_to("2026-11-20T20:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    kwh, watt = {"unit_of_measurement": "kWh"}, {"unit_of_measurement": "W"}
+    hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.charged", "100", kwh)
+    hass.states.async_set("sensor.discharged", "80", kwh)
+    hass.states.async_set("sensor.plug_energy", "10", kwh)
+    hass.states.async_set("sensor.plug_power", "0", watt)
+    hass.states.async_set("sensor.house", "2000", watt)
+    options = {
+        "charge_energy_entity": "sensor.charged",
+        "discharge_energy_entity": "sensor.discharged",
+        "battery_ac_charge_power_entity": "sensor.plug_power",
+        "grid_power_entity": "sensor.house",
+    }
+    if grid_counter:
+        options["grid_charge_energy_entity"] = "sensor.plug_energy"
+    coordinator = (await _setup(hass, options)).runtime_data
+    hass.states.async_set("sensor.charged", "unavailable")
+    hass.states.async_set("sensor.discharged", "unavailable")
+    hass.states.async_set("sensor.plug_power", "1200", watt)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=15))
+    hass.states.async_set("sensor.plug_energy", "10.3", kwh)
+    await coordinator.async_refresh()
+    assert coordinator.tracker.charged_grid_kwh == pytest.approx(0.3)
+
+
 # --- strategy rules and modes --------------------------------------------------------
 
 

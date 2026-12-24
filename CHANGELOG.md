@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.6.3] – 2026-12-24
+
+### Behoben
+- **Ersparnis zählt weiter, wenn die Batterie offline ist:** Meldete die Batterie keine Energiewerte, zum Beispiel weil
+  ihre Cloud ausgefallen war, blieben „Aus Netz geladen“, „Entladen“ und die Ersparnis stehen. Misst eine Steckdose
+  oder ein eigener Zähler das Laden, rechnet der Planer jetzt damit weiter, beim Entladen mit dem Ladestand. Ist die
+  Batterie wieder erreichbar, gleicht er beides ab und zählt nichts doppelt.
+
 ## [1.6.2] – 2026-12-24
 
 ### Behoben

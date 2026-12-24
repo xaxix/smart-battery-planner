@@ -87,6 +87,12 @@ class ChargeOrigin:
             self.charged_kwh += last[1] / 1000 * hours
             self.import_kwh += last[2] / 1000 * hours
 
+    def drain(self) -> tuple[float, float]:
+        """Measured energy (from grid, from PV) while the battery's counter is missing."""
+        charged, imported = self.charged_kwh, self.import_kwh
+        self.charged_kwh = self.import_kwh = 0.0
+        return imported, charged - imported
+
     def take(self, counted_kwh: float) -> float | None:
         """Imported share (0..1) of what the battery's counter added; then start over.
 

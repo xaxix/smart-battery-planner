@@ -1206,6 +1206,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
         self._measure_standby(data, params, dt_util.utcnow())
         charged = self._sum_states(self.options.get(CONF_CHARGE_ENERGY))
+        counters_set = bool(
+            self.options.get(CONF_CHARGE_ENERGY) and self.options.get(CONF_DISCHARGE_ENERGY)
+        )
+        measured = None
+        if counters_set and charged is None and self._charge_origin is not None:
+            measured = self._charge_origin.drain()
         if charged is not None and charged != self._counter_value:
             # Time and SoC of the last change of the battery's own counter (diagnosis,
             # efficiency). The first value after a start is no change: cloud devices
@@ -1229,6 +1235,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             and dt_util.utcnow() - self.counter_seen[0] <= COUNTER_FRESH,
             ac_efficiency=self._ac_meter is not None,
             import_share=self._import_share(charged),
+            bridge=counters_set,
+            measured_charge=measured,
         )
         self._schedule_save()
 
