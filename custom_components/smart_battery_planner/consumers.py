@@ -56,7 +56,6 @@ DEFAULT_CHARGE_KW = 11.0  # until the charging power was seen
 UNKNOWN_REST = timedelta(hours=1)  # the car goes on charging this long if nothing is known
 MAX_CHARGING = timedelta(hours=24)
 SURPLUS_SHARE = 0.7  # PV covers this much of the charging power: charging follows the sun
-POWER_SMOOTHING = 0.1
 HISTORY_DAYS = 365  # days the heat curve is learned from
 TEMPERATURE_SAMPLES = 144  # half a day of readings (every 5 minutes) make a daily mean
 WEATHER_INTERVAL = timedelta(hours=1)
@@ -311,7 +310,7 @@ class Wallbox(Consumer):
     def __init__(self, hass: HomeAssistant, subentry: ConfigSubentry) -> None:
         """Initialize."""
         super().__init__(hass, subentry)
-        self.charge_kw: float | None = None  # typical charging power
+        self.charge_kw: float | None = None  # highest charging power seen: plans use it
         self.since: datetime | None = None
         self.upcoming: list[ApplianceRun] = []
 
@@ -336,8 +335,7 @@ class Wallbox(Consumer):
             return
         self.since = self.since or now
         power = (self.power_w or 0.0) / 1000
-        old = self.charge_kw
-        self.charge_kw = power if old is None else old + POWER_SMOOTHING * (power - old)
+        self.charge_kw = max(power, self.charge_kw or 0.0)
 
     def _time(self, key: str) -> datetime | None:
         state = self.state(key)
@@ -345,8 +343,18 @@ class Wallbox(Consumer):
         return dt_util.as_utc(when) if when else None
 
     def _rest(self) -> float | None:
-        """Energy the car still takes; 0 means that it is not known."""
+        """Energy up to the charging limit, which may be far above the goal of a plan.
+
+        0 means that it is not known.
+        """
         return self.number(CONF_CONSUMER_REMAINING, ENERGY_FACTORS) or None
+
+    def _window(self, now: datetime) -> tuple[datetime, datetime] | None:
+        """The charging plan; evcc derives it from goal, battery size and power."""
+        start, end = self._time(CONF_CONSUMER_PLAN_START), self._time(CONF_CONSUMER_PLAN_END)
+        if start is None or end is None or end <= now or end <= start:
+            return None
+        return start, end
 
     def runs(self, now: datetime, prices: PriceSeries, pv_w: float) -> list[ApplianceRun]:
         """Current and planned charging."""
@@ -360,22 +368,26 @@ class Wallbox(Consumer):
         rest = self._rest()
         duration = UNKNOWN_REST
         # Charging that follows the sun ends with it, however much would still fit.
-        if rest is not None and pv_w < power_w * SURPLUS_SHARE:
-            duration = min(MAX_CHARGING, timedelta(hours=rest / (power_w / 1000)))
+        if pv_w < power_w * SURPLUS_SHARE:
+            limits = [timedelta(hours=rest / (power_w / 1000))] if rest is not None else []
+            if (window := self._window(now)) and window[0] <= now:
+                limits.append(window[1] - now)
+            duration = min(MAX_CHARGING, *limits) if limits else UNKNOWN_REST
         hours = duration.total_seconds() / 3600
         energy = min(power_w / 1000 * hours, rest or float("inf"))
         return [ApplianceRun(now, now + duration, energy)] if hours > 0 else []
 
     def _planned(self, now: datetime, prices: PriceSeries) -> list[ApplianceRun]:
         """The window of the charging plan; pauses are guessed from the prices."""
-        start, end = self._time(CONF_CONSUMER_PLAN_START), self._time(CONF_CONSUMER_PLAN_END)
-        if start is None or end is None or end <= now or end <= start:
+        if (window := self._window(now)) is None:
             return []
-        start = max(start, now)
+        start, end = max(window[0], now), window[1]
         hours = (end - start).total_seconds() / 3600
         rest = self._rest()
-        power = self.charge_kw or (DEFAULT_CHARGE_KW if rest is None else rest / hours)
-        energy = power * hours if rest is None else rest
+        power = self.charge_kw or DEFAULT_CHARGE_KW
+        if self.charge_kw is None and rest is not None:
+            power = min(power, rest / hours)
+        energy = min(power * hours, rest or float("inf"))
         return spread_cheapest(prices, start, end, energy, power)
 
     def timeline(self) -> list[dict[str, Any]]:
@@ -406,13 +418,13 @@ class Wallbox(Consumer):
 
     def as_dict(self) -> dict[str, Any]:
         """Serialize."""
-        return super().as_dict() | {"charge_kw": self.charge_kw}
+        return super().as_dict() | {"max_charge_kw": self.charge_kw}
 
     def restore(self, data: Any) -> None:
         """Load the stored state."""
         super().restore(data)
         if isinstance(data, dict) and data.get("sensor") == self.config.get(CONF_CONSUMER_POWER):
-            value = data.get("charge_kw")
+            value = data.get("max_charge_kw")
             self.charge_kw = float(value) if isinstance(value, (int, float)) else None
 
 

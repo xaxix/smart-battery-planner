@@ -143,6 +143,10 @@ planner the home battery.**
 4. Switch off the control of the home battery in evcc (discharge lock, grid charging, optimizer). Otherwise both work
    against each other. The diagnosis tells you if it is still on.
 
-When you create a charging plan in evcc, the battery planner takes the charging into account. If you have already added
+When you create a charging plan in evcc, the battery planner takes the charging into account. You enter the target state
+of charge and the size of the car battery in evcc only: they are already part of the start and end of the plan. The
+energy follows from them with the highest charging power measured.
+
+If you have already added
 the wallbox, add the two entities with *Change large consumer* under *Planned start of charging* and *Planned end of
 charging*.

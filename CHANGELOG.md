@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [1.6.4] – 2026-12-24
+
+### Behoben
+- **Geplantes Laden des Autos nicht mehr viel zu hoch:** Bei einem kurzen Ladeplan aus evcc zählte die ganze Energie
+  bis zum Ladelimit, zum Beispiel 60 kWh für 8 Minuten. Jetzt zählt nur noch, was in die geplante Ladezeit passt, bei
+  11 kW also rund 1,5 kWh. Das gilt auch, wenn das Laden schon läuft. Die Ladeleistung der Wallbox lernt der Planer
+  dafür neu: Bis zum nächsten Laden rechnet er mit höchstens 11 kW.
+
 ## [1.6.3] – 2026-12-24
 
 ### Behoben

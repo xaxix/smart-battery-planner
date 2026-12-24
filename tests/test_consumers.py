@@ -292,6 +292,35 @@ async def test_charging_runs(hass: HomeAssistant) -> None:
     assert other.charge_kw is None
 
 
+async def test_charging_plan_limits_the_energy(hass: HomeAssistant) -> None:
+    """The remaining energy goes up to the charging limit, the plan often ends earlier."""
+    box = Wallbox(hass, _sub(CAR, "Car"))
+    prices = [(s.start, s.end, s.price) for s in _slots([0.3] * 12)]
+    _w(hass, "sensor.car_rest", 60, "kWh")
+    hass.states.async_set("sensor.plan_start", (NOW + timedelta(hours=2)).isoformat())
+    end = NOW + timedelta(hours=2, minutes=6)
+    hass.states.async_set("sensor.plan_end", end.isoformat())
+    (run,) = box.runs(NOW, prices, 0)
+    assert run.energy_kwh == pytest.approx(1.1) and run.end == end
+    # Slow charging from surplus does not lower the power that plans use.
+    for power in (7.4, 1.4):
+        _w(hass, "sensor.car_power", power, "kW")
+        box.observe(NOW)
+    assert box.charge_kw == 7.4
+    _w(hass, "sensor.car_power", 0)
+    assert box.runs(NOW, prices, 0)[0].energy_kwh == pytest.approx(0.74)
+    # The car charges: before the plan up to the limit, during the plan until its end.
+    _w(hass, "sensor.car_power", 10, "kW")
+    assert box.runs(NOW, prices, 0)[0].energy_kwh == pytest.approx(60)
+    later = NOW + timedelta(hours=2, minutes=3)
+    assert box.runs(later, prices, 0) == [ApplianceRun(later, end, pytest.approx(0.5))]
+    _w(hass, "sensor.car_rest", 0, "kWh")
+    assert box.runs(later, prices, 0) == [ApplianceRun(later, end, pytest.approx(0.5))]
+    # A small rest still counts.
+    _w(hass, "sensor.car_rest", 0.3, "kWh")
+    assert box.runs(later, prices, 0)[0].energy_kwh == pytest.approx(0.3)
+
+
 async def test_battery_is_kept_from_the_car(hass: HomeAssistant) -> None:
     entry = await _setup(hass, CAR)
     coordinator = entry.runtime_data
