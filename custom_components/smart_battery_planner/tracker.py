@@ -159,6 +159,10 @@ class SavingsTracker:
     # discharge counter stood still; settled when that counter catches up.
     out_ahead_kwh: float = 0.0
     last_soc_value: float | None = None
+    # The battery's counter was unavailable and what was booked meanwhile (above) is
+    # not settled yet.
+    bridged_charge: bool = False
+    bridged_discharge: bool = False
     # 1: efficiency anchors are only taken with fresh counters (older ones are dropped)
     anchors_version: int = 0
     initialized: bool = False
@@ -198,6 +202,8 @@ class SavingsTracker:
         counters_fresh: bool = True,
         ac_efficiency: bool = False,
         import_share: float | None = None,
+        bridge: bool = False,
+        measured_charge: tuple[float, float] | None = None,
     ) -> None:
         """Process new counter readings (kWh totals).
 
@@ -207,6 +213,9 @@ class SavingsTracker:
         instead of the battery counters.
         ``import_share``: measured share (0..1) of the charged energy that the grid
         supplied; used without a counter for grid charging.
+        ``bridge``: the battery has counters. While they are unavailable (cloud
+        offline), go on with the grid charge counter or ``measured_charge`` (kWh from
+        grid and PV since the last update) and the state of charge.
         """
         self._roll_day(today)
         self._measure_efficiency(
@@ -217,6 +226,9 @@ class SavingsTracker:
             ac=ac_efficiency,
             fresh=counters_fresh,
         )
+        if bridge and self.initialized and None in (charged_total, discharged_total):
+            counters_fresh = False
+            charged_total, discharged_total = self._bridge(charged_total, discharged_total)
         if charged_total is None or discharged_total is None:
             return
         if not self.initialized:
@@ -224,20 +236,18 @@ class SavingsTracker:
             self._seed_pool(soc, price, capacity_kwh, min_soc)
             return
 
-        d_charge = self._delta(charged_total, self.last_charged, capacity_kwh)
-        d_discharge = self._delta(discharged_total, self.last_discharged, capacity_kwh)
-        d_grid: float | None = None
-        if grid_charged_total is not None:
-            d_grid = self._delta(grid_charged_total, self.last_grid_charged, capacity_kwh)
-        self.last_charged = charged_total
-        self.last_discharged = discharged_total
-        self.last_grid_charged = grid_charged_total
-
-        grid_part, pv_part = self._split_charge(
-            d_charge, d_grid, grid_charging_active, capacity_kwh, import_share
+        grid_part, pv_part = self._charged_now(
+            charged_total,
+            grid_charged_total,
+            grid_charging_active,
+            capacity_kwh,
+            import_share,
+            measured_charge,
         )
         if grid_part > 0 or pv_part > 0:
             self._charge(grid_part, pv_part, price, feed_in_price)
+        d_discharge = self._counted_discharge(discharged_total, capacity_kwh)
+        self.last_discharged = discharged_total
         d_discharge = self._discharged_now(d_discharge, soc, counters_fresh, capacity_kwh)
         if d_discharge > 0 and price is not None:
             self._discharge(d_discharge, price, max(0.3, min(1.0, efficiency)))
@@ -249,6 +259,65 @@ class SavingsTracker:
             # Battery is empty: whatever is left in the pools is losses.
             self.grid_pool_kwh = self.grid_pool_cost = 0.0
             self.pv_pool_kwh = self.pv_pool_cost = 0.0
+
+    def _bridge(
+        self, charged: float | None, discharged: float | None
+    ) -> tuple[float | None, float | None]:
+        """Let missing counters stand still; what is booked meanwhile is settled later."""
+        self.bridged_charge |= charged is None
+        self.bridged_discharge |= discharged is None
+        return (
+            self.last_charged if charged is None else charged,
+            self.last_discharged if discharged is None else discharged,
+        )
+
+    def _charged_now(
+        self,
+        total: float,
+        grid_total: float | None,
+        grid_active: bool,
+        capacity_kwh: float,
+        import_share: float | None,
+        measured: tuple[float, float] | None,
+    ) -> tuple[float, float]:
+        """Charged energy since the last update as (from grid, from PV)."""
+        d_grid: float | None = None
+        if grid_total is not None:
+            d_grid = self._delta(grid_total, self.last_grid_charged, capacity_kwh)
+        d_charge, settled = self._counted_charge(total, capacity_kwh)
+        self.last_charged = total
+        self.last_grid_charged = grid_total
+        if d_grid is None and measured is not None:
+            self._book_ahead(sum(measured), capacity_kwh)
+            return measured
+        if settled and d_grid is None:
+            d_grid = 0.0  # what was not measured during the outage is PV energy
+        return self._split_charge(d_charge, d_grid, grid_active, capacity_kwh, import_share)
+
+    def _counted_charge(self, total: float, capacity_kwh: float) -> tuple[float, bool]:
+        """New energy on the charge counter; True if an outage was settled with it."""
+        if not self.bridged_charge or total == self.last_charged:
+            return self._delta(total, self.last_charged, capacity_kwh), False
+        # First new value after an outage: the counter reports all of it at once.
+        booked = self.ahead_kwh
+        delta = self._delta(total, self.last_charged, capacity_kwh, booked)
+        self.ahead_kwh, self.bridged_charge = 0.0, False
+        return max(0.0, delta - booked), booked > 0
+
+    def _counted_discharge(self, total: float, capacity_kwh: float) -> float:
+        """New energy on the discharge counter, without what an outage already booked."""
+        if not self.bridged_discharge or total == self.last_discharged:
+            return self._delta(total, self.last_discharged, capacity_kwh)
+        booked = self.out_ahead_kwh
+        delta = self._delta(total, self.last_discharged, capacity_kwh, booked)
+        self.out_ahead_kwh, self.bridged_discharge = 0.0, False
+        return max(0.0, delta - booked)
+
+    def _book_ahead(self, kwh: float, capacity_kwh: float) -> None:
+        """Remember charged energy the battery's counter did not show yet."""
+        self.ahead_kwh += kwh
+        if not self.bridged_charge:  # an outage may last for days
+            self.ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.ahead_kwh)
 
     def _measure_efficiency(
         self,
@@ -285,7 +354,7 @@ class SavingsTracker:
         """Charged energy of this update as (from grid, from PV)."""
         if d_grid is not None and d_grid > 0 and d_charge <= 1e-6:
             # The battery counter lags behind: book the measured grid energy now.
-            self.ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.ahead_kwh + d_grid)
+            self._book_ahead(d_grid, capacity_kwh)
             return d_grid, 0.0
         covered = min(d_charge, self.ahead_kwh)  # already booked from the grid counter
         self.ahead_kwh -= covered
@@ -313,7 +382,9 @@ class SavingsTracker:
                 drop = max(0.0, (ref or soc) - soc) * capacity_kwh
                 self.last_soc_value = soc
         if d_discharge <= 1e-6 and not fresh and drop > 0:
-            self.out_ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.out_ahead_kwh + drop)
+            self.out_ahead_kwh += drop
+            if not self.bridged_discharge:
+                self.out_ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.out_ahead_kwh)
             return drop
         covered = min(d_discharge, self.out_ahead_kwh)  # already booked from the SoC
         self.out_ahead_kwh -= covered
@@ -360,12 +431,12 @@ class SavingsTracker:
         self.initialized = True
 
     @staticmethod
-    def _delta(value: float, last: float | None, capacity_kwh: float) -> float:
+    def _delta(value: float, last: float | None, capacity_kwh: float, booked: float = 0.0) -> float:
         if last is None:
             return 0.0
         delta = value - last
         # Counter reset or implausible jump (sensor glitch): ignore.
-        if delta < 0 or delta > max(5.0, capacity_kwh * 3):
+        if delta < 0 or delta > max(5.0, capacity_kwh * 3) + booked:
             return 0.0
         return delta
 
@@ -440,7 +511,7 @@ class SavingsTracker:
         self.grid_pool_kwh += missing
         self.grid_pool_cost += missing * price
         if not fresh:
-            self.ahead_kwh = min(capacity_kwh * AHEAD_CAP, self.ahead_kwh + missing)
+            self._book_ahead(missing, capacity_kwh)
 
     def add_ac(self, energy_in: float, energy_out: float, pv: float) -> None:
         """Add energy measured on the AC side (kWh)."""

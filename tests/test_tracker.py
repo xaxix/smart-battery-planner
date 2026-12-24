@@ -199,3 +199,85 @@ def test_charge_origin():
     assert (origin.charged_kwh, origin.import_kwh) == pytest.approx((2.0, 0.75))
     assert origin.take(2.0) == pytest.approx(0.375)
     assert origin.take(1.0) is None  # nothing measured since
+
+
+def _outage(t, price, soc, grid_total=None, charged=None, discharged=None, measured=None):
+    """Update of a battery with counters; without values they are unavailable."""
+    t.update(
+        today=DAY,
+        charged_total=charged,
+        discharged_total=discharged,
+        grid_charged_total=grid_total,
+        grid_charging_active=False,
+        price=price,
+        feed_in_price=0.0,
+        efficiency=0.81,
+        soc=soc,
+        capacity_kwh=2.0,
+        min_soc=0.0,
+        bridge=True,
+        measured_charge=measured,
+    )
+
+
+def test_missing_counters_are_bridged_and_settled_once():
+    """Cloud offline for days: grid counter and SoC go on, the return books nothing twice."""
+    t = SavingsTracker()
+    _outage(t, 0.20, 0.0, 50.0, charged=100.0, discharged=80.0)
+    grid = 50.0
+    for _day in range(5):
+        for step in range(1, 11):
+            grid += 0.2
+            _outage(t, 0.20, step / 10, grid)
+        for step in range(9, -1, -1):
+            _outage(t, 0.40, step / 10, grid)
+    assert t.charged_grid_kwh == pytest.approx(10.0)
+    assert t.discharged_kwh == pytest.approx(10.0)
+    assert t.savings_grid > 1.0 and t.savings_today == pytest.approx(t.savings_total)
+    # Restart during the outage; then the cloud repeats the old total first.
+    t = SavingsTracker.from_dict(t.as_dict())
+    saved = t.savings_total
+    _outage(t, 0.40, 0.0, grid, charged=100.0, discharged=80.0)
+    _outage(t, 0.40, 0.0, grid, charged=109.5, discharged=89.5)
+    assert t.charged_grid_kwh == pytest.approx(10.0) and t.charged_pv_kwh == 0
+    assert t.discharged_kwh == pytest.approx(10.0)
+    assert t.savings_total == pytest.approx(saved)
+    # From now on the counters count again, nothing is left over from the outage.
+    assert (t.ahead_kwh, t.out_ahead_kwh) == (0.0, 0.0)
+    assert not t.bridged_charge and not t.bridged_discharge
+    _outage(t, 0.20, 0.5, grid + 1, charged=110.5, discharged=89.5)
+    assert t.charged_grid_kwh == pytest.approx(11.0)
+
+
+def test_pv_charged_during_an_outage_is_added_later():
+    t = SavingsTracker()
+    _outage(t, 0.20, 0.5, 50.0, charged=100.0, discharged=80.0)
+    _outage(t, 0.20, 0.7, 50.4)
+    _outage(t, 0.20, 0.8, 50.4, charged=100.6, discharged=80.0)
+    assert t.charged_grid_kwh == pytest.approx(0.4)
+    assert t.charged_pv_kwh == pytest.approx(0.2)
+
+
+def test_measured_power_replaces_missing_counters():
+    """No grid charge counter: the smart plug's power says what was charged."""
+    origin = ChargeOrigin()
+    start = datetime(2026, 12, 24, 2, tzinfo=UTC)
+    origin.sample(start, 1000.0, 600.0)
+    origin.sample(start + timedelta(minutes=30), 0.0, 0.0)
+    measured = origin.drain()
+    assert measured == pytest.approx((0.3, 0.2)) and origin.drain() == (0.0, 0.0)
+    t = SavingsTracker()
+    _outage(t, 0.20, 0.0, charged=100.0, discharged=80.0)
+    _outage(t, 0.20, 0.25, measured=measured)
+    assert t.charged_grid_kwh == pytest.approx(0.3)
+    assert t.charged_pv_kwh == pytest.approx(0.2)
+    _outage(t, 0.20, 0.25, charged=100.55, discharged=80.0)
+    assert t.charged_grid_kwh == pytest.approx(0.3)
+    assert t.charged_pv_kwh == pytest.approx(0.25)
+
+
+def test_without_counters_nothing_is_bridged():
+    t = SavingsTracker()
+    _outage(t, 0.20, 0.5, 50.0)  # never seen a counter: nothing to go on from
+    _outage(t, 0.20, 0.2, 51.0)
+    assert not t.initialized and t.discharged_kwh == t.charged_grid_kwh == 0
