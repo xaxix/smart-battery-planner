@@ -13,7 +13,7 @@ rules:
     comment: No external requirements (requirements is empty).
   docs-actions:
     status: done
-    comment: README section "Haushaltsgeräte", examples in the FAQ.
+    comment: docs/en/appliances.md, section "Your own automations" (German: docs/de).
   docs-triggers:
     status: exempt
     comment: No custom triggers.
@@ -76,7 +76,7 @@ rules:
   docs-data-update: done
   docs-examples:
     status: done
-    comment: FAQ section "Beispiel-Automationen" with copy-ready YAML automations.
+    comment: docs/en/entities.md, section "Example automations" (German: docs/de).
   docs-known-limitations:
     status: done
     comment: FAQ section "Gut zu wissen".

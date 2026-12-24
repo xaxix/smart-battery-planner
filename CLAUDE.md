@@ -1,7 +1,7 @@
 # Smart Battery Planner – Hinweise für die Arbeit am Repository
 
 Home-Assistant-Integration (HACS), herstellerneutral. Code-Kommentare und Commits auf Englisch,
-Nutzer-Kommunikation, README und CHANGELOG auf Deutsch (README mit englischer Kurzfassung).
+Nutzer-Kommunikation, FAQ und CHANGELOG auf Deutsch, README und `docs/` je einmal auf Englisch und Deutsch.
 
 README, FAQ, CHANGELOG, Schaubilder, Badges und Releases pflegt der Skill **`repo-docs`** aus dem
 Marketplace [`xaxix/claude-skills`](https://github.com/xaxix/claude-skills) (Plugin
@@ -53,14 +53,23 @@ direkt aus dem Repo lesen.
 - CI: `.github/workflows/hassfest.yml`, `hacs.yml`, `tests.yml` (ruff + pytest) – alle drei grün.
 
 ## repo-docs
-- Sprachen: README, FAQ, CHANGELOG und Nutzer-Kommunikation auf Deutsch; README mit englischer
-  Kurzfassung und englischen Schaubildern (`*-en.svg`).
-- Dateien: `README.md`, `FAQ.md`, `CHANGELOG.md`, `assets/`.
+- Sprachen: `README.md` (Englisch) und `README.de.md` (Deutsch) sowie `docs/en/` und `docs/de/` sind vollständig und
+  inhaltsgleich, Dateinamen identisch – jede Änderung in beiden Sprachen im selben Commit. FAQ, CHANGELOG und
+  Nutzer-Kommunikation nur auf Deutsch. Bilder: `name.png` deutsch, `name-en.png` englisch.
+- Aufbau: README = kurzer Einstieg (Nutzen, Voraussetzungen, Einrichtung in fünf Schritten, Verweise). Einzelheiten je
+  Thema auf genau einer Seite in `docs/`: `setup`, `devices` (Einstellungen je Gerät, von anderen erweiterbar),
+  `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`. `FAQ.md` = Fragen und
+  Probleme, sonst nur kurze Verweise auf `docs/de/`.
+- Anker erhalten: Forum, CHANGELOG und Oberfläche verlinken FAQ- und README-Abschnitte. Zieht ein Abschnitt um, bleibt
+  die alte Überschrift mit einem Verweis stehen.
+- READMEs werden in HACS angezeigt: Bilder dort nur als Markdown (ohne Link darum, ohne runde
+  Klammern im Text), HTML-Bilder mit relativem Pfad zeigt HACS nicht. In `docs/` sind sie in Ordnung.
 - Feldnamen: `custom_components/smart_battery_planner/translations/de.json` bzw. `en.json`
   (Schritt- und Abschnittstitel ebenfalls von dort).
 - Version: `custom_components/smart_battery_planner/manifest.json`.
 - Prüfungen: die Befehle unter *Entwicklung* plus `check_docs.py` aus dem Skill.
-- Vorschaubilder Seitenleiste: `assets/panel-preview.png` (Übersicht), `assets/panel-history.png` (Verlauf & Plan),
+- Vorschaubilder Seitenleiste (je auch `-en`): `assets/panel-preview.png` (Übersicht), `assets/panel-history.png`
+  (Verlauf & Plan), `assets/panel-balance.png` (Bilanz),
   `assets/panel-diagnose.png` (Diagnose), `assets/panel-appliances.png` (Geräte).
 - Schaubilder: `assets/make_setup_diagram.py` (Typische Installation, de + en),
   `assets/make_overview_diagram.py` (Überblick, de + en), Icons über `assets/make_icons.py`;
@@ -73,7 +82,7 @@ direkt aus dem Repo lesen.
   Entität, Attribut, Schrittweite; Begriffe so, wie Nutzer sie in der Oberfläche sehen.
   Nur Änderungen an der Integration selbst (inkl. Texten in der Oberfläche) – README, FAQ, Schaubilder
   und Badges gehören nicht hinein; höchstens ein kurzer FAQ-Verweis bei einem behobenen Fehler.
-- Gerätebeispiele mit konkreten Entitäten nur in der FAQ (Abschnitt „Empfohlene Einstellungen“).
+- Gerätebeispiele mit konkreten Entitäten nur in `docs/*/devices.md`.
 - Releases: automatisch über `.github/workflows/release.yml` (Modus **Entwurf**). Ablauf: Version +
   CHANGELOG-Abschnitt auf `main` pushen, warten bis alle drei CI-Workflows grün sind, dann den Workflow
   auf `main` starten: `gh api repos/xaxix/smart-battery-planner/actions/workflows/release.yml/dispatches
@@ -87,4 +96,4 @@ direkt aus dem Repo lesen.
   Repo-Einstellungen ändern. Nach dem Lauf prüfen und dem Nutzer den Link zum Entwurf geben.
 - Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
 - Community: [Forumsbeitrag](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
-  (Badge, Linkzeile, englische Kurzfassung, FAQ-Einleitung).
+  (Badge und Hilfe-Abschnitt beider READMEs, FAQ-Einleitung, `docs/*/devices.md`).

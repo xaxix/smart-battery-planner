@@ -1,11 +1,12 @@
 # FAQ – Smart Battery Planner
 
-Antworten auf häufige Fragen und empfohlene Einstellungen für verbreitete Geräte.
-Grundlagen zu Installation und Einrichtung stehen in der [README](README.md).
-Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) – die Antworten
-fließen hier ein.
+Antworten auf häufige Fragen und Hilfe, wenn etwas nicht passt. Installation und Einrichtung stehen auf der
+[Startseite](README.de.md), alle Einzelheiten in der [Dokumentation](README.de.md#dokumentation).
+Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+– die Antworten fließen hier ein.
 
-**Einstieg**
+**[Einstieg](#einstieg)**
+
 - [Was genau macht die Integration?](#was-genau-macht-die-integration)
 - [Brauche ich einen dynamischen Stromtarif?](#brauche-ich-einen-dynamischen-stromtarif)
 - [Funktioniert sie ohne PV-Anlage?](#funktioniert-sie-ohne-pv-anlage)
@@ -13,45 +14,36 @@ fließen hier ein.
 - [Welche Batterien passen?](#welche-batterien-passen)
 - [Braucht die Integration eine Internetverbindung oder ein Konto?](#braucht-die-integration-eine-internetverbindung-oder-ein-konto)
 
-**Einrichtung**
-- [Wie finde ich die richtige Entität für ein Feld?](#wie-finde-ich-die-richtige-entität-für-ein-feld)
-- [Welche Kapazität und Leistung trage ich ein?](#welche-kapazität-und-leistung-trage-ich-ein)
-- [Was ist bei der Netzleistung zu beachten?](#was-ist-bei-der-netzleistung-zu-beachten)
-- [Wie funktioniert die Modus-Auswahl?](#wie-funktioniert-die-modus-auswahl)
-- [Meine Batterie hängt an einer Mess-Steckdose – wo trage ich sie ein?](#meine-batterie-hängt-an-einer-mess-steckdose--wo-trage-ich-sie-ein)
-- [Wie ändere ich Einstellungen später?](#wie-ändere-ich-einstellungen-später)
+**[Einrichtung](#einrichtung)**
+
 - [Lohnt es sich, Wärmepumpe oder Wallbox einzutragen?](#lohnt-es-sich-wärmepumpe-oder-wallbox-einzutragen)
 - [Wie spielen evcc und der Batterieplaner zusammen?](#wie-spielen-evcc-und-der-batterieplaner-zusammen)
-- [Empfohlene Einstellungen je Gerät](#empfohlene-einstellungen)
 
-**Im Betrieb**
+**[Empfohlene Einstellungen](#empfohlene-einstellungen)**
+
+**[Im Betrieb](#im-betrieb)**
+
 - [Wie prüfe ich, ob alles richtig läuft?](#wie-prüfe-ich-ob-alles-richtig-läuft)
+- [Wo finde ich die Diagnose-Datei?](#wo-finde-ich-die-diagnose-datei)
+- [Die Bilanz passt nicht zur angezeigten Ersparnis](#die-bilanz-passt-nicht-zur-angezeigten-ersparnis)
 - [Wann und wie oft wird geplant?](#wann-und-wie-oft-wird-geplant)
 - [Was bedeutet der „Lade-Schwellenpreis“?](#was-bedeutet-der-lade-schwellenpreis)
 - [Warum lädt die Batterie heute Nacht nicht aus dem Netz?](#warum-lädt-die-batterie-heute-nacht-nicht-aus-dem-netz)
 - [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
-- [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet)
 - [Anwesenheit und Urlaub](#anwesenheit-und-urlaub)
+- [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet)
 - [Wie genau ist meine PV-Prognose?](#wie-genau-ist-meine-pv-prognose)
-- [Was zeigt die rechte Achse der Karte (kW)?](#was-zeigt-die-rechte-achse-der-karte-kw)
-- [Wie passe ich die Karte an?](#wie-passe-ich-die-karte-an)
-- [Was zeigt die Linie „Kosten gespeicherte Energie“?](#was-zeigt-die-linie-kosten-gespeicherte-energie)
 - [Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?](#wie-sehe-ich-rückblickend-wann-geladen-entladen-oder-eingespeist-wurde)
-- [Wie wird die Ersparnis berechnet?](#wie-wird-die-ersparnis-berechnet)
 - [Wie viel bringt die Planung wirklich?](#wie-viel-bringt-die-planung-wirklich)
 
-**Beispiel-Automationen**
-- [Nachricht, wenn aus dem Netz geladen wird](#nachricht-wenn-aus-dem-netz-geladen-wird)
-- [Abends ankündigen, wann nachts geladen wird](#abends-ankündigen-wann-nachts-geladen-wird)
-- [Steckdose vor dem Ladegerät schalten](#steckdose-vor-dem-ladegerät-schalten)
-- [Nachricht, wenn die Batterie keinen Ladestand mehr liefert](#nachricht-wenn-die-batterie-keinen-ladestand-mehr-liefert)
-- [Ersparnis des Tages melden](#ersparnis-des-tages-melden)
+**[Beispiel-Automationen](#beispiel-automationen)**
+
 - [Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten](#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten)
 
-**Gut zu wissen**
-- [Was du von der Integration erwarten kannst](#gut-zu-wissen)
+**[Gut zu wissen](#gut-zu-wissen)**
 
-**Wenn etwas nicht passt**
+**[Wenn etwas nicht passt](#wenn-etwas-nicht-passt)**
+
 - [Die Batterie lädt viel langsamer als eingestellt](#die-batterie-lädt-viel-langsamer-als-eingestellt)
 - [Was bedeuten die Hinweise unter „Reparaturen“?](#was-bedeuten-die-hinweise-unter-reparaturen)
 - [Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
@@ -62,7 +54,6 @@ fließen hier ein.
 - [Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt](#ersparnis-bleibt-bei-0-oder-der-wirkungsgrad-fehlt)
 - [Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0](#die-ersparnis-wirkt-zu-hoch-oder-die-kosten-der-gespeicherten-energie-stehen-auf-0)
 - [Bei negativen Börsenpreisen wird nicht geladen](#bei-negativen-börsenpreisen-wird-nicht-geladen)
-- [Ich habe mehrere Batterien an einem Zähler](#ich-habe-mehrere-batterien-an-einem-zähler)
 
 ---
 
@@ -96,7 +87,7 @@ und PV-Erzeugung bleiben leer.
 Ja. Ohne Steuer-Entitäten arbeitet sie im Empfehlungsmodus: Plan, Karte, Ersparnis und Wirkungsgrad
 stehen trotzdem zur Verfügung. Die Binärsensoren **„Aus Netz laden“** und **„Entladen erlaubt“**
 kannst du in eigenen Automationen verwenden, z. B. um eine smarte Steckdose vor dem Ladegerät zu
-schalten. Siehe [Nur Empfehlungen, eigene Automationen](#nur-empfehlungen-eigene-automationen).
+schalten. Siehe [Nur Empfehlungen, eigene Automationen](docs/de/devices.md#nur-empfehlungen-eigene-automationen).
 
 ### Welche Batterien passen?
 
@@ -104,7 +95,7 @@ Jede Batterie, deren **Ladestand** in Home Assistant als Sensor erscheint – eg
 Integration. Für die automatische Steuerung braucht die Batterie zusätzlich Entitäten, mit denen Home
 Assistant sie schalten kann: einen Schalter, eine Leistungs-Zahl (`number`) oder eine Modus-Auswahl
 (`select`). Beispiele für verbreitete Geräte stehen unter
-[Empfohlene Einstellungen](#empfohlene-einstellungen).
+[Empfohlene Einstellungen](docs/de/devices.md).
 
 ### Braucht die Integration eine Internetverbindung oder ein Konto?
 
@@ -116,227 +107,34 @@ Preise, PV-Prognose oder Batterie eine Cloud nutzen, hängt von den jeweiligen I
 
 ## Einrichtung
 
-### Wie finde ich die richtige Entität für ein Feld?
-
-Der Assistent schlägt passende Entitäten vor – am treffsichersten, wenn du im ersten Schritt
-**Deine Anlage** die Integrationen und Mess-Steckdosen angibst. Zum Prüfen: *Einstellungen → Geräte &
-Dienste → Entitäten* öffnen und nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
-
-| Feld | Einheit | Woran du sie erkennst |
-|---|---|---|
-| Ladestand | % | Wert zwischen 0 und 100, steigt beim Laden |
-| Netzleistung, Wechselrichter-Ausgang, PV-Erzeugung | W oder kW | ändert sich laufend |
-| Energiezähler geladen / entladen | kWh oder Wh | steigt nur an, wird nie kleiner |
-| Ladeleistung, Entladeleistung (Steuerung) | W | eine einstellbare Zahl (`number`) |
-| Schalter Netzladen | – | `switch` mit an/aus |
-| Modus-Auswahl | – | `select` mit mehreren Optionen |
-
-### Welche Kapazität und Leistung trage ich ein?
-
-- **Nutzbare Kapazität:** die Energie, die du der Batterie entnehmen kannst, laut Datenblatt (z. B.
-  2,0 kWh). Bei mehreren gekoppelten Akkus die Summe.
-- **Max. Ladeleistung aus dem Netz:** mit welcher Leistung die Batterie aus der Steckdose lädt bzw.
-  welche Ladeleistung du einstellst (z. B. 800 W).
-- **Max. Entladeleistung:** wie viel die Batterie bzw. der Wechselrichter höchstens ins Haus abgibt
-  (z. B. 800 W bei einem Balkonkraftwerk).
-
-> **Tipp:** Lädt dein Akku kurz vor voll langsamer, trage einen etwas niedrigeren maximalen Ladestand
-> ein (unter „Erweitert“) – dann passt der Plan besser zur echten Ladekurve.
-
-### Was ist bei der Netzleistung zu beachten?
-
-Die Netzleistung misst den **ganzen Haushalt am Hauptzähler**: positiv bei Bezug aus dem Netz, negativ
-bei Einspeisung. Liefert dein Zähler Bezug und Einspeisung als zwei getrennte Sensoren, trägst du den
-Bezug bei *Netzleistung* und die Einspeisung unter „Erweitert“ bei *Einspeiseleistung* ein.
-
-Den Verbrauch lernt die Integration aus der Langzeitstatistik dieses Sensors. Die führt Home Assistant
-für alle Leistungssensoren mit Messwert-Statistik – das sind fast alle Zähler-Integrationen.
-
-### Meine Batterie hängt an einer Mess-Steckdose – wo trage ich sie ein?
-
-Eine smarte Steckdose vor dem Ladeeingang der Batterie (z. B. Shelly Plug) ist sehr nützlich und
-liefert gleich mehrere Werte (im
-[Schaubild der README](README.md#typische-installation--wo-trage-ich-was-ein) die Nummer 2):
-
-| Wert der Steckdose | Feld | Bereich |
-|---|---|---|
-| Schalter | *Schalter Netzladen* | Batterie-Steuerung |
-| Leistung (W) | *AC-Ladeleistung der Batterie* | Messung & Prognose → „Erweitert“ |
-| Energie (kWh) | *Aus dem Netz geladene Energie* | Messung & Prognose → „Erweitert“ |
-
-Die Leistung sorgt dafür, dass Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim
-Schätzen des Ladestands. Mit dem Energiezähler teilt die Integration die Ersparnis genau in
-„günstiges Netzladen“ und „PV“ auf.
-
-> **Tipp:** Liefert die Steckdose keinen Energiezähler, legst du ihn mit dem Helfer *Integral*
-> (Riemann-Summe) aus der Leistung an.
-
-Die Energiezähler *Batterie geladene / entladene Energie* kommen dagegen von der Batterie selbst:
-Sie zählen alles, was hinein- und herausgeht – auch PV.
-
-### Wie funktioniert die Modus-Auswahl?
-
-Viele Batterien und Wechselrichter haben einen Betriebsmodus, z. B. „Eigenverbrauch“, „Zwangsladen“
-oder „Backup“. Trägst du diese Auswahl im Bereich *Batterie-Steuerung* ein, fragt der nächste Schritt,
-welche Option zu welcher Aktion gehört:
-
-| Aktion der Integration | typische Option |
-|---|---|
-| Aus Netz laden | Zwangsladen, Netzladen, „Prioritize storage“ |
-| Halten | Standby, Backup, Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird |
-| Entladen | Eigenverbrauch, „Prioritize supply“ |
-| PV einspeisen | wie Entladen (oder leer lassen) |
-
-Die Integration stellt den Modus dann passend zur geplanten Aktion um. Nimm für *Halten* keine Option,
-die das Laden aus dem Netz erzwingt. Gibt es keine passende, lass das Feld leer: Nach dem Laden
-schaltet der Planer dann zurück auf die Option für *Entladen*.
-
-### Wie ändere ich Einstellungen später?
-
-Am einfachsten über die Seitenleiste: **Batterieplaner → Einstellungen** zeigt alle Felder auf einer
-Seite, nach Themen geordnet (Batterie, Laden aus dem Netz, Entladen & Wechselrichter, Stromzähler &
-Verbrauch, PV & Prognose, Strompreis, Strategie); jeder Bereich wird einzeln gespeichert. Alternativ:
-*Einstellungen → Geräte & Dienste → Smart Batterieplaner → Konfigurieren* öffnet ein Menü mit allen
-Bereichen. Bereich wählen, anpassen, zurück im Menü **Speichern** wählen. **Anlage & Assistent**
-stellt die Fragen zur Anlage erneut und erkennt die Entitäten neu. Selten benötigte Felder
-stehen im eingeklappten Abschnitt **„Erweitert“**, die Netzsignal-Einstellungen im Bereich *Strategie*
-unter **„Netzdienliches Laden“**.
-
 ### Lohnt es sich, Wärmepumpe oder Wallbox einzutragen?
 
 Ja, wenn du die Leistung messen kannst. Beide verbrauchen viel und nicht jeden Tag gleich viel. Ohne Eintrag lernt
 die Integration nur den Durchschnitt der letzten Wochen: An einem kalten Tag plant sie dann zu wenig, und eine
-Nacht mit ladendem Auto verschiebt den Durchschnitt nach oben.
-
-1. *Einstellungen → Geräte & Dienste → Smart Battery Planner → Großverbraucher hinzufügen*.
-2. *Art* wählen und, falls vorhanden, das *Gerät*.
-3. *Leistung* prüfen: Der Sensor misst nur diesen Verbraucher, in W oder kW.
-4. Bei der Wärmepumpe einen *Wetterdienst* wählen. Hast du einen eigenen Außenfühler, trage ihn bei
-   *Außentemperatur* ein, dann lernt die Integration sofort aus den gespeicherten Monaten.
-
-Unter **Batterieplaner → Geräte** siehst du den erwarteten Verbrauch der nächsten 24 Stunden, unter *Diagnose*,
-wie weit das Lernen ist und wie gut die Vorhersage zuletzt gepasst hat.
+Nacht mit ladendem Auto verschiebt den Durchschnitt nach oben. Wie du sie anlegst, steht unter
+[Großverbraucher](docs/de/appliances.md#großverbraucher).
 
 ### Wie spielen evcc und der Batterieplaner zusammen?
 
-Sehr gut, mit klarer Aufteilung: **evcc steuert das Auto, der Batterieplaner die Hausbatterie.**
-
-1. evcc einrichten und in HACS die Integration *evcc* ([ha-evcc](https://github.com/marq24/ha-evcc)) installieren.
-2. Beim Batterieplaner *Großverbraucher hinzufügen → Wallbox* wählen und als *Gerät* deinen Ladepunkt aus evcc.
-   Leistung, geplanter Ladebeginn, geplantes Ladeende und Restenergie werden dann ausgefüllt.
-3. In evcc die Steuerung der Hausbatterie ausschalten (Entladesperre, Netzladen, Optimierer). Sonst arbeiten beide
-   gegeneinander. Die Diagnose des Batterieplaners weist darauf hin, wenn sie noch an ist.
-
-Legst du in evcc einen Ladeplan an, rechnet der Batterieplaner das Laden mit ein. Fehlt einer der Sensoren, ist er
-in Home Assistant oft nur deaktiviert: beim Gerät einschalten, dann über *Großverbraucher ändern* auswählen.
+Sehr gut, mit klarer Aufteilung: **evcc steuert das Auto, der Batterieplaner die Hausbatterie.** Die Einrichtung
+Schritt für Schritt steht unter [evcc](docs/de/appliances.md#evcc).
 
 ---
 
 ## Empfohlene Einstellungen
 
-Die folgenden Beispiele zeigen, welche Art von Entität in welches Feld gehört. Geräte anderer
-Hersteller richtest du nach demselben Muster ein.
+Beispiele je Gerät haben eine eigene Seite: [Empfohlene Einstellungen](docs/de/devices.md). Dort kannst du auch die
+Einstellungen für dein Gerät ergänzen.
 
 ### EcoFlow PowerStream mit Delta/River (Integration `ecoflow_cloud`)
 
-Diese Installation zeigt auch das [Schaubild in der README](README.md#typische-installation--wo-trage-ich-was-ein).
-
-**Antworten im Assistenten:** *Powerstation oder Akku mit Mikro-Wechselrichter*, Integration der
-Batterie *EcoFlow Cloud*, Integration des Stromzählers z. B. *Shelly*, Mess-Steckdose vor der
-Batterie und Mess-Steckdose am Wechselrichter auswählen. Danach sind die Felder unten vorbelegt.
-
-**Batterie**
-
-| Feld | Entität |
-|---|---|
-| Batterie-Ladestand | *Main Battery Level* der Delta/River |
-| Zweiter Ladestand-Sensor | *Battery Charge* des PowerStream |
-| Ladestand bei Ausfällen schätzen | an |
-| Minimaler Ladestand | 0 % – in der EcoFlow-App ebenfalls 0 % (siehe unten) |
-| Batterie bei Verbindungsverlust aufwecken | an (schaltet die Delta/River bei 0 % wieder ein) |
-
-Die Delta/River verliert gelegentlich die Cloud-Verbindung und lässt dann ihren alten Wert stehen. Mit
-dem PowerStream als zweitem Sensor nutzt die Integration den Wert der Delta/River, solange diese
-meldet, und springt auf den PowerStream, wenn die Delta/River länger als 30 Minuten schweigt; nachts,
-wenn auch der PowerStream offline ist (er meldet dann 0), rechnet sie den Ladestand aus den
-Steckdosen-Messungen weiter.
-
-**Warum 0 % als minimaler Ladestand?** Eine Delta/River, die ihre Cloud-Verbindung verloren hat, findet
-oft erst wieder ins WLAN, wenn sie sich einmal ganz abschaltet und neu startet. Mit einem minimalen
-Ladestand (z. B. 5 %) bleibt sie eingeschaltet, aber offline – und kommt nicht zurück. Bei 0 % läuft sie
-leer, schaltet sich ab, und *Batterie bei Verbindungsverlust aufwecken* startet sie mit dem
-20-Sekunden-Impuls samt WLAN neu.
-
-**Batterie-Steuerung**
-
-| Feld | Entität | Wirkung |
-|---|---|---|
-| Schalter Netzladen | smarte Steckdose vor dem AC-Eingang der Delta/River | Netzladen ein/aus |
-| Ladeleistung Netzladen | *AC Charging Power* der Delta/River | Ladeleistung beim Netzladen |
-| Entladeleistung | *Custom Load Power* des PowerStream | Abgabe ins Haus |
-| Art der Entladeleistung | *Stromzähler folgen (Nulleinspeisung)* | Abgabe folgt dem Verbrauch |
-| Modus-Auswahl | *Power supply mode* des PowerStream | Speichern oder Abgeben |
-| Mindestabstand zwischen Änderungen | 30 s | schont die EcoFlow-Cloud |
-
-> **Tipp:** In der EcoFlow-App beim PowerStream die Verknüpfung mit einem Smartmeter aufheben. Sonst
-> regelt der PowerStream die Abgabe selbst nach dem Zähler und überschreibt die Leistung, die die
-> Integration setzt.
-
-**Modus-Optionen zuordnen** (*Power supply mode*)
-
-| Aktion | Option |
-|---|---|
-| Aus Netz laden | *Prioritize power storage* |
-| Halten | *Prioritize power supply* |
-| Entladen | *Prioritize power supply* |
-| PV einspeisen | *Prioritize power supply* (oder leer) |
-
-So arbeiten die beiden Steuerelemente zusammen: Im Modus *Prioritize power supply* gibt der
-PowerStream die eingestellte *Custom Load Power* ab – zuerst aus PV, dann aus dem Akku. Beim
-**Halten** setzt die Integration diese Leistung auf höchstens die aktuelle PV-Leistung (nachts 0 W):
-Die Sonne versorgt das Haus, der Überschuss lädt den Akku, und die gespeicherte Energie bleibt für
-später. Beim **Netzladen** speichert *Prioritize power storage* die Energie in der Batterie.
-
-**Messung & Prognose**
-
-| Feld | Entität |
-|---|---|
-| Netzleistung | Leistung am Hauptzähler (z. B. Shelly 3EM) |
-| Wechselrichter-Ausgangsleistung | *Inverter Output Watts* des PowerStream oder eine Mess-Steckdose am PowerStream – der Sensor sollte schon länger Werte liefern (siehe *Diagnose → Verlauf für das Lernen*) |
-| AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
-| Aus dem Netz geladene Energie | Energiezähler derselben Steckdose |
-| Batterie geladene / entladene Energie | *Cumulative Energy Charge* / *Discharge* der Delta/River |
-| PV-Erzeugung | *Solar 1 Watts* + *Solar 2 Watts* des PowerStream |
-| PV-Prognose | Forecast.Solar-Eintrag der Balkonmodule |
+Die Einstellungen stehen unter
+[EcoFlow PowerStream mit Delta/River](docs/de/devices.md#ecoflow-powerstream-mit-deltariver).
 
 ### Hybrid-Wechselrichter mit Batterie
 
-| Feld | typische Entität |
-|---|---|
-| Ladestand | Batterie-SoC des Wechselrichters |
-| Schalter Netzladen bzw. Ladeleistung | „Grid charge“-Schalter bzw. Ladeleistungs-Zahl |
-| Entladeleistung | Entlade- oder Einspeiselimit |
-| Modus-Auswahl | Betriebsmodus (z. B. „Self use“, „Force charge“, „Backup“) |
-| Batterieleistung (Hybrid-Wechselrichter) *(Messung & Prognose, Erweitert)* | Lade-/Entladeleistung der Batterie (z. B. Sungrow „Battery power“) |
-| Wechselrichter-Ausgangsleistung | nur die PV-Leistung der Wechselrichter, ohne Batterie |
-| PV-Erzeugung | dieselbe PV-Leistung (bzw. DC-Leistung der Module) |
-
-Bei Hybrid-Wechselrichtern steckt die Batterie nicht in einer eigenen Mess-Steckdose. Damit
-Hausverbrauch, Karte „Energiefluss“, Ladestand-Schätzung und Bilanz das Laden und Entladen sehen, die
-**Batterieleistung** eintragen – positiv beim Entladen. Zählt dein Sensor beim Laden positiv, zusätzlich
-**Batterieleistung negativ beim Entladen** einschalten. Weitere Wechselrichter (auch
-Mikrowechselrichter) gehören mit in *Wechselrichter-Ausgangsleistung* und *PV-Erzeugung*.
-
-Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* →
-Eigenverbrauch, *Halten* → Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung
-gesteuert wird. Für reine Börsenpreise (Nord Pool) im Bereich *Strompreis* Zusatzkosten und MwSt.
-eintragen.
-
-### Nur Empfehlungen, eigene Automationen
-
-Bereich *Batterie-Steuerung* leer lassen, Modus **„Nur empfehlen“** wählen und die Binärsensoren
-**„Aus Netz laden“** und **„Entladen erlaubt“** in eigenen Automationen verwenden. Beispiel: Eine
-Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz laden“ an ist.
+Die Einstellungen stehen unter
+[Hybrid-Wechselrichter mit Batterie](docs/de/devices.md#hybrid-wechselrichter-mit-batterie).
 
 ---
 
@@ -347,13 +145,13 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 1. **Diagnose öffnen:** *Batterieplaner → Diagnose* prüft Sensoren, ihren Verlauf, den gelernten
    Verbrauch, Wirkungsgrad und PV-Prognose und erklärt den aktuellen Plan – jeweils mit einem Hinweis,
    was du ändern kannst.
-1. **Karte ansehen:** Sind Preise, PV-Prognose und Ladestand zu sehen? Liegen die geplanten Ladezeiten
+2. **Karte ansehen:** Sind Preise, PV-Prognose und Ladestand zu sehen? Liegen die geplanten Ladezeiten
    (blau) in günstigen Stunden?
-2. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
+3. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
    [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
    und [„Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden).
-3. *Batterieplaner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
-4. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
+4. *Batterieplaner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
+5. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
    laden. Danach zurück auf „Automatisch“ oder „Nur empfehlen“.
 
 > **Tipp:** Neue Einstellungen zuerst einen Tag im Modus **„Nur empfehlen“** beobachten, dann auf
@@ -361,12 +159,8 @@ Automation schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz la
 
 ### Wo finde ich die Diagnose-Datei?
 
-*Batterieplaner → Diagnose →* ganz unten **Diagnose-Datei herunterladen**. Alternativ: *Einstellungen →
-Geräte & Dienste → Smart Battery Planner →* drei Punkte beim Eintrag *→ Diagnose herunterladen*.
-
-Sie enthält deine Einstellungen, den aktuellen Plan, die gelernten Werte, die Bilanz und die gemessene
-Energie je Leistungssensor der letzten 10 Tage. Tibber-Zuhause sowie Anwesenheits- und Rückkehr-Helfer sind
-geschwärzt. Die Namen deiner Sensoren und dein typischer Verbrauch je Stunde stehen darin.
+*Batterieplaner → Diagnose →* ganz unten **Diagnose-Datei herunterladen**. Was darin steht, liest du unter
+[Diagnose-Datei](docs/de/sidebar.md#diagnose-datei).
 
 > **Tipp:** Schick die Datei im Forum als private Nachricht.
 
@@ -376,7 +170,7 @@ Prüfe diese drei Punkte:
 
 1. **Hybrid-Wechselrichter:** Steht unter *Batterieplaner → Diagnose → Sensoren* eine Warnung? Laden oder
    Entladen wird dann doppelt gezählt, oder PV-Leistung fehlt in einem der Felder. Die richtige Belegung
-   zeigt [Hybrid-Wechselrichter mit Batterie](#hybrid-wechselrichter-mit-batterie).
+   zeigt [Hybrid-Wechselrichter mit Batterie](docs/de/devices.md#hybrid-wechselrichter-mit-batterie).
 2. **Mindest-Preisvorteil:** Die Bilanz rechnet ihn als Verschleiß auf jede entladene kWh an, die Ersparnis
    auf den Kacheln nicht.
 3. **Ladestand:** Ist die Batterie jetzt leerer als zu Beginn, zählt die Bilanz diese Energie als Kosten.
@@ -420,71 +214,14 @@ zeigen der Sensor „Nächstes Netzladen“ und die Karte.
 
 ### Anwesenheit und Urlaub
 
-Im Urlaub braucht das Haus nur die Grundlast (Kühlschrank, Router, Standby). Damit die Batterie dann
-nicht für den gewohnten Verbrauch aus dem Netz lädt, kann die Integration eine **lange Abwesenheit**
-berücksichtigen: Sie plant dann mit der *Grundlast* statt mit dem gelernten Verbrauch und lässt diese
-Zeit beim Lernen weg – nach dem Urlaub stimmt die Prognose sofort wieder. **Kurze Abwesenheiten**
-(Einkaufen, Arbeit) ändern nichts: In dieser Zeit läuft oft die Waschmaschine.
-
-Einrichten unter *Konfigurieren → Messung & Prognose* (bzw. in der Seitenleiste unter *Einstellungen →
-Stromzähler & Verbrauch*):
-
-| Feld | Was eintragen |
-|---|---|
-| **Anwesenheit** | Eine Entität, die die Abwesenheit anzeigt – siehe unten. |
-| **Zustände für lange Abwesenheit** *(Erweitert)* | Bei einem Helfer mit eigenen Zuständen: der Zustand der langen Abwesenheit, z. B. `lange Abwesenheit` – die Zustände des Helfers stehen zur Auswahl, sobald die *Anwesenheit* gespeichert ist. Dann gilt er sofort. |
-| **Mindestdauer der Abwesenheit** *(Erweitert)* | Ohne eigene Zustände: so lange muss niemand zu Hause sein, Standard 24 h. |
-| **Rückkehr** *(Erweitert, optional)* | Ein Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr (siehe unten). |
-
-Geeignete Entitäten für **Anwesenheit**:
-
-- **Ein Helfer „Präsenzstatus“** (Auswahl) mit Zuständen wie *Anwesend*, *kurze Abwesenheit*, *lange
-  Abwesenheit*, den deine Automationen setzen – im Feld *Zustände für lange Abwesenheit* wählst du dann
-  `lange Abwesenheit` aus.
-- **Eine Personengruppe** oder einzelne **Person**: abwesend, wenn niemand zu Hause ist – zusammen mit der
-  *Mindestdauer*.
-- **Die Zone Home** (`zone.home`): abwesend, wenn 0 Personen zu Hause sind.
-- **Ein Schalter „Urlaub“** (`input_boolean`): abwesend, solange er an ist.
-- **Ein Präsenzmelder** (`binary_sensor` mit Geräteklasse *Anwesenheit* oder *Belegung*): abwesend bei „aus“.
-
-Während einer langen Abwesenheit steht in der *Diagnose*, bis wann mit der Grundlast geplant wird; die
-Kachel *Aktion* und die Karte *Energiefluss* zeigen „lange Abwesenheit“.
-
-#### Rückkehr-Helfer anlegen
-
-Ohne Rückkehr-Helfer nimmt die Integration an, dass die Abwesenheit über den ganzen Plan anhält – bis
-sich die Anwesenheit ändert. Mit einem Helfer plant sie bis zur Rückkehr mit der Grundlast und danach
-wieder mit dem gewohnten Verbrauch. So wird die Batterie rechtzeitig und günstig vor deiner Rückkehr
-geladen.
-
-1. *Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Datum und/oder Uhrzeit*.
-2. Name z. B. **Rückkehr**, Auswahl **Datum und Uhrzeit**, *Erstellen*.
-3. In der Integration unter *Rückkehr* den neuen Helfer `input_datetime.ruckkehr` auswählen.
-4. Vor dem Urlaub Datum und Uhrzeit der Rückkehr einstellen – z. B. als Kachel im Dashboard oder per
-   Sprachassistent.
-
-Ein Zeitpunkt in der Vergangenheit zählt nicht. Den Helfer musst du nach dem Urlaub also nicht
-zurücksetzen. Es geht auch ein Sensor mit Zeitstempel, z. B. das Ende eines Urlaubs-Termins aus
-deinem Kalender.
+Im Urlaub braucht das Haus nur die Grundlast. Trägst du eine Entität für die Anwesenheit ein, plant die Integration
+dann entsprechend weniger. So geht’s: [Anwesenheit und Urlaub](docs/de/setup.md#anwesenheit-und-urlaub).
 
 ### Wie lade ich mehr, als der Plan berechnet?
 
-Der Plan lädt genau so viel, wie sich nach Verlusten lohnt. Mehr Reserve bekommst du unter
-*Konfigurieren → Strategie*:
-
-| Einstellung | Wirkung |
-|---|---|
-| **Zuschlag auf den Verbrauch** | Der Plan rechnet z. B. mit 10 % mehr Verbrauch und lädt entsprechend mehr. |
-| **Regelmäßig voll laden** | Alle z. B. 14 Tage einmal voll laden, damit die Ladestandsanzeige stimmt (wichtig bei LFP-Batterien wie EcoFlow). |
-| **Voll laden, wenn günstig → Wenn laden, dann voll** | Wird ohnehin aus dem Netz geladen, dann bis zum maximalen Ladestand. |
-| **Voll laden, wenn günstig → Günstigste Stunden des Tages** | In den günstigsten Stunden jedes Tages voll laden – unabhängig vom absoluten Preis. |
-| **Voll laden, wenn günstig → Deutlich unter Durchschnitt** | Voll laden, wenn der Preis deutlich unter dem Durchschnitt der nächsten 24 Stunden liegt. |
-| **Immer laden unter** | Voll laden bei Preisen bis zu einer festen Schwelle. |
-| **Mindest-Preisvorteil** (Erweitert) | Kleiner Wert = Laden lohnt sich schon bei kleineren Preisunterschieden. |
-| **Modus „Einmal günstig voll laden“** | Einmalig: lädt im günstigsten Zeitfenster der nächsten 24 Stunden voll und schaltet danach zurück auf *Automatisch* – z. B. vor einem Tag, an dem du viel Strom brauchst. |
-
-> **Tipp:** Die Regeln laden immer in den günstigsten Abschnitten der jeweiligen Phase. Auf der
-> Karte siehst du sofort, wann und bis zu welchem Ladestand geladen wird.
+Für einen einzelnen Tag stellst du den Modus auf **„Einmal günstig voll laden“**. Dauerhaft mehr Reserve bekommst du
+über die Regeln der Strategie, siehe
+[Mehr laden, als der Plan berechnet](docs/de/strategy.md#mehr-laden-als-der-plan-berechnet).
 
 ### Wie genau ist meine PV-Prognose?
 
@@ -507,254 +244,26 @@ PV-Hinweis ab Abweichung pro Tag* ändern. Meist fehlt dann etwas in der Einrich
 > **Tipp:** Der *Faktor PV-Prognose* bleibt für feste Anteile gedacht, z. B. 0,5, wenn nur die Hälfte
 > der Anlage diese Batterie lädt. Den Rest gleicht die automatische Anpassung aus.
 
-### Was zeigt die rechte Achse der Karte (kW)?
-
-Die Leistung von **PV-Prognose**, **PV (Ist)** und **Verbrauch**. Sie skaliert sich auf deren Höchstwert.
-Die Batterie erscheint als **Ladestand in %** (lila Linie); 100 % entsprechen der eingetragenen
-nutzbaren Kapazität.
-
-### Wie passe ich die Karte an?
-
-Im Dashboard die Karte bearbeiten. Unter **„Anzeige“** blendest du einzelne Elemente ein oder aus
-(z. B. die Aktion „Entladen“, die PV-Prognose oder die Kennzahlen), unter **„Farben“** wählst du die
-Farbe jedes Elements. Ausgeblendete Aktionen erscheinen als normale Preisfläche. Alle Optionen
-gehen auch per YAML, siehe [README](README.md#dashboard-karte).
-
-Zwei Ansichten sind zuschaltbar: eine eigene **Achse für den Ladestand (%)** und die **Kosten der
-gespeicherten Energie**.
-
-### Was zeigt die Linie „Kosten gespeicherte Energie“?
-
-Was eine kWh kostet, die du aus der Batterie entnimmst – entlang des Plans. Netzladen bringt Energie
-zum Preis beim Laden in die Batterie, PV-Strom zur Einspeisevergütung (Standard 0 ct), beim Entladen
-wird anteilig entnommen. Dazu kommen die Lade- und Entladeverluste (der Wirkungsgrad) und der
-Verschleiß (*Mindest-Preisvorteil*): Bei 34,6 ct Ladepreis, 85 % Wirkungsgrad und 1 ct Verschleiß kostet
-eine entnommene kWh rund 41,7 ct. Die Linie sinkt also, wenn die Sonne nachlädt, und steigt beim
-Netzladen. Liegt der Strompreis über der Linie, spart Entladen; liegt er darunter, nicht.
-Ist die Batterie leer, endet die Linie. Für den heutigen Tag zeigt die Karte den aufgezeichneten Verlauf
-des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt die Planung.
-
 ### Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?
 
-In der Seitenleiste unter **Batterieplaner → Verlauf & Plan**. Jede Zeile ist ein Abschnitt mit
-gleicher Aktion – mit Ladestand, geladener (Netz und PV) und entladener Energie, Ø Strompreis und
-Ersparnis. Bei Lade-Abschnitten zeigt die Spalte *Ladeleistung* die mittlere Leistung – so fällt sofort
-auf, wenn die Batterie langsamer lädt als eingestellt; mit *Ladeleistung zeigen* blendest du sie aus. Unter der Linie *Jetzt* folgt der Plan: geplante Zeilen mit Uhr-Symbol und dem Grund, warum
-die Batterie dann lädt, hält oder entlädt. Mit *Vergangenheit* und *Planung* blendest du einen Teil
-aus, *Morgen* zeigt nur den Plan für morgen.
-
-Angelegte Haushaltsgeräte haben eigene Zeilen mit Startzeit, Programm und Verbrauch. Startet ein Gerät
-erst nach Mitternacht, wähle *Nächste 2 Tage*. Laufendes und geplantes Laden des Autos steht ebenfalls dort,
-wenn eine [Wallbox](#lohnt-es-sich-wärmepumpe-oder-wallbox-einzutragen) eingetragen ist. Der Filter *Geräte* blendet die Zeilen ein und aus.
-
-> **Tipp:** Mit *Nur mit Energiefluss* und einem Klick auf *Aus PV geladen* siehst du sofort, wann die
-> Sonne am meisten in die Batterie gebracht hat. Für längere Zeiträume als 10 Tage in den Einstellungen
-> von Home Assistant die Aufbewahrung des Verlaufs (`recorder: purge_keep_days`) erhöhen.
-
-### Wie wird die Ersparnis berechnet?
-
-Jede geladene kWh merkt sich, was sie gekostet hat: Netzstrom den Preis beim Laden, PV-Strom die
-Einspeisevergütung (Standard 0 ct). Als PV-Strom zählt nur der Überschuss, den du sonst eingespeist
-hättest: Bezieht das Haus beim Laden Strom aus dem Netz, kostet dieser Teil den aktuellen Strompreis. Mit einem
-Energiezähler für das Netzladen zählt stattdessen dessen Wert. Gibt die Batterie Energie ab, muss das Haus diese nicht zum
-aktuellen Preis kaufen. Die Ersparnis ist der Unterschied – inklusive der Speicherverluste. Sie wird
-getrennt nach *günstigem Laden* und *PV* ausgewiesen.
+In der Seitenleiste unter [Verlauf & Plan](docs/de/sidebar.md#verlauf--plan).
 
 ### Wie viel bringt die Planung wirklich?
 
-Das zeigt der Reiter **Bilanz** in der Seitenleiste. Oben stehen deine Stromkosten in vier Varianten,
-gemessen am Stromzähler und mit denselben Preisen gerechnet:
-
-- **Ohne Batterie:** was du gezahlt hättest, wenn das Haus allen Strom aus Netz und PV direkt nimmt.
-- **Batterie ohne Planung:** eine Batterie, die nur Sonnenstrom-Überschuss speichert und das Haus
-  versorgt, sobald sie kann – so arbeiten die meisten Batterien ab Werk.
-- **Feste Regel:** eine typische Preis-Automation. In den günstigsten 10 % jedes Tages lädt sie aus
-  dem Netz – so weit, wie der Sonnenstrom der nächsten 24 Stunden die Batterie nicht füllt –, in den
-  günstigsten 30 % entlädt sie nicht, sonst arbeitet sie wie die Batterie ohne Planung. Für den
-  Sonnenstrom nimmt sie die tatsächliche Erzeugung, also eine perfekte Prognose.
-- **Mit Planung:** was tatsächlich passiert ist.
-
-Der Unterschied zur Batterie ohne Planung ist der **Vorteil der Planung**; darunter steht, wie die
-Planung gegenüber der festen Regel abschneidet. Im Winter kommt er fast
-nur vom günstigen Laden aus dem Netz, im Sommer auch davon, Sonnenstrom für die teuren Abendstunden
-aufzuheben. Die ersten drei Varianten sind nachgerechnet, nicht gemessen: Grundlage sind dein
-gemessener Verbrauch, die PV-Erzeugung und die Leistung an den Mess-Steckdosen. Dafür braucht die
-Integration die *AC-Ladeleistung der Batterie* und die *Wechselrichter-Ausgangsleistung*.
-Stand ein Messwert eine Stunde oder länger still – etwa weil ein Gerät oder das WLAN ausgefallen war
-und Home Assistant den letzten Wert behalten hat –, bleibt diese Zeit in der Bilanz außen vor. Genauso
-Stunden, in denen deine Batterie gar nicht erreichbar war (ihr Ladestand-Sensor meldet nichts): Dort
-hätten auch die nachgerechneten Batterien nichts tun können. Unter dem Ergebnis steht, wie viele Stunden
-verglichen wurden und warum welche fehlen. Und jede kWh, die eine Batterie abgibt, kostet in allen
-Varianten den *Mindest-Preisvorteil* als Verschleiß – eine Variante, die viel mehr umsetzt, steht so
-nicht besser da, als sie ist.
-
-Abgeschlossene Monate rechnet die Integration nur einmal und merkt sie sich; beim Öffnen rechnet sie nur
-den laufenden Monat neu. Ändert sich eine Einstellung, die die Bilanz beeinflusst (Sensoren, Grenzen der
-Batterie, Mindest-Preisvorteil, Einspeisevergütung), rechnet sie alles neu. Wurden alte Werte in der
-Langzeitstatistik korrigiert, setzt der Knopf **„Bilanz neu berechnen“** unter der Tabelle die
-gespeicherten Monate zurück.
-
-Darunter steht für jeden Monat, wie viel aus dem Netz und aus PV geladen, entladen und ins Netz
-eingespeist wurde und wie viel die Batterie gespart hat. Die Werte kommen aus der Langzeitstatistik
-von Home Assistant, reichen also bis zur Einrichtung der Integration zurück. Die Ersparnis in der
-Tabelle ist dieselbe wie auf den Kacheln; die Bilanz oben rechnet über den Stromzähler und kann davon
-um ein paar Cent abweichen. Fehlen dort viele Stunden, wird der Unterschied größer, denn die Ersparnis in
-der Tabelle zählt die ganze Zeit.
+Das zeigt der Reiter [Bilanz](docs/de/sidebar.md#bilanz) in der Seitenleiste: deine Stromkosten ohne Batterie, mit einer
+Batterie ohne Planung, mit einer festen Regel und mit Planung.
 
 ---
 
 ## Beispiel-Automationen
 
-Die Beispiele nutzen die Namen einer Instanz namens „Smart Battery Planner“. Heißt deine anders, passe
-den Teil `smart_battery_planner` an – die richtigen Namen findest du unter *Einstellungen → Geräte &
-Dienste → Smart Battery Planner*. `notify.notify` ersetzt du durch dein Handy, z. B.
-`notify.mobile_app_dein_handy`. Neue Automation anlegen, Menü ⋮ → **In YAML bearbeiten** und
-einfügen.
-
-### Nachricht, wenn aus dem Netz geladen wird
-
-Meldet den Beginn des Netzladens mit Preis und Ziel-Ladestand.
-
-```yaml
-alias: Batterie lädt aus dem Netz
-triggers:
-  - trigger: state
-    entity_id: binary_sensor.smart_battery_planner_aus_netz_laden
-    to: "on"
-actions:
-  - action: notify.notify
-    data:
-      message: >-
-        Die Batterie lädt jetzt aus dem Netz für
-        {{ states('sensor.smart_battery_planner_aktueller_preis') }} €/kWh
-        bis {{ states('sensor.smart_battery_planner_ziel_ladestand') }} %.
-```
-
-### Abends ankündigen, wann nachts geladen wird
-
-Um 21 Uhr eine Nachricht, wenn in den nächsten zwölf Stunden geladen werden soll.
-
-```yaml
-alias: Netzladen ankündigen
-triggers:
-  - trigger: time
-    at: "21:00:00"
-conditions:
-  - condition: template
-    value_template: >-
-      {% set t = states('sensor.smart_battery_planner_nachstes_netzladen') | as_datetime %}
-      {{ t is not none and t < now() + timedelta(hours=12) }}
-actions:
-  - action: notify.notify
-    data:
-      message: >-
-        Heute Nacht lädt die Batterie ab
-        {{ as_local(states('sensor.smart_battery_planner_nachstes_netzladen') | as_datetime).strftime('%H:%M') }}
-        Uhr bis {{ states('sensor.smart_battery_planner_ziel_ladestand') }} %.
-```
-
-### Steckdose vor dem Ladegerät schalten
-
-Für Batterien ohne eigene Steuerung im Modus **„Nur empfehlen“**: Eine smarte Steckdose vor dem
-Ladegerät folgt der Empfehlung.
-
-```yaml
-alias: Ladegerät nach Plan
-triggers:
-  - trigger: state
-    entity_id: binary_sensor.smart_battery_planner_aus_netz_laden
-actions:
-  - action: >-
-      switch.turn_{{ 'on' if is_state('binary_sensor.smart_battery_planner_aus_netz_laden', 'on') else 'off' }}
-    target:
-      entity_id: switch.ladegeraet
-```
-
-### Nachricht, wenn die Batterie keinen Ladestand mehr liefert
-
-Meldet sich, wenn die Integration seit 30 Minuten ohne echten Ladestand plant – etwa weil die Batterie
-leer ist und sich abgeschaltet hat oder die Cloud nicht erreichbar ist.
-
-```yaml
-alias: Batterie ohne Ladestand
-triggers:
-  - trigger: state
-    entity_id: sensor.smart_battery_planner_ladestand_planung
-    attribute: source
-    to:
-      - estimated
-      - assumed
-    for: "00:30:00"
-actions:
-  - action: notify.notify
-    data:
-      message: Die Batterie meldet seit 30 Minuten keinen Ladestand.
-```
-
-### Ersparnis des Tages melden
-
-Kurz vor Mitternacht die Ersparnis des Tages.
-
-```yaml
-alias: Ersparnis des Tages
-triggers:
-  - trigger: time
-    at: "23:55:00"
-actions:
-  - action: notify.notify
-    data:
-      message: >-
-        Die Batterie hat heute
-        {{ states('sensor.smart_battery_planner_ersparnis_heute') }} € gespart.
-```
-
----
+Fertige Automationen zum Kopieren – Nachrichten beim Laden, Steckdose nach Plan schalten, Ersparnis melden – stehen
+unter [Beispiel-Automationen](docs/de/entities.md#beispiel-automationen).
 
 ### Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten
 
-1. **Gerät anlegen:** *Einstellungen → Geräte & Dienste → Smart Battery Planner → Gerät hinzufügen* und das
-   Gerät seines Herstellers auswählen (Miele, Home Connect …), nicht die Mess-Steckdose. Dorthin führt auch
-   der Knopf in der Seitenleiste unter **Batterieplaner → Geräte**; dort siehst du später den geplanten Start
-   und die gelernten Werte.
-2. **Blueprint importieren** und daraus eine Automation erstellen:
-
-| Gerät | Blueprint |
-|---|---|
-| **Miele** (SmartStart bzw. Startvorwahl) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fmiele.yaml) |
-| **Bosch, Siemens, Neff, Gaggenau** (Home Connect) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fhome_connect.yaml) |
-| **Alle anderen** – du legst selbst fest, wie dein Gerät startet | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fany_appliance.yaml) |
-
-**Miele:** *Status*, *Start* und den *Start-Knopf* deines Geräts auswählen. Danach stellst du am Gerät wie
-gewohnt SmartStart mit dem spätesten Start ein und erlaubst den Fernstart. Sobald das Gerät auf den Start
-wartet, sucht die Automation in diesem Zeitfenster die günstigste Zeit. Alle 30 Minuten rechnet sie neu, falls
-sich Preise oder Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst. Fällt die Verbindung aus,
-startet das Gerät von selbst zur eingestellten Zeit.
-
-**Home Connect:** *Betriebszustand* auswählen und wann das Gerät spätestens fertig sein soll. Dann gibt es zwei
-Wege, einzeln oder zusammen:
-
-- **Mit einem Tastendruck:** Als *Auslöser* zum Beispiel einen Taster wählen. Eingeplant wird dein
-  *Standardprogramm* (vorbelegt: Eco 50 °C); am Gerät musst du nichts auswählen.
-- **Direkt am Gerät:** *Nach dem Einschalten einplanen* aktivieren, dazu *Ausgewähltes Programm* und
-  *Einschalter*. Gerät einschalten, Programm auswählen und stehen lassen: Nach 5 Minuten wird es eingeplant.
-
-Soll ein Programm sofort laufen, startest du es wie gewohnt am Gerät. Das Gerät bekommt die Startvorwahl sofort
-und startet selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät muss der Fernstart erlaubt sein.
-
-**Andere Geräte:** Unter *So startet mein Gerät* trägst du die Aktion ein, mit der es startet, zum Beispiel
-einen Knopf oder Schalter. Gibst du den *Status* an, wiederholt die Automation den Start, falls sich nichts tut.
-
-**Nach dem Waschen kommt der Trockner?** Lege beide Geräte an und wähle in der Seitenleiste unter
-**Batterieplaner → Geräte** bei der Waschmaschine unter *Danach läuft* den Trockner. Dann wird so
-gestartet, dass Waschen und Trocknen zusammen am günstigsten sind. An der Automation änderst du nichts, und den Trockner startest du wie gewohnt selbst.
-
-Unter *Bei Problemen* kannst du dir eine Nachricht schicken lassen; der Text steht in `{{ problem }}`.
-Automationen, die deine Geräte bisher gestartet haben, schaltest du aus – sonst starten beide.
-
-> **Tipp:** Verbrauch und Dauer lernt die Integration mit jedem Lauf. Bei Miele ist der Sensor
-> *Energieverbrauch* anfangs deaktiviert – schalte ihn beim Gerät ein, **bevor** du es anlegst. Meldet dein
-> Gerät keinen Verbrauch (z. B. über Home Connect), wähle beim Anlegen unter *Energieverbrauch* den Zähler
-> seiner Mess-Steckdose; sonst gilt der eingetragene Wert.
+Dafür gibt es fertige Blueprints für Miele, Home Connect und alle anderen Geräte. Schritt für Schritt:
+[Haushaltsgeräte](docs/de/appliances.md).
 
 ---
 
@@ -771,13 +280,13 @@ Automationen, die deine Geräte bisher gestartet haben, schaltest du aus – son
 - **Gesteuert wird über Home Assistant.** Die Integration schaltet die Schalter, Zahlenwerte und
   Auswahlfelder, die die Integration deiner Batterie in Home Assistant anlegt. Was dort fehlt, kann sie
   nicht steuern. **Tipp:** Ohne Steuerung gibt sie Empfehlungen, die du mit eigenen Automationen
-  umsetzt (siehe [Beispiel-Automationen](#beispiel-automationen)).
+  umsetzt (siehe [Beispiel-Automationen](docs/de/entities.md#beispiel-automationen)).
 - **Lernen braucht Verlauf.** Verbrauch, PV-Abgleich und Wirkungsgrad stützen sich auf den Verlauf in
   Home Assistant. Neue Sensoren brauchen daher ein paar Tage. **Tipp:** *Batterieplaner → Diagnose*
   zeigt, wie viel Verlauf schon da ist.
 - **Eine Instanz je Batterie.** Mehrere Batterien richtest du jeweils als eigenen Eintrag ein; sie
   teilen sich den Hauszähler (siehe
-  [Ich habe mehrere Batterien an einem Zähler](#ich-habe-mehrere-batterien-an-einem-zähler)).
+  [Mehrere Batterien](docs/de/multiple-batteries.md)).
 
 ---
 
@@ -841,7 +350,7 @@ Integration – ist ein anderer Sensor desselben Geräts gewählt, findet sie ih
 
 ### Meine Batterie verliert regelmäßig die Verbindung
 
-Drei Bausteine sorgen dafür, dass die Planung weiterläuft:
+Vier Bausteine sorgen dafür, dass die Planung weiterläuft:
 
 1. **Zweiter Ladestand-Sensor** (Bereich *Batterie*, „Erweitert“), z. B. der Ladestand aus Sicht des
    Wechselrichters. Solange der erste Sensor in den letzten 30 Minuten gemeldet hat, gilt er; sonst
@@ -970,10 +479,3 @@ Die Option „Bei negativen Preisen voll laden“ richtet sich nach dem **Preis,
 erhält**. Endkundenpreise inklusive Netzentgelten und Steuern (z. B. Tibber) bleiben meist positiv,
 auch wenn der Börsenpreis negativ ist. Für „besonders günstig“ eignet sich die Schwelle **„Immer
 laden unter“** (Bereich *Strategie*).
-
-### Ich habe mehrere Batterien an einem Zähler
-
-Für jedes System eine eigene Instanz anlegen und den **Anteil am Hausverbrauch** aufteilen (z. B. je
-50 %); Details in der [README](README.md#mehrere-batterien--systeme). Mehrere Wechselrichter oder
-PV-Strings brauchen keine eigene Instanz: In *Wechselrichter-Ausgangsleistung*, *PV-Erzeugung*,
-*AC-Ladeleistung* und *Batterieleistung* lassen sich mehrere Sensoren auswählen, sie werden addiert.
