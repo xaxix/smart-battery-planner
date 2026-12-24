@@ -1,0 +1,194 @@
+# Dashboard cards
+
+**English** · [Deutsch](../de/cards.md) · [Back to the start page](../../README.md)
+
+All cards are installed together with the integration. On the dashboard choose *Edit → Add card* and select the
+**“Action”** sensor of your instance. With several batteries, add one card per instance.
+
+**Contents:** [Battery plan](#battery-plan-card) · [Cheapest times](#cheapest-times-card) · [Planned devices](#planned-devices-card) ·
+[Energy flow](#energy-flow-card) · [More elements](#more-dashboard-elements)
+
+## Battery plan card
+
+<p align="center"><img src="../../assets/card-preview-en.png" alt="Battery plan card" width="720"></p>
+
+- **Electricity prices** as areas from today until the end of the known prices. Past prices are pale; in the future the
+  color shows the **planned action**.
+- **PV:** forecast as an orange curve, today's actual production as a green area.
+- **State of charge:** today's history as a solid line, the plan dashed. The history shows the state of charge the
+  integration plans with – even if the battery had no connection in between.
+- **Key figures:** current action, next grid charging with target state of charge, average charge price.
+- **Optional:** an axis of its own for the state of charge in % and the **cost of the stored energy** as a line on the
+  price axis.
+- Tap or hover to see the details per quarter of an hour.
+
+**Customize:** in the card editor choose under **“Display”** which elements appear and under **“Colors”** the color of
+each element. Hidden actions appear as a normal price area. For **e-ink displays** there is *Black and white*: the
+actions then appear as patterns (charging black, discharging hatched, feeding in dotted), the lines differ by their dash
+pattern. The same options are available in YAML:
+
+```yaml
+type: custom:smart-battery-planner-card
+entity: sensor.smart_battery_planner_action   # Action sensor of your instance
+title: Balcony battery                        # optional
+hours: 24                                     # optional: only the next x hours
+show_history: true          # today's history (actual values)
+show_load: false            # consumption forecast
+show_charge: true           # action "Charge from grid"
+show_discharge: true        # action "Discharge"
+show_feed_in: true          # action "Feed in PV"
+show_pv_forecast: true
+show_pv_actual: true
+show_soc: true              # state of charge (history and plan)
+show_kpis: true             # key figures above the chart
+show_soc_axis: false        # own axis for the state of charge (%)
+show_stored_cost: false     # cost of the stored energy (ct/kWh, plan)
+show_past_actions: false    # today's actions in the past area, hatched
+monochrome: false           # black and white for e-ink displays (colors are ignored)
+colors:                     # optional, each color on its own: "#rrggbb" or [r, g, b]
+  price: "#90caf9"
+  charge: "#1e88e5"
+  discharge: "#fb8c00"
+  feed_in: "#26a69a"
+  past: "#b0bec5"
+  pv_forecast: "#f57c00"
+  pv_actual: "#43a047"
+  soc: "#7e57c2"
+  load: "#78909c"
+  stored_cost: "#d81b60"
+```
+
+### What does the right axis show (kW)?
+
+The power of **PV forecast**, **PV (actual)** and **Consumption**. It scales to their highest value. The battery appears
+as **state of charge in %** (purple line); 100 % is the usable capacity you entered.
+
+### Cost of the stored energy
+
+The line shows what a kWh costs that you take out of the battery – along the plan. Grid charging brings energy into the
+battery at the price while charging, PV power at the feed-in compensation (default 0 ct). Charging and discharging
+losses (the efficiency) and wear (*Minimum price advantage*) are added: with a charge price of 34.6 ct, 85 % efficiency
+and 1 ct wear, a kWh taken out costs about 41.7 ct.
+
+If the electricity price is above the line, discharging saves money; if it is below, it does not. The line falls when
+the sun charges the battery and rises when charging from the grid. When the battery is empty, the line ends.
+
+## Cheapest times card
+
+For the question “Should I do the laundry now or better wait?”: *Add card →* “Cheapest times (Smart Battery Planner)”
+and select the **“Action”** sensor again.
+
+<p align="center"><img src="../../assets/price-card-preview-en.png" alt="Cheapest times card: price now 25.2 ct (medium), recommendation to wait until 12:00 with solar power, colored price bar with the three best time windows, choice of 1 h, 2 h, 3 h and the list of the cheapest times" width="420"></p>
+
+- **Price now**, rated *cheap*, *medium* or *expensive* compared with the next 24 hours.
+- **Recommendation:** *Now is a good time* – or *Better wait* with start time, price and approximate savings.
+- **Price bar** from now until the end of the known prices (green = cheap, red = expensive) with the best windows.
+- **Choose a run time** (e.g. 1 h, 2 h, 3 h) – the card looks for windows that are cheap for the whole run, not just for
+  a quarter of an hour. At almost the same price the earlier window comes first: nobody waits until tomorrow for 0.2 ct.
+  The card remembers the last run time you chose. With *Preselected run time* it always starts with the same one.
+- **☀ Solar power:** if the plan expects PV power to go to the grid because the battery cannot take it, it counts at your
+  feed-in compensation – that is what it really costs you. PV power that would otherwise go into the battery counts at
+  the normal price, because you will miss it later.
+- **🔋** marks times when the battery itself charges from the grid – electricity is cheap then anyway.
+- **Wall and e-ink displays:** *Black and white* works without colors and shades of gray. *Font size* and *Size of the
+  current price* make the card readable from a distance. Without touch, hide the run time buttons and set the run time
+  with *Preselected run time*. Timeline and symbol explanation can be hidden as well.
+
+```yaml
+type: custom:smart-battery-planner-price-card
+entity: sensor.smart_battery_planner_action   # Action sensor of your instance
+title: When to wash?        # optional
+durations: 1, 2, 3          # run times to choose from in hours
+default_hours: 2            # optional: preselected run time (otherwise the last one chosen)
+power: 1                    # power of the appliance in kW (for solar power and savings)
+count: 3                    # number of time windows (1-5)
+monochrome: false           # black and white for e-ink displays
+font_size: 100              # font size in % (e.g. 140 for e-ink displays)
+price_size: 100             # size of the current price in %
+hide_durations: false       # hide the run time buttons (displays without touch)
+hide_timeline: false        # hide the timeline (price bar)
+hide_legend: false          # hide the symbol explanation
+```
+
+## Planned devices card
+
+When does the dishwasher start, and when does the car charge? *Add card →* “Planned devices (Smart Battery Planner)” and
+select the **“Action”** sensor.
+
+<p align="center"><img src="../../assets/devices-card-preview-en.png" alt="Planned devices card: the colored price bar at the top, below it one row per device with start, end, energy and cost and a bar on the same timeline" width="420"></p>
+
+- **One row per device** with start and end, program, energy and approximate cost at the electricity price of that time.
+- **Price bar** (green = cheap, red = expensive) with one bar per device below it, so you can see whether it runs in the
+  cheap time. Hatched bars are expected runs, for example the dryer after the washing machine.
+- **Choose devices:** without a selection everything that is running or scheduled appears. Selected devices are always
+  shown, also with “not scheduled”.
+
+```yaml
+type: custom:smart-battery-planner-devices-card
+entity: sensor.smart_battery_planner_action   # Action sensor of your instance
+title: Planned devices      # optional
+devices:                    # optional: only these devices (name)
+  - Dishwasher
+hide_timeline: false        # hide the timeline (price bar and bars)
+monochrome: false           # black and white for e-ink displays
+```
+
+## Energy flow card
+
+Instead of separate displays for state of charge, grid power and price, this card shows at a glance what is happening:
+*Add card →* “Energy flow (Smart Battery Planner)” and select the **“Action”** sensor.
+
+<p align="center"><img src="../../assets/flow-card-preview-en.png" alt="Energy flow card: Holding the charge; in front of a bright sky the house with 180 W, PV supplies 390 W, of which 60 W go to the house and 330 W directly into the battery, the grid supplies 120 W to the house; below: house supplied by PV 33 % and grid 67 %, price now, state of charge, savings today, next step and cheapest time window for 2 hours" width="420"></p>
+
+- **At the top** what the battery planner is doing – e.g. *Charging from the grid* or *Supplying the house* – and the
+  mode if it is not *Automatic*.
+- **In the middle** the house with its consumption, surrounded by PV, grid and battery with their power and state.
+  Glowing dots move in the direction of the flow, the faster the more power flows – also directly, without a detour
+  through the house: PV or grid charge the battery, PV or battery feed into the grid.
+- **House supplied by:** the ring around the house is colored by origin; below it you see which share of the consumption
+  currently comes from PV, battery and grid.
+- **Sky in the background:** bright during the day, dark with moon and stars at night; it can be hidden.
+- **At the bottom** price now, state of charge, savings today, the next planned step and the **cheapest time window** for
+  an appliance (run time adjustable, default 2 h).
+
+The card reads the power sensors live from the settings of the integration (grid power, inverter output power, battery
+AC charging power, PV production) – without any setup of its own. If a sensor is missing, it leaves out that part. Here
+too there is *Black and white* for e-ink displays (arrows instead of colors, no motion or background) and a *Font size*.
+
+```yaml
+type: custom:smart-battery-planner-flow-card
+entity: sensor.smart_battery_planner_action   # Action sensor of your instance
+title: Power now            # optional
+monochrome: false           # black and white for e-ink displays
+font_size: 100              # font size in %
+hide_background: false      # hide the sky in the background
+hide_share: false           # hide the "House supplied by" shares
+window_hours: 2             # run time for the cheapest time window in hours
+hide_details: false         # hide price, state of charge, next step and time window
+```
+
+## More dashboard elements
+
+Mode and savings per month with the cards of Home Assistant:
+
+```yaml
+type: vertical-stack
+cards:
+  - type: entities
+    entities:
+      - select.smart_battery_planner_mode
+      - sensor.smart_battery_planner_target_state_of_charge
+      - sensor.smart_battery_planner_break_even_charging_price
+      - sensor.smart_battery_planner_measured_efficiency
+  - type: statistic
+    entity: sensor.smart_battery_planner_savings_total
+    period: { calendar: { period: month } }
+    stat_type: change
+    name: Savings this month
+  - type: statistics-graph
+    entities: [sensor.smart_battery_planner_savings_total]
+    stat_types: [change]
+    period: day
+    days_to_show: 30
+    chart_type: bar
+```

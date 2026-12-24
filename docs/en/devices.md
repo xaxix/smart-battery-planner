@@ -1,0 +1,166 @@
+# Recommended settings
+
+**English** · [Deutsch](../de/devices.md) · [Back to the start page](../../README.md)
+
+These examples show which kind of entity belongs in which field. Set up devices of other manufacturers following the
+same pattern.
+
+**Contents:** [EcoFlow PowerStream with Delta/River](#ecoflow-powerstream-with-deltariver) ·
+[Hybrid inverter](#hybrid-inverter-with-battery) ·
+[Recommendations only](#recommendations-only-your-own-automations) · [Cloud batteries](#cloud-batteries) ·
+[Add your device](#add-your-device)
+
+## EcoFlow PowerStream with Delta/River
+
+Battery and inverter come to Home Assistant through the integration `ecoflow_cloud`. This installation is also shown in
+the [setup diagram](setup.md#what-goes-where).
+
+**Answers in the assistant:** *Power station or battery with a micro inverter*, integration of the battery *EcoFlow
+Cloud*, integration of the grid meter e.g. *Shelly*, select the smart plug in front of the battery and the one at the
+inverter. The fields below are then pre-filled.
+
+**Battery**
+
+| Field | Entity |
+|---|---|
+| Battery state of charge | *Main Battery Level* of the Delta/River |
+| Second state of charge sensor | *Battery Charge* of the PowerStream |
+| Estimate state of charge during outages | on |
+| Minimum state of charge | 0 % – 0 % in the EcoFlow app as well (see below) |
+| Wake up battery after connection loss | on (switches the Delta/River on again at 0 %) |
+
+The Delta/River occasionally loses its cloud connection and then leaves its old value in place. With the PowerStream as
+second sensor, the integration uses the value of the Delta/River as long as it reports, and changes to the PowerStream
+when the Delta/River has been silent for more than 30 minutes. At night, when the PowerStream is offline too (it then
+reports 0), it calculates the state of charge from the measurements of the smart plugs.
+
+**Why 0 % as minimum state of charge?** A Delta/River that has lost its cloud connection often finds its way back into
+the Wi-Fi only after it has switched off completely and restarted. With a minimum state of charge (e.g. 5 %) it stays
+on but offline – and does not come back. At 0 % it runs empty and switches off, and *Wake up battery after connection
+loss* restarts it including its Wi-Fi with a pulse of 20 seconds.
+
+**Battery control**
+
+| Field | Entity | Effect |
+|---|---|---|
+| Grid charging switch | smart plug in front of the AC input of the Delta/River | grid charging on/off |
+| Grid charging power | *AC Charging Power* of the Delta/River | power while charging from the grid |
+| Discharge power | *Custom Load Power* of the PowerStream | supply to the house |
+| Discharge power mode | *Follow grid meter (zero export)* | supply follows the consumption |
+| Mode selection | *Power supply mode* of the PowerStream | store or supply |
+| Minimum time between changes | 30 s | goes easy on the EcoFlow cloud |
+
+> **Tip:** Remove the link to a smart meter from the PowerStream in the EcoFlow app. Otherwise the PowerStream follows
+> the meter itself and overwrites the power that the integration sets.
+
+**Assign mode options** (*Power supply mode*)
+
+| Action | Option |
+|---|---|
+| Charge from grid | *Prioritize power storage* |
+| Hold | *Prioritize power supply* |
+| Discharge | *Prioritize power supply* |
+| Feed in PV | *Prioritize power supply* (or empty) |
+
+This is how both controls work together: in the mode *Prioritize power supply* the PowerStream supplies the configured
+*Custom Load Power* – first from PV, then from the battery. While **holding**, the integration sets this power to at
+most the current PV power (0 W at night): the sun supplies the house, the surplus charges the battery and the stored
+energy is kept for later. While **charging from the grid**, *Prioritize power storage* stores the energy in the battery.
+
+**Measurement & forecast**
+
+| Field | Entity |
+|---|---|
+| Grid power | power at the main meter (e.g. Shelly 3EM) |
+| Inverter output power | *Inverter Output Watts* of the PowerStream or a smart plug at the PowerStream – the sensor should have been delivering values for a while (see *Diagnosis → History for learning*) |
+| Battery AC charging power | power of the plug in front of the AC input of the Delta/River |
+| Grid charged energy | energy counter of the same plug |
+| Battery charged / discharged energy | *Cumulative Energy Charge* / *Discharge* of the Delta/River |
+| PV production | *Solar 1 Watts* + *Solar 2 Watts* of the PowerStream |
+| PV forecast | Forecast.Solar entry of the balcony panels |
+
+## Hybrid inverter with battery
+
+| Field | Typical entity |
+|---|---|
+| Battery state of charge | battery SoC of the inverter |
+| Grid charging switch or power | “Grid charge” switch or a number for the charging power |
+| Discharge power | discharge or export limit |
+| Mode selection | operating mode (e.g. “Self use”, “Force charge”, “Backup”) |
+| Battery power (hybrid inverter) *(Measurement & forecast, Advanced)* | charging/discharging power of the battery (e.g. Sungrow “Battery power”) |
+| Inverter output power | only the PV power of the inverters, without the battery |
+| PV production | the same PV power (or the DC power of the panels) |
+
+With a hybrid inverter the battery is not connected through a smart plug of its own. Enter the **Battery power** so
+that household consumption, the *Energy flow* card, the state of charge estimate and the balance see the charging and
+discharging – positive while discharging. If your sensor is positive while charging, switch on **Battery power is
+negative when discharging** as well. Further inverters (micro inverters too) belong in *Inverter output power* and *PV
+production*.
+
+Mode options: *Charge from grid* → force charge or grid charge, *Discharge* → self use, *Hold* → backup/storage – or
+self use if a discharge power is controlled. For pure day-ahead prices (Nord Pool) enter additional costs and VAT in
+the section *Electricity price*.
+
+## Recommendations only, your own automations
+
+Leave the section *Battery control* empty, choose the mode **“Recommend only”** and use the binary sensors **“Charge
+from grid”** and **“Discharge allowed”** in your own automations. Example: an automation switches on the plug in front
+of the charger while “Charge from grid” is on. It is ready to copy under
+[Switch the plug in front of the charger](entities.md#switch-the-plug-in-front-of-the-charger).
+
+## Cloud batteries
+
+Power stations such as the EcoFlow Delta or River with a micro inverter (e.g. PowerStream) depend on a cloud, sometimes
+report late and switch off completely when they are empty. The integration is prepared for that – useful for all
+batteries connected through a cloud:
+
+- **State of charge despite a lost connection:** a second state of charge sensor (e.g. the one of the micro inverter)
+  steps in; without any value the integration calculates the state of charge from the measurements of the smart plugs.
+  It recognizes old values that got stuck.
+- **Planning without any state of charge:** after a restart with an empty battery that switched itself off, the
+  integration plans as if it were empty – and charges as soon as that pays off.
+- **Wake up an empty battery:** with *Wake up battery after connection loss* (*Battery → Advanced*) the integration
+  briefly switches on grid charging when no state of charge arrives any more. After 10 minutes without a value it
+  charges for 20 seconds, at most 3 times, 30 minutes apart.
+- **Zero export through the micro inverter:** the supply to the house follows the grid meter. While *holding*, solar
+  power still goes to the house and the stored energy is kept for later.
+- **Switch the operating mode:** the integration changes a mode selection such as “prioritize storage” / “prioritize
+  supply” according to the plan.
+- **Grid charging through a smart plug** in front of the AC input – fast and independent of the cloud; its measurement
+  shows exactly how much was charged from the grid.
+- **Easy on the cloud:** it only switches when something changes and with an adjustable minimum time in between.
+
+> **Tip:** Enter the same minimum state of charge in the integration and in the manufacturer's app, so that the plan
+> uses the energy that is really available. For batteries that only come back after a restart when they lost the
+> connection (e.g. EcoFlow Delta), better leave it at 0 % and switch on *Wake up battery after connection loss*.
+
+The sensor **State of charge (planning)** shows the value the integration is currently planning with. Its attribute
+`source` names the origin: `sensor`, `fallback` (second sensor), `estimated`, `stale` (last value, bridged briefly) or
+`assumed` (no value, assumed to be empty).
+
+## Add your device
+
+Your device works well with the battery planner? Help others with your settings:
+
+1. Copy the template below and enter which entity belongs in which field.
+2. Send it as a pull request for this page or post it in the
+   [forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
+
+```markdown
+## Manufacturer and model
+
+Integration in Home Assistant: `name_of_the_integration`
+
+| Field | Entity |
+|---|---|
+| Battery state of charge | |
+| Grid charging switch / Grid charging power | |
+| Discharge power | |
+| Mode selection | |
+| Grid power | |
+| Inverter output power | |
+
+Mode options: Charge from grid → … · Hold → … · Discharge → …
+
+Special features: …
+```
