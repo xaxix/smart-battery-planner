@@ -146,6 +146,10 @@ der Batterieplaner die Hausbatterie.**
 4. In evcc die Steuerung der Hausbatterie ausschalten (Entladesperre, Netzladen, Optimierer). Sonst arbeiten beide
    gegeneinander. Die Diagnose weist darauf hin, wenn sie noch an ist.
 
-Legst du in evcc einen Ladeplan an, rechnet der Batterieplaner das Laden mit ein. Hast du die Wallbox schon
+Legst du in evcc einen Ladeplan an, rechnet der Batterieplaner das Laden mit ein. Ziel-Ladestand und Akkugröße
+gibst du nur in evcc an: Sie stecken schon in Start und Ende des Plans. Die Energie ergibt sich daraus mit der
+höchsten gemessenen Ladeleistung.
+
+Hast du die Wallbox schon
 angelegt, trägst du die beiden Entitäten über *Großverbraucher ändern* bei *Geplanter Ladebeginn* und *Geplantes
 Ladeende* nach.
