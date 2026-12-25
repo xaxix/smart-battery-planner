@@ -6,7 +6,7 @@ id into a sentence (de/en) and fills in the params. Levels: ok, info, warn, erro
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from statistics import median
 from typing import TYPE_CHECKING, Any
 
@@ -407,19 +407,24 @@ def _named(coordinator: SmartBatteryCoordinator, entity_id: str | None) -> dict[
 
 
 def counter_check(
-    name: dict[str, Any], since: Any, soc_then: float | None, soc_now: float | None, now: Any
+    name: dict[str, Any],
+    seen: tuple[datetime, float | None] | None,
+    soc_now: float | None,
+    now: datetime,
+    *,
+    charge: bool,
 ) -> Check | None:
-    """The battery's own energy counter stands still although the battery charged or discharged."""
+    """A counter stands still although the battery charged or, for the other one, discharged."""
+    since, soc_then = seen or (None, None)
     if since is None or soc_then is None or soc_now is None:
         return None
-    if (now - since).total_seconds() < COUNTER_STALE_S or abs(
-        soc_now - soc_then
-    ) < COUNTER_SOC_MOVE:
+    moved = soc_now - soc_then if charge else soc_then - soc_now
+    if (now - since).total_seconds() < COUNTER_STALE_S or moved < COUNTER_SOC_MOVE:
         return None
     return _check(
         "money",
-        "counter_stale",
-        "warn",
+        "counter_stale" if charge else "counter_stale_out",
+        "warn" if charge else "info",
         **name,
         since=_local(since),
         soc_from=round(soc_then * 100),
@@ -597,15 +602,15 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         standby_check(tracker.standby),
     ]
     if counters:
-        seen = coordinator.counter_seen
-        if stale := counter_check(
-            _named(coordinator, _first(options.get(CONF_CHARGE_ENERGY))),
-            seen[0] if seen else None,
-            seen[1] if seen else None,
-            None if data is None else data.soc,
-            dt_util.utcnow(),
+        soc = None if data is None else data.soc
+        for key, counter, charge in (
+            (CONF_CHARGE_ENERGY, coordinator.charge_counter, True),
+            (CONF_DISCHARGE_ENERGY, coordinator.discharge_counter, False),
         ):
-            checks.append(stale)
+            name = _named(coordinator, _first(options.get(key)))
+            stale = counter_check(name, counter.seen, soc, dt_util.utcnow(), charge=charge)
+            if stale is not None:
+                checks.append(stale)
         checks.append(stored_check(tracker, content, params.capacity_kwh, params))
         checks.append(savings_check(tracker, bool(options.get(CONF_GRID_CHARGE_ENERGY))))
     if data is not None and data.load_next_24h is not None:

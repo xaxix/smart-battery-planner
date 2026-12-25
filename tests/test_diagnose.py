@@ -164,10 +164,16 @@ def test_old_failed_wake_is_no_current_warning() -> None:
 
 def test_counter_stale() -> None:
     name = {"entity": "sensor.charge", "name": "Charge"}
-    stale = counter_check(name, T0, 0.46, 0.74, T0 + timedelta(hours=4))
+    seen, late = (T0, 0.46), T0 + timedelta(hours=4)
+    stale = counter_check(name, seen, 0.74, late, charge=True)
     assert stale["id"] == "counter_stale" and stale["params"]["soc_from"] == 46
-    assert counter_check(name, T0, 0.46, 0.50, T0 + timedelta(hours=4)) is None
-    assert counter_check(name, T0, 0.46, 0.74, T0 + timedelta(hours=1)) is None
+    assert counter_check(name, seen, 0.50, late, charge=True) is None
+    assert counter_check(name, seen, 0.74, T0 + timedelta(hours=1), charge=True) is None
+    # Each counter only has to move in its own direction.
+    assert counter_check(name, (T0, 1.0), 0.70, late, charge=True) is None
+    assert counter_check(name, seen, 0.74, late, charge=False) is None
+    out = counter_check(name, (T0, 1.0), 0.70, late, charge=False)
+    assert (out["id"], out["level"]) == ("counter_stale_out", "info")
 
 
 def test_lagging_battery_counter_books_grid_energy_once() -> None:

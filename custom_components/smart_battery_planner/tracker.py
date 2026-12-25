@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, fields
-from datetime import date
+from datetime import date, datetime
 from statistics import median
 from typing import Any, Protocol
 
@@ -46,6 +46,39 @@ MIN_VALID_EFFICIENCY = 0.5
 MAX_VALID_EFFICIENCY = 1.0
 # AC measurement: PV energy may be at most this share of the charged energy.
 PV_MAX_SHARE = 0.1
+
+
+class CounterWatch:
+    """When an energy counter of the battery last changed, and the state of charge then."""
+
+    def __init__(self) -> None:
+        """Initialize."""
+        self.value: float | None = None
+        self.seen: tuple[datetime, float | None] | None = None
+
+    def update(self, total: float | None, soc: float | None, now: datetime) -> None:
+        """Note a change; the first value is none: cloud devices report their old total again."""
+        if total is None or total == self.value:
+            return
+        if self.value is not None:
+            self.seen = (now, soc)
+        self.value = total
+
+    def as_dict(self) -> dict[str, Any] | None:
+        """Serialize."""
+        if self.value is None:
+            return None
+        when, soc = self.seen or (None, None)
+        return {"v": self.value, "t": when.isoformat() if when else None, "soc": soc}
+
+    def restore(self, stored: dict[str, Any] | None) -> None:
+        """Load the stored state."""
+        if not stored or stored.get("v") is None:
+            return
+        self.value = float(stored["v"])
+        if stored.get("t"):
+            soc = stored.get("soc")
+            self.seen = (datetime.fromisoformat(stored["t"]), None if soc is None else float(soc))
 
 
 @dataclass(slots=True)
