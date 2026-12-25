@@ -135,11 +135,13 @@ hide_legend: false          # Erklärung der Symbole ausblenden
 Wann startet die Spülmaschine, und wann lädt das Auto? *Karte hinzufügen →* „Geplante Geräte (Smart Battery Planner)“
 und den Sensor **„Aktion“** wählen.
 
-<p align="center"><img src="../../assets/devices-card-preview.png" alt="Karte Geplante Geräte: oben das farbige Preisband, darunter je Gerät eine Zeile mit Start, Ende, Verbrauch und Kosten; der Trockner läuft und zeigt seinen Fortschritt, die anderen Balken zeigen die geplante Zeit" width="420"></p>
+<p align="center"><img src="../../assets/devices-card-preview.png" alt="Karte Geplante Geräte: oben das farbige Preisband, darunter je Gerät eine Zeile mit Start, Ende, Verbrauch und Kosten; der Trockner läuft und zeigt seinen Fortschritt, der Geschirrspüler ist für morgen geplant, das Auto lädt" width="420"></p>
 
 - **Eine Zeile je Gerät** mit Start und Ende, Programm, Verbrauch und ungefähren Kosten zum Strompreis dieser Zeit.
 - **Gerät läuft:** Der grüne Balken zeigt, wie weit das Programm ist, zum Beispiel „läuft · 64 %“. Gerechnet wird vom
-  Start bis zum voraussichtlichen Ende.
+  Start bis zum voraussichtlichen Ende. Daneben steht die Restdauer.
+- **Auto lädt:** Die Karte zeigt die Restdauer, das Ende und wie viel Strom noch fehlt. Der blaue Balken zeigt, wann
+  geladen wird, auch mit Pausen dazwischen.
 - **Gerät ist geplant:** Der blaue Balken zeigt, wann es läuft. Er liegt genau unter der passenden Uhrzeit in der
   Leiste *Strompreis*. In dieser Leiste heißt grün günstig und rot teuer. Ein schraffierter Balken ist noch nicht
   sicher: Der Trockner läuft zum Beispiel meistens nach der Waschmaschine, oder das Gerät startet spätestens zu dieser

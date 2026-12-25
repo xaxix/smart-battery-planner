@@ -128,11 +128,13 @@ hide_legend: false          # hide the symbol explanation
 When does the dishwasher start, and when does the car charge? *Add card →* “Planned devices (Smart Battery Planner)” and
 select the **“Action”** sensor.
 
-<p align="center"><img src="../../assets/devices-card-preview-en.png" alt="Planned devices card: the colored price bar at the top, below it one row per device with start, end, energy and cost; the dryer is running and shows its progress, the other bars show the scheduled time" width="420"></p>
+<p align="center"><img src="../../assets/devices-card-preview-en.png" alt="Planned devices card: the colored price bar at the top, below it one row per device with start, end, energy and cost; the dryer is running and shows its progress, the dishwasher is scheduled for tomorrow, the car is charging" width="420"></p>
 
 - **One row per device** with start and end, program, energy and approximate cost at the electricity price of that time.
 - **Device is running:** the green bar shows how far the program is, for example “running · 64 %”. It counts from the
-  start to the expected end.
+  start to the expected end. The time left is shown next to it.
+- **Car is charging:** the card shows the time left, the end and how much energy is missing. The blue bar shows when it
+  charges, also with breaks in between.
 - **Device is scheduled:** the blue bar shows when it runs. It sits exactly below the matching time in the bar
   *Electricity price*. In that bar green means cheap and red expensive. A hatched bar is not certain yet: the dryer,
   for example, usually runs after the washing machine, or the device starts at this time at the latest.

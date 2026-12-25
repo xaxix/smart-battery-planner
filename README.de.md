@@ -60,7 +60,18 @@ Fürs Dashboard sind vier Karten dabei:
 | ![Karte Energiefluss: das Haus mit seinem Verbrauch, darum PV, Netz und Batterie](assets/flow-card-preview.png) | ![Karte Günstige Zeiten: Strompreis jetzt, Empfehlung und die günstigsten Zeitfenster](assets/price-card-preview.png) |
 | Was passiert gerade, woher kommt der Strom? | Wann lohnt sich Waschen oder Spülen? |
 
-Die Karte [Geplante Geräte](docs/de/cards.md#karte-geplante-geräte) zeigt, wann deine Haushaltsgeräte laufen und das Auto lädt.
+![Karte Geplante Geräte: der Trockner läuft und ist zu 64 % fertig, der Geschirrspüler startet morgen, das Auto lädt noch gut eine Stunde](assets/devices-card-preview.png)
+
+[Geplante Geräte](docs/de/cards.md#karte-geplante-geräte): Was läuft gerade, wie lange noch, und was startet wann?
+
+- **Restdauer auf einen Blick:** Bei laufenden Haushaltsgeräten siehst du Fortschritt, Restdauer und Ende. Lädt das
+  Auto an der Wallbox (Ladestation), siehst du, wie lange es noch dauert und wie viel Strom noch fehlt.
+- **Geplante Starts:** Der Planer sucht die günstigste Zeit. Die Karte zeigt sie mit Verbrauch und ungefähren Kosten.
+- **Balken:** Grün zeigt, wie weit ein Gerät ist. Blau zeigt, wann es läuft oder lädt, passend zu den Uhrzeiten oben.
+- **Nur da, wenn du sie brauchst:** Mit einem Schalter in den Einstellungen der Karte verschwindet sie vom Dashboard,
+  solange nichts läuft oder geplant ist.
+
+Welche Geräte passen und wie du sie anlegst, steht unter [Haushaltsgeräte](docs/de/appliances.md).
 
 ![Karte Batterieplan mit Strompreisen, geplanten Aktionen, PV und Ladestand](assets/card-preview.png)
 

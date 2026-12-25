@@ -346,7 +346,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
       <div class="line sub"><span>${esc(this._details(ctx, row))}</span><span class="state">${esc(this._end(ctx, row))}</span></div>${track}</div>`;
   }
 
-  // Running: how far it is. Otherwise: when it runs, on the scale of the price band.
+  // Green: how far a running appliance is. Blue: when it runs or charges, on the scale of the price band.
   _track(ctx, row) {
     const done = progress(row, ctx.now);
     if (done !== null) return `<div class="track progress"><i class="busy" style="left:0;width:${done}%"></i></div>`;
@@ -354,7 +354,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
   }
 
   _bar(scale, run) {
-    const kind = BUSY.includes(run.state) ? "busy" : ["expected", "latest"].includes(run.state) ? "open" : "";
+    const kind = ["expected", "latest"].includes(run.state) ? "open" : "";
     const left = scale.pct(run.start);
     return `<i class="${kind}" style="left:${left}%;width:${scale.pct(run.end) - left}%"></i>`;
   }
@@ -379,7 +379,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
     const from = row.runs[0].start;
     const sameDay = from > ctx.now && this._day(from) === this._day(last.end);
     const end = fill(ctx.t.ends, { end: sameDay ? this._time(last.end) : this._when(last.end, ctx.now) });
-    if (row.runs[0].state !== "running") return end;
+    if (!BUSY.includes(row.runs[0].state)) return end;
     const minutes = Math.max(0, Math.round((last.end - ctx.now) / MIN_MS));
     const left = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
     return `${fill(ctx.t.left, { left })}, ${end}`;

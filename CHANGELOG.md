@@ -11,6 +11,9 @@ Vorabversion zum Testen.
   ganz oben. Praktisch, wenn du im Forum um Hilfe bittest.
 - **Hinweis auf eine veraltete Ansicht:** Zeigt dein Browser oder die App nach einem Update noch Teile der alten
   Version, zum Beispiel alte Karten auf dem Dashboard, erscheint dort ein Hinweis mit dem Knopf *Seite neu laden*.
+- **Restdauer auch beim Laden des Autos:** Die Karte „Geplante Geräte“ zeigt jetzt zum Beispiel „noch 1:15 h, fertig
+  15:45“. Blaue Balken zeigen immer, wann ein Gerät läuft oder lädt, passend zu den Uhrzeiten oben auf der Karte.
+  Grüne Balken zeigen, wie weit ein laufendes Gerät ist.
 
 ## [2.0.0b7] – 2026-12-25
 

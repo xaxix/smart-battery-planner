@@ -60,7 +60,18 @@ Four dashboard cards are included:
 | ![Energy flow card: the house with its consumption, surrounded by PV, grid and battery](assets/flow-card-preview-en.png) | ![Cheapest times card: price now, recommendation and the cheapest time windows](assets/price-card-preview-en.png) |
 | What is happening, where does the power come from? | When is the best time for the laundry? |
 
-The [Planned devices](docs/en/cards.md#planned-devices-card) card shows when your appliances run and the car charges.
+![Planned devices card: the dryer is running and 64 % done, the dishwasher starts tomorrow, the car charges for a good hour more](assets/devices-card-preview-en.png)
+
+[Planned devices](docs/en/cards.md#planned-devices-card): what is running, for how much longer, and what starts when?
+
+- **Time left at a glance:** for running appliances you see progress, time left and end. While the car is charging at
+  the wallbox (charging station), you see how long it still takes and how much energy is missing.
+- **Scheduled starts:** the planner finds the cheapest time. The card shows it with energy and approximate cost.
+- **Bars:** green shows how far a device is. Blue shows when it runs or charges, matching the times at the top.
+- **Only there when you need it:** with a switch in the settings of the card it disappears from the dashboard while nothing
+  is running or scheduled.
+
+Which devices are suitable and how to add them is explained under [household appliances](docs/en/appliances.md).
 
 ![Battery plan card with prices, planned actions, PV and state of charge](assets/card-preview-en.png)
 
