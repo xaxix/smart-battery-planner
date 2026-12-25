@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [1.6.4] – 2026-12-24
+## [1.6.4] – 2026-12-25
 
 ### Behoben
 - **Geplantes Laden des Autos nicht mehr viel zu hoch:** Bei einem kurzen Ladeplan aus evcc zählte die ganze Energie
