@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.0.0b8] – 2026-12-25
+
+Vorabversion zum Testen.
+
+### Neu
+- **Auf einen Blick sehen, welche Version läuft:** Sie steht jetzt in der Seitenleiste unter *Batterieplaner → Diagnose*
+  ganz oben. Praktisch, wenn du im Forum um Hilfe bittest.
+- **Hinweis auf eine veraltete Ansicht:** Zeigt dein Browser oder die App nach einem Update noch Teile der alten
+  Version, zum Beispiel alte Karten auf dem Dashboard, erscheint dort ein Hinweis mit dem Knopf *Seite neu laden*.
+
 ## [2.0.0b7] – 2026-12-25
 
 Vorabversion zum Testen.

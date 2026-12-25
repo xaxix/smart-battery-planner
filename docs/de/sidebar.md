@@ -112,7 +112,12 @@ angibst. Geändert wird erst etwas, wenn du im Menü **Speichern** wählst.
 
 ## Diagnose
 
-Die Diagnose beantwortet **„Warum lädt sie heute Nacht nicht?“** mit den Zahlen des aktuellen Plans: günstigster
+Ganz oben steht die **Version**, die gerade läuft. Nenne sie, wenn du im Forum um Hilfe bittest. Zeigt dein Browser
+oder die App nach einem Update noch Teile der alten Version, zum Beispiel alte Karten auf dem Dashboard, erscheint
+darunter ein Hinweis. Drücke dann **Seite neu laden**. Bleibt der Hinweis stehen, schließe die App oder den Browser
+ganz und öffne sie wieder.
+
+Die Diagnose beantwortet **„Warum lädt die Batterie heute Nacht nicht?“** mit den Zahlen des aktuellen Plans: günstigster
 Preis, was eine kWh aus der Batterie dann kostet und wie viel in den teuren Stunden gebraucht wird. Außerdem prüft
 sie die Einrichtung, jeweils mit einem Hinweis, was du ändern kannst:
 

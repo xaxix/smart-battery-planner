@@ -25,6 +25,7 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er, selector
+from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from . import balance, schemas as cf, system_form
@@ -362,7 +363,11 @@ async def ws_diagnose(
         return
     labels = field_labels(hass, entry)
     checks = await async_diagnose(hass, coordinator, labels)
-    connection.send_result(msg["id"], {"checks": checks, "labels": labels})
+    # The running version; the panel compares it with the files the browser has loaded.
+    version = (await async_get_integration(hass, DOMAIN)).version
+    connection.send_result(
+        msg["id"], {"checks": checks, "labels": labels, "version": str(version or "")}
+    )
 
 
 def plan_rules(options: dict[str, Any], charge_once: bool) -> Rules:

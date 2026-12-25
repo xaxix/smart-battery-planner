@@ -106,9 +106,14 @@ Installation & assistant*. It only suggests readings and switches of the devices
 
 ## Diagnosis
 
-The diagnosis answers **“Why doesn't it charge tonight?”** with the numbers of the current plan: the lowest price, what
-a kWh from the battery would then cost and how much is needed in the expensive hours. It also checks the setup, each
-time with a hint what you can change:
+At the very top you see the **version** that is running. Mention it when you ask for help in the forum. If your
+browser or the app still shows parts of the old version after an update, for example old cards on the dashboard, a
+hint appears below. Press **Reload page** then. If the hint stays, close the app or browser completely and open it
+again.
+
+The diagnosis answers **“Why doesn't the battery charge tonight?”** with the numbers of the current plan: the lowest
+price, what a kWh from the battery would then cost and how much is needed in the expensive hours. It also checks the
+setup, each time with a hint what you can change:
 
 - Do all sensors deliver values, and is their history sufficient for learning?
 - Can the learned consumption be right?

@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+import json
+from pathlib import Path
 
+from custom_components import smart_battery_planner as integration
 from custom_components.smart_battery_planner.const import DOMAIN, Action
 from custom_components.smart_battery_planner.diagnose import (
     charge_analysis,
@@ -106,6 +109,8 @@ async def test_diagnose_websocket(hass: HomeAssistant, hass_ws_client) -> None:
     assert {"charge", "state", "sensors", "load", "history", "pv"} <= groups
     assert result["labels"]["soc_entity"] == "config_subentries.battery.step.reconfigure"
     assert result["labels"]["base_load"] == "options.step.consumption.sections.advanced"
+    manifest = json.loads((Path(integration.__file__).parent / "manifest.json").read_text())
+    assert result["version"] == manifest["version"]
 
 
 def test_efficiency_checks() -> None:

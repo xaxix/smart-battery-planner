@@ -172,6 +172,9 @@ const TEXT = {
     balanceEmpty: "Noch keine Daten. Die Bilanz füllt sich von selbst, sobald Home Assistant genug Messwerte gesammelt hat.",
     balanceError: "Die Bilanz konnte nicht berechnet werden, weil Home Assistant die gespeicherten Messwerte gerade nicht liefert. Versuche es später noch einmal.",
     balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung", rule_gain: "Vorteil ggü. Zeitschaltung" },
+    version: "Version {v}",
+    oldPage: "Das Update ist fertig, aber dein Browser oder die App zeigt noch Teile von Version {v}. Lade die Seite neu. Hilft das nicht, schließe die App oder den Browser ganz und öffne sie wieder.",
+    reloadPage: "Seite neu laden",
     diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
     refresh: "Neu prüfen",
     diagFile: "Diagnose-Datei",
@@ -452,6 +455,9 @@ const TEXT = {
     balanceEmpty: "No data yet. The balance fills by itself once Home Assistant has collected enough readings.",
     balanceError: "The balance could not be calculated because Home Assistant does not provide the stored readings right now. Please try again later.",
     balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning", rule_gain: "Gain vs. simple timer" },
+    version: "Version {v}",
+    oldPage: "The update is complete, but your browser or the app still shows parts of version {v}. Reload the page. If that does not help, close the app or browser completely and open it again.",
+    reloadPage: "Reload page",
     diagIntro: "Checks the setup and explains why the battery is or is not charging from the grid. The values are from when you opened this tab.",
     refresh: "Check again",
     diagFile: "Diagnostics file",
@@ -932,6 +938,10 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .muted { color: var(--secondary-text-color); font-size: .85em; margin-top: 8px; }
         .hint-text p { margin: 6px 0 0; color: var(--secondary-text-color); }
         .hint-text .path { font-size: .9em; }
+        .version { font-weight: 500; margin-bottom: 8px; }
+        .old-page { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+        .old-page ha-icon { color: var(--warning-color, #ffa600); flex: none; }
+        .old-page span { flex: 1; }
         .diag-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; }
         .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--divider-color); line-height: 1.4; }
         .section h2 + .check { border-top: none; }
@@ -1140,18 +1150,35 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     }
     const { checks, labels } = this._diagnosis;
     const groups = Object.keys(t.diagGroups).filter((g) => checks.some((c) => c.group === g));
-    main.innerHTML = `<div class="diag-head"><span class="muted">${esc(t.diagIntro)}</span><button class="chip refresh">${esc(t.refresh)}</button></div>${groups
+    main.innerHTML = `${this._versionInfo(this._diagnosis.version)}<div class="diag-head"><span class="muted">${esc(t.diagIntro)}</span><button class="chip refresh">${esc(t.refresh)}</button></div>${groups
       .map((g) => `<div class="section"><h2>${esc(t.diagGroups[g])}</h2>${checks
         .filter((c) => c.group === g)
         .map((c) => this._checkRow(c, labels))
         .join("")}${this._resetButton(g)}</div>`)
       .join("")}<div class="section"><h2>${esc(t.diagFile)}</h2><div class="muted">${esc(t.diagFileText)}</div><p><button class="link download">${esc(t.diagFileButton)}</button></p></div>`;
+    main.querySelector(".reload-page")?.addEventListener("click", () => window.location.reload());
     main.querySelector(".download").addEventListener("click", (ev) => this._downloadDiagnostics(ev.currentTarget));
     main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
     main.querySelector(".refresh").addEventListener("click", () => {
       this._diagnosis = null;
       this._renderDiagnose(main);
     });
+  }
+
+  // Running version, and a hint when the browser still uses cards or panel of another one:
+  // their addresses carry the version they were loaded with.
+  _versionInfo(version) {
+    if (!version) return "";
+    const t = this._t;
+    const loaded = performance.getEntriesByType("resource")
+      .map((r) => /\/smart-battery-planner-[\w-]+\.js\?v=([^&#]+)/.exec(r.name))
+      .filter(Boolean)
+      .map((m) => m[1]);
+    const old = loaded.find((v) => v !== version);
+    const hint = old
+      ? `<div class="old-page"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${esc(t.oldPage.replace("{v}", old))}</span><button class="chip reload-page">${esc(t.reloadPage)}</button></div>`
+      : "";
+    return `<div class="version">${esc(t.version.replace("{v}", version))}</div>${hint}`;
   }
 
   // Home Assistant's own diagnostics download, opened with a signed link.
