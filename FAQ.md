@@ -10,9 +10,11 @@ Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](h
 - [Was genau macht die Integration?](#was-genau-macht-die-integration)
 - [Brauche ich einen dynamischen Stromtarif?](#brauche-ich-einen-dynamischen-stromtarif)
 - [Funktioniert sie ohne PV-Anlage?](#funktioniert-sie-ohne-pv-anlage)
-- [Meine Batterie lässt sich nicht steuern – lohnt sich die Integration trotzdem?](#meine-batterie-lässt-sich-nicht-steuern--lohnt-sich-die-integration-trotzdem)
+- [Meine Batterie lässt sich nicht steuern – lohnt sich die Integration
+  trotzdem?](#meine-batterie-lässt-sich-nicht-steuern--lohnt-sich-die-integration-trotzdem)
 - [Welche Batterien passen?](#welche-batterien-passen)
-- [Braucht die Integration eine Internetverbindung oder ein Konto?](#braucht-die-integration-eine-internetverbindung-oder-ein-konto)
+- [Braucht die Integration eine Internetverbindung oder ein
+  Konto?](#braucht-die-integration-eine-internetverbindung-oder-ein-konto)
 
 **[Einrichtung](#einrichtung)**
 
@@ -29,16 +31,19 @@ Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](h
 - [Wann und wie oft wird geplant?](#wann-und-wie-oft-wird-geplant)
 - [Was bedeutet der „Lade-Schwellenpreis“?](#was-bedeutet-der-lade-schwellenpreis)
 - [Warum lädt die Batterie heute Nacht nicht aus dem Netz?](#warum-lädt-die-batterie-heute-nacht-nicht-aus-dem-netz)
-- [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
+- [Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis
+  liegt?](#warum-lädt-die-batterie-nicht-obwohl-der-preis-unter-dem-lade-schwellenpreis-liegt)
 - [Anwesenheit und Urlaub](#anwesenheit-und-urlaub)
 - [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet)
 - [Wie genau ist meine PV-Prognose?](#wie-genau-ist-meine-pv-prognose)
-- [Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?](#wie-sehe-ich-rückblickend-wann-geladen-entladen-oder-eingespeist-wurde)
+- [Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist
+  wurde?](#wie-sehe-ich-rückblickend-wann-geladen-entladen-oder-eingespeist-wurde)
 - [Wie viel bringt die Planung wirklich?](#wie-viel-bringt-die-planung-wirklich)
 
 **[Beispiel-Automationen](#beispiel-automationen)**
 
-- [Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten](#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten)
+- [Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit
+  starten](#waschmaschine-trockner-oder-geschirrspüler-zur-günstigsten-zeit-starten)
 
 **[Gut zu wissen](#gut-zu-wissen)**
 
@@ -46,13 +51,15 @@ Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](h
 
 - [Die Batterie lädt viel langsamer als eingestellt](#die-batterie-lädt-viel-langsamer-als-eingestellt)
 - [Was bedeuten die Hinweise unter „Reparaturen“?](#was-bedeuten-die-hinweise-unter-reparaturen)
-- [Die Karte fehlt oder zeigt nach einem Update noch das alte Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
+- [Die Karte fehlt oder zeigt nach einem Update noch das alte
+  Verhalten](#die-karte-fehlt-oder-zeigt-nach-einem-update-noch-das-alte-verhalten)
 - [Die Karte zeigt „Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden)
 - [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
 - [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend)
 - [Die Batterie entlädt, obwohl der Plan „Halten“ zeigt](#die-batterie-entlädt-obwohl-der-plan-halten-zeigt)
 - [Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt](#ersparnis-bleibt-bei-0-oder-der-wirkungsgrad-fehlt)
-- [Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0](#die-ersparnis-wirkt-zu-hoch-oder-die-kosten-der-gespeicherten-energie-stehen-auf-0)
+- [Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf
+  0](#die-ersparnis-wirkt-zu-hoch-oder-die-kosten-der-gespeicherten-energie-stehen-auf-0)
 - [Bei negativen Börsenpreisen wird nicht geladen](#bei-negativen-börsenpreisen-wird-nicht-geladen)
 
 ---
@@ -61,21 +68,23 @@ Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](h
 
 ### Was genau macht die Integration?
 
-Sie erstellt einen Fahrplan für deine Batterie: für jede Viertelstunde der nächsten bis zu 48 Stunden,
-ob die Batterie **aus dem Netz lädt**, ihre Energie **hält** oder das Haus **versorgt**. Grundlage sind
-die Strompreise, die PV-Prognose und dein gelernter Verbrauch. Der Plan wird alle 5 Minuten neu
-berechnet. Auf Wunsch setzt die Integration ihn selbst um, sonst zeigt sie ihn als Empfehlung.
+Sie erstellt einen Fahrplan für deine Batterie: für jede Viertelstunde der nächsten bis zu 48 Stunden, ob die Batterie
+**aus dem Netz lädt**, ihren Strom für später behält (im Planer heißt das **Halten**) oder das Haus **versorgt**.
+Grundlage sind die Strompreise, die Vorhersage für deinen Solarstrom und dein gelernter Verbrauch. Der Plan wird alle
+5 Minuten neu berechnet. Auf Wunsch setzt die Integration ihn selbst um, sonst zeigt sie ihn als Empfehlung.
 
-Ein Beispiel: Nachts kostet Strom 22 ct, abends 38 ct, morgen Mittag scheint die Sonne. Die Integration
-lädt nachts nur so viel, wie bis zum Mittag gebraucht wird, hält die Energie für den teuren Abend
-zurück und überlässt das Auffüllen der Sonne.
+Ein Beispiel mit einem sonnigen Tag:
+
+1. **Nachts** kostet Strom 22 ct. Die Batterie lädt nur so viel, wie das Haus am teuren Morgen braucht.
+2. **Morgens** kostet er 35 ct. Die Batterie versorgt das Haus.
+3. **Mittags** füllt die Sonne die Batterie kostenlos auf.
+4. **Abends** kostet er 38 ct. Die Batterie versorgt wieder das Haus.
 
 ### Brauche ich einen dynamischen Stromtarif?
 
-Die Planung lebt von wechselnden Preisen – am meisten bringt sie mit einem Tarif, dessen Preis sich
-stündlich oder viertelstündlich ändert (z. B. Tibber oder andere Anbieter mit Börsenpreis). Als
-Preisquelle eignen sich die Tibber-Integration, Nord Pool oder jeder Sensor mit Preisvorschau in den
-Attributen (z. B. EPEX Spot, ENTSO-E).
+Ja, damit es sich lohnt. Die Planung verschiebt Strom von billigen in teure Stunden, dafür muss sich der Preis im Lauf
+des Tages ändern (z. B. bei Tibber oder anderen Anbietern mit Börsenpreis). Welche Preisquelle du dann wählst, steht unter
+[Einrichtung](docs/de/setup.md#strompreis).
 
 ### Funktioniert sie ohne PV-Anlage?
 
@@ -84,24 +93,23 @@ und PV-Erzeugung bleiben leer.
 
 ### Meine Batterie lässt sich nicht steuern – lohnt sich die Integration trotzdem?
 
-Ja. Ohne Steuer-Entitäten arbeitet sie im Empfehlungsmodus: Plan, Karte, Ersparnis und Wirkungsgrad
-stehen trotzdem zur Verfügung. Die Binärsensoren **„Aus Netz laden“** und **„Entladen erlaubt“**
-kannst du in eigenen Automationen verwenden, z. B. um eine smarte Steckdose vor dem Ladegerät zu
-schalten. Siehe [Nur Empfehlungen, eigene Automationen](docs/de/devices.md#nur-empfehlungen-eigene-automationen).
+Ja. Du siehst trotzdem den Plan, die Karten, die Ersparnis und den Wirkungsgrad und kannst danach von Hand schalten.
+Die Sensoren **„Aus Netz laden“** und **„Entladen erlaubt“** kannst du in eigenen Automationen verwenden, z. B. um
+eine smarte Steckdose vor dem Ladegerät zu schalten. Siehe [Nur Empfehlungen, eigene
+Automationen](docs/de/devices.md#nur-empfehlungen-eigene-automationen).
 
 ### Welche Batterien passen?
 
-Jede Batterie, deren **Ladestand** in Home Assistant als Sensor erscheint – egal über welche
-Integration. Für die automatische Steuerung braucht die Batterie zusätzlich Entitäten, mit denen Home
-Assistant sie schalten kann: einen Schalter, eine Leistungs-Zahl (`number`) oder eine Modus-Auswahl
-(`select`). Beispiele für verbreitete Geräte stehen unter
+Jede Batterie, deren **Ladestand** in Home Assistant als Sensor erscheint – egal über welche Integration. Damit der
+Planer sie auch steuern kann, muss Home Assistant etwas an ihr einstellen können: einen Schalter, eine Leistung in
+Watt oder einen Betriebsmodus. Ob es das bei dir gibt, siehst du unter *Einstellungen → Geräte & Dienste* bei deiner
+Batterie. Oft genügt auch eine smarte Steckdose vor dem Ladekabel. Beispiele für verbreitete Geräte stehen unter
 [Empfohlene Einstellungen](docs/de/devices.md).
 
 ### Braucht die Integration eine Internetverbindung oder ein Konto?
 
-Die Integration selbst baut keine Verbindungen auf und braucht kein Konto. Sie liest Entitäten aus
-deinem Home Assistant und ruft die Preis-Aktionen deiner Preisintegration (z. B. Tibber) auf. Ob
-Preise, PV-Prognose oder Batterie eine Cloud nutzen, hängt von den jeweiligen Integrationen ab.
+Die Integration selbst baut keine Verbindungen auf und braucht kein Konto. Sie nutzt nur, was in deinem Home Assistant
+schon da ist. Ob Preise, PV-Prognose oder Batterie eine Cloud nutzen, hängt von den jeweiligen Integrationen ab.
 
 ---
 
@@ -128,13 +136,13 @@ Einstellungen für dein Gerät ergänzen.
 
 ### EcoFlow PowerStream mit Delta/River (Integration `ecoflow_cloud`)
 
-Die Einstellungen stehen unter
-[EcoFlow PowerStream mit Delta/River](docs/de/devices.md#ecoflow-powerstream-mit-deltariver).
+Die Einstellungen stehen unter [EcoFlow PowerStream mit
+Delta/River](docs/de/devices.md#ecoflow-powerstream-mit-deltariver).
 
 ### Hybrid-Wechselrichter mit Batterie
 
-Die Einstellungen stehen unter
-[Hybrid-Wechselrichter mit Batterie](docs/de/devices.md#hybrid-wechselrichter-mit-batterie).
+Die Einstellungen stehen unter [Hybrid-Wechselrichter mit
+Batterie](docs/de/devices.md#hybrid-wechselrichter-mit-batterie).
 
 ---
 
@@ -147,11 +155,8 @@ Die Einstellungen stehen unter
    was du ändern kannst.
 2. **Karte ansehen:** Sind Preise, PV-Prognose und Ladestand zu sehen? Liegen die geplanten Ladezeiten
    (blau) in günstigen Stunden?
-3. **Sensor „Aktion“ öffnen:** Das Attribut `status` sollte `ok` zeigen. Andere Werte erklärt
-   [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung)
-   und [„Noch kein Plan vorhanden“](#die-karte-zeigt-noch-kein-plan-vorhanden).
-4. *Batterieplaner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
-5. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
+3. *Batterieplaner → Diagnose →* **Gelernter Verbrauch** mit deinem üblichen Tagesverbrauch vergleichen.
+4. **Steuerung testen:** Modus kurz auf **„Jetzt laden“** stellen – die Batterie sollte aus dem Netz
    laden. Danach zurück auf „Automatisch“ oder „Nur empfehlen“.
 
 > **Tipp:** Neue Einstellungen zuerst einen Tag im Modus **„Nur empfehlen“** beobachten, dann auf
@@ -183,19 +188,18 @@ wieder vorliegt. Neue Preise (bei Tibber meist ab ca. 13 Uhr für den Folgetag) 
 ### Was bedeutet der „Lade-Schwellenpreis“?
 
 Bis zu diesem Strompreis lohnt es sich **gerade jetzt**, eine zusätzliche kWh in die Batterie zu
-laden. Er ergibt sich aus dem Plan: was eine weitere kWh in der Batterie später an teurem Netzstrom
-ersetzt, abzüglich Verlusten und Mindest-Preisvorteil. Er ändert sich mit Ladestand, Preisen und
-PV-Prognose.
+laden. Ein Beispiel: Heute Abend kostet Strom 38 ct. Von jeder geladenen kWh kommen 85 % wieder heraus, und 1 ct soll
+mindestens übrig bleiben. Dann lohnt sich Laden bis (38 − 1) × 0,85 = rund 31 ct. Der Wert ändert sich mit Ladestand,
+Preisen und Sonne.
 
 ### Warum lädt die Batterie heute Nacht nicht aus dem Netz?
 
 Die Antwort steht unter **Batterieplaner → Diagnose → „Laden aus dem Netz – warum (nicht)?“** – mit
 den Zahlen des aktuellen Plans. Die häufigsten Gründe:
 
-- **Der Preisunterschied ist zu klein.** Eine kWh aus der Batterie kostet
-  `günstigster Preis ÷ Wirkungsgrad + Mindest-Preisvorteil` – bei 37 ct, 85 % und 3 ct also rund
-  47 ct.
-  Sind die teuren Stunden nicht teurer, spart Laden nichts.
+- **Der Preisunterschied ist zu klein.** Beim Speichern geht Strom verloren. Lädst du für 37 ct und kommen 85 % wieder
+  heraus, kostet jede kWh aus der Batterie schon 37 ÷ 0,85 = 43,5 ct. Mit dem *Mindest-Preisvorteil* von 1 ct sind es
+  44,5 ct. Sind die teuren Stunden nicht teurer, spart Laden nichts.
 - **Die Batterie reicht schon.** Was in den teuren Stunden gebraucht wird, ist bereits gespeichert
   oder kommt von der PV-Anlage.
 - **Der gelernte Verbrauch ist zu niedrig.** Fehlt im Verlauf die Ausgangsleistung des
@@ -203,8 +207,8 @@ den Zahlen des aktuellen Plans. Die häufigsten Gründe:
   versorgt. Die Diagnose zeigt das unter *Gelernter Verbrauch* und *Verlauf für das Lernen*; siehe
   [Die Verbrauchsprognose wirkt unpassend](#die-verbrauchsprognose-wirkt-unpassend).
 
-> **Tipp:** Willst du unabhängig von der Rechnung einmal voll laden, stelle den Modus auf
-> **„Einmal günstig voll laden“** – siehe [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet).
+> **Tipp:** Willst du unabhängig von der Rechnung einmal voll laden, stelle den Modus auf **„Einmal günstig voll
+> laden“** – siehe [Wie lade ich mehr, als der Plan berechnet?](#wie-lade-ich-mehr-als-der-plan-berechnet).
 
 ### Warum lädt die Batterie nicht, obwohl der Preis unter dem Lade-Schwellenpreis liegt?
 
@@ -214,14 +218,15 @@ zeigen der Sensor „Nächstes Netzladen“ und die Karte.
 
 ### Anwesenheit und Urlaub
 
-Im Urlaub braucht das Haus nur die Grundlast. Trägst du eine Entität für die Anwesenheit ein, plant die Integration
+Im Urlaub braucht das Haus nur die *Grundlast*, also den Strom für Kühlschrank, Router und Standby. Trägst du ein, woran
+der Planer deine Abwesenheit erkennt (z. B. einen Schalter „Urlaub“), plant die Integration
 dann entsprechend weniger. So geht’s: [Anwesenheit und Urlaub](docs/de/setup.md#anwesenheit-und-urlaub).
 
 ### Wie lade ich mehr, als der Plan berechnet?
 
 Für einen einzelnen Tag stellst du den Modus auf **„Einmal günstig voll laden“**. Dauerhaft mehr Reserve bekommst du
-über die Regeln der Strategie, siehe
-[Mehr laden, als der Plan berechnet](docs/de/strategy.md#mehr-laden-als-der-plan-berechnet).
+über die Regeln der Strategie, siehe [Mehr laden, als der Plan
+berechnet](docs/de/strategy.md#mehr-laden-als-der-plan-berechnet).
 
 ### Wie genau ist meine PV-Prognose?
 
@@ -229,11 +234,12 @@ Das zeigt die Kachel **PV-Prognose** in der Seitenleiste (und der Sensor *PV-Pro
 Treffsicherheit*): wie viel Prozent der vorhergesagten Energie tatsächlich gemessen wurden. Die
 Integration vergleicht dafür jeden Tag die Prognose mit der **PV-Erzeugung** und passt sie nach
 7 Tagen mit Messwerten **je Tagesstunde** an – einzelne Wolkentage fallen dabei nicht ins Gewicht.
-Ausschalten lässt sich das unter *PV & Prognose → Erweitert → PV-Prognose automatisch anpassen*.
+Du musst dafür nichts tun. Ausschalten lässt es sich unter *Batterieplaner →
+Einstellungen → PV & Prognose → Erweitert → PV-Prognose automatisch anpassen*.
 
 Weicht die Prognose dauerhaft stark ab (unter 70 % oder über 130 %, im Schnitt mindestens 0,3 kWh am Tag),
-meldet Home Assistant das unter *Reparaturen*. Die 0,3 kWh kannst du unter *PV & Prognose → Erweitert →
-PV-Hinweis ab Abweichung pro Tag* ändern. Meist fehlt dann etwas in der Einrichtung:
+meldet Home Assistant das unter *Reparaturen*. Die 0,3 kWh kannst du an derselben Stelle unter *PV-Hinweis ab
+Abweichung pro Tag* ändern. Meist fehlt dann etwas in der Einrichtung:
 
 - **Nicht alle Modulflächen ausgewählt:** Unter *PV-Prognose* lassen sich mehrere Einträge wählen, die
   addiert werden – z. B. je ein Forecast.Solar-Eintrag für Süd- und Westdach. Gibt es einen Eintrag für
@@ -241,8 +247,8 @@ PV-Hinweis ab Abweichung pro Tag* ändern. Meist fehlt dann etwas in der Einrich
 - **Ausrichtung, Neigung oder Leistung** stimmen in der Prognose-Integration nicht.
 - **PV-Erzeugung unvollständig:** Bei mehreren Eingängen (z. B. *Solar 1* und *Solar 2*) alle auswählen.
 
-> **Tipp:** Der *Faktor PV-Prognose* bleibt für feste Anteile gedacht, z. B. 0,5, wenn nur die Hälfte
-> der Anlage diese Batterie lädt. Den Rest gleicht die automatische Anpassung aus.
+> **Tipp:** Den *Faktor PV-Prognose* brauchst du nur, wenn die Vorhersage auch für Module gilt, die nicht an dieser
+> Batterie hängen. Lädt z. B. nur die Hälfte der Anlage diese Batterie, trägst du 0,5 ein.
 
 ### Wie sehe ich rückblickend, wann geladen, entladen oder eingespeist wurde?
 
@@ -262,7 +268,7 @@ unter [Beispiel-Automationen](docs/de/entities.md#beispiel-automationen).
 
 ### Waschmaschine, Trockner oder Geschirrspüler zur günstigsten Zeit starten
 
-Dafür gibt es fertige Blueprints für Miele, Home Connect und alle anderen Geräte. Schritt für Schritt:
+Dafür gibt es fertige Vorlagen (*Blueprints*) für Miele, Home Connect und alle anderen Geräte. Schritt für Schritt:
 [Haushaltsgeräte](docs/de/appliances.md).
 
 ---
@@ -284,8 +290,7 @@ Dafür gibt es fertige Blueprints für Miele, Home Connect und alle anderen Ger�
 - **Lernen braucht Verlauf.** Verbrauch, PV-Abgleich und Wirkungsgrad stützen sich auf den Verlauf in
   Home Assistant. Neue Sensoren brauchen daher ein paar Tage. **Tipp:** *Batterieplaner → Diagnose*
   zeigt, wie viel Verlauf schon da ist.
-- **Eine Instanz je Batterie.** Mehrere Batterien richtest du jeweils als eigenen Eintrag ein; sie
-  teilen sich den Hauszähler (siehe
+- **Mehrere Batterien?** Füge den Planer für jede Batterie einmal hinzu; sie teilen sich den Stromzähler (siehe
   [Mehrere Batterien](docs/de/multiple-batteries.md)).
 
 ---
@@ -321,6 +326,7 @@ es wieder passt:
 | **Laden geplant, aber es fließt kein Strom** | Seit 10 Minuten soll aus dem Netz geladen werden, die Steckdose vor dem Ladegerät misst aber kaum Strom. Steckdose von Hand ausgeschaltet? Ladegerät aus? Batterie offline? |
 | **Batterie soll halten, gibt aber Strom ab** | Der Wechselrichter gibt mehr ab, als die PV erzeugt – meist hängt die Entladeleistung noch auf einem alten Wert, weil das Gerät offline war. |
 | **Geräte-Integration nicht geladen** | Die Integration deiner Batterie oder deines Wechselrichters ist nach einem Neustart nicht hochgekommen (z. B. EcoFlow Cloud). *Beheben* lädt sie neu. |
+| **PV-Prognose weicht stark ab** | Seit Wochen kommt viel mehr oder weniger Solarstrom als vorhergesagt, siehe [Wie genau ist meine PV-Prognose?](#wie-genau-ist-meine-pv-prognose) |
 | **Steuerung schlägt fehl** | Eine Entität lässt sich seit 20 Minuten nicht steuern; der Hinweis nennt sie. |
 
 Die ersten beiden prüft die Integration nur mit den passenden Sensoren (*AC-Ladeleistung der Batterie*
@@ -340,8 +346,9 @@ Debugging).
 
 Der Grund steht in Klammern dahinter:
 
-- **(no_prices):** Die Preisquelle liefert gerade keine Preise – Preisintegration prüfen.
-- **(soc_unavailable):** Kein aktueller Ladestand und keine Schätzung möglich – siehe
+- **(no_prices):** Es kommen gerade keine Strompreise an. Prüfe unter *Einstellungen → Geräte & Dienste*, ob deine
+  Preisquelle (z. B. Tibber) einen Fehler zeigt.
+- **(soc_unavailable):** Die Batterie meldet keinen Ladestand, und er lässt sich auch nicht schätzen – siehe
   [Meine Batterie verliert regelmäßig die Verbindung](#meine-batterie-verliert-regelmäßig-die-verbindung).
 
 Kurze Aussetzer überbrückt die Integration mit dem letzten bekannten Ladestand; sobald der Sensor
@@ -350,12 +357,12 @@ Integration – ist ein anderer Sensor desselben Geräts gewählt, findet sie ih
 
 ### Meine Batterie verliert regelmäßig die Verbindung
 
-Vier Bausteine sorgen dafür, dass die Planung weiterläuft:
+Die Planung läuft trotzdem weiter. Am meisten hilft es, einen zweiten Ladestand-Sensor einzutragen und das Schätzen
+eingeschaltet zu lassen (*Batterieplaner → Einstellungen → Batterie → Erweitert*). Im Einzelnen:
 
-1. **Zweiter Ladestand-Sensor** (Bereich *Batterie*, „Erweitert“), z. B. der Ladestand aus Sicht des
-   Wechselrichters. Solange der erste Sensor in den letzten 30 Minuten gemeldet hat, gilt er; sonst
-   der zuletzt gemeldete Wert – ein Cloud-Gerät, das nach einem Verbindungsabbruch seinen alten Wert
-   stehen lässt, fällt so auf. Ein Wert von 0 vom
+1. **Zweiter Ladestand-Sensor** (Bereich *Batterie*, „Erweitert“), z. B. der Ladestand aus Sicht des Wechselrichters.
+   Solange der erste Sensor in den letzten 30 Minuten gemeldet hat, gilt er; sonst der zuletzt gemeldete Wert – ein
+   Cloud-Gerät, das nach einem Verbindungsabbruch seinen alten Wert stehen lässt, fällt so auf. Ein Wert von 0 vom
    zweiten Sensor gilt als „offline“.
 2. **Ladestand bei Ausfällen schätzen** (Bereich *Batterie*, „Erweitert“): Fehlt jeder aktuelle Wert,
    rechnet die Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen weiter –
@@ -368,19 +375,20 @@ Vier Bausteine sorgen dafür, dass die Planung weiterläuft:
    ist), plant die Integration, als wäre die Batterie leer. Geladen wird also weiter, wenn es sich
    lohnt – viele Geräte, die sich bei 0 % abschalten, melden sich dadurch wieder.
 
-> **Tipp für Batterien, die sich bei 0 % abschalten** (z. B. EcoFlow Delta): Schalte in der
-> Seitenleiste unter *Einstellungen → Batterie → Erweitert* die Option **„Batterie bei Verbindungsverlust aufwecken“** ein. Hat die
-> Integration keinen echten Ladestand – nach einem Neustart oder wenn nicht einmal die Schätzung
-> reicht –, schaltet sie nach 10 Minuten für 20 Sekunden das Netzladen ein; die Batterie meldet sich
-> dann meist wieder. Eigene Automationen dafür sind nicht mehr nötig. Den **minimalen Ladestand** in der
-> Integration und in der App des Herstellers dafür auf **0 %** lassen: Bleibt die Batterie bei z. B. 5 %
-> eingeschaltet, startet ihr WLAN nicht neu und die Verbindung kommt oft nicht zurück.
+> **Tipp für Batterien, die sich bei 0 % abschalten** (z. B. EcoFlow Delta): Schalte in der Seitenleiste unter
+> *Einstellungen → Batterie → Erweitert* die Option **„Batterie bei Verbindungsverlust aufwecken“** ein. Hat die
+> Integration keinen echten Ladestand – nach einem Neustart oder wenn nicht einmal die Schätzung reicht –, schaltet
+> sie nach 10 Minuten für 20 Sekunden das Netzladen ein; die Batterie meldet sich dann meist wieder. Eigene
+> Automationen dafür sind nicht mehr nötig. Den **minimalen Ladestand** in der Integration und in der App des
+> Herstellers dafür auf **0 %** lassen: Bleibt die Batterie bei z. B. 5 % eingeschaltet, startet ihr WLAN nicht neu
+> und die Verbindung kommt oft nicht zurück.
 
-Der Sensor **„Ladestand (Planung)“** zeigt den Ladestand, mit dem die Integration gerade plant; sein
-Attribut `source` nennt die Quelle: `sensor` (Ladestand-Sensor), `fallback` (zweiter Sensor),
-`estimated` (geschätzt), `stale` (letzter Wert, kurz überbrückt) oder `assumed` (kein Wert, als leer
-angenommen). Den gleichen Stand zeigt das Attribut `status` des Sensors „Aktion“ (`soc_fallback`,
-`soc_estimated`, `soc_stale`, `soc_assumed`).
+Welchen Ladestand die Integration gerade verwendet und woher er kommt, zeigen die Kachel *Ladestand* und die *Diagnose*.
+
+**Nur für eigene Automationen:** Der Sensor **„Ladestand (Planung)“** nennt die Quelle im Attribut `source`: `sensor`
+(Ladestand-Sensor), `fallback` (zweiter Sensor), `estimated` (geschätzt), `stale` (letzter Wert, kurz überbrückt) oder
+`assumed` (kein Wert, als leer angenommen). Den gleichen Stand zeigt das Attribut `status` des Sensors „Aktion“
+(`soc_fallback`, `soc_estimated`, `soc_stale`, `soc_assumed`).
 
 > **Tipp:** „Ladestand (Planung)“ eignet sich auch für eigene Dashboards und Automationen – er läuft
 > weiter, wenn die Batterie die Verbindung verliert. Die Dashboard-Karte zeichnet daraus den heutigen
@@ -432,7 +440,11 @@ Die **Ersparnis** braucht die **Energiezähler „geladen“ und „entladen“*
 *Messung & Prognose*) – Sensoren in kWh, die nur ansteigen. Sie zählt, sobald die Batterie nach der
 Einrichtung Energie abgibt.
 
-Den **Wirkungsgrad** misst die Integration bevorzugt an deinen **Mess-Steckdosen**: Sind
+Beim **Wirkungsgrad** musst du nichts tun, außer etwas zu warten: Der erste Wert kommt meist, wenn die Batterie ein- bis
+zweimal voll und wieder leer war. Bis dahin rechnet der Planer mit dem eingetragenen Wert. So läuft die Messung im
+Einzelnen:
+
+Den Wirkungsgrad misst die Integration bevorzugt an deinen **Mess-Steckdosen**: Sind
 *AC-Ladeleistung der Batterie* (Steckdose vor dem Ladegerät) und *Wechselrichter-Ausgangsleistung*
 eingetragen, vergleicht sie, was aus dem Netz hineingeht und was am Wechselrichter wieder herauskommt –
 abzüglich der PV-Erzeugung. Das ist genauer als die Zähler der Batterie, die Verluste im Ladegerät oft
@@ -443,22 +455,22 @@ nicht mitzählen. Ohne Steckdosen nutzt sie die Energiezähler der Batterie.
 - Durchläufe mit nennenswerter Sonne (mehr als ein Zehntel der geladenen Energie) werden übersprungen,
   weil sich PV- und Batteriestrom am Wechselrichter nicht sauber trennen lassen. Im Winter geht es daher
   meist schneller als im Sommer.
-- Den Stand siehst du in der Seitenleiste auf der Kachel *Gemessener Wirkungsgrad*. Vor der ersten
-  Messung steht dort „wird gemessen“ und z. B. „erste Messung zu 60 % fertig“. Nach der ersten Messung
-  steht dort ihr Wert mit „vorläufig (1 von 3 Messungen)“ – genutzt wird er ab der dritten – und wie weit
-  die nächste ist.
-  Bei 100 % fehlt nur noch, dass die Batterie wieder auf den Ladestand vom Beginn kommt.
+- Den Stand siehst du in der Seitenleiste auf der Kachel *Gemessener Wirkungsgrad*. Vor der ersten Messung steht dort
+  „wird gemessen“ und z. B. „erste Messung zu 60 % fertig“. Nach der ersten Messung steht dort ihr Wert mit „vorläufig
+  (1 von 3 Messungen)“ – genutzt wird er ab der dritten – und wie weit die nächste ist. Bei 100 % fehlt nur noch, dass
+  die Batterie wieder auf den Ladestand vom Beginn kommt.
 - Bis zum dritten Messwert plant die Integration mit dem eingetragenen Wirkungsgrad, danach mit dem
-  Median der letzten fünf Messungen.
+  mittleren Wert der letzten fünf Messungen.
 - Einzelne Messungen können niedriger ausfallen, wenn die Batterie langsam über ein bis zwei Tage
-  entlädt: Wechselrichter arbeiten bei kleiner Leistung ungünstiger. Der Median fängt solche Ausreißer ab.
-- **Eigenverbrauch:** Batterie und Wechselrichter ziehen auch im Leerlauf ein paar Watt (bei EcoFlow
+  entlädt: Wechselrichter arbeiten bei kleiner Leistung ungünstiger. Solche Ausreißer
+  zählen kaum.
+- **Standby-Verbrauch:** Batterie und Wechselrichter ziehen auch im Leerlauf ein paar Watt (bei EcoFlow
   Delta und PowerStream zusammen oft 10–20 W). Die Integration misst das getrennt – wie viel Ladestand
   die Batterie verliert, während sie weder lädt noch einspeist und keine Sonne scheint – und zeigt es in
-  der *Diagnose* unter *Wirkungsgrad*. Der Eigenverbrauch zählt dann nicht mehr zum Wirkungsgrad,
+  der *Diagnose* unter *Wirkungsgrad*. Der Standby-Verbrauch zählt dann nicht mehr zum Wirkungsgrad,
   sondern wird als fester Verbrauch eingeplant. Für den ersten Wert braucht sie rund 12 Stunden
   Leerlauf, meist zwei bis drei Nächte. Messwerte des Wirkungsgrads von vorher enthalten den
-  Eigenverbrauch noch; wer sie loswerden will, misst danach den Wirkungsgrad neu (Tipp unten).
+  Standby-Verbrauch noch; wer sie loswerden will, misst danach den Wirkungsgrad neu (Tipp unten).
 
 ### Die Ersparnis wirkt zu hoch oder die Kosten der gespeicherten Energie stehen auf 0
 

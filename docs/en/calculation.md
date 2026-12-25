@@ -4,12 +4,17 @@
 
 For everyone who wants to know the details. You do not need this page to use the integration.
 
+**In short:** for all quarters of an hour with a known price the planner tries out whether charging, holding or discharging
+is cheapest, and takes the sequence with the lowest electricity costs. It only charges from the grid if electricity is
+more expensive later than now, storage losses included. It learns consumption, solar power and efficiency from your
+readings.
+
 ## Planning
 
-Dynamic programming over all price periods (15 or 60 min) and the state of charge in steps of 1 %. For each period
-*Charge from grid*, *Hold* or *Discharge* is chosen so that the electricity costs over the whole time are lowest. The
-battery only charges if
-`price now ÷ efficiency + minimum price advantage < price at which the energy is needed later`.
+Technically this is dynamic programming over all price periods (15 or 60 min) and the state of charge in steps of 1 %.
+For each period *Charge from grid*, *Hold* or *Discharge* is chosen so that the electricity costs over the whole time
+are lowest. The battery only charges if `price now ÷ efficiency + minimum price advantage < price at which the energy
+is needed later`.
 
 Energy that is still in the battery at the end of the known prices keeps its value. For the following day the integration
 estimates the prices from the same times of the previous day and calculates what the remaining energy saves there: the
@@ -74,9 +79,10 @@ shift the plan on its own.
 
 ## State of charge during connection losses
 
-If main and second sensor both deliver a value, the one reported last applies. Without any current value the integration
-calculates the state of charge from the measured power for up to 12 hours and matches it with the next real value. The
-sensor *State of charge (planning)* shows the value used; the card draws its history from it.
+The main sensor applies as long as it has reported within the last 30 minutes. After that the sensor that reported
+last applies. Without any current value the integration calculates the state of charge from the measured power for up
+to 12 hours and matches it with the next real value. The sensor *State of charge (planning)* shows the value used; the
+card draws its history from it.
 
 **Without any state of charge** (e.g. after a restart while an empty battery is offline) the integration plans as if the
 battery were empty. It keeps charging if that pays off – this wakes up many devices, and the next real value replaces the

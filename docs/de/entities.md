@@ -7,65 +7,77 @@
 
 ## Modi
 
-Mit dem **Modus** (`select.*_modus`) bestimmst du, was die Integration darf:
+**Modus und Aktion – was ist der Unterschied?** Den *Modus* stellst du ein: Er sagt, was der Planer darf. Die *Aktion*
+zeigt der Planer an: Sie sagt, was die Batterie gerade tun soll. Normal ist der Modus **Automatisch**, damit läuft alles
+von selbst.
 
-| Modus | Was passiert |
-|---|---|
-| **Automatisch** | Der Plan wird umgesetzt: laden, halten, entladen – zu den berechneten Zeiten. |
-| **Nur empfehlen** | Der Plan wird berechnet und angezeigt, geschaltet wird nichts. |
-| **Eigenverbrauch (kein Netzladen)** | Die Batterie lädt nur mit PV und versorgt das Haus – wie ohne Integration. |
-| **Jetzt laden** | Sofort aus dem Netz laden, bis der maximale Ladestand erreicht ist. |
-| **Ladung halten** | Die gespeicherte Energie bleibt in der Batterie, PV lädt weiter. |
-| **Einmal günstig voll laden** | Lädt einmal im günstigsten Zeitfenster der nächsten 24 Stunden bis zum maximalen Ladestand – das Fenster ist so lang, wie Ladestand, Kapazität und Ladeleistung es brauchen. Danach geht es von selbst zurück auf *Automatisch*. |
+Den Modus änderst du in der Seitenleiste unter *Batterieplaner → Übersicht → Kachel Modus*.
+
+| Modus | Was passiert | Wie lange |
+|---|---|---|
+| **Automatisch** | Der Plan wird umgesetzt: laden, halten, entladen – zu den berechneten Zeiten. | bis du umstellst |
+| **Nur empfehlen** | Der Plan wird berechnet und angezeigt, geschaltet wird nichts. | bis du umstellst |
+| **Eigenverbrauch (kein Netzladen)** | Die Batterie lädt nur mit Solarstrom und versorgt das Haus, wie ohne Planer. | bis du umstellst |
+| **Jetzt laden** | Die Batterie lädt sofort aus dem Netz. Ist sie voll, hält sie den Strom. | bis du umstellst – danach wieder *Automatisch* wählen |
+| **Ladung halten** | Der Strom bleibt in der Batterie, Solarstrom lädt sie weiter. | bis du umstellst |
+| **Einmal günstig voll laden** | Die Batterie lädt in der günstigsten Zeit der nächsten 24 Stunden einmal voll. | geht danach von selbst auf *Automatisch* |
 
 ## Aktionen
 
-Der Plan besteht aus **Aktionen** je Viertelstunde (Sensor `sensor.*_aktion`):
+Der Plan legt für jede Viertelstunde eine **Aktion** fest:
 
 | Aktion | Bedeutung |
 |---|---|
 | **Aus Netz laden** | Die Batterie lädt aus dem Netz, weil der Strom jetzt günstig ist. |
-| **Halten** | Die Batterie gibt nichts ab und spart ihre Energie für teurere Stunden auf. PV-Strom geht weiter ins Haus, Überschuss lädt die Batterie. |
+| **Halten** | Die Batterie gibt nichts ab und spart ihren Strom für teurere Stunden auf. Solarstrom geht weiter ins Haus, der Überschuss lädt die Batterie. |
 | **Entladen** | Die Batterie versorgt das Haus. |
-| **PV einspeisen** | Nur mit netzdienlichem Laden: PV-Strom geht zuerst ins Netz, die Batterie wird später geladen. |
+| **PV einspeisen** | Nur mit [netzdienlichem PV-Laden](strategy.md#netzdienliches-pv-laden): Solarstrom geht zuerst ins Netz, die Batterie lädt später. |
 
 ## Entitäten
 
-| Entität | Bedeutung |
-|---|---|
-| `select.*_modus` | Betriebsmodus, siehe [Modi und Aktionen](#modi) |
-| `sensor.*_aktion` | Aktuelle Aktion; trägt den Plan für Karte und Automationen |
-| `binary_sensor.*_aus_netz_laden` | „an“, solange aus dem Netz geladen werden soll – für eigene Automationen |
-| `binary_sensor.*_entladen_erlaubt` | „an“, solange die Batterie das Haus versorgen darf |
-| `sensor.*_nachstes_netzladen` | Beginn des nächsten geplanten Netzladens |
-| `sensor.*_ladestand_planung` | Ladestand, mit dem die Integration plant – vom Ladestand-Sensor, vom zweiten Sensor oder geschätzt (Attribut `source`) |
-| `sensor.*_ziel_ladestand` | Geplanter Ladestand am Ende des nächsten Ladeblocks |
-| `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade – standardmäßig aus (siehe [FAQ](../../FAQ.md#was-bedeutet-der-lade-schwellenpreis)) |
-| `sensor.*_aktueller_preis` | Strompreis jetzt |
-| `sensor.*_kosten_gespeicherte_energie` | Was die Energie in der Batterie im Schnitt gekostet hat |
-| `sensor.*_ersparnis_gesamt`, `*_heute` | Ersparnis gesamt (seit Einrichtung oder letztem Zurücksetzen, Attribut `last_reset`) und heute |
-| `button.*_ersparnis_zurucksetzen` | Ersparnis ab jetzt neu zählen (z. B. nach einer geänderten Einrichtung) |
-| `button.*_wirkungsgrad_neu_messen`, `*_pv_prognose_neu_abgleichen` | Wirkungsgrad-Messung bzw. PV-Prognose-Abgleich neu beginnen – passiert auch automatisch, wenn du die zugehörigen Sensoren änderst |
-| `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Ersparnis nach Herkunft der Energie |
-| `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan gegenüber „ohne Batterie“ spart |
-| `sensor.*_gemessener_wirkungsgrad`, `*_wirkungsgrad_fur_planung` | Gemessener und verwendeter Wirkungsgrad (der zweite standardmäßig aus) |
-| `sensor.*_verbrauchsprognose_24_h`, `*_pv_prognose_24_h` | Grundlage der Planung (die Verbrauchsprognose standardmäßig aus) |
-| `sensor.*_pv_prognose_treffsicherheit` | Gemessene PV-Energie in % der Prognose (letzte Wochen); Attribute: gesammelte Tage, ob die Anpassung aktiv ist, Korrektur je Tagesstunde |
+*Entitäten* sind die Sensoren, Schalter und Knöpfe, die der Planer in Home Assistant anlegt. Du findest sie unter
+*Einstellungen → Geräte & Dienste → Smart Battery Planner*. Brauchst du sie nur zum Nachsehen, genügt die Seitenleiste.
 
-Der Teil `*` ist der Name deiner Instanz, z. B. `smart_battery_planner`. Sensoren, die standardmäßig aus sind,
-schaltest du bei Bedarf unter *Einstellungen → Geräte & Dienste → Smart Battery Planner →* Sensor anklicken →
-Zahnrad → **Aktiviert** ein (gilt für neue Einrichtungen; vorhandene Sensoren bleiben, wie sie sind).
+Die mittlere Spalte ist für eigene Automationen: Das `*` steht für den Namen deines Batterieplaners, meist
+`smart_battery_planner`.
+
+| Name | Kennung | Bedeutung |
+|---|---|---|
+| **Modus** | `select.*_modus` | Was der Planer darf, siehe [Modi](#modi) |
+| **Aktion** | `sensor.*_aktion` | Was die Batterie gerade tun soll. Diesen Sensor wählst du auch in den Karten aus. |
+| **Aus Netz laden** | `binary_sensor.*_aus_netz_laden` | „an“, solange aus dem Netz geladen werden soll |
+| **Entladen erlaubt** | `binary_sensor.*_entladen_erlaubt` | „an“, solange die Batterie das Haus versorgen darf |
+| **Nächstes Netzladen** | `sensor.*_nachstes_netzladen` | Wann das nächste geplante Laden aus dem Netz beginnt |
+| **Ladestand (Planung)** | `sensor.*_ladestand_planung` | Wie voll die Batterie jetzt ist, so wie der Planer es verwendet. Fehlt der Messwert, ist er geschätzt. |
+| **Ziel-Ladestand** | `sensor.*_ziel_ladestand` | Wie voll die Batterie nach dem nächsten geplanten Laden sein soll |
+| **Lade-Schwellenpreis** ○ | `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade, siehe [FAQ](../../FAQ.md#was-bedeutet-der-lade-schwellenpreis) |
+| **Aktueller Preis** | `sensor.*_aktueller_preis` | Strompreis jetzt |
+| **Kosten gespeicherte Energie** | `sensor.*_kosten_gespeicherte_energie` | Was eine kWh kostet, die du jetzt aus der Batterie nimmst |
+| **Ersparnis gesamt** | `sensor.*_ersparnis_gesamt` | Ersparnis seit der Einrichtung oder dem letzten Zurücksetzen |
+| **Ersparnis heute** | `sensor.*_ersparnis_heute` | Ersparnis seit Mitternacht |
+| **Ersparnis durch günstiges Laden** / **durch PV** | `sensor.*_ersparnis_durch_gunstiges_laden`, `*_durch_pv` | Welcher Teil der Ersparnis aus billigem Netzstrom und welcher aus Solarstrom kommt |
+| **Erwartete Ersparnis (Plan)** | `sensor.*_erwartete_ersparnis_plan` | Was der aktuelle Plan voraussichtlich gegenüber einem Haus ohne Batterie spart |
+| **Gemessener Wirkungsgrad** | `sensor.*_gemessener_wirkungsgrad` | Wie viel vom geladenen Strom wieder herauskommt |
+| **Wirkungsgrad für Planung** ○ | `sensor.*_wirkungsgrad_fur_planung` | Mit welchem Wert der Planer gerade rechnet |
+| **Verbrauchsprognose 24 h** ○ | `sensor.*_verbrauchsprognose_24_h` | Erwarteter Verbrauch der nächsten 24 Stunden |
+| **PV-Prognose 24 h** | `sensor.*_pv_prognose_24_h` | Erwarteter Solarstrom der nächsten 24 Stunden |
+| **PV-Prognose Treffsicherheit** | `sensor.*_pv_prognose_treffsicherheit` | Gemessener Solarstrom im Verhältnis zur Vorhersage: 100 % heißt, sie passt genau, 80 % heißt, es kam weniger Sonne als vorhergesagt |
+| **Ersparnis zurücksetzen** | `button.*_ersparnis_zurucksetzen` | Knopf: Ersparnis ab jetzt neu zählen |
+| **Wirkungsgrad neu messen** / **PV-Prognose neu abgleichen** | `button.*_wirkungsgrad_neu_messen`, `*_pv_prognose_neu_abgleichen` | Knöpfe: neu beginnen, z. B. nach einem Gerätetausch. Wechselst du die Sensoren in den Einstellungen, passiert das von selbst. |
+
+○ Dieser Sensor ist anfangs ausgeschaltet. Einschalten: *Einstellungen → Geräte & Dienste → Smart Battery Planner →* Sensor
+anklicken → Zahnrad → **Aktiviert**.
 
 ## Beispiel-Automationen
 
-Die Beispiele nutzen die Namen einer Instanz namens „Smart Battery Planner“. Heißt deine anders, passe den Teil
-`smart_battery_planner` an – die richtigen Namen findest du unter *Einstellungen → Geräte & Dienste → Smart
-Battery Planner*. `notify.notify` ersetzt du durch dein Handy, z. B. `notify.mobile_app_dein_handy`. Neue
-Automation anlegen, Menü ⋮ → **In YAML bearbeiten** und einfügen.
+Zum Kopieren für alle, die eigene Automationen anlegen. Die Beispiele nutzen die Namen einer Instanz namens „Smart
+Battery Planner“. Heißt deine anders, passe den Teil `smart_battery_planner` an – die richtigen Namen findest du unter
+*Einstellungen → Geräte & Dienste → Smart Battery Planner*. `notify.notify` ersetzt du durch dein Handy, z. B.
+`notify.mobile_app_dein_handy`. Neue Automation anlegen, Menü ⋮ → **In YAML bearbeiten** und einfügen.
 
 ### Nachricht, wenn aus dem Netz geladen wird
 
-Meldet den Beginn des Netzladens mit Preis und Ziel-Ladestand.
+Meldet, wann das Laden aus dem Netz beginnt, mit Preis und Ziel-Ladestand.
 
 ```yaml
 alias: Batterie lädt aus dem Netz

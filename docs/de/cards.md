@@ -2,8 +2,15 @@
 
 [English](../en/cards.md) · **Deutsch** · [Zurück zur Startseite](../../README.de.md)
 
-Alle Karten werden mit der Integration installiert. Im Dashboard *Bearbeiten → Karte hinzufügen* wählen und den
-Sensor **„Aktion“** deiner Instanz auswählen. Bei mehreren Batterien legst du eine Karte pro Instanz an.
+Ein Dashboard ist eine Seite in Home Assistant, die du dir selbst zusammenstellst. Die Karten dafür sind mit der
+Integration schon installiert:
+
+1. Dashboard öffnen, oben rechts auf den Stift (*Bearbeiten*) und dann auf *Karte hinzufügen* klicken.
+2. Nach „Smart Battery Planner“ suchen und die gewünschte Karte wählen.
+3. Den Sensor **„Aktion“** des Batterieplaners auswählen und speichern.
+
+Alles lässt sich im Fenster der Karte anklicken. Die Textblöcke (YAML) auf dieser Seite brauchst du nur, wenn du Karten
+lieber als Text bearbeitest. Bei mehreren Batterien legst du eine Karte pro Batterie an.
 
 **Inhalt:** [Batterieplan](#karte-batterieplan) · [Günstige Zeiten](#karte-günstige-zeiten) ·
 [Energiefluss](#karte-energiefluss) · [Weitere Elemente](#weitere-dashboard-elemente)
@@ -14,13 +21,13 @@ Sensor **„Aktion“** deiner Instanz auswählen. Bei mehreren Batterien legst 
 
 - **Strompreise** als Flächen vom heutigen Tag bis zum Ende der bekannten Preise. Vergangene Preise sind blass; in
   der Zukunft zeigt die Farbe die **geplante Aktion**.
-- **PV:** Prognose als orange Kurve, heutige Ist-Erzeugung als grüne Fläche.
+- **PV (Solarstrom):** die Vorhersage als orange Kurve, was heute wirklich erzeugt wurde als grüne Fläche.
 - **Ladestand:** heutiger Verlauf durchgezogen, Plan gestrichelt. Der Verlauf zeigt den Ladestand, mit dem die
   Integration plant – auch wenn die Batterie zwischendurch keine Verbindung hat.
-- **Kennzahlen:** aktuelle Aktion, nächstes Netzladen mit Ziel-Ladestand, Ø Ladepreis.
-- **Zuschaltbar:** eine eigene Achse für den Ladestand in % und die **Kosten der gespeicherten Energie** als Linie
-  auf der Preisachse – heute aus dem Verlauf des Sensors, in der Zukunft aus dem Plan. So siehst du, was eine kWh
-  in der Batterie gekostet hat, und kannst sie direkt mit dem Strompreis vergleichen.
+- **Kennzahlen:** aktuelle Aktion, nächstes Netzladen mit Ziel-Ladestand, durchschnittlicher
+  Ladepreis.
+- **Zuschaltbar:** eine eigene Achse für den Ladestand in % und die [Kosten der gespeicherten
+  Energie](#kosten-der-gespeicherten-energie) als Linie.
 - Antippen oder Überfahren zeigt die Details je Viertelstunde; fehlt ein Ladestand-Wert, steht dort „Wert fehlt“.
 
 **Anpassen:** Im Karteneditor legst du unter **„Anzeige“** fest, welche Elemente erscheinen, und unter
@@ -62,19 +69,23 @@ colors:                     # optional, jede Farbe einzeln: "#rrggbb" oder [r, g
 
 ### Was zeigt die rechte Achse (kW)?
 
-Die Leistung von **PV-Prognose**, **PV (Ist)** und **Verbrauch**. Sie skaliert sich auf deren Höchstwert. Die
-Batterie erscheint als **Ladestand in %** (lila Linie); 100 % entsprechen der eingetragenen nutzbaren Kapazität.
+Wie viel Strom die Solarmodule liefern (**PV-Prognose** und **PV (Ist)**) und wie viel das Haus braucht (**Verbrauch**).
+Die lila Linie ist der **Ladestand** der Batterie: ganz unten leer, ganz oben 100 %. Sie hat auf Wunsch eine eigene Achse.
 
 ### Kosten der gespeicherten Energie
 
-Die Linie zeigt, was eine kWh kostet, die du aus der Batterie entnimmst – entlang des Plans. Netzladen bringt
-Energie zum Preis beim Laden in die Batterie, PV-Strom zur Einspeisevergütung (Standard 0 ct), beim Entladen wird
-anteilig entnommen. Dazu kommen die Lade- und Entladeverluste (der Wirkungsgrad) und der Verschleiß
-(*Mindest-Preisvorteil*): Bei 34,6 ct Ladepreis, 85 % Wirkungsgrad und 1 ct Verschleiß kostet eine entnommene kWh
-rund 41,7 ct. Die Linie sinkt also, wenn die Sonne nachlädt, und steigt beim Netzladen. Liegt der Strompreis über
-der Linie, spart Entladen; liegt er darunter, nicht. Ist die Batterie leer, endet die Linie. Für den heutigen Tag
-zeigt die Karte den aufgezeichneten Verlauf des Sensors *Kosten gespeicherte Energie* (etwas blasser), ab jetzt
-die Planung.
+Die Linie zeigt, was eine kWh kostet, die du aus der Batterie nimmst. **Liegt der Strompreis über der Linie, spart
+Entladen Geld. Liegt er darunter, nicht.**
+
+- **Strom aus dem Netz** kostet, was du beim Laden bezahlt hast. **Solarstrom** kostet, was du fürs Einspeisen bekommen
+  hättest (ohne Vergütung 0 ct).
+- Dazu kommen die Speicherverluste und die Abnutzung der Batterie (*Mindest-Preisvorteil*).
+
+Ein Beispiel: Du lädst für 34,6 ct. Nur 85 % kommen wieder heraus, also kostet eine entnommene kWh 34,6 ÷ 0,85 = 40,7 ct.
+Mit 1 ct Abnutzung sind es 41,7 ct.
+
+Lädt die Sonne nach, sinkt die Linie. Ist die Batterie leer, endet sie. Der blassere Teil ist der bisherige Tag, ab jetzt
+folgt der Plan.
 
 ## Karte „Günstige Zeiten“
 
@@ -92,9 +103,9 @@ Planner)“ und wieder den Sensor **„Aktion“** wählen.
   sind, nicht nur für eine Viertelstunde. Bei fast gleichem Preis kommt das frühere Fenster zuerst: Wegen 0,2 ct
   wartet niemand bis morgen. Die Karte merkt sich die zuletzt gewählte Laufzeit. Mit *Vorausgewählte Laufzeit*
   startet sie stattdessen immer mit derselben, praktisch für Wandtablets und E-Ink-Displays.
-- **☀ Sonnenstrom:** Würde laut Plan PV-Strom ins Netz gehen, weil die Batterie ihn nicht aufnehmen kann, zählt er
-  mit deiner Einspeisevergütung – so viel kostet er dich tatsächlich. PV-Strom, der sonst in die Batterie ginge,
-  zählt dagegen zum normalen Preis, denn er fehlt dir später.
+- **☀ Sonnenstrom:** Hier bleibt laut Plan Solarstrom übrig, den die Batterie nicht mehr aufnehmen kann – ideal zum Waschen.
+  Er kostet dich nur die Einspeisevergütung, die dir entgeht. Solarstrom, der sonst in die Batterie ginge, zählt zum
+  normalen Preis, denn er fehlt dir später.
 - **🔋** markiert Zeiten, in denen die Batterie selbst aus dem Netz lädt – dort ist Strom ohnehin günstig.
 - **Schwarz-Weiß für E-Ink-Displays:** Mit der Option *Schwarz-Weiß* kommt die Karte ohne Farben und Grautöne aus.
   Das Preisband zeigt günstig weiß, mittel schraffiert und teuer schwarz, statt 🔋 steht ↯.
@@ -158,7 +169,8 @@ hide_details: false         # Preis, Ladestand, nächsten Schritt und Zeitfenste
 
 ## Weitere Dashboard-Elemente
 
-Modus und Ersparnis pro Monat mit den Karten von Home Assistant:
+Für Fortgeschrittene: Modus und Ersparnis pro Monat mit den Karten von Home Assistant. Beim Hinzufügen einer Karte ganz
+unten *Manuell* wählen und den Text einfügen:
 
 ```yaml
 type: vertical-stack

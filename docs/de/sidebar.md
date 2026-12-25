@@ -3,7 +3,7 @@
 [English](../en/sidebar.md) · **Deutsch** · [Zurück zur Startseite](../../README.de.md)
 
 Nach der Einrichtung erscheint in der Seitenleiste von Home Assistant der Eintrag **Batterieplaner** (für
-Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
+Administratoren). Hast du mehrere Batterien eingerichtet, wählst du sie oben rechts aus.
 
 **Inhalt:** [Übersicht](#übersicht) · [Verlauf & Plan](#verlauf--plan) · [Bilanz](#bilanz) · [Geräte](#geräte) ·
 [Einstellungen](#einstellungen) · [Diagnose](#diagnose)
@@ -12,23 +12,26 @@ Administratoren). Hast du mehrere Instanzen, wählst du sie oben rechts aus.
 
 Kacheln zeigen auf einen Blick:
 
-- **Aktion** und **Modus** – der Modus lässt sich hier direkt umschalten.
-- **Ladestand** mit seiner Quelle.
-- **Preis jetzt** und **Kosten gespeicherte Energie** (pro entnommener kWh, mit Verlusten).
+- **Aktion:** was die Batterie gerade tun soll. **Modus:** was der Planer darf. Den Modus schaltest du hier um; was
+  jeder bedeutet, steht unter [Modi](entities.md#modi).
+- **Ladestand:** wie voll die Batterie ist und woher der Wert kommt.
+- **Preis jetzt** und **Kosten gespeicherte Energie:** was eine kWh aus dem Netz und was eine kWh aus der Batterie
+  gerade kostet. Ist die Batterie günstiger, spart Entladen Geld.
 - **Ersparnis heute** und **gesamt**.
-- **Gemessener Wirkungsgrad** und Treffsicherheit der **PV-Prognose** – mit Fortschritt, solange noch gemessen
-  wird.
+- **Gemessener Wirkungsgrad:** wie viel vom geladenen Strom wieder herauskommt.
+- **PV-Prognose:** wie gut die Vorhersage für deinen Solarstrom zuletzt gepasst hat. Beide Werte brauchen ein paar
+  Tage; bis dahin siehst du, wie weit die Messung ist.
 
-Darunter steht die [Karte Batterieplan](cards.md#karte-batterieplan). Schraffiert siehst du, wann heute geladen,
-entladen oder eingespeist wurde.
+Darunter steht die [Karte Batterieplan](cards.md#karte-batterieplan). Die schraffierten Flächen zeigen, wann die
+Batterie heute geladen oder entladen hat und wann Solarstrom ins Netz ging.
 
 <p align="center"><img src="../../assets/panel-preview.png" alt="Übersicht in der Seitenleiste: Kacheln mit Aktion, Modus, Ladestand, Preis, Kosten der gespeicherten Energie, Ersparnis, Wirkungsgrad und PV-Prognose, darunter das Diagramm" width="720"></p>
 
 ## Verlauf & Plan
 
 Eine Tabelle zeigt, was die Batterie wann gemacht hat und was sie als Nächstes vorhat. Jede Zeile ist ein
-Abschnitt mit gleicher Aktion: Beginn, Ende, Ladestand, geladene und entladene Energie, Ø Strompreis und
-Ersparnis.
+Abschnitt mit gleicher Aktion: Beginn, Ende, Ladestand, geladene und entladene Energie, durchschnittlicher
+Strompreis und Ersparnis.
 
 - **Vergangenes** stammt aus dem Verlauf von Home Assistant (Standard: 10 Tage).
 - **Geplantes** steht unter der Linie *Jetzt*, mit dem **Grund** – z. B. „Günstig laden für die teuren Stunden ab
@@ -43,8 +46,8 @@ Ersparnis.
 <p align="center"><img src="../../assets/panel-history.png" alt="Verlauf und Plan: Tabelle mit vergangenen Zeilen, darunter nach der Linie Jetzt die geplanten Zeilen mit Begründung; darüber Filter für Zeitraum, Vergangenheit, Planung und Aktionen" width="720"></p>
 
 > **Tipp:** Mit *Nur mit Energiefluss* und einem Klick auf *Aus PV geladen* siehst du sofort, wann die Sonne am
-> meisten in die Batterie gebracht hat. Für längere Zeiträume als 10 Tage in den Einstellungen von Home Assistant
-> die Aufbewahrung des Verlaufs (`recorder: purge_keep_days`) erhöhen.
+> meisten in die Batterie gebracht hat. Wer mehr als 10 Tage sehen möchte und sich mit der Datei
+> `configuration.yaml` auskennt, erhöht dort `recorder: purge_keep_days`.
 
 ## Bilanz
 
@@ -53,22 +56,25 @@ Die Bilanz zeigt, wie viel die Planung wirklich bringt. Oben stehen deine Stromk
 - **Ohne Batterie:** Das Haus nimmt allen Strom direkt aus Netz und PV.
 - **Batterie ohne Planung:** Sie speichert nur überschüssigen Sonnenstrom und versorgt das Haus, sobald sie kann.
   So arbeiten die meisten Batterien ab Werk.
-- **Feste Regel:** eine typische Preis-Automation. Sie lädt in den günstigsten 10 % jedes Tages aus dem Netz und
-  entlädt in den günstigsten 30 % nicht. Den Sonnenstrom der nächsten 24 Stunden kennt sie dabei genau.
+- **Feste Regel:** eine einfache Automation, wie man sie selbst bauen würde. Sie lädt jeden Tag in den rund zweieinhalb
+  billigsten Stunden (10 % des Tages) und gibt in den rund sieben billigsten Stunden (30 %) nichts ab. Zum fairen
+  Vergleich kennt sie den Sonnenstrom der nächsten 24 Stunden genau.
 - **Mit Planung:** was tatsächlich passiert ist, gemessen am Stromzähler.
 
 Der Unterschied zur Batterie ohne Planung ist der **Vorteil der Planung**. Im Winter kommt er fast nur vom
-günstigen Laden aus dem Netz, im Sommer auch davon, Sonnenstrom für die teuren Abendstunden aufzuheben.
+günstigen Laden aus dem Netz, im Sommer auch davon, dass Sonnenstrom für die
+teuren Abendstunden in der Batterie bleibt.
 
 <p align="center"><img src="../../assets/panel-balance.png" alt="Bilanz: Stromkosten ohne Batterie, mit Batterie ohne Planung, mit fester Regel und mit Planung als Balken, darunter die Tabelle je Monat" width="720"></p>
 
 ### Was wird verglichen?
 
-- **Nachgerechnet:** Die ersten drei Varianten entstehen aus deinem gemessenen Verbrauch, der PV-Erzeugung und
-  denselben Preisen. Dafür braucht die Integration die *AC-Ladeleistung der Batterie* und die
-  *Wechselrichter-Ausgangsleistung*.
-- **Verschleiß:** Jede kWh, die eine Batterie abgibt, kostet in allen Varianten den *Mindest-Preisvorteil*. Eine
-  Variante, die viel mehr umsetzt, steht so nicht besser da, als sie ist.
+- **Nachgerechnet:** Die ersten drei Varianten hat es nie gegeben. Der Planer berechnet sie aus deinem gemessenen
+  Verbrauch, der PV-Erzeugung und denselben Preisen. Dafür braucht die Integration die
+  *Wechselrichter-Ausgangsleistung* und die *AC-Ladeleistung der Batterie*, bei einem Hybrid-Wechselrichter
+  stattdessen die *Batterieleistung*.
+- **Verschleiß:** Jede kWh, die eine Batterie abgibt, kostet in allen Varianten den *Mindest-Preisvorteil*. Er steht
+  für die Abnutzung. So hat eine Variante, die viel öfter lädt und entlädt, keinen falschen Vorteil.
 - **Ausgelassene Stunden:** Stand ein Messwert eine Stunde oder länger still oder war die Batterie nicht
   erreichbar, bleibt diese Zeit außen vor. Unter dem Ergebnis steht, wie viele Stunden verglichen wurden.
 
@@ -79,14 +85,14 @@ Batterie gespart hat. Die Werte reichen bis zur Einrichtung der Integration zur�
 auf den Kacheln. Vom Vergleich oben kann sie abweichen, vor allem, wenn dort viele Stunden fehlen.
 
 Abgeschlossene Monate rechnet die Integration nur einmal. Änderst du eine Einstellung, die die Bilanz beeinflusst,
-rechnet sie alles neu. Wurden alte Werte in der Langzeitstatistik korrigiert, setzt der Knopf **„Bilanz neu
-berechnen“** die gespeicherten Monate zurück.
+rechnet sie alles neu. Mit dem Knopf **„Bilanz neu berechnen“** stößt du das selbst an, z. B. wenn du alte
+Messwerte in Home Assistant korrigiert hast.
 
 ## Geräte
 
 Deine [Haushaltsgeräte](appliances.md#haushaltsgeräte) mit Status, laufendem oder geplantem Start, erwartetem
-Verbrauch und Dauer des nächsten Laufs und den gelernten Werten je Programm. Von hier geht es zu *Gerät
-hinzufügen* und zu den Blueprints, die deine Geräte starten. Darunter stehen die
+Verbrauch und Dauer des nächsten Laufs und den gelernten Werten je Programm. Von hier geht es zu *Gerät hinzufügen*
+und zu fertigen Vorlagen (*Blueprints*), mit denen deine Geräte zur günstigsten Zeit starten. Darunter stehen die
 [Großverbraucher](appliances.md#großverbraucher) mit Leistung und erwartetem Verbrauch der nächsten 24 Stunden.
 
 <p align="center"><img src="../../assets/panel-appliances.png" alt="Geräte: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, darunter Links zu den Blueprints sowie Wärmepumpe und Wallbox mit erwartetem Verbrauch" width="720"></p>
@@ -100,8 +106,9 @@ Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; di
 neuen Einstellungen.
 
 **Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration neu
-eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: *Assistent öffnen → Konfigurieren → Anlage &
-Assistent*. Er schlägt nur Entitäten der Geräte vor, die du angibst.
+eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: Ganz unten in der *Übersicht* auf *Assistent öffnen*
+klicken, dann *Konfigurieren → Anlage & Assistent*. Er schlägt nur Messwerte und Schalter der Geräte vor, die du
+angibst. Geändert wird erst etwas, wenn du im Menü **Speichern** wählst.
 
 ## Diagnose
 
@@ -110,7 +117,7 @@ Preis, was eine kWh aus der Batterie dann kostet und wie viel in den teuren Stun
 sie die Einrichtung, jeweils mit einem Hinweis, was du ändern kannst:
 
 - Liefern alle Sensoren Werte, und reicht ihr Verlauf für das Lernen?
-- Wirkt der gelernte Verbrauch plausibel?
+- Kann der gelernte Verbrauch stimmen?
 - Passen die Leistungssensoren eines Hybrid-Wechselrichters zusammen?
 - Wie stehen Wirkungsgrad, gespeicherte Energie, Ersparnis und PV-Prognose?
 
