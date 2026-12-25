@@ -143,7 +143,7 @@ from .sources import (
     parse_price_attributes,
 )
 from .standby import MAX_STEP_HOURS as STANDBY_MAX_STEP_H
-from .tracker import EfficiencyEstimator, SavingsTracker
+from .tracker import CounterWatch, EfficiencyEstimator, SavingsTracker
 from .wake import WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
@@ -257,8 +257,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._last_soc: tuple[float, datetime] | None = None
         self._once_until: datetime | None = None  # charge_once: end of the started window
         self.wake = WakeMonitor()
-        self._counter_value: float | None = None
-        self.counter_seen: tuple[datetime, float | None] | None = None
+        self.charge_counter = CounterWatch()
+        self.discharge_counter = CounterWatch()
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
@@ -317,7 +317,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.wake_log = [dict(w) for w in stored.get("wake_log") or [] if isinstance(w, dict)]
         if self.wake_log:
             self.last_wake = dt_util.parse_datetime(self.wake_log[-1].get("t", ""))
-        self._restore_counter(stored.get("counter") or {})
+        self.charge_counter.restore(stored.get("counter"))
+        self.discharge_counter.restore(stored.get("counter_out"))
         last_soc = stored.get("last_soc") or {}
         if (value := last_soc.get("v")) is not None and (
             when := dt_util.parse_datetime(str(last_soc.get("t", "")))
@@ -334,15 +335,6 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             self.mode = Mode(stored.get("mode", Mode.AUTO))
         except ValueError:
             self.mode = Mode.AUTO
-
-    def _restore_counter(self, counter: dict[str, Any]) -> None:
-        """Last value of the battery's charge counter and when it last changed."""
-        if (value := counter.get("v")) is None:
-            return
-        self._counter_value = float(value)
-        if when := dt_util.parse_datetime(str(counter.get("t") or "")):
-            soc = counter.get("soc")
-            self.counter_seen = (when, None if soc is None else float(soc))
 
     async def async_load(self) -> None:
         """Restore persisted state and register listeners."""
@@ -514,13 +506,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             data["consumers"] = self.consumers.as_dict()
         if self._last_soc is not None:
             data["last_soc"] = {"v": self._last_soc[0], "t": self._last_soc[1].isoformat()}
-        if self._counter_value is not None:
-            seen = self.counter_seen
-            data["counter"] = {
-                "v": self._counter_value,
-                "t": seen[0].isoformat() if seen else None,
-                "soc": seen[1] if seen else None,
-            }
+        for key, counter in (
+            ("counter", self.charge_counter),
+            ("counter_out", self.discharge_counter),
+        ):
+            if (state := counter.as_dict()) is not None:
+                data[key] = state
         return data
 
     def store_balance_months(self, cache: dict[str, Any]) -> None:
@@ -1206,23 +1197,22 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _update_tracker(self, data: PlannerData, params: BatteryParams) -> None:
         self._measure_standby(data, params, dt_util.utcnow())
         charged = self._sum_states(self.options.get(CONF_CHARGE_ENERGY))
+        discharged = self._sum_states(self.options.get(CONF_DISCHARGE_ENERGY))
         counters_set = bool(
             self.options.get(CONF_CHARGE_ENERGY) and self.options.get(CONF_DISCHARGE_ENERGY)
         )
         measured = None
         if counters_set and charged is None and self._charge_origin is not None:
             measured = self._charge_origin.drain()
-        if charged is not None and charged != self._counter_value:
-            # Time and SoC of the last change of the battery's own counter (diagnosis,
-            # efficiency). The first value after a start is no change: cloud devices
-            # report their old total again.
-            if self._counter_value is not None:
-                self.counter_seen = (dt_util.utcnow(), data.soc)
-            self._counter_value = charged
+        # For the diagnosis; the charge counter also tells when the efficiency can be measured.
+        now = dt_util.utcnow()
+        self.charge_counter.update(charged, data.soc, now)
+        self.discharge_counter.update(discharged, data.soc, now)
+        seen = self.charge_counter.seen
         self.tracker.update(
             today=dt_util.now().date(),
             charged_total=charged,
-            discharged_total=self._sum_states(self.options.get(CONF_DISCHARGE_ENERGY)),
+            discharged_total=discharged,
             grid_charged_total=self._float_state(self.options.get(CONF_GRID_CHARGE_ENERGY)),
             grid_charging_active=self.controller.last_action is Action.CHARGE,
             price=data.price,
@@ -1231,8 +1221,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             soc=None if data.soc_source == "assumed" else data.soc,
             capacity_kwh=params.capacity_kwh,
             min_soc=params.min_soc,
-            counters_fresh=self.counter_seen is not None
-            and dt_util.utcnow() - self.counter_seen[0] <= COUNTER_FRESH,
+            counters_fresh=seen is not None and now - seen[0] <= COUNTER_FRESH,
             ac_efficiency=self._ac_meter is not None,
             import_share=self._import_share(charged),
             bridge=counters_set,

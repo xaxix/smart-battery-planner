@@ -20,6 +20,7 @@ from custom_components.smart_battery_planner.const import (
 from custom_components.smart_battery_planner.coordinator import SmartBatteryCoordinator as C
 from custom_components.smart_battery_planner.planner import BatteryParams, Slot
 from custom_components.smart_battery_planner.pv_learning import PvLearning
+from custom_components.smart_battery_planner.tracker import CounterWatch
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
@@ -367,18 +368,30 @@ async def test_energy_counters_units_and_counter_change(hass: HomeAssistant, fre
     assert coordinator.tracker.last_discharged == pytest.approx(2.0)
     assert coordinator.tracker.last_grid_charged is None  # not a number
     # The first value after a start is no change (cloud devices repeat their old total).
-    assert coordinator.counter_seen is None
+    assert coordinator.charge_counter.seen is None
 
     freezer.tick(timedelta(minutes=5))
     await coordinator.async_refresh()
-    assert coordinator.counter_seen is None  # counter unchanged
+    assert coordinator.charge_counter.seen is None  # counter unchanged
 
     hass.states.async_set("sensor.charged", "1600", {"unit_of_measurement": "Wh"})
     hass.states.async_set("sensor.battery_soc", "55", {"unit_of_measurement": "%"})
     freezer.tick(timedelta(minutes=5))
     await coordinator.async_refresh()
-    assert coordinator.counter_seen == (dt_util.utcnow(), 0.55)
+    assert coordinator.charge_counter.seen == (dt_util.utcnow(), 0.55)
     assert coordinator.tracker.last_charged == pytest.approx(1.6)
+    assert coordinator.discharge_counter.seen is None
+    hass.states.async_set("sensor.discharged", "0.0021", {"unit_of_measurement": "MWh"})
+    freezer.tick(timedelta(minutes=5))
+    await coordinator.async_refresh()
+    assert coordinator.discharge_counter.seen == (dt_util.utcnow(), 0.55)
+    stored = coordinator._serialize()
+    again = CounterWatch()
+    again.restore(stored["counter_out"])
+    assert (again.value, again.seen) == (
+        coordinator.discharge_counter.value,
+        coordinator.discharge_counter.seen,
+    )
 
 
 @pytest.mark.parametrize("grid_counter", [True, False])

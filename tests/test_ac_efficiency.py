@@ -139,7 +139,7 @@ async def test_restart_does_not_count_the_old_counter(hass: HomeAssistant, hass_
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     coordinator = entry.runtime_data
-    assert coordinator.counter_seen == (dt_util.parse_datetime(seen), 0.64)
+    assert coordinator.charge_counter.seen == (dt_util.parse_datetime(seen), 0.64)
     assert "40" not in coordinator.tracker.efficiency.anchors
 
 

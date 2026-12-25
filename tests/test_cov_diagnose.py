@@ -60,7 +60,8 @@ def _coordinator(
         "mode": Mode.AUTO,
         "battery_params": lambda: PARAMS,
         "tracker": SavingsTracker(),
-        "counter_seen": None,
+        "charge_counter": SimpleNamespace(seen=None),
+        "discharge_counter": SimpleNamespace(seen=None),
         "profile": SimpleNamespace(hours_learned=0, total_by_hour=dict, base_load_kw=0.16),
         "consumers": SimpleNamespace(consumers={}, wallboxes=[]),
         "controller": SimpleNamespace(has_controls=False),
@@ -105,9 +106,9 @@ def test_logged_wake_result() -> None:
 def test_counter_check_without_reference_is_silent() -> None:
     name = {"entity": "sensor.charge", "name": "Charge"}
     now = datetime(2026, 12, 2, tzinfo=UTC)
-    assert counter_check(name, None, 0.4, 0.8, now) is None
-    assert counter_check(name, now, None, 0.8, now) is None
-    assert counter_check(name, now, 0.4, None, now) is None
+    assert counter_check(name, None, 0.8, now, charge=True) is None
+    assert counter_check(name, (now, None), 0.8, now, charge=True) is None
+    assert counter_check(name, (now, 0.4), None, now, charge=True) is None
 
 
 def test_charge_checks_without_control_and_soc() -> None:
@@ -205,7 +206,10 @@ def test_computed_checks_flag_stale_counter() -> None:
     options = {CONF_CHARGE_ENERGY: ["sensor.charge"], CONF_DISCHARGE_ENERGY: "sensor.discharge"}
     since = dt_util.utcnow() - timedelta(hours=4)
     data = PlannerData(soc=0.8, load_next_24h=3.2, pv_next_24h=1.1)
-    checks = _computed_checks(_coordinator(options=options, data=data, counter_seen=(since, 0.5)))
+    counter = SimpleNamespace(seen=(since, 0.5))
+    checks = _computed_checks(
+        _coordinator(options=options, data=data, charge_counter=counter, discharge_counter=counter)
+    )
     assert _ids(checks) == [
         "eff_learning",
         "standby_learning",
