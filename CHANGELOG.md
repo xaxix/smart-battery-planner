@@ -17,8 +17,8 @@ Vorabversion zum Testen.
 
 ### Behoben
 - **Falscher Tipp bei verlorener Verbindung:** Wachte die Batterie nicht mehr auf, empfahl die Diagnose einen minimalen
-  Ladestand von 5 %. Bei Batterien, die erst nach dem völligen Entladen neu starten, verhindert genau das den Neustart.
-  Der Tipp ist weg. Für diese Batterien gilt weiter: minimaler Ladestand 0 %.
+  Ladestand von 5 %. Manche Batterien, z. B. EcoFlow Delta, verbinden sich aber erst wieder, wenn sie ganz leer waren und
+  neu starten. Der Tipp ist weg, und im Feld „Minimaler Ladestand“ steht jetzt, wann 0 % richtig ist.
 
 ## [2.0.0b6] – 2026-12-25
 
