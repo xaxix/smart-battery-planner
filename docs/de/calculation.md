@@ -4,18 +4,23 @@
 
 Für alle, die es genau wissen möchten. Zum Benutzen der Integration brauchst du diese Seite nicht.
 
+**Kurz gesagt:** Der Planer probiert für alle Viertelstunden, deren Preis bekannt ist, durch, ob Laden, Halten oder
+Entladen am günstigsten ist, und nimmt die Folge mit den geringsten Stromkosten. Er lädt aus dem Netz nur, wenn der Strom
+später teurer ist als jetzt, Speicherverluste eingerechnet. Verbrauch, Solarstrom und Wirkungsgrad lernt er aus deinen
+Messwerten.
+
 ## Planung
 
-Dynamische Programmierung über alle Preisabschnitte (15 oder 60 min) und den Ladestand in 1-%-Schritten. Je
-Abschnitt wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt, sodass die Stromkosten über den ganzen Zeitraum
-am niedrigsten sind. Geladen wird nur, wenn `Preis jetzt ÷ Wirkungsgrad + Mindest-Preisvorteil < Preis, zu dem die
-Energie später gebraucht wird`. Energie, die am Ende des bekannten Zeitraums noch in der Batterie ist, behält
-ihren Wert: Für den Tag danach schätzt die Integration die Preise aus denselben Uhrzeiten des Vortags und rechnet
-aus, was die Restenergie dort spart – die erste kWh ersetzt die teuerste Stunde, weitere günstigere Stunden, mehr
-als das Haus braucht ist höchstens so viel wert wie günstiges Nachladen (Idee aus
-[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS/EOS)). Weil das nur eine Schätzung ist, zählt sie zur Hälfte
-(die andere Hälfte zum niedrigsten bekannten Preis) und 2 ct niedriger – gekauft wird dafür nicht, die Batterie
-wird nur nicht unnötig vor einem teuren Morgen geleert.
+Fachlich ist das eine dynamische Programmierung über alle Preisabschnitte (15 oder 60 min) und den Ladestand in
+1-%-Schritten. Je Abschnitt wird *Laden aus Netz*, *Halten* oder *Entladen* gewählt, sodass die Stromkosten über den
+ganzen Zeitraum am niedrigsten sind. Geladen wird nur, wenn `Preis jetzt ÷ Wirkungsgrad + Mindest-Preisvorteil <
+Preis, zu dem die Energie später gebraucht wird`. Energie, die am Ende des bekannten Zeitraums noch in der Batterie
+ist, behält ihren Wert: Für den Tag danach schätzt die Integration die Preise aus denselben Uhrzeiten des Vortags und
+rechnet aus, was die Restenergie dort spart – die erste kWh ersetzt die teuerste Stunde, weitere günstigere Stunden,
+mehr als das Haus braucht ist höchstens so viel wert wie günstiges Nachladen (Idee aus
+[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS/EOS)). Weil das nur eine Schätzung ist, zählt sie zur Hälfte (die
+andere Hälfte zum niedrigsten bekannten Preis) und 2 ct niedriger – gekauft wird dafür nicht, die Batterie wird nur
+nicht unnötig vor einem teuren Morgen geleert.
 
 Neu geplant wird alle 5 Minuten, zu jedem Viertelstundenwechsel und sofort, wenn der Ladestand nach einem
 Aussetzer wieder vorliegt.
@@ -77,10 +82,10 @@ fünf – ein einzelner ungewöhnlicher Durchlauf verschiebt den Plan so nicht a
 
 ## Ladestand bei Verbindungsabbrüchen
 
-Liefern Haupt- und zweiter Sensor einen Wert, gilt der zuletzt gemeldete. Fehlt jeder aktuelle Wert, rechnet die
-Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen weiter und gleicht ihn mit dem nächsten
-echten Wert ab. Der Sensor *Ladestand (Planung)* zeigt den jeweils verwendeten Wert; die Karte zeichnet daraus den
-Verlauf.
+Der Hauptsensor gilt, solange er in den letzten 30 Minuten gemeldet hat. Danach gilt der Sensor, der zuletzt gemeldet
+hat. Fehlt jeder aktuelle Wert, rechnet die Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen
+weiter und gleicht ihn mit dem nächsten echten Wert ab. Der Sensor *Ladestand (Planung)* zeigt den jeweils verwendeten
+Wert; die Karte zeichnet daraus den Verlauf.
 
 **Ohne jeden Ladestand** (z. B. nach einem Neustart, während eine leere Batterie offline ist) plant die
 Integration, als wäre die Batterie leer. So wird weiter geladen, wenn es sich lohnt – das weckt viele Geräte

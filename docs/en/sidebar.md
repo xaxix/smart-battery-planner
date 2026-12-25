@@ -3,7 +3,7 @@
 **English** · [Deutsch](../de/sidebar.md) · [Back to the start page](../../README.md)
 
 After the setup the entry **Battery planner** appears in the sidebar of Home Assistant (for administrators). If you have
-several instances, choose one at the top right.
+set up several batteries, choose one at the top right.
 
 **Contents:** [Overview](#overview) · [History & plan](#history--plan) · [Balance](#balance) ·
 [Appliances](#appliances) · [Settings](#settings) · [Diagnosis](#diagnosis)
@@ -12,14 +12,18 @@ several instances, choose one at the top right.
 
 Tiles show at a glance:
 
-- **Action** and **Mode** – you can switch the mode right here.
-- **State of charge** with its source.
-- **Price now** and **Cost of stored energy** (per kWh taken out, losses included).
+- **Action:** what the battery should do right now. **Mode:** what the planner may do. You switch the mode here; what each
+  one means is explained under [Modes](entities.md#modes).
+- **State of charge:** how full the battery is and where the value comes from.
+- **Price now** and **Cost of stored energy:** what a kWh from the grid and a kWh from the battery cost right now. If the
+  battery is cheaper, discharging saves money.
 - **Savings today** and **total**.
-- **Measured efficiency** and accuracy of the **PV forecast** – with the progress while it is still being measured.
+- **Measured efficiency:** how much of the charged electricity comes out again.
+- **PV forecast:** how well the forecast for your solar power has fitted lately. Both values need a few days; until then
+  you see how far the measurement is.
 
-Below is the [battery plan card](cards.md#battery-plan-card). The hatched areas show when the battery charged,
-discharged or PV was fed in today.
+Below is the [battery plan card](cards.md#battery-plan-card). The hatched areas show when the battery charged or
+discharged today and when solar power went to the grid.
 
 <p align="center"><img src="../../assets/panel-preview-en.png" alt="Overview in the sidebar: tiles with action, mode, state of charge, price, cost of stored energy, savings, efficiency and PV forecast, below them the chart" width="720"></p>
 
@@ -39,8 +43,8 @@ start, end, state of charge, charged and discharged energy, average price and sa
 <p align="center"><img src="../../assets/panel-history-en.png" alt="History and plan: table with past rows, below the line Now the planned rows with their reasons; above it filters for period, past, plan and actions" width="720"></p>
 
 > **Tip:** With *Only with energy flow* and a click on *Charged from PV* you see when the sun brought the most into the
-> battery. For periods longer than 10 days, increase how long Home Assistant keeps its history
-> (`recorder: purge_keep_days`).
+> battery. If you want to see more than 10 days and know your way around the file `configuration.yaml`,
+> increase `recorder: purge_keep_days` there.
 
 ## Balance
 
@@ -49,21 +53,23 @@ The balance shows how much the planning really brings. At the top are your elect
 - **Without battery:** the house takes all power directly from grid and PV.
 - **Battery without planning:** it only stores surplus solar power and supplies the house as soon as it can. Most
   batteries work this way out of the box.
-- **Fixed rule:** a typical price automation. It charges from the grid in the cheapest 10 % of each day and does not
-  discharge in the cheapest 30 %. It knows the solar power of the next 24 hours exactly.
+- **Simple timer:** a simple automation as you might build it yourself. Every day it charges in the roughly two and a half
+  cheapest hours (10 % of the day) and supplies nothing in the roughly seven cheapest hours (30 %). For a fair comparison
+  it knows the solar power of the next 24 hours exactly.
 - **With planning:** what really happened, measured at the grid meter.
 
 The difference to the battery without planning is the **gain from planning**. In winter it comes almost only from
 cheap charging from the grid, in summer also from saving solar power for the expensive evening hours.
 
-<p align="center"><img src="../../assets/panel-balance-en.png" alt="Balance: electricity costs without battery, with a battery without planning, with a fixed rule and with planning as bars, below them the table per month" width="720"></p>
+<p align="center"><img src="../../assets/panel-balance-en.png" alt="Balance: electricity costs without battery, with a battery without planning, with a simple timer and with planning as bars, below them the table per month" width="720"></p>
 
 ### What is compared?
 
-- **Recalculated:** the first three variants are computed from your measured consumption, the PV production and the same
-  prices. For that the integration needs the *Battery AC charging power* and the *Inverter output power*.
-- **Wear:** in all variants each kWh a battery supplies costs the *Minimum price advantage*. A variant that cycles much
-  more does not look better than it is.
+- **Recalculated:** the first three variants never happened. The planner computes them from your measured consumption,
+  the PV production and the same prices. For that the integration needs the *Inverter output power* and the *Battery
+  AC charging power*, or with a hybrid inverter the *Battery power* instead.
+- **Wear:** in all variants each kWh a battery supplies costs the *Minimum price advantage*. It
+  stands for the wear. This way a variant that charges and discharges much more often gets no false advantage.
 - **Hours left out:** if a reading stood still for an hour or longer or the battery was not reachable, this time is left
   out. The number of compared hours is shown below the result.
 
@@ -74,15 +80,15 @@ values reach back to the setup of the integration. The savings are the same as o
 comparison above, especially if many hours are missing there.
 
 The integration calculates finished months only once. If you change a setting that affects the balance, it recalculates
-everything. If old values in the long-term statistics were corrected, the button **“Recalculate balance”** resets the
-stored months.
+everything. The button **“Recalculate balance”** does this on request, e.g. if you corrected old readings in
+Home Assistant.
 
 ## Appliances
 
 Your [household appliances](appliances.md#household-appliances) with their status, current or planned start, expected
-energy and duration of the next run and the learned values per program. From here you get to *Add appliance* and to the
-blueprints that start your appliances. Below are the [large consumers](appliances.md#large-consumers) with their power
-and expected consumption of the next 24 hours.
+energy and duration of the next run and the learned values per program. From here you get to *Add appliance* and to
+ready-made templates (*blueprints*) that start your appliances at the cheapest time. Below are the [large
+consumers](appliances.md#large-consumers) with their power and expected consumption of the next 24 hours.
 
 <p align="center"><img src="../../assets/panel-appliances-en.png" alt="Appliances: dishwasher with planned start and learned energy per program, running washing machine and dryer, below them links to the blueprints as well as heat pump and wallbox with expected consumption" width="720"></p>
 
@@ -94,8 +100,9 @@ The explanations and checks are the same as under *Configure*. Each section is s
 reloads with the new settings.
 
 **Installation changed?** If you replaced a device, added a smart plug or set up a new integration, let the assistant
-pre-fill the fields again: *Open assistant → Configure → Installation & assistant*. It only suggests entities of the
-devices you name.
+pre-fill the fields again: At the very bottom of the *Overview* click *Open assistant*, then *Configure →
+Installation & assistant*. It only suggests readings and switches of the devices you name. Nothing changes until you choose
+**Save** in the menu.
 
 ## Diagnosis
 
@@ -104,11 +111,11 @@ a kWh from the battery would then cost and how much is needed in the expensive h
 time with a hint what you can change:
 
 - Do all sensors deliver values, and is their history sufficient for learning?
-- Does the learned consumption look plausible?
+- Can the learned consumption be right?
 - Do the power sensors of a hybrid inverter fit together?
 - How are efficiency, stored energy, savings and PV forecast doing?
 
-You can also start savings, efficiency measurement and PV forecast comparison anew there.
+You can also reset the savings, the efficiency measurement and the PV forecast comparison there.
 
 <p align="center"><img src="../../assets/panel-diagnose-en.png" alt="Diagnosis: explanation about charging from the grid and checks of state of charge, prices, sensors, learned consumption, efficiency, stored energy, history and PV forecast" width="720"></p>
 

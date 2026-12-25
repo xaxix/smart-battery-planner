@@ -6,58 +6,70 @@
 
 ## Modes
 
-With the **mode** (`select.*_mode`) you decide what the integration may do:
+**Mode and action – what is the difference?** You set the *mode*: it says what the planner may do. The planner shows the
+*action*: it says what the battery should do right now. The normal mode is **Automatic**, everything then runs by itself.
 
-| Mode | What happens |
-|---|---|
-| **Automatic** | The plan is carried out: charge, hold, discharge – at the calculated times. |
-| **Recommend only** | The plan is calculated and displayed, nothing is switched. |
-| **Self-consumption (no grid charging)** | The battery only charges from PV and supplies the house – as without the integration. |
-| **Charge now** | Charge from the grid immediately until the maximum state of charge is reached. |
-| **Hold charge** | The stored energy stays in the battery, PV keeps charging it. |
-| **Charge full once when cheapest** | Charges once in the cheapest window of the next 24 hours up to the maximum state of charge – the window is as long as state of charge, capacity and charging power require. After that it returns to *Automatic* by itself. |
+You change the mode in the sidebar under *Battery planner → Overview → Mode tile*.
+
+| Mode | What happens | How long |
+|---|---|---|
+| **Automatic** | The plan is carried out: charge, hold, discharge – at the calculated times. | until you change it |
+| **Recommend only** | The plan is calculated and displayed, nothing is switched. | until you change it |
+| **Self-consumption (no grid charging)** | The battery only charges from solar power and supplies the house, as without the planner. | until you change it |
+| **Charge now** | The battery charges from the grid immediately. Once it is full, it holds its energy. | until you change it – choose *Automatic* again afterwards |
+| **Hold charge** | The energy stays in the battery, solar power keeps charging it. | until you change it |
+| **Charge full once when cheapest** | The battery charges fully once, at the cheapest time of the next 24 hours. | then returns to *Automatic* by itself |
 
 ## Actions
 
-The plan consists of **actions** per quarter of an hour (sensor `sensor.*_action`):
+The plan sets an **action** for every quarter of an hour:
 
 | Action | Meaning |
 |---|---|
 | **Charge from grid** | The battery charges from the grid because electricity is cheap now. |
-| **Hold** | The battery supplies nothing and saves its energy for more expensive hours. PV power still goes to the house, the surplus charges the battery. |
+| **Hold** | The battery supplies nothing and saves its energy for more expensive hours. Solar power still goes to the house, the surplus charges the battery. |
 | **Discharge** | The battery supplies the house. |
-| **Feed in PV** | Only with grid friendly charging: PV power goes to the grid first, the battery is charged later. |
+| **Feed in PV** | Only with [grid friendly PV charging](strategy.md#grid-friendly-pv-charging): solar power goes to the grid first, the battery charges later. |
 
 ## Entities
 
-| Entity | Meaning |
-|---|---|
-| `select.*_mode` | Operating mode, see [Modes](#modes) |
-| `sensor.*_action` | Current action; carries the plan for cards and automations |
-| `binary_sensor.*_charge_from_grid` | “on” while the battery should charge from the grid – for your own automations |
-| `binary_sensor.*_discharge_allowed` | “on” while the battery may supply the house |
-| `sensor.*_next_grid_charging` | Start of the next planned grid charging |
-| `sensor.*_state_of_charge_planning` | State of charge the integration plans with – from the state of charge sensor, the second sensor or estimated (attribute `source`) |
-| `sensor.*_target_state_of_charge` | Planned state of charge at the end of the next charging block |
-| `sensor.*_break_even_charging_price` | Up to this price charging currently pays off – disabled by default |
-| `sensor.*_current_price` | Electricity price now |
-| `sensor.*_cost_of_stored_energy` | What the energy in the battery cost on average |
-| `sensor.*_savings_total`, `*_savings_today` | Savings in total (since setup or the last reset, attribute `last_reset`) and today |
-| `button.*_reset_savings` | Count the savings anew from now on (e.g. after changing the setup) |
-| `button.*_measure_efficiency_anew`, `*_compare_pv_forecast_anew` | Start the efficiency measurement or the PV forecast comparison anew – also happens automatically when you change the corresponding sensors |
-| `sensor.*_savings_from_cheap_charging`, `*_savings_from_pv` | Savings by origin of the energy |
-| `sensor.*_expected_savings_plan` | What the current plan saves compared with “without battery” |
-| `sensor.*_measured_efficiency`, `*_efficiency_used_for_planning` | Measured and used efficiency (the second one disabled by default) |
-| `sensor.*_consumption_forecast_24_h`, `*_pv_forecast_24_h` | Basis of the plan (the consumption forecast disabled by default) |
-| `sensor.*_pv_forecast_accuracy` | Measured PV energy in % of the forecast (last weeks); attributes: collected days, whether the adjustment is active, correction per hour of the day |
+*Entities* are the sensors, switches and buttons the planner creates in Home Assistant. You find them under *Settings →
+Devices & services → Smart Battery Planner*. If you just want to look something up, the sidebar is enough.
 
-The part `*` is the name of your instance, e.g. `smart_battery_planner`. The names follow the language of your Home
-Assistant. Enable sensors that are disabled by default under *Settings → Devices & services → Smart Battery Planner →*
-click the sensor → gear → **Enabled**.
+The middle column is for your own automations: the `*` stands for the name of your battery planner, usually
+`smart_battery_planner`. The names follow the language of your Home Assistant.
+
+| Name | ID | Meaning |
+|---|---|---|
+| **Mode** | `select.*_mode` | What the planner may do, see [Modes](#modes) |
+| **Action** | `sensor.*_action` | What the battery should do right now. This is also the sensor you select in the cards. |
+| **Charge from grid** | `binary_sensor.*_charge_from_grid` | “on” while the battery should charge from the grid |
+| **Discharge allowed** | `binary_sensor.*_discharge_allowed` | “on” while the battery may supply the house |
+| **Next grid charging** | `sensor.*_next_grid_charging` | When the next planned charging from the grid starts |
+| **State of charge (planning)** | `sensor.*_state_of_charge_planning` | How full the battery is now, as used by the planner. Without a reading it is estimated. |
+| **Target state of charge** | `sensor.*_target_state_of_charge` | How full the battery should be after the next planned charging |
+| **Break-even charging price** ○ | `sensor.*_break_even_charging_price` | Up to this price charging currently pays off |
+| **Current price** | `sensor.*_current_price` | Electricity price now |
+| **Cost of stored energy** | `sensor.*_cost_of_stored_energy` | What a kWh costs that you take out of the battery now |
+| **Savings total** | `sensor.*_savings_total` | Savings since the setup or the last reset |
+| **Savings today** | `sensor.*_savings_today` | Savings since midnight |
+| **Savings from cheap charging** / **from PV** | `sensor.*_savings_from_cheap_charging`, `*_savings_from_pv` | Which part of the savings comes from cheap grid power and which from solar power |
+| **Expected savings (plan)** | `sensor.*_expected_savings_plan` | What the current plan is expected to save compared with a house without a battery |
+| **Measured efficiency** | `sensor.*_measured_efficiency` | How much of the charged electricity comes out again |
+| **Efficiency used for planning** ○ | `sensor.*_efficiency_used_for_planning` | The value the planner currently uses |
+| **Consumption forecast 24 h** ○ | `sensor.*_consumption_forecast_24_h` | Expected consumption of the next 24 hours |
+| **PV forecast 24 h** | `sensor.*_pv_forecast_24_h` | Expected solar power of the next 24 hours |
+| **PV forecast accuracy** | `sensor.*_pv_forecast_accuracy` | Measured solar power compared with the forecast: 100 % means it fits exactly, 80 % means there was less sun than predicted |
+| **Reset savings** | `button.*_reset_savings` | Button: count the savings from zero again |
+| **Measure efficiency anew** / **Compare PV forecast anew** | `button.*_measure_efficiency_anew`, `*_compare_pv_forecast_anew` | Buttons: start again, e.g. after replacing a device. If you change the sensors in the settings, this happens by itself. |
+
+○ This sensor is switched off at first. To switch it on: *Settings → Devices & services → Smart Battery Planner →* click
+the sensor → gear → **Enabled**.
 
 ## Example automations
 
-The examples use the names of an instance called “Smart Battery Planner”. If yours has a different name, adjust the part
+Ready to copy for everyone who creates their own automations. The examples use the names of an instance called “Smart
+Battery Planner”. If yours has a different name, adjust the part
 `smart_battery_planner` – you find the correct names under *Settings → Devices & services → Smart Battery Planner*.
 Replace `notify.notify` with your phone, e.g. `notify.mobile_app_your_phone`. Create a new automation, menu ⋮ → **Edit in
 YAML** and paste.

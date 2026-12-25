@@ -2,18 +2,26 @@
 
 [English](../en/devices.md) · **Deutsch** · [Zurück zur Startseite](../../README.de.md)
 
-Die folgenden Beispiele zeigen, welche Art von Entität in welches Feld gehört. Geräte anderer Hersteller richtest
-du nach demselben Muster ein.
+Die folgenden Beispiele zeigen, welcher Sensor oder Schalter deines Geräts in welches Feld gehört. Geräte anderer
+Hersteller richtest du nach demselben Muster ein. Dein Gerät fehlt? Fang mit
+[Andere Batterien](#andere-batterien) an.
+
+**Wo sind die Felder?** Die Überschriften unten heißen wie bei der Einrichtung. In der Seitenleiste unter
+*Batterieplaner → Einstellungen* sind dieselben Felder anders sortiert, siehe [Alle Felder](setup.md#alle-felder). Wie
+deine Sensoren heißen, siehst du unter *Einstellungen → Geräte & Dienste* beim Gerät. Mit *Modus-Auswahl* ist immer
+der Betriebsmodus deiner Batterie gemeint, nicht der Modus des Planers. Wörter wie *Halten* oder *Nulleinspeisung*
+sind bei den [Begriffen](setup.md#begriffe) erklärt.
 
 **Inhalt:** [EcoFlow PowerStream mit Delta/River](#ecoflow-powerstream-mit-deltariver) ·
-[Hybrid-Wechselrichter](#hybrid-wechselrichter-mit-batterie) · [Nur
+[Hybrid-Wechselrichter](#hybrid-wechselrichter-mit-batterie) · [Andere Batterien](#andere-batterien) · [Nur
 Empfehlungen](#nur-empfehlungen-eigene-automationen) · [Cloud-Batterien](#cloud-batterien) · [Dein Gerät
 ergänzen](#dein-gerät-ergänzen)
 
 ## EcoFlow PowerStream mit Delta/River
 
-Batterie und Wechselrichter kommen über die Integration `ecoflow_cloud` nach Home Assistant. Diese Installation
-zeigt auch das [Schaubild zur Einrichtung](setup.md#was-gehört-wohin).
+Batterie und Wechselrichter kommen über die Integration `ecoflow_cloud` nach Home Assistant. Die beiden
+Mess-Steckdosen sind nicht Pflicht, machen Steuerung und Messung aber deutlich besser. Diese Installation zeigt auch
+das [Schaubild zur Einrichtung](setup.md#was-gehört-wohin).
 
 **Antworten im Assistenten:** *Powerstation oder Akku mit Mikro-Wechselrichter*, Integration der Batterie *EcoFlow
 Cloud*, Integration des Stromzählers z. B. *Shelly*, Mess-Steckdose vor der Batterie und Mess-Steckdose am
@@ -37,7 +45,7 @@ offline ist (er meldet dann 0), rechnet sie den Ladestand aus den Steckdosen-Mes
 **Warum 0 % als minimaler Ladestand?** Eine Delta/River, die ihre Cloud-Verbindung verloren hat, findet oft erst
 wieder ins WLAN, wenn sie sich einmal ganz abschaltet und neu startet. Mit einem minimalen Ladestand (z. B. 5 %)
 bleibt sie eingeschaltet, aber offline – und kommt nicht zurück. Bei 0 % läuft sie leer, schaltet sich ab, und
-*Batterie bei Verbindungsverlust aufwecken* startet sie mit dem 20-Sekunden-Impuls samt WLAN neu.
+*Batterie bei Verbindungsverlust aufwecken* startet sie samt WLAN neu, indem es für 20 Sekunden das Laden einschaltet.
 
 **Batterie-Steuerung**
 
@@ -58,7 +66,7 @@ bleibt sie eingeschaltet, aber offline – und kommt nicht zurück. Bei 0 % läu
 | Aktion | Option |
 |---|---|
 | Aus Netz laden | *Prioritize power storage* |
-| Halten | *Prioritize power supply* |
+| Halten (Batterie gibt nichts ab) | *Prioritize power supply* |
 | Entladen | *Prioritize power supply* |
 | PV einspeisen | *Prioritize power supply* (oder leer) |
 
@@ -77,10 +85,12 @@ storage* die Energie in der Batterie.
 | AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
 | Aus dem Netz geladene Energie | Energiezähler derselben Steckdose |
 | Batterie geladene / entladene Energie | *Cumulative Energy Charge* / *Discharge* der Delta/River |
-| PV-Erzeugung | *Solar 1 Watts* + *Solar 2 Watts* des PowerStream |
+| PV-Erzeugung | *Solar 1 Watts* und *Solar 2 Watts* des PowerStream (beide auswählen, sie werden addiert) |
 | PV-Prognose | Forecast.Solar-Eintrag der Balkonmodule |
 
 ## Hybrid-Wechselrichter mit Batterie
+
+Bei einem Hybrid-Wechselrichter hängen Solarmodule und Batterie am selben, fest eingebauten Gerät.
 
 | Feld | typische Entität |
 |---|---|
@@ -93,25 +103,39 @@ storage* die Energie in der Batterie.
 | PV-Erzeugung | dieselbe PV-Leistung (bzw. DC-Leistung der Module) |
 
 Bei Hybrid-Wechselrichtern steckt die Batterie nicht in einer eigenen Mess-Steckdose. Damit Hausverbrauch, Karte
-„Energiefluss“, Ladestand-Schätzung und Bilanz das Laden und Entladen sehen, die **Batterieleistung** eintragen –
-positiv beim Entladen. Zählt dein Sensor beim Laden positiv, zusätzlich **Batterieleistung negativ beim Entladen**
-einschalten. Weitere Wechselrichter (auch Mikrowechselrichter) gehören mit in *Wechselrichter-Ausgangsleistung*
-und *PV-Erzeugung*.
+„Energiefluss“, Ladestand-Schätzung und Bilanz das Laden und Entladen sehen, die **Batterieleistung** eintragen.
+Schau abends nach, wenn die Batterie das Haus versorgt: Zeigt der Sensor dann ein Minus, schalte **Batterieleistung
+negativ beim Entladen** ein. Weitere Wechselrichter (auch Mikrowechselrichter) gehören mit in
+*Wechselrichter-Ausgangsleistung* und *PV-Erzeugung*.
 
 Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* → Eigenverbrauch, *Halten*
-→ Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird. Für reine Börsenpreise (Nord
-Pool) im Bereich *Strompreis* Zusatzkosten und MwSt. eintragen.
+→ Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird.
+
+## Andere Batterien
+
+| Feld | Was du suchst | Pflicht? |
+|---|---|---|
+| Batterie-Ladestand | Sensor in %, oft „Ladestand“, „Battery level“ oder „SoC“ | ja |
+| Schalter Netzladen | Schalter „Laden“ der Batterie oder eine smarte Steckdose vor dem Ladekabel (nicht, wenn die Batterie über dasselbe Kabel das Haus versorgt) | nur zum Steuern |
+| Entladeleistung | einstellbare Zahl in W, oft „Output“, „Einspeiseleistung“ oder „Load Power“ | nur zum Steuern |
+| Modus-Auswahl | Auswahlliste mit Betriebsarten wie „Eigenverbrauch“ | nur wenn vorhanden |
+| Netzleistung | Leistung in W am Hauptzähler | empfohlen |
+| Wechselrichter-Ausgangsleistung | Leistung in W, die ins Haus geht; vom Wechselrichter oder einer Mess-Steckdose | empfohlen |
+| Batterie geladene / entladene Energie | zwei Zähler in kWh, die nur steigen | empfohlen für die Ersparnis |
+
+Findest du nichts zum Steuern, wähle [nur Empfehlungen](#nur-empfehlungen-eigene-automationen).
 
 ## Nur Empfehlungen, eigene Automationen
 
-Bereich *Batterie-Steuerung* leer lassen, Modus **„Nur empfehlen“** wählen und die Binärsensoren **„Aus Netz
-laden“** und **„Entladen erlaubt“** in eigenen Automationen verwenden. Beispiel: Eine Automation schaltet die
-Steckdose vor dem Ladegerät ein, solange „Aus Netz laden“ an ist. Sie steht fertig unter [Steckdose vor dem
-Ladegerät schalten](entities.md#steckdose-vor-dem-ladegerät-schalten).
+Bereich *Batterie-Steuerung* leer lassen, Modus **„Nur empfehlen“** wählen und die Sensoren **„Aus Netz laden“** und
+**„Entladen erlaubt“** (beide kennen nur „an“ und „aus“) in eigenen Automationen verwenden. Beispiel: Eine Automation
+schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz laden“ an ist. Sie steht fertig unter [Steckdose vor
+dem Ladegerät schalten](entities.md#steckdose-vor-dem-ladegerät-schalten).
 
 ## Cloud-Batterien
 
-Powerstations wie die EcoFlow Delta oder River mit Mikro-Wechselrichter (z. B. PowerStream) hängen an einer Cloud,
+Manche Geräte sprechen nur über das Internet mit Home Assistant, über die *Cloud* des Herstellers. Powerstations wie die
+EcoFlow Delta oder River mit Mikro-Wechselrichter (z. B. PowerStream) gehören dazu,
 melden sich mal verspätet und schalten sich bei leerem Akku ganz ab. Die Integration bringt dafür einiges mit –
 nützlich für alle Batterien, die über eine Cloud angebunden sind:
 
@@ -132,10 +156,10 @@ nützlich für alle Batterien, die über eine Cloud angebunden sind:
   zeigt genau, wie viel aus dem Netz geladen wurde.
 - **Rücksicht auf die Cloud:** Geschaltet wird nur bei Änderungen und mit einstellbarem Mindestabstand.
 
-> **Tipp:** Trage denselben minimalen Ladestand in der Integration und in der App des Herstellers ein, dann
-> rechnet die Planung mit der Energie, die wirklich nutzbar ist. Bei Batterien, die nach einem Verbindungsverlust
-> erst nach einem Neustart zurückkommen (z. B. EcoFlow Delta), besser 0 % lassen und *Batterie bei
-> Verbindungsverlust aufwecken* einschalten – siehe
+> **Tipp:** Trage denselben minimalen Ladestand in der Integration und in der App des Herstellers ein, dann rechnet
+> die Planung mit der Energie, die wirklich nutzbar ist. **Ausnahme:** Manche Batterien (z. B. EcoFlow Delta)
+> verbinden sich erst wieder, wenn sie ganz ausgegangen sind und neu starten. Nur bei ihnen trägst du an beiden
+> Stellen 0 % ein und schaltest *Batterie bei Verbindungsverlust aufwecken* ein – siehe
 > [FAQ](../../FAQ.md#meine-batterie-verliert-regelmäßig-die-verbindung).
 
 ## Dein Gerät ergänzen

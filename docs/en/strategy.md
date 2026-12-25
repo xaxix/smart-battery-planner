@@ -2,21 +2,31 @@
 
 **English** · [Deutsch](../de/strategy.md) · [Back to the start page](../../README.md)
 
-The planner always looks for the plan with the lowest electricity costs. Under *Configure → Strategy* you can add fixed
-rules:
+The planner finds the plan with the lowest electricity costs by itself. **You do not have to set anything here.** If you
+like, add rules in the sidebar under *Battery planner → Settings → Strategy*:
 
 | Option | Effect | Default |
 |---|---|---|
-| **Minimum price advantage** | A stored kWh must save at least this much (after losses) for the battery to charge. Covers the wear of the battery and prevents charging cycles for a few tenths of a cent. | 1 ct/kWh |
-| **Always charge below** | At prices up to this threshold the battery is charged fully – in the cheapest quarters of an hour of that period. Empty = off. | off |
+| **Minimum price advantage** | You have to save at least this much per kWh for the battery to charge. With 1 ct it only charges if every kWh earns you at least 1 ct later, storage losses already deducted. This makes up for the wear of the battery. | 1 ct/kWh |
+| **Always charge below** | As long as electricity costs no more than this, the battery is charged fully, in the cheapest quarters of an hour of that time. Empty = off. | off |
 | **Charge fully at negative prices** | Same as above for prices below 0 ct/kWh, preferably in the most negative quarters of an hour. | on |
-| **Fill up when cheap** | Additionally fills the battery up to the maximum state of charge: *When charging, fill up* – every planned grid charge ends with a full battery; *Cheapest hours of the day* – in the cheapest x hours of each day (default 3 h); *Well below average* – when the price is at least x % below the average of the next 24 hours (default 20 %). It always charges in the cheapest parts. | off |
+| **Fill up when cheap** | Charges more than the plan considers necessary. There are three ways, see [below](#fill-up-when-cheap). | off |
 | **Consumption margin** | The plan expects this much more consumption than learned and charges accordingly more – a reserve in case the consumption turns out higher. The consumption forecast itself stays unchanged. | 0 % |
-| **Regular full charge** | Charge up to the maximum state of charge once every so many days – in the cheapest window or with sun. LFP batteries only calibrate their state of charge display close to 100 %. A full charge in everyday use counts; the *Diagnosis* shows when the battery was last full and when the next charge is due. | 0 (off) |
+| **Regular full charge** | Charge up to the maximum state of charge once every so many days – in the cheapest window or with sun. Many batteries (cell type LFP, see the data sheet) only show their state of charge correctly if they are completely full now and then. If the display jumps, try 14 days. A full charge in everyday use counts; the *Diagnosis* shows when the battery was last full and when the next charge is due. | 0 (off) |
 | **Use measured efficiency** (section Battery) | Off: your entered value always applies, the measured one is only displayed. | on |
 
 > **Tip:** Consumer prices including grid fees (e.g. Tibber) rarely become negative, even if the day-ahead price does.
 > For “particularly cheap” use the threshold *Always charge below*.
+
+### Fill up when cheap
+
+- ***When charging, fill up*:** if the planner charges from the grid anyway, it fills the battery completely.
+- ***Cheapest hours of the day*:** the battery is filled every day in the cheapest hours, even if the plan does not
+  consider it necessary. The default is 3 hours.
+- ***Well below average*:** it is filled when the price is well below the average of the next 24 hours. The default is
+  20 %.
+
+Charging more than planned usually costs a little more, but gives you a reserve.
 
 ## Charge more than the plan calculates
 
@@ -30,16 +40,21 @@ The plan charges exactly as much as pays off after losses. This is how you get m
 
 ## Grid friendly PV charging
 
-If the sun will fill the battery anyway, it does not matter to you *when* it is charged – but it does matter to the
-grid. With this option PV power goes **to the grid first when it is needed there**, and the battery charges in the hours
-when there is plenty of power in the grid (often around noon).
+“Grid friendly” means: it helps the power grid. **It usually does not save you money.** Leave the option off if this is not
+important to you.
+
+On sunny days the battery gets full anyway. It then does not matter to you *when* it stores solar power, but it does matter
+to the grid. With this option solar power goes **to the grid first as long as it is needed there**. The battery charges in
+the hours when there is plenty of power in the grid, often around noon.
 
 The **Grid signal** decides how this is recognized:
 
 - **Day-ahead price (default):** low prices indicate a surplus of electricity, high prices a shortage. The battery charges
   in the cheapest sunny hours, in the more expensive ones PV is fed in.
-- **Own PV peak:** the battery takes the hours with your largest own surplus – this mainly relieves the local grid.
-- **Own sensor:** e.g. a grid traffic light or a green power index with a forecast in its attributes.
+- **Own PV peak:** the battery charges in the hours when your panels have the most to spare. This mainly relieves the power
+  lines in your neighborhood.
+- **Own sensor:** a sensor that shows when there is plenty of power in the grid, including the coming hours, e.g. a green
+  power index.
 
 **So that the battery still gets full:** PV is only fed in early if the PV forecast until the evening covers the
 necessary energy **plus the reserve** (default 30 %). Every 5 minutes this is recalculated with the real state of charge;

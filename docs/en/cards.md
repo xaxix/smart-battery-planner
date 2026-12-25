@@ -2,8 +2,15 @@
 
 **English** · [Deutsch](../de/cards.md) · [Back to the start page](../../README.md)
 
-All cards are installed together with the integration. On the dashboard choose *Edit → Add card* and select the
-**“Action”** sensor of your instance. With several batteries, add one card per instance.
+A dashboard is a page in Home Assistant that you put together yourself. The cards for it are already installed with the
+integration:
+
+1. Open a dashboard, click the pencil at the top right (*Edit*) and then *Add card*.
+2. Search for “Smart Battery Planner” and choose the card you want.
+3. Select the **“Action”** sensor of the battery planner and save.
+
+You can set everything with a click in the card's window. You only need the text blocks (YAML) on this page if you prefer
+to edit cards as text. With several batteries, add one card per battery.
 
 **Contents:** [Battery plan](#battery-plan-card) · [Cheapest times](#cheapest-times-card) · [Planned devices](#planned-devices-card) ·
 [Energy flow](#energy-flow-card) · [More elements](#more-dashboard-elements)
@@ -14,12 +21,12 @@ All cards are installed together with the integration. On the dashboard choose *
 
 - **Electricity prices** as areas from today until the end of the known prices. Past prices are pale; in the future the
   color shows the **planned action**.
-- **PV:** forecast as an orange curve, today's actual production as a green area.
+- **PV (solar power):** the forecast as an orange curve, what was really produced today as a green area.
 - **State of charge:** today's history as a solid line, the plan dashed. The history shows the state of charge the
   integration plans with – even if the battery had no connection in between.
 - **Key figures:** current action, next grid charging with target state of charge, average charge price.
-- **Optional:** an axis of its own for the state of charge in % and the **cost of the stored energy** as a line on the
-  price axis.
+- **Optional:** an axis of its own for the state of charge in % and the [cost of the stored
+  energy](#cost-of-the-stored-energy) as a line.
 - Tap or hover to see the details per quarter of an hour.
 
 **Customize:** in the card editor choose under **“Display”** which elements appear and under **“Colors”** the color of
@@ -60,18 +67,24 @@ colors:                     # optional, each color on its own: "#rrggbb" or [r, 
 
 ### What does the right axis show (kW)?
 
-The power of **PV forecast**, **PV (actual)** and **Consumption**. It scales to their highest value. The battery appears
-as **state of charge in %** (purple line); 100 % is the usable capacity you entered.
+How much power the solar panels supply (**PV forecast** and **PV (actual)**) and how much the house needs
+(**Consumption**). The purple line is the **state of charge** of the battery: empty at the very bottom, 100 % at the very
+top. It can have an axis of its own.
 
 ### Cost of the stored energy
 
-The line shows what a kWh costs that you take out of the battery – along the plan. Grid charging brings energy into the
-battery at the price while charging, PV power at the feed-in compensation (default 0 ct). Charging and discharging
-losses (the efficiency) and wear (*Minimum price advantage*) are added: with a charge price of 34.6 ct, 85 % efficiency
-and 1 ct wear, a kWh taken out costs about 41.7 ct.
+The line shows what a kWh costs that you take out of the battery. **If the electricity price is above the line,
+discharging saves money. If it is below, it does not.**
 
-If the electricity price is above the line, discharging saves money; if it is below, it does not. The line falls when
-the sun charges the battery and rises when charging from the grid. When the battery is empty, the line ends.
+- **Power from the grid** costs what you paid while charging. **Solar power** costs what you would have received for
+  feeding it in (0 ct without compensation).
+- Storage losses and the wear of the battery (*Minimum price advantage*) are added.
+
+An example: you charge at 34.6 ct. Only 85 % comes out again, so a kWh taken out costs 34.6 ÷ 0.85 = 40.7 ct. With 1 ct of
+wear it is 41.7 ct.
+
+When the sun charges the battery, the line falls. When the battery is empty, it ends. The paler part is the day so far,
+from now on it shows the plan.
 
 ## Cheapest times card
 
@@ -86,9 +99,9 @@ and select the **“Action”** sensor again.
 - **Choose a run time** (e.g. 1 h, 2 h, 3 h) – the card looks for windows that are cheap for the whole run, not just for
   a quarter of an hour. At almost the same price the earlier window comes first: nobody waits until tomorrow for 0.2 ct.
   The card remembers the last run time you chose. With *Preselected run time* it always starts with the same one.
-- **☀ Solar power:** if the plan expects PV power to go to the grid because the battery cannot take it, it counts at your
-  feed-in compensation – that is what it really costs you. PV power that would otherwise go into the battery counts at
-  the normal price, because you will miss it later.
+- **☀ Solar power:** here the plan expects solar power to be left over that the battery cannot take – ideal for doing the
+  laundry. It only costs you the feed-in compensation you miss. Solar power that would otherwise go into the battery counts
+  at the normal price, because you will miss it later.
 - **🔋** marks times when the battery itself charges from the grid – electricity is cheap then anyway.
 - **Wall and e-ink displays:** *Black and white* works without colors and shades of gray. *Font size* and *Size of the
   current price* make the card readable from a distance. Without touch, hide the run time buttons and set the run time
@@ -169,7 +182,8 @@ hide_details: false         # hide price, state of charge, next step and time wi
 
 ## More dashboard elements
 
-Mode and savings per month with the cards of Home Assistant:
+For advanced users: mode and savings per month with the cards of Home Assistant. When adding a card, choose *Manual* at
+the very bottom and paste the text:
 
 ```yaml
 type: vertical-stack

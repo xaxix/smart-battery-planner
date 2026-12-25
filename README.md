@@ -14,33 +14,44 @@
 
 **Your home battery charges when electricity is cheap and powers the house when it is expensive.**
 
-Smart Battery Planner is an integration for Home Assistant. It looks at the electricity prices of the
-coming hours, the solar forecast and your usual consumption, and works out when charging, holding and
-discharging pays off most. If you like, it controls the battery itself. And it shows you **how much money
-the battery saves**.
+Smart Battery Planner is an extension (“integration”) for Home Assistant. It knows the electricity prices of
+the coming hours, the forecast for your solar power and your usual consumption. From these it plans what the
+battery should do in every quarter of an hour:
 
-It fits any battery that Home Assistant can display – from a balcony solar battery to a hybrid inverter.
-Brands are mentioned as examples only.
+- **Charge:** electricity is cheap right now, the battery charges from the grid.
+- **Hold:** the battery supplies nothing and saves its energy for more expensive hours. Solar power keeps charging
+  it.
+- **Discharge:** electricity is expensive, the battery powers the house.
+
+If you like, it controls the battery itself; otherwise it just shows you what pays off. And it tells you
+**how much money the battery saves**.
+
+**Is it for me?** Yes, if you have a battery whose state of charge appears in Home Assistant and an electricity
+tariff whose price changes during the day (e.g. Tibber). The planner helps most if the battery can also
+charge from the grid. The data sheet or the manufacturer's app tells you whether it can. If it only charges from solar
+power, the planner decides when it is best to use it. Brands are mentioned as examples only.
 
 ![Battery planner page in the sidebar: tiles with action, state of charge, electricity price, savings and efficiency, below them the chart with prices, planned charging and discharging, PV forecast and state of charge](assets/panel-preview-en.png)
 
 ## What it does
 
-- **Plans up to 48 hours ahead** – as far as electricity prices are known. It charges from the grid only if
-  that pays off after storage losses.
-- **Takes sun and consumption into account.** It learns the consumption from the data of your grid meter and
-  matches the PV forecast with the measured production.
-- **Controls the battery itself** – or gives recommendations for your own automations.
-- **Shows what you gain:** savings in money, the measured efficiency and a
+- **Plans up to 48 hours ahead** – as far as electricity prices are known. Storing electricity always loses some
+  of it. The battery only charges from the grid if you save money in spite of these losses.
+- **Takes sun and consumption into account.** It learns your usual consumption from the data of your grid meter. If
+  you have solar panels (photovoltaics, PV for short), it also learns whether the forecast tends to be too high or too
+  low for your home.
+- **Controls the battery itself** – if Home Assistant can switch it. Otherwise it gives recommendations that you
+  follow by hand or with your own automations.
+- **Shows what you gain:** the savings in money, how much of the charged electricity comes out again (efficiency) and a
   [balance](docs/en/sidebar.md#balance) with and without the battery.
 - **Explains itself:** the [diagnosis](docs/en/sidebar.md#diagnosis) tells you why the battery charges tonight
   or why not, and checks the setup.
-- **Starts washing machine, dryer and dishwasher at the cheapest time** (optional) –
+- **Starts your washing machine, dryer and dishwasher at the cheapest time** (optional) –
   see [household appliances](docs/en/appliances.md).
-- **Forecasts heat pump and wallbox separately** (optional) – see
-  [large consumers](docs/en/appliances.md#large-consumers).
-- **Keeps planning when the battery loses its connection** – important for devices connected through a cloud,
-  see [cloud batteries](docs/en/devices.md#cloud-batteries).
+- **Includes your heat pump and EV charger (wallbox) in the plan** (optional) – see [large
+  consumers](docs/en/appliances.md#large-consumers).
+- **Keeps planning when the battery loses its connection** – important for devices that only talk to Home
+  Assistant through the internet, see [cloud batteries](docs/en/devices.md#cloud-batteries).
 
 Four dashboard cards are included:
 
@@ -57,24 +68,25 @@ The [Planned devices](docs/en/cards.md#planned-devices-card) card shows when you
 
 ## What you need
 
-The integration uses readings and switches that other integrations already provide in Home Assistant, e.g.
-the one of your battery's manufacturer.
+Smart Battery Planner, called “the planner” here, does not measure anything itself. It uses readings and switches that
+already exist in Home Assistant, for example from the integration of your battery's manufacturer. Look under *Settings
+→ Devices & services* to see whether yours is there.
 
 | | What | Example |
 |---|---|---|
-| **required** | State of charge of the battery in % | EcoFlow, SoC of the inverter |
-| **required** | Electricity prices with a forecast | Tibber, Nord Pool, EPEX Spot, ENTSO-E |
-| **required** | Capacity, charging and discharging power of the battery | 2 kWh, 800 W, 800 W |
-| recommended | Grid power at the main meter, to learn the consumption | Shelly 3EM, Tibber Pulse, HomeWizard, IR reader |
-| recommended | PV forecast if you have solar panels | Forecast.Solar, Solcast, Open-Meteo Solar Forecast |
-| recommended | Energy counters of the battery, for savings and efficiency | charged and discharged energy in kWh |
-| optional | Switch, power or operating mode of the battery, so that it can be controlled | grid charging switch, discharge power |
-| optional | Household appliances, heat pump, wallbox | Miele, Home Connect, smart plug, evcc |
+| **required** | State of charge of the battery in % (often called “SoC”) | from the integration of the battery or the inverter |
+| **required** | Electricity prices, including the coming hours | Tibber; for other tariffs an integration for day-ahead prices, e.g. Nord Pool or EPEX Spot |
+| **required** | Size of the battery and how fast it charges and discharges; see the data sheet, you enter it by hand | 2 kWh, 800 W, 800 W |
+| recommended | A meter at the main connection, to learn your consumption | Shelly 3EM, Tibber Pulse, HomeWizard, IR reader |
+| recommended | with solar panels: a forecast for your solar power (PV forecast) | Forecast.Solar, Solcast, Open-Meteo Solar Forecast |
+| recommended | Counters of the battery, for the savings | total charged and discharged energy in kWh |
+| for control | something Home Assistant can switch the battery with; without it you get recommendations | smart plug in front of the charging cable, adjustable power, operating mode |
+| optional | Household appliances, heat pump, wallbox | Miele, Home Connect (Bosch, Siemens), smart plug |
 
 You also need Home Assistant with **HACS**, the community store for extensions – see [hacs.xyz](https://hacs.xyz).
 
-> **Tip:** Set up the price source (e.g. Tibber) and the PV forecast in Home Assistant first. The assistant
-> then finds both automatically.
+> **Tip:** Set up the electricity prices (e.g. Tibber) and the solar forecast in Home Assistant first. The setup
+> then finds both by itself.
 
 ## Installation and setup
 
@@ -82,10 +94,15 @@ You also need Home Assistant with **HACS**, the community store for extensions �
    for “Smart Battery Planner” and download it.
 2. **Restart Home Assistant** – also after every update.
 3. **Add it:** *Settings → Devices & services → Add integration →* “Smart Battery Planner”.
-4. **Answer the questions:** the assistant asks how your installation is built and then pre-fills the fields
-   for battery, electricity price, control and measurement. You check them and add what is missing.
-5. **Start with “Recommend only”:** set the *Mode* to it and watch the plan for a day. If everything looks
-   right, switch to *Automatic*.
+4. **Answer the questions:** first you choose how your battery is connected. The fields for battery, electricity
+   price, control and measurement are then filled in as far as possible. You check them and add what is missing.
+   To be on the safe side, leave *Battery control* empty for now and add it later.
+5. **Just watch at first:** open **Battery planner** in the sidebar on the left and set the *Mode* tile to
+   **Recommend only**. Otherwise the planner controls the battery right away if you entered a control during the
+   setup. Watch the plan for a day. If everything looks right, switch to **Automatic**.
+
+**Did it work?** Then the page *Battery planner* shows the state of charge, the electricity price and a chart with
+the plan. If something is missing, the *Diagnosis* tab tells you why.
 
 [Setup](docs/en/setup.md) shows in a diagram which device belongs in which field. Ready-made examples, e.g. for
 EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
@@ -93,13 +110,16 @@ EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
 ## The first days
 
 - **Consumption:** if Home Assistant has been recording your grid meter for a while, the consumption forecast
-  is available right away. From two weeks of data it distinguishes the days of the week. Without data the
-  *Fallback base load* applies (default 300 W).
+  is available right away. From two weeks of data it distinguishes the days of the week. Without data it uses the
+  *Fallback base load*: the power your house always needs, e.g. for fridge and router. The default is 300 W.
+  You can change it under *Battery planner → Settings → Meter & consumption*.
 - **Prices:** the prices for tomorrow usually arrive in the early afternoon. The plan then covers the whole
   next day.
-- **Savings:** they count as soon as energy comes out of the battery.
-- **Efficiency:** the first measurement usually takes one or two full cycles. Until then the entered value
-  applies (default 85 %).
+- **Savings:** they count as soon as the battery powers the house. This needs the two counters of the battery (charged
+  and discharged energy).
+- **Efficiency:** it tells how much of the charged electricity comes out again. The default is 85 %. The first
+  measurement is usually ready after the battery has been full and empty again once or twice, later if there is
+  a lot of sun. The planner uses it from the third measurement on.
 
 > **Tip:** If the battery charges differently than you expect, *Battery planner → Diagnosis* tells you why.
 
@@ -118,11 +138,11 @@ EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
 | [Recommended settings](docs/en/devices.md) | Examples per device, cloud batteries |
 | [Sidebar](docs/en/sidebar.md) | Overview, history & plan, balance, appliances, settings, diagnosis |
 | [Cards](docs/en/cards.md) | Battery plan, cheapest times, planned devices, energy flow, e-ink displays |
-| [Strategy](docs/en/strategy.md) | Additional charging rules, grid friendly PV charging |
-| [Household appliances and large consumers](docs/en/appliances.md) | Start appliances cheaply, heat pump, wallbox, evcc |
-| [Several batteries](docs/en/multiple-batteries.md) | Several systems on one meter |
-| [Modes, entities and automations](docs/en/entities.md) | Modes, actions, sensors, ready-made automations |
-| [How it is calculated](docs/en/calculation.md) | Planning, savings, learning, safety |
+| [Strategy](docs/en/strategy.md) | Additional charging rules, storing solar power in a grid-friendly way |
+| [Household appliances and large consumers](docs/en/appliances.md) | Start appliances cheaply, heat pump, wallbox |
+| [Several batteries](docs/en/multiple-batteries.md) | Several batteries on one grid meter |
+| [Modes, entities and automations](docs/en/entities.md) | What each mode and sensor means, ready-made automations |
+| [How it is calculated](docs/en/calculation.md) | For the curious: planning, savings, learning, safety |
 
 ## Help and discussion
 
@@ -135,10 +155,10 @@ EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
 
 ### Quality scale
 
-Home Assistant rates integrations with the
-[Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/). Only integrations that
-belong to Home Assistant itself are graded there. The badge above is therefore **not an official seal**; it
-says that the integration meets the rules up to Platinum. The status of each rule is listed in
+Home Assistant rates integrations with the [Integration Quality
+Scale](https://contributors.home-assistant.io/core/quality-scale/). Only integrations that belong to Home Assistant
+itself are graded there. The badge above is therefore **not an official seal**; it says that the integration meets the
+rules up to Platinum. The status of each rule is listed in
 [`quality_scale.yaml`](https://github.com/xaxix/smart-battery-planner/blob/main/custom_components/smart_battery_planner/quality_scale.yaml).
 Tests, strict type checking, hassfest and HACS run on every change.
 

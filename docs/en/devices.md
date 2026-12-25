@@ -2,18 +2,25 @@
 
 **English** · [Deutsch](../de/devices.md) · [Back to the start page](../../README.md)
 
-These examples show which kind of entity belongs in which field. Set up devices of other manufacturers following the
-same pattern.
+These examples show which sensor or switch of your device belongs in which field. Set up devices of other manufacturers
+following the same pattern. Your device is missing? Start with [other batteries](#other-batteries).
+
+**Where are the fields?** The headings below are the ones used during the setup. In the sidebar under *Battery planner
+→ Settings* the same fields are sorted differently, see [All fields](setup.md#all-fields). You find the names of your
+sensors under *Settings → Devices & services* at the device. *Mode selection* always means the operating mode of your
+battery, not the mode of the planner. Words such as *hold* or *zero export* are explained in the
+[glossary](setup.md#glossary).
 
 **Contents:** [EcoFlow PowerStream with Delta/River](#ecoflow-powerstream-with-deltariver) ·
-[Hybrid inverter](#hybrid-inverter-with-battery) ·
+[Hybrid inverter](#hybrid-inverter-with-battery) · [Other batteries](#other-batteries) ·
 [Recommendations only](#recommendations-only-your-own-automations) · [Cloud batteries](#cloud-batteries) ·
 [Add your device](#add-your-device)
 
 ## EcoFlow PowerStream with Delta/River
 
-Battery and inverter come to Home Assistant through the integration `ecoflow_cloud`. This installation is also shown in
-the [setup diagram](setup.md#what-goes-where).
+Battery and inverter come to Home Assistant through the integration `ecoflow_cloud`. The two smart plugs are not
+mandatory, but make control and measurement much better. This installation is also shown in the [setup
+diagram](setup.md#what-goes-where).
 
 **Answers in the assistant:** *Power station or battery with a micro inverter*, integration of the battery *EcoFlow
 Cloud*, integration of the grid meter e.g. *Shelly*, select the smart plug in front of the battery and the one at the
@@ -37,7 +44,7 @@ reports 0), it calculates the state of charge from the measurements of the smart
 **Why 0 % as minimum state of charge?** A Delta/River that has lost its cloud connection often finds its way back into
 the Wi-Fi only after it has switched off completely and restarted. With a minimum state of charge (e.g. 5 %) it stays
 on but offline – and does not come back. At 0 % it runs empty and switches off, and *Wake up battery after connection
-loss* restarts it including its Wi-Fi with a pulse of 20 seconds.
+loss* restarts it including its Wi-Fi by switching on charging for 20 seconds.
 
 **Battery control**
 
@@ -58,7 +65,7 @@ loss* restarts it including its Wi-Fi with a pulse of 20 seconds.
 | Action | Option |
 |---|---|
 | Charge from grid | *Prioritize power storage* |
-| Hold | *Prioritize power supply* |
+| Hold (battery supplies nothing) | *Prioritize power supply* |
 | Discharge | *Prioritize power supply* |
 | Feed in PV | *Prioritize power supply* (or empty) |
 
@@ -76,10 +83,12 @@ energy is kept for later. While **charging from the grid**, *Prioritize power st
 | Battery AC charging power | power of the plug in front of the AC input of the Delta/River |
 | Grid charged energy | energy counter of the same plug |
 | Battery charged / discharged energy | *Cumulative Energy Charge* / *Discharge* of the Delta/River |
-| PV production | *Solar 1 Watts* + *Solar 2 Watts* of the PowerStream |
+| PV production | *Solar 1 Watts* and *Solar 2 Watts* of the PowerStream (select both, they are added up) |
 | PV forecast | Forecast.Solar entry of the balcony panels |
 
 ## Hybrid inverter with battery
+
+With a hybrid inverter, solar panels and battery are connected to the same, permanently installed device.
 
 | Field | Typical entity |
 |---|---|
@@ -93,24 +102,38 @@ energy is kept for later. While **charging from the grid**, *Prioritize power st
 
 With a hybrid inverter the battery is not connected through a smart plug of its own. Enter the **Battery power** so
 that household consumption, the *Energy flow* card, the state of charge estimate and the balance see the charging and
-discharging – positive while discharging. If your sensor is positive while charging, switch on **Battery power is
-negative when discharging** as well. Further inverters (micro inverters too) belong in *Inverter output power* and *PV
-production*.
+discharging. Look at the sensor in the evening while the battery supplies the house: if it shows a minus, switch on
+**Battery power is negative when discharging**. Further inverters (micro inverters too) belong in *Inverter output
+power* and *PV production*.
 
 Mode options: *Charge from grid* → force charge or grid charge, *Discharge* → self use, *Hold* → backup/storage – or
-self use if a discharge power is controlled. For pure day-ahead prices (Nord Pool) enter additional costs and VAT in
-the section *Electricity price*.
+self use if a discharge power is controlled.
+
+## Other batteries
+
+| Field | What to look for | Required? |
+|---|---|---|
+| Battery state of charge | sensor in %, often “State of charge”, “Battery level” or “SoC” | yes |
+| Grid charging switch | “charge” switch of the battery or a smart plug in front of the charging cable (not if the battery supplies the house through the same cable) | only for control |
+| Discharge power | adjustable number in W, often “Output”, “Feed-in power” or “Load power” | only for control |
+| Mode selection | list of operating modes such as “Self use” | only if available |
+| Grid power | power in W at the main meter | recommended |
+| Inverter output power | power in W that goes to the house; from the inverter or a smart plug | recommended |
+| Battery charged / discharged energy | two counters in kWh that only increase | recommended for the savings |
+
+If you do not find anything for control, choose [recommendations only](#recommendations-only-your-own-automations).
 
 ## Recommendations only, your own automations
 
-Leave the section *Battery control* empty, choose the mode **“Recommend only”** and use the binary sensors **“Charge
-from grid”** and **“Discharge allowed”** in your own automations. Example: an automation switches on the plug in front
-of the charger while “Charge from grid” is on. It is ready to copy under
-[Switch the plug in front of the charger](entities.md#switch-the-plug-in-front-of-the-charger).
+Leave the section *Battery control* empty, choose the mode **“Recommend only”** and use the sensors **“Charge from
+grid”** and **“Discharge allowed”** (both only know “on” and “off”) in your own automations. Example: an automation
+switches on the plug in front of the charger while “Charge from grid” is on. It is ready to copy under [Switch the
+plug in front of the charger](entities.md#switch-the-plug-in-front-of-the-charger).
 
 ## Cloud batteries
 
-Power stations such as the EcoFlow Delta or River with a micro inverter (e.g. PowerStream) depend on a cloud, sometimes
+Some devices only talk to Home Assistant through the internet, using the manufacturer's *cloud*. Power stations such as the
+EcoFlow Delta or River with a micro inverter (e.g. PowerStream) belong to them, sometimes
 report late and switch off completely when they are empty. The integration is prepared for that – useful for all
 batteries connected through a cloud:
 
@@ -131,8 +154,9 @@ batteries connected through a cloud:
 - **Easy on the cloud:** it only switches when something changes and with an adjustable minimum time in between.
 
 > **Tip:** Enter the same minimum state of charge in the integration and in the manufacturer's app, so that the plan
-> uses the energy that is really available. For batteries that only come back after a restart when they lost the
-> connection (e.g. EcoFlow Delta), better leave it at 0 % and switch on *Wake up battery after connection loss*.
+> uses the energy that is really available. **Exception:** some batteries (e.g. EcoFlow Delta) only reconnect after
+> switching off completely and restarting. Only for these, enter 0 % in both places and switch on *Wake up battery
+> after connection loss*.
 
 The sensor **State of charge (planning)** shows the value the integration is currently planning with. Its attribute
 `source` names the origin: `sensor`, `fallback` (second sensor), `estimated`, `stale` (last value, bridged briefly) or

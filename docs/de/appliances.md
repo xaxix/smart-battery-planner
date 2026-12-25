@@ -11,7 +11,13 @@ Trocknen](#waschen-und-trocknen-zusammen-planen) · [Eigene Automationen](#eigen
 Für Waschmaschine, Trockner oder Geschirrspüler findet die Integration die **günstigste Startzeit** und rechnet
 den Lauf in den Batterieplan ein. Strompreise, PV-Prognose und Batterie werden dabei zusammen gerechnet – ein Lauf
 mit Sonne oder mit billig geladener Batterie kann günstiger sein als der mit dem niedrigsten Strompreis. Gestartet
-wird das Gerät von einer Automation – dafür gibt es fertige Blueprints.
+wird das Gerät von einer Automation in Home Assistant. Dafür gibt es fertige Vorlagen, *Blueprints* genannt.
+
+So gehst du vor:
+
+1. [Gerät anlegen](#gerät-anlegen) – der Planer lernt Verbrauch und Dauer.
+2. [Gerät starten lassen](#gerät-starten-lassen) – mit der passenden Vorlage. Ohne diesen Schritt zeigt dir der Planer
+   nur, was dein Gerät verbraucht.
 
 ### Gerät anlegen
 
@@ -21,8 +27,8 @@ und Home Connect erkennt die Integration die passenden Sensoren selbst, bei ande
 | Feld | Bedeutung |
 |---|---|
 | **Verbrauch pro Lauf** / **Dauer pro Lauf** | Gelten bis zum ersten gemessenen Lauf. Meldet das Gerät keinen Energieverbrauch, gilt der Verbrauch dauerhaft. |
-| **Status** | Daran erkennt die Integration, wann ein Lauf beginnt und endet. |
-| **Programm** | Verbrauch und Dauer werden je Programm gelernt (Median der letzten fünf Läufe). |
+| **Status** | Sensor, der anzeigt, ob das Gerät läuft. Ein Gerät ohne WLAN hat keinen: Lass das Feld leer, dann gelten der Verbrauch und die Dauer, die du einträgst. Sonst gilt: Daran erkennt die Integration, wann ein Lauf beginnt und endet. |
+| **Programm** | Verbrauch und Dauer werden je Programm gelernt, aus den letzten fünf Läufen. Einzelne Ausreißer zählen kaum. |
 | **Energieverbrauch** | Zähler des Geräts oder seiner Mess-Steckdose (kWh oder Wh). |
 | **Restzeit oder Ende** | Damit ist die Dauer schon vor dem ersten Lauf bekannt. |
 | **Danach läuft** | Optional: das Gerät, das meistens direkt danach läuft, z. B. der Trockner nach der Waschmaschine. Erscheint, sobald ein zweites Gerät angelegt ist. |
@@ -37,14 +43,20 @@ Programm).
 
 ### Startvorwahl am Gerät
 
-Stellst du den Start bei Miele oder Home Connect am Gerät oder in der App ein, erkennt die Integration das und
-rechnet den Lauf in den Batterieplan ein. Bei Miele SmartStart ist das der späteste Start; plant eine Automation
-einen früheren, gilt dieser.
+Stellst du den Start bei Miele oder Home Connect am Gerät oder in der App ein, erkennt die Integration das und rechnet
+den Lauf in den Batterieplan ein. Bei Miele heißt die Funktion *SmartStart*, dort ist es der späteste Start; plant
+eine Automation einen früheren, gilt dieser.
 
 ### Gerät starten lassen
 
-Ein *Blueprint* ist eine fertige Vorlage für eine Automation. Auf *Blueprint importieren* klicken, *Automation
-erstellen* und die Felder ausfüllen. Dieselben Links stehen in der Seitenleiste unter **Batterieplaner → Geräte**.
+Ein *Blueprint* ist eine fertige Vorlage für eine Automation, du füllst nur noch ein paar Felder aus:
+
+1. In der Tabelle unten bei deinem Gerät auf *Blueprint importieren* klicken und den Import bestätigen.
+2. Unter *Einstellungen → Automationen & Szenen → Blueprints* bei „Smart Battery Planner“ auf *Automation erstellen* klicken.
+3. Die Felder ausfüllen (siehe unten) und speichern.
+
+**Woran merke ich, dass es klappt?** Sobald das Gerät eingeplant ist, steht unter *Batterieplaner → Geräte* seine
+geplante Startzeit. Dieselben Vorlagen findest du auch dort.
 
 | Gerät | Blueprint |
 |---|---|
@@ -52,11 +64,11 @@ erstellen* und die Felder ausfüllen. Dieselben Links stehen in der Seitenleiste
 | **Bosch, Siemens, Neff, Gaggenau** (Home Connect) | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fhome_connect.yaml) |
 | **Alle anderen** – du legst selbst fest, wie dein Gerät startet | [![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fxaxix%2Fsmart-battery-planner%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fsmart_battery_planner%2Fany_appliance.yaml) |
 
-**Miele:** *Status*, *Start* und den *Start-Knopf* deines Geräts auswählen. Danach stellst du am Gerät wie gewohnt
-SmartStart mit dem spätesten Start ein und erlaubst den Fernstart. Sobald das Gerät auf den Start wartet, sucht
-die Automation in diesem Zeitfenster die günstigste Zeit. Alle 30 Minuten rechnet sie neu, falls sich Preise oder
-Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst. Fällt die Verbindung aus, startet das Gerät
-von selbst zur eingestellten Zeit.
+**Miele:** *Status*, *Start* (die Startzeit) und den *Start-Knopf* deines Geräts auswählen. Alle drei legt die
+Miele-Integration an. Danach stellst du am Gerät wie gewohnt SmartStart mit dem spätesten Start ein und erlaubst den
+Fernstart. Sobald das Gerät auf den Start wartet, sucht die Automation in diesem Zeitfenster die günstigste Zeit. Alle
+30 Minuten rechnet sie neu, falls sich Preise oder Sonne ändern, und sofort, wenn du das Zeitfenster am Gerät änderst.
+Fällt die Verbindung aus, startet das Gerät von selbst zur eingestellten Zeit.
 
 **Home Connect:** *Betriebszustand* auswählen und wann das Gerät spätestens fertig sein soll. Dann gibt es zwei
 Wege, einzeln oder zusammen:
@@ -69,11 +81,14 @@ Wege, einzeln oder zusammen:
 Soll ein Programm sofort laufen, startest du es wie gewohnt am Gerät. Das Gerät bekommt die Startvorwahl sofort
 und startet selbst, auch wenn Home Assistant dann gerade nicht läuft. Am Gerät muss der Fernstart erlaubt sein.
 
-**Andere Geräte:** Unter *So startet mein Gerät* trägst du die Aktion ein, mit der es startet, zum Beispiel einen
-Knopf oder Schalter. Gibst du den *Status* an, wiederholt die Automation den Start, falls sich nichts tut.
+**Andere Geräte:** Unter *So startet mein Gerät* wählst du, was Home Assistant dafür schalten soll, zum Beispiel einen
+Knopf oder Schalter. Eine smarte Steckdose genügt nur, wenn dein Gerät nach dem Einschalten von selbst weiterläuft.
+Probier es aus: Programm starten, Steckdose aus- und wieder einschalten. Gibst du den *Status* an, wiederholt die
+Automation den Start, falls sich nichts tut.
 
-Unter *Bei Problemen* kannst du dir eine Nachricht schicken lassen; der Text steht in `{{ problem }}`.
-Automationen, die deine Geräte bisher gestartet haben, schaltest du aus – sonst starten beide.
+Unter *Bei Problemen* kannst du dir eine Nachricht schicken lassen. Trage dort als Text `{{ problem }}` ein, dann
+steht in der Nachricht, was nicht geklappt hat. Automationen, die deine Geräte bisher gestartet haben, schaltest du
+aus – sonst starten beide.
 
 > **Tipp:** Blueprints werden getrennt von der Integration aktualisiert. Die neueste Fassung holst du dir, indem
 > du den Blueprint in der Blueprint-Übersicht von Home Assistant erneut importierst. Deine Automationen und
@@ -88,7 +103,7 @@ als „voraussichtlich“ mit ein; startet es nicht binnen zwei Stunden, entfäl
 
 ### Eigene Automationen
 
-Die Aktion `smart_battery_planner.best_start` liefert die beste Startzeit als Antwort:
+*Für Fortgeschrittene.* Die Aktion `smart_battery_planner.best_start` liefert die beste Startzeit als Antwort:
 
 | Parameter | Bedeutung |
 |---|---|
@@ -106,8 +121,9 @@ zweiten. Gesucht wird nur, soweit Strompreise bekannt sind; die für morgen komm
 
 ### Weitere Hersteller
 
-Eine Zeile in [`appliance_profiles.py`](../../custom_components/smart_battery_planner/appliance_profiles.py)
-genügt, damit die Sensoren weiterer Geräte erkannt werden. Wie du einen eigenen Blueprint beiträgst, steht
+*Für Entwickler.* Eine Zeile in
+[`appliance_profiles.py`](../../custom_components/smart_battery_planner/appliance_profiles.py) genügt, damit die
+Sensoren weiterer Geräte erkannt werden. Wie du einen eigenen Blueprint beiträgst, steht
 [hier](../../blueprints/README.md).
 
 ## Großverbraucher
@@ -125,22 +141,26 @@ und möglichst das *Gerät* auswählen. Passende Sensoren werden vorausgefüllt.
 | **Wallbox** | nur, solange das Auto lädt oder das Laden geplant ist | *Leistung*, *Batterie nicht ins Auto entladen*, optional *Geplanter Ladebeginn*, *Geplantes Ladeende*, *Restenergie* |
 | **Anderer Verbraucher** | zu den üblichen Tageszeiten | *Leistung* |
 
-Der Netzzähler muss den Verbraucher mit erfassen. Nach etwa einer Woche mit Messwerten wird er getrennt
-vorhergesagt, vorher gehört er zum gelernten Hausverbrauch. Die Wärmepumpe braucht außerdem mindestens 7 Tage mit
-unterschiedlichen Temperaturen. Mit einem eigenen Außenfühler nutzt die Integration dafür auch die gespeicherten
-Werte der vergangenen Monate.
+Der Stromzähler, den du beim Planer eingetragen hast, muss den Verbraucher mitmessen. Wird deine Wärmepumpe über einen
+eigenen Zähler des Stromanbieters abgerechnet, trage sie nicht ein. Eine Mess-Steckdose oder ein Leistungssensor am
+Gerät ist dagegen nötig, für das Feld *Leistung*. Nach etwa einer Woche mit Messwerten wird er getrennt vorhergesagt,
+vorher gehört er zum gelernten Hausverbrauch. Die Wärmepumpe braucht außerdem mindestens 7 Tage mit unterschiedlichen
+Temperaturen. Mit einem eigenen Außenfühler nutzt die Integration dafür auch die gespeicherten Werte der vergangenen
+Monate.
 
 **Batterie und Auto:** Mit *Batterie nicht ins Auto entladen* (Standard: an) versorgt die Batterie nur das übrige
-Haus, solange das Auto lädt. Lässt sich ihre Entladeleistung nicht einstellen, hält sie in dieser Zeit.
+Haus, solange das Auto lädt. Lässt sich ihre Entladeleistung nicht einstellen, gibt sie in dieser Zeit gar keinen Strom
+ab.
 
 ### evcc
 
-Für das Laden des Autos empfehlen wir [evcc](https://evcc.io). Die Aufteilung ist klar: **evcc steuert das Auto,
-der Batterieplaner die Hausbatterie.**
+*Nur wichtig, wenn du ein Elektroauto hast.* [evcc](https://evcc.io) ist ein eigenes Programm, das Elektroautos
+günstig und mit Sonnenstrom lädt. Wir empfehlen es für das Laden des Autos. Die Aufteilung ist klar: **evcc steuert
+das Auto, der Batterieplaner die Hausbatterie.**
 
 1. evcc einrichten und in HACS die Integration *evcc* ([ha-evcc](https://github.com/marq24/ha-evcc)) installieren.
-2. In Home Assistant beim Ladepunkt die Entitäten **Plan: Start (erwartet)** und **Plan: Ende (erwartet)**
-   aktivieren. Sie sind anfangs deaktiviert: Entität anklicken → Zahnrad → *Aktiviert*.
+2. In Home Assistant beim Ladepunkt (so nennt evcc die Wallbox) die Sensoren **Plan: Start (erwartet)** und **Plan:
+   Ende (erwartet)** aktivieren. Sie sind anfangs deaktiviert: Sensor anklicken → Zahnrad → *Aktiviert*.
 3. Beim Batterieplaner *Großverbraucher hinzufügen → Wallbox* wählen und als *Gerät* deinen Ladepunkt aus evcc.
    Leistung, geplanter Ladebeginn, geplantes Ladeende und Restenergie werden dann ausgefüllt.
 4. In evcc die Steuerung der Hausbatterie ausschalten (Entladesperre, Netzladen, Optimierer). Sonst arbeiten beide
@@ -150,6 +170,5 @@ Legst du in evcc einen Ladeplan an, rechnet der Batterieplaner das Laden mit ein
 gibst du nur in evcc an: Sie stecken schon in Start und Ende des Plans. Die Energie ergibt sich daraus mit der
 höchsten gemessenen Ladeleistung.
 
-Hast du die Wallbox schon
-angelegt, trägst du die beiden Entitäten über *Großverbraucher ändern* bei *Geplanter Ladebeginn* und *Geplantes
-Ladeende* nach.
+Hast du die Wallbox schon angelegt, trägst du die beiden Sensoren über *Großverbraucher ändern* bei *Geplanter Ladebeginn*
+und *Geplantes Ladeende* nach.

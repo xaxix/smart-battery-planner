@@ -63,6 +63,15 @@ direkt aus dem Repo lesen.
 - Sprachen: `README.md` (Englisch) und `README.de.md` (Deutsch) sowie `docs/en/` und `docs/de/` sind vollständig und
   inhaltsgleich, Dateinamen identisch – jede Änderung in beiden Sprachen im selben Commit. FAQ, CHANGELOG und
   Nutzer-Kommunikation nur auf Deutsch. Bilder: `name.png` deutsch, `name-en.png` englisch.
+- **Testleser (gilt immer):** Jeden neuen oder geänderten Text für Nutzer – README, `docs/`, FAQ, Texte der Oberfläche,
+  CHANGELOG bzw. Release-Text, längere Forumsantworten – liest vor Commit bzw. Release ein frischer Subagent, der einen
+  unerfahrenen Nutzer verkörpert, und seine Funde werden behoben. Rolle „Alex“: seit ein paar Monaten Home Assistant,
+  Balkonkraftwerk mit Speicher, dynamischer Tarif, kein YAML, keine Fachbegriffe, kennt die Integration nicht. Ablauf und
+  Vorlage: `references/reader-review.md` im Skill. Vorschläge des Testlesers vor dem Übernehmen am Code prüfen.
+- Wortwahl: „Halten“ (nie „Aufheben“ oder „Zurückhalten“), beim ersten Mal erklärt: Die Batterie gibt nichts ab und spart
+  ihren Strom für später auf. Fachbegriffe beim ersten Auftreten in einem Halbsatz erklären, Pfade in der Oberfläche
+  vollständig nennen. In der Oberfläche „Batterieplaner“ statt „Instanz“, „Sensor oder Schalter“ statt „Entität“,
+  „Standby-Verbrauch“ für das, was das Gerät selbst verbraucht.
 - Aufbau: README = kurzer Einstieg (Nutzen, Voraussetzungen, Einrichtung in fünf Schritten, Verweise). Einzelheiten je
   Thema auf genau einer Seite in `docs/`: `setup`, `devices` (Einstellungen je Gerät, von anderen erweiterbar),
   `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`. `FAQ.md` = Fragen und
