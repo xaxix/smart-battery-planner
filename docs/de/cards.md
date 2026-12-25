@@ -130,7 +130,7 @@ und den Sensor **„Aktion“** wählen.
 - **Preisband** (grün = günstig, rot = teuer) mit einem Balken je Gerät darunter: So siehst du, ob es in der günstigen
   Zeit läuft. Schraffierte Balken sind voraussichtliche Läufe, zum Beispiel der Trockner nach der Waschmaschine.
 - **Geräte auswählen:** Ohne Auswahl erscheint alles, was läuft oder geplant ist. Ausgewählte Geräte stehen immer da,
-  auch mit „nicht geplant“.
+  auch mit „nicht geplant“, in der Reihenfolge deiner Auswahl. Im Karteneditor änderst du sie durch Ziehen.
 
 ```yaml
 type: custom:smart-battery-planner-devices-card

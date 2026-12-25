@@ -36,7 +36,7 @@ const TEXT = {
     wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ der Integration wählen.",
     entity: "Aktions-Sensor",
     title: "Titel",
-    devices: "Geräte (leer = alle, für die etwas geplant ist)",
+    devices: "Geräte (leer = alle, für die etwas geplant ist; Reihenfolge durch Ziehen ändern)",
     hide_timeline: "Zeitstrahl ausblenden",
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
   },
@@ -65,7 +65,7 @@ const TEXT = {
     wrongEntity: "provides no plan data. Please select the integration's \"Action\" sensor in the card settings.",
     entity: "Action sensor",
     title: "Title",
-    devices: "Devices (empty = all with something scheduled)",
+    devices: "Devices (empty = all with something scheduled; drag to change the order)",
     hide_timeline: "Hide timeline",
     monochrome: "Black and white (for e-ink displays)",
   },
@@ -97,10 +97,11 @@ const resolvePlanState = function resolvePlanState(hass, entityId) {
   return sibling ? hass.states[sibling] : state;
 };
 
-// Configured devices (id or name) that the integration knows.
+// Configured devices (id or name) that the integration knows, in the configured order.
 const chosenDevices = function chosenDevices(wanted, known) {
   const list = Array.isArray(wanted) ? wanted : [wanted].filter(Boolean);
-  return (known || []).filter((d) => list.includes(d.id) || list.includes(d.name));
+  const found = list.flatMap((key) => (known || []).filter((d) => d.id === key || d.name === key));
+  return [...new Set(found)];
 };
 
 // Plan slots -> price segments. PV surplus the battery cannot take counts at the feed-in price.
@@ -144,8 +145,11 @@ const toRows = function toRows(fc, wanted, now) {
     if (car) car.runs.push(run);
     else rows.push({ id: run.id, name: run.name, car: isCar(fc, run), runs: [run] });
   }
-  const idle = chosen.filter((d) => !rows.some((r) => r.id === d.id)).map((d) => ({ id: d.id, name: d.name, runs: [] }));
-  return [...rows, ...idle];
+  if (!chosen.length) return rows;
+  return chosen.flatMap((d) => {
+    const own = rows.filter((r) => r.id === d.id);
+    return own.length ? own : [{ id: d.id, name: d.name, runs: [] }];
+  });
 };
 
 const isCar = function isCar(fc, run) {
@@ -425,7 +429,7 @@ class SmartBatteryPlannerDevicesCardEditor extends HTMLElement {
     this._form.schema = [
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
       { name: "title", selector: { text: {} } },
-      ...(options.length ? [{ name: "devices", selector: { select: { multiple: true, mode: "list", options } } }] : []),
+      ...(options.length ? [{ name: "devices", selector: { select: { multiple: true, mode: "dropdown", reorder: true, options } } }] : []),
       { name: "hide_timeline", selector: { boolean: {} } },
       { name: "monochrome", selector: { boolean: {} } },
     ];

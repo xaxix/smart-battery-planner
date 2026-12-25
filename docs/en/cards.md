@@ -121,7 +121,7 @@ select the **“Action”** sensor.
 - **Price bar** (green = cheap, red = expensive) with one bar per device below it, so you can see whether it runs in the
   cheap time. Hatched bars are expected runs, for example the dryer after the washing machine.
 - **Choose devices:** without a selection everything that is running or scheduled appears. Selected devices are always
-  shown, also with “not scheduled”.
+  shown, also with “not scheduled”, in the order of your selection. Drag them in the card editor to change it.
 
 ```yaml
 type: custom:smart-battery-planner-devices-card
