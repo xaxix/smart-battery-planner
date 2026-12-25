@@ -12,8 +12,8 @@ integration:
 You can set everything with a click in the card's window. You only need the text blocks (YAML) on this page if you prefer
 to edit cards as text. With several batteries, add one card per battery.
 
-**Contents:** [Battery plan](#battery-plan-card) · [Cheapest times](#cheapest-times-card) · [Planned devices](#planned-devices-card) ·
-[Energy flow](#energy-flow-card) · [More elements](#more-dashboard-elements)
+**Contents:** [Battery plan](#battery-plan-card) · [Cheapest times](#cheapest-times-card) · [Planned
+devices](#planned-devices-card) · [Energy flow](#energy-flow-card) · [More elements](#more-dashboard-elements)
 
 ## Battery plan card
 
@@ -128,22 +128,31 @@ hide_legend: false          # hide the symbol explanation
 When does the dishwasher start, and when does the car charge? *Add card →* “Planned devices (Smart Battery Planner)” and
 select the **“Action”** sensor.
 
-<p align="center"><img src="../../assets/devices-card-preview-en.png" alt="Planned devices card: the colored price bar at the top, below it one row per device with start, end, energy and cost and a bar on the same timeline" width="420"></p>
+<p align="center"><img src="../../assets/devices-card-preview-en.png" alt="Planned devices card: the colored price bar at the top, below it one row per device with start, end, energy and cost; the dryer is running and shows its progress, the other bars show the scheduled time" width="420"></p>
 
 - **One row per device** with start and end, program, energy and approximate cost at the electricity price of that time.
-- **Price bar** (green = cheap, red = expensive) with one bar per device below it, so you can see whether it runs in the
-  cheap time. Hatched bars are expected runs, for example the dryer after the washing machine.
-- **Choose devices:** without a selection everything that is running or scheduled appears. Selected devices are always
-  shown, also with “not scheduled”, in the order of your selection. Drag them in the card editor to change it.
+- **Device is running:** the green bar shows how far the program is, for example “running · 64 %”. It counts from the
+  start to the expected end.
+- **Device is scheduled:** the blue bar shows when it runs. It sits exactly below the matching time in the bar
+  *Electricity price*. In that bar green means cheap and red expensive. A hatched bar is not certain yet: the dryer,
+  for example, usually runs after the washing machine, or the device starts at this time at the latest.
+- **Choose and sort devices:** without a selection everything that is running or scheduled appears, sorted by time. If
+  you tick devices in the card editor, only these are shown, also with “not scheduled”. Change the order there with the
+  arrows.
+- **Show it only when needed:** switch on *Hide the card when nothing is running or scheduled*. If you ticked devices,
+  only these count: when all of them are “not scheduled”, the card disappears. It stays visible while you edit the
+  dashboard.
 
 ```yaml
 type: custom:smart-battery-planner-devices-card
 entity: sensor.smart_battery_planner_action   # Action sensor of your instance
 title: Planned devices      # optional
-devices:                    # optional: only these devices (name)
+devices:                    # optional: only these devices (name), in this order
   - Dishwasher
-hide_timeline: false        # hide the timeline (price bar and bars)
 monochrome: false           # black and white for e-ink displays
+font_size: 100              # font size in % (e.g. 140 for e-ink displays)
+hide_timeline: false        # hide the price bar and the bars
+hide_empty: false           # hide the card when nothing is running or scheduled
 ```
 
 ## Energy flow card

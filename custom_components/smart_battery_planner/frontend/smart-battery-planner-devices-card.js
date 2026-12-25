@@ -7,7 +7,7 @@
 const CARD_TYPE = "smart-battery-planner-devices-card";
 const HOUR_MS = 3600000;
 const MIN_MS = 60000;
-const DEFAULTS = { hide_timeline: false, monochrome: false };
+const DEFAULTS = { monochrome: false, font_size: 100, hide_timeline: false, hide_empty: false };
 const BUSY = ["running", "charging"];
 
 const TEXT = {
@@ -36,9 +36,14 @@ const TEXT = {
     wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ des Batterieplaners wählen.",
     entity: "Batterieplaner (Sensor „Aktion“)",
     title: "Titel",
-    devices: "Geräte (leer = alle, für die etwas geplant ist; Reihenfolge durch Ziehen ändern)",
-    hide_timeline: "Zeitstrahl ausblenden",
+    devices: "Geräte",
+    devicesHint: "Ohne Haken zeigt die Karte alles, was läuft oder geplant ist, nach Uhrzeit sortiert. Mit Haken zeigt sie nur diese Geräte, in der Reihenfolge, die du mit den Pfeilen festlegst.",
+    up: "{name} nach oben",
+    down: "{name} nach unten",
     monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
+    font_size: "Schriftgröße (%)",
+    hide_timeline: "Strompreis-Leiste und Balken ausblenden",
+    hide_empty: "Karte ausblenden, wenn nichts läuft oder geplant ist",
   },
   en: {
     name: "Planned devices",
@@ -65,9 +70,14 @@ const TEXT = {
     wrongEntity: "provides no plan data. Please select the battery planner's \"Action\" sensor in the card settings.",
     entity: "Battery planner (“Action” sensor)",
     title: "Title",
-    devices: "Devices (empty = all with something scheduled; drag to change the order)",
-    hide_timeline: "Hide timeline",
+    devices: "Devices",
+    devicesHint: "With nothing ticked, the card shows everything that is running or scheduled, sorted by time. With ticks it shows only these devices, in the order you set with the arrows.",
+    up: "Move {name} up",
+    down: "Move {name} down",
     monochrome: "Black and white (for e-ink displays)",
+    font_size: "Font size (%)",
+    hide_timeline: "Hide electricity price bar and device bars",
+    hide_empty: "Hide the card when nothing is running or scheduled",
   },
 };
 
@@ -152,6 +162,14 @@ const toRows = function toRows(fc, wanted, now) {
   });
 };
 
+// How far a running appliance is, in % of the time from its start to the expected end.
+// A car charges in several pieces with breaks: no progress there.
+const progress = function progress(row, now) {
+  const run = row.runs[0];
+  if (row.car || run.state !== "running" || !(run.end > run.start)) return null;
+  return Math.min(99, Math.max(0, Math.round(((now - run.start) / (run.end - run.start)) * 100)));
+};
+
 const isCar = function isCar(fc, run) {
   const device = (fc.devices || []).find((d) => d.id === run.id);
   return Boolean(device && device.kind === "wallbox");
@@ -171,9 +189,9 @@ const STYLE = `
   .title { font-size: 1.2em; font-weight: 500; margin-bottom: 10px; }
   .scale { margin-bottom: 6px; }
   .scale .label { font-size: .8em; color: var(--secondary-text-color); margin-bottom: 3px; }
-  .band { position: relative; height: 14px; border-radius: 5px; overflow: hidden; background: var(--divider-color); }
+  .band { position: relative; height: calc(14px * var(--s, 1)); border-radius: 5px; overflow: hidden; background: var(--divider-color); }
   .band i { position: absolute; top: 0; bottom: 0; }
-  .ticks { position: relative; height: 16px; font-size: .75em; color: var(--secondary-text-color); }
+  .ticks { position: relative; height: calc(16px * var(--s, 1)); font-size: .75em; color: var(--secondary-text-color); }
   .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .row { padding: 10px 0; border-top: 1px solid var(--divider-color); }
   .row:first-of-type { border-top: none; }
@@ -185,8 +203,9 @@ const STYLE = `
   .sub .state { white-space: nowrap; }
   .idle { color: var(--secondary-text-color); }
   .busy .sub .state { color: inherit; font-weight: inherit; }
-  .track { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--divider-color); overflow: hidden; }
+  .track { position: relative; height: calc(8px * var(--s, 1)); margin-top: 6px; border-radius: 4px; background: var(--divider-color); overflow: hidden; }
   .track i { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; box-sizing: border-box; background: var(--primary-color); }
+  .track.progress::before { content: ""; position: absolute; inset: 0; background: var(--success-color, #43a047); opacity: .22; }
   .track i.busy { background: var(--success-color, #43a047); }
   .track i.open { background: repeating-linear-gradient(45deg, var(--primary-color) 0 3px, transparent 3px 6px); }
   .empty { font-size: .9em; color: var(--secondary-text-color); }
@@ -195,6 +214,7 @@ const STYLE = `
     --success-color: #000; --ha-card-background: #fff; --ha-card-box-shadow: none; background: #fff; color: #000;
     box-shadow: none; border: 1px solid #000; }
   .mono .band, .mono .track { background: #fff; border: 1px solid #000; }
+  .mono .track.progress::before { display: none; }
 `;
 
 class SmartBatteryPlannerDevicesCard extends HTMLElement {
@@ -219,6 +239,19 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
     this._render();
   }
 
+  // Set by the dashboard: while editing, a card that hides itself stays visible.
+  set preview(preview) {
+    if (this._preview === preview) return;
+    this._preview = preview;
+    this._key = null;
+    this._render();
+  }
+
+  // Keeps getting data while it is hidden.
+  get connectedWhileHidden() {
+    return true;
+  }
+
   getCardSize() {
     return 4;
   }
@@ -237,7 +270,24 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
     const t = TEXT[lang(this._hass)];
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
     const mono = this._config.monochrome === true ? ' class="mono"' : "";
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}>${title}${this._body(state, t)}</ha-card>`;
+    const scale = Math.min(400, Math.max(50, Number(this._config.font_size) || 100)) / 100;
+    const size = scale === 1 ? "" : ` style="font-size:${scale * 100}%;--s:${scale}"`;
+    this._setHidden(this._config.hide_empty === true && !this._preview && this._isEmpty(state));
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}${size}>${title}${this._body(state, t)}</ha-card>`;
+  }
+
+  // Nothing runs or is scheduled. Without a plan or devices the card explains itself instead.
+  _isEmpty(state) {
+    const fc = state && state.attributes.forecast;
+    if (!fc || !fc.t || !fc.t.length || !(fc.devices || []).length) return false;
+    return toRows(fc, this._config.devices, Date.now()).every((row) => !row.runs.length);
+  }
+
+  // The dashboard leaves no gap for a card with the attribute "hidden".
+  _setHidden(hidden) {
+    if (this.hidden === hidden) return;
+    this.hidden = hidden;
+    this.dispatchEvent(new CustomEvent("card-visibility-changed", { detail: { value: !hidden }, bubbles: true, composed: true }));
   }
 
   _body(state, t) {
@@ -290,10 +340,17 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
       return `<div class="row"><div class="line"><b>${esc(row.name)}</b><span class="state idle">${esc(ctx.t.idle)}</span></div></div>`;
     }
     const busy = BUSY.includes(row.runs[0].state);
-    const track = ctx.scale ? `<div class="track">${row.runs.map((run) => this._bar(ctx.scale, run)).join("")}</div>` : "";
+    const track = ctx.scale ? this._track(ctx, row) : "";
     return `<div class="row${busy ? " busy" : ""}">
       <div class="line"><b>${esc(row.name)}</b><span class="state">${esc(this._state(ctx, row))}</span></div>
       <div class="line sub"><span>${esc(this._details(ctx, row))}</span><span class="state">${esc(this._end(ctx, row))}</span></div>${track}</div>`;
+  }
+
+  // Running: how far it is. Otherwise: when it runs, on the scale of the price band.
+  _track(ctx, row) {
+    const done = progress(row, ctx.now);
+    if (done !== null) return `<div class="track progress"><i class="busy" style="left:0;width:${done}%"></i></div>`;
+    return `<div class="track">${row.runs.map((run) => this._bar(ctx.scale, run)).join("")}</div>`;
   }
 
   _bar(scale, run) {
@@ -306,6 +363,8 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
   _state(ctx, row) {
     const t = ctx.t;
     const run = row.runs[0];
+    const done = progress(row, ctx.now);
+    if (done !== null) return `${t[run.state]} · ${done} %`;
     if (BUSY.includes(run.state)) return t[run.state];
     const start = this._when(run.start, ctx.now);
     if (run.state === "expected") return fill(t.expected, { start });
@@ -398,6 +457,18 @@ const compactConfig = function compactConfig(value) {
   return config;
 };
 
+const EDITOR_STYLE = `
+  .sbp-devices { margin: 16px 0; }
+  .sbp-devices .head { font-weight: 500; }
+  .sbp-devices .hint { font-size: .85em; color: var(--secondary-text-color); margin: 2px 0 6px; }
+  .sbp-devices .device { display: flex; align-items: center; gap: 4px; min-height: 44px; border-top: 1px solid var(--divider-color); }
+  .sbp-devices label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+  .sbp-devices input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); }
+  .sbp-devices button { width: 44px; height: 40px; font: inherit; border: 1px solid var(--divider-color); border-radius: 8px;
+    background: none; color: var(--primary-text-color); cursor: pointer; }
+  .sbp-devices button:disabled { opacity: .3; cursor: default; }
+`;
+
 class SmartBatteryPlannerDevicesCardEditor extends HTMLElement {
   setConfig(config) {
     this._config = config;
@@ -409,30 +480,87 @@ class SmartBatteryPlannerDevicesCardEditor extends HTMLElement {
     this._render();
   }
 
+  _change(values) {
+    const config = compactConfig({ ...this._config, ...values });
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+  }
+
+  _build(t) {
+    const form = () => {
+      const el = document.createElement("ha-form");
+      el.computeLabel = (s) => t[s.name] || s.name;
+      el.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        this._change(ev.detail.value);
+      });
+      return el;
+    };
+    const style = document.createElement("style");
+    style.textContent = EDITOR_STYLE;
+    this._forms = [form(), form()];
+    this._list = document.createElement("div");
+    this._list.className = "sbp-devices";
+    this.append(style, this._forms[0], this._list, this._forms[1]);
+  }
+
   _render() {
     if (!this._hass || !this._config) return;
     const t = TEXT[lang(this._hass)];
-    if (!this._form) {
-      this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => t[s.name] || s.name;
-      this._form.addEventListener("value-changed", (ev) => {
-        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: compactConfig(ev.detail.value) }, bubbles: true, composed: true }));
-      });
-      this.appendChild(this._form);
-    }
+    if (!this._forms) this._build(t);
+    const schemas = [
+      [
+        { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
+        { name: "title", selector: { text: {} } },
+      ],
+      [
+        { name: "monochrome", selector: { boolean: {} } },
+        { name: "font_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
+        { name: "hide_timeline", selector: { boolean: {} } },
+        { name: "hide_empty", selector: { boolean: {} } },
+      ],
+    ];
+    this._forms.forEach((form, i) => {
+      form.hass = this._hass;
+      form.schema = schemas[i];
+      form.data = Object.fromEntries(schemas[i].map(({ name }) => [name, this._config[name] ?? DEFAULTS[name]]));
+    });
+    this._renderDevices(t);
+  }
+
+  // Ticked devices first, in their order, with arrows; works with a finger as well as with a mouse.
+  _renderDevices(t) {
     const state = resolvePlanState(this._hass, this._config.entity);
     const known = ((state && state.attributes.forecast) || {}).devices || [];
-    const options = known.map((d) => ({ value: d.id, label: d.name }));
-    this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, ...this._config };
-    if (known.length) this._form.data.devices = chosenDevices(this._config.devices, known).map((d) => d.id);
-    this._form.schema = [
-      { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
-      { name: "title", selector: { text: {} } },
-      ...(options.length ? [{ name: "devices", selector: { select: { multiple: true, mode: "dropdown", reorder: true, options } } }] : []),
-      { name: "hide_timeline", selector: { boolean: {} } },
-      { name: "monochrome", selector: { boolean: {} } },
-    ];
+    const chosen = chosenDevices(this._config.devices, known);
+    const rows = [...chosen, ...known.filter((d) => !chosen.includes(d))];
+    const key = JSON.stringify([rows.map((d) => [d.id, d.name]), chosen.length]);
+    if (key === this._listKey) return; // keeps the focus while new data arrives
+    this._listKey = key;
+    this._list.hidden = !known.length;
+    this._list.innerHTML = `<div class="head">${esc(t.devices)}</div><div class="hint">${esc(t.devicesHint)}</div>${rows
+      .map((d, i) => {
+        const on = i < chosen.length;
+        const arrow = (by, sign, label, off) =>
+          `<button type="button" data-i="${i}" data-by="${by}" aria-label="${esc(fill(label, { name: d.name }))}"${off ? " disabled" : ""}>${sign}</button>`;
+        const arrows = on ? arrow(-1, "▲", t.up, i === 0) + arrow(1, "▼", t.down, i === chosen.length - 1) : "";
+        return `<div class="device"><label><input type="checkbox" data-i="${i}"${on ? " checked" : ""}>${esc(d.name)}</label>${arrows}</div>`;
+      })
+      .join("")}`;
+    const ids = chosen.map((d) => d.id);
+    this._list.querySelectorAll("input").forEach((box) =>
+      box.addEventListener("change", () => {
+        const { id } = rows[Number(box.dataset.i)];
+        this._change({ devices: box.checked ? [...ids, id] : ids.filter((other) => other !== id) });
+      }),
+    );
+    this._list.querySelectorAll("button").forEach((button) =>
+      button.addEventListener("click", () => {
+        const from = Number(button.dataset.i);
+        const order = [...ids];
+        order.splice(from + Number(button.dataset.by), 0, ...order.splice(from, 1));
+        this._change({ devices: order });
+      }),
+    );
   }
 }
 

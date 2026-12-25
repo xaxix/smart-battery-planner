@@ -6,25 +6,39 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 Vorabversion zum Testen.
 
+### Neu
+- **Karte „Geplante Geräte“ nur zeigen, wenn sie gebraucht wird:** Mit der neuen Option *Karte ausblenden, wenn nichts
+  läuft oder geplant ist* verschwindet sie von selbst und kommt wieder, sobald ein Gerät läuft oder eingeplant ist.
+  Hast du in der Karte Geräte ausgewählt, zählen nur diese.
+- **Schriftgröße der Karte „Geplante Geräte“ einstellen:** wie bei der Karte „Günstige Zeiten“, zum Beispiel 140 % für
+  ein Tablet an der Wand.
+
 ### Geändert
+- **Fortschritt auf einen Blick:** Läuft ein Gerät, zeigt sein Balken in der Karte „Geplante Geräte“ jetzt, wie weit
+  das Programm ist, zum Beispiel „läuft · 64 %“. Bei geplanten Geräten zeigt der Balken wie bisher, wann sie laufen.
+- **Geräte leichter sortieren:** Klicke auf *Dashboard bearbeiten* und bei der Karte „Geplante Geräte“ auf
+  *Bearbeiten*. Dort hakst du die gewünschten Geräte an und schiebst sie mit Pfeilen nach oben oder unten, auch am
+  Handy. Die Karte zeigt dann nur die angehakten Geräte. Siehst du nach dem Update noch die alte Karte, lade die Seite
+  neu oder schließe die App ganz und öffne sie wieder.
 - **Verständlichere Texte:** Seitenleiste, Einrichtung, Hilfetexte und Hinweise sind in einfachen Worten neu
   geschrieben. Ein Beispiel: Statt „Energie wird aufgehoben“ steht jetzt „Halten: Der Strom bleibt in der Batterie, weil
   er später mehr wert ist“.
-- **Die Kachel „Modus“ erklärt, was der gewählte Modus tut:** Unter der Auswahl steht zum Beispiel bei „Jetzt laden“,
-  dass du danach selbst wieder umstellen musst.
+- **Die Kachel „Modus“ erklärt, was der gewählte Modus tut:** Unter der Auswahl in der Seitenleiste (*Batterieplaner →
+  Übersicht*) steht zum Beispiel bei „Jetzt laden“, dass du danach selbst wieder umstellen musst.
 - **Neuer Name in der Bilanz:** Die „Feste Regel“ heißt jetzt „Einfache Zeitschaltung“. Mit ihr vergleicht die Bilanz
   die Planung: Was hätte es gekostet, immer nur in den billigsten Stunden des Tages zu laden? An der Rechnung ändert
   sich nichts.
 
 ### Behoben
 - **Ein Waschgang wird auch erkannt, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er dann
-  in den gelernten Werten für Verbrauch und Dauer. War unter „Danach läuft“ der Trockner eingetragen, wurde auch der
-  nicht eingeplant. Jetzt zählt der Waschgang mit, solange der Neustart höchstens rund 10 Minuten dauert. Das gilt
-  genauso für Geschirrspüler und Trockner.
+  in den gelernten Werten für Verbrauch und Dauer. War in den Einstellungen der Waschmaschine unter „Danach läuft“ der
+  Trockner eingetragen, wurde auch der nicht eingeplant. Jetzt zählt der Waschgang mit, solange der Neustart höchstens
+  rund 10 Minuten dauert. Das gilt genauso für Geschirrspüler und Trockner.
 - **Falscher Tipp, wenn sich die Batterie nicht mehr meldet:** Die Diagnose empfahl einen minimalen Ladestand von 5 %.
-  Manche Batterien, z. B. EcoFlow Delta, melden sich aber erst wieder, wenn sie ganz leer waren und neu starten. Mit 5 %
-  passiert das nie. Hast du so eine Batterie und den Tipp befolgt, stelle den Wert unter *Batterieplaner → Geräte →
-  Batterie* wieder auf 0 %. Bei allen anderen Batterien musst du nichts tun.
+  Manche Batterien, z. B. EcoFlow Delta, melden sich aber erst wieder, wenn sie ganz leer waren und neu starten. Mit 5
+  % werden sie nie ganz leer und melden sich deshalb nicht zurück. Nur wenn du so eine Batterie hast und wegen des
+  Tipps 5 % eingestellt hast, stelle den Wert unter *Batterieplaner → Geräte → Batterie* wieder auf 0 %. Sonst musst
+  du nichts tun.
 
 ## [2.0.0b6] – 2026-12-25
 
@@ -468,15 +482,14 @@ Wer keine Geräte anlegt, für den ändert sich nichts.
 ## [1.3.5] – 2026-12-11
 
 ### Neu
-- **Karte „Energiefluss“ – was passiert gerade?** Eine neue Dashboard-Karte zeigt auf einen Blick, was
-  der Batterieplaner gerade macht (z. B. *Versorgt das Haus*) und woher der Strom kommt: in der Mitte
-  das Haus mit seinem Verbrauch, darum PV, Netz und Batterie. Bewegte Linien zeigen jeden Weg mit
-  Leistung – auch wenn PV oder Netz die Batterie direkt laden –, an der Batterie steht, ob sie lädt,
-  liefert oder hält. Darunter siehst du, welcher Anteil gerade aus PV, Batterie und Netz kommt – z. B.
-  „Batterie 88 % · Netz 12 %“ –,
-  dazu Preis jetzt, Ladestand, Ersparnis heute, den nächsten Schritt und das günstigste Zeitfenster
-  für ein Gerät (wie in „Günstige Zeiten“, Laufzeit einstellbar). Hinzufügen über *Karte
-  hinzufügen → Energiefluss (Smart Battery Planner)*; auch mit *Schwarz-Weiß* für E-Ink-Displays.
+- **Karte „Energiefluss“ – was passiert gerade?** Eine neue Dashboard-Karte zeigt auf einen Blick, was der
+  Batterieplaner gerade macht (z. B. *Versorgt das Haus*) und woher der Strom kommt: in der Mitte das Haus mit seinem
+  Verbrauch, darum PV, Netz und Batterie. Bewegte Linien zeigen jeden Weg mit Leistung – auch wenn PV oder Netz die
+  Batterie direkt laden –, an der Batterie steht, ob sie lädt, liefert oder hält. Darunter siehst du, welcher Anteil
+  gerade aus PV, Batterie und Netz kommt – z. B. „Batterie 88 % · Netz 12 %“ –, dazu Preis jetzt, Ladestand, Ersparnis
+  heute, den nächsten Schritt und das günstigste Zeitfenster für ein Gerät (wie in „Günstige Zeiten“, Laufzeit
+  einstellbar). Hinzufügen über *Karte hinzufügen → Energiefluss (Smart Battery Planner)*; auch mit *Schwarz-Weiß* für
+  E-Ink-Displays.
 
 ## [1.3.4] – 2026-12-11
 

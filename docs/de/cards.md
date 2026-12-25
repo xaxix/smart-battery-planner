@@ -12,9 +12,9 @@ Integration schon installiert:
 Alles lässt sich im Fenster der Karte anklicken. Die Textblöcke (YAML) auf dieser Seite brauchst du nur, wenn du Karten
 lieber als Text bearbeitest. Bei mehreren Batterien legst du eine Karte pro Batterie an.
 
-**Inhalt:** [Batterieplan](#karte-batterieplan) · [Günstige Zeiten](#karte-günstige-zeiten) ·
-[Geplante Geräte](#karte-geplante-geräte) ·
-[Energiefluss](#karte-energiefluss) · [Weitere Elemente](#weitere-dashboard-elemente)
+**Inhalt:** [Batterieplan](#karte-batterieplan) · [Günstige Zeiten](#karte-günstige-zeiten) · [Geplante
+Geräte](#karte-geplante-geräte) · [Energiefluss](#karte-energiefluss) · [Weitere
+Elemente](#weitere-dashboard-elemente)
 
 ## Karte „Batterieplan“
 
@@ -135,22 +135,32 @@ hide_legend: false          # Erklärung der Symbole ausblenden
 Wann startet die Spülmaschine, und wann lädt das Auto? *Karte hinzufügen →* „Geplante Geräte (Smart Battery Planner)“
 und den Sensor **„Aktion“** wählen.
 
-<p align="center"><img src="../../assets/devices-card-preview.png" alt="Karte Geplante Geräte: oben das farbige Preisband, darunter je Gerät eine Zeile mit Start, Ende, Verbrauch und Kosten und einem Balken auf demselben Zeitstrahl" width="420"></p>
+<p align="center"><img src="../../assets/devices-card-preview.png" alt="Karte Geplante Geräte: oben das farbige Preisband, darunter je Gerät eine Zeile mit Start, Ende, Verbrauch und Kosten; der Trockner läuft und zeigt seinen Fortschritt, die anderen Balken zeigen die geplante Zeit" width="420"></p>
 
 - **Eine Zeile je Gerät** mit Start und Ende, Programm, Verbrauch und ungefähren Kosten zum Strompreis dieser Zeit.
-- **Preisband** (grün = günstig, rot = teuer) mit einem Balken je Gerät darunter: So siehst du, ob es in der günstigen
-  Zeit läuft. Schraffierte Balken sind voraussichtliche Läufe, zum Beispiel der Trockner nach der Waschmaschine.
-- **Geräte auswählen:** Ohne Auswahl erscheint alles, was läuft oder geplant ist. Ausgewählte Geräte stehen immer da,
-  auch mit „nicht geplant“, in der Reihenfolge deiner Auswahl. Im Karteneditor änderst du sie durch Ziehen.
+- **Gerät läuft:** Der grüne Balken zeigt, wie weit das Programm ist, zum Beispiel „läuft · 64 %“. Gerechnet wird vom
+  Start bis zum voraussichtlichen Ende.
+- **Gerät ist geplant:** Der blaue Balken zeigt, wann es läuft. Er liegt genau unter der passenden Uhrzeit in der
+  Leiste *Strompreis*. In dieser Leiste heißt grün günstig und rot teuer. Ein schraffierter Balken ist noch nicht
+  sicher: Der Trockner läuft zum Beispiel meistens nach der Waschmaschine, oder das Gerät startet spätestens zu dieser
+  Zeit.
+- **Geräte auswählen und sortieren:** Ohne Auswahl erscheint alles, was läuft oder geplant ist, nach Uhrzeit. Hakst du
+  im Karteneditor Geräte an, stehen nur diese da, auch mit „nicht geplant“. Die Reihenfolge änderst du dort mit den
+  Pfeilen.
+- **Nur bei Bedarf anzeigen:** Schalte *Karte ausblenden, wenn nichts läuft oder geplant ist* ein. Hast du Geräte
+  angehakt, zählen nur diese: Sind sie alle „nicht geplant“, verschwindet die Karte. Beim Bearbeiten des Dashboards
+  bleibt sie sichtbar.
 
 ```yaml
 type: custom:smart-battery-planner-devices-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
 title: Geplante Geräte      # optional
-devices:                    # optional: nur diese Geräte (Name)
+devices:                    # optional: nur diese Geräte (Name), in dieser Reihenfolge
   - Geschirrspüler
-hide_timeline: false        # Zeitstrahl (Preisband und Balken) ausblenden
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays
+font_size: 100              # Schriftgröße in % (z. B. 140 für E-Ink-Displays)
+hide_timeline: false        # Strompreis-Leiste und Balken ausblenden
+hide_empty: false           # Karte ausblenden, wenn nichts läuft oder geplant ist
 ```
 
 ## Karte „Energiefluss“
