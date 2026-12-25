@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [2.0.0b6] – 2026-12-24
+## [2.0.0b6] – 2026-12-25
 
 Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b5 die Korrekturen aus 1.6.4.
 
