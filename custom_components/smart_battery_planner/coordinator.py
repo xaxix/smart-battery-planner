@@ -10,7 +10,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -340,6 +340,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Restore persisted state and register listeners."""
         self._restore(await self._store.async_load() or {})
 
+        self._unsubs.append(
+            self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self._async_save_on_stop)
+        )
         self._unsubs.extend(self.appliances.async_start())
         self._unsubs.extend(self.consumers.async_start())
         # Re-plan at every quarter hour (price slot boundaries).
@@ -513,6 +516,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             if (state := counter.as_dict()) is not None:
                 data[key] = state
         return data
+
+    async def _async_save_on_stop(self, _event: Event) -> None:
+        """Save the latest state: what runs now may end while Home Assistant is down."""
+        await self._store.async_save(self._serialize())
 
     def store_balance_months(self, cache: dict[str, Any]) -> None:
         """Keep the closed months of the balance (saved with the other state)."""

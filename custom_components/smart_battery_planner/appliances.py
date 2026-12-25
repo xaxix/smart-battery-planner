@@ -56,6 +56,7 @@ NO_PROGRAM = frozenset({"no_program", "none", STATE_UNKNOWN, STATE_UNAVAILABLE, 
 MIN_RUN_MINUTES = 5.0  # shorter: opened, cancelled or a glitch
 MAX_RUN_MINUTES = 720.0
 MIN_RUN_KWH = 0.02
+MAX_RUN_GAP = timedelta(minutes=10)  # not seen that long (restart), its end is still known well
 MAX_RUN_KWH = 15.0
 MIN_REST = timedelta(minutes=5)  # a run that takes longer than expected goes on this long
 START_GRACE = timedelta(minutes=30)  # a planned run that did not start by then is dropped
@@ -98,6 +99,7 @@ class CurrentRun:
     energy_kwh: float = 0.0
     last_value: float | None = None
     confirmed: bool = True  # False after a restart until the appliance is seen running
+    seen: datetime | None = None  # last time the appliance was seen running
 
     def add_reading(self, value: float) -> None:
         """Count the increase; a falling counter has been reset by the appliance."""
@@ -112,6 +114,7 @@ class CurrentRun:
             "program": self.program,
             "kwh": round(self.energy_kwh, 3),
             "last": self.last_value,
+            "seen": self.seen.isoformat() if self.seen else None,
         }
 
     @classmethod
@@ -125,7 +128,19 @@ class CurrentRun:
             float(data.get("kwh", 0)),
             data.get("last"),
             confirmed=False,
+            seen=_parse(data.get("seen")),
         )
+
+    def end(self, now: datetime) -> datetime | None:
+        """When the run ended that is no longer running now; None: too uncertain.
+
+        Ended while Home Assistant was down: somewhere in that time, if it was short.
+        """
+        if self.confirmed:
+            return now
+        if self.seen is None or not timedelta(0) <= now - self.seen <= MAX_RUN_GAP:
+            return None
+        return self.seen + (now - self.seen) / 2
 
 
 @dataclass(slots=True)
@@ -312,24 +327,25 @@ class Appliance:
         if self.current is None:
             if not running:
                 return False
-            self.current = CurrentRun(now, self.program or UNKNOWN_PROGRAM)
+            self.current = CurrentRun(now, self.program or UNKNOWN_PROGRAM, seen=now)
             self.planned = None
             self._read_energy()
             return True
-        if not running and not self.current.confirmed:
-            self.current = None  # ended while Home Assistant was down: length unknown
-            return True
-        self._read_energy()
         if running:
-            self.current.confirmed = True
+            self._read_energy()
+            self.current.confirmed, self.current.seen = True, now
             self.current.program = self.program or self.current.program
             return False
+        if (end := self.current.end(now)) is None:
+            self.current = None  # ended while Home Assistant was down for long: length unknown
+            return True
+        self._read_energy()
         measured = self.current.energy_kwh if self.current.last_value is not None else None
-        minutes = (now - self.current.start).total_seconds() / 60
+        minutes = (end - self.current.start).total_seconds() / 60
         if self.learned.add(self.current.program, measured, minutes):
             finished = {
                 "start": self.current.start.isoformat(),
-                "end": now.isoformat(),
+                "end": end.isoformat(),
                 "program": self.current.program,
                 "energy_kwh": None if measured is None else round(measured, 3),
             }
@@ -512,6 +528,8 @@ class Appliance:
             "log": self.log,
         }
         if self.current is not None:
+            if self._state(CONF_APPLIANCE_STATUS) in self._profile.running:
+                self.current.seen = dt_util.utcnow()  # no event while it simply goes on
             data["current"] = self.current.as_dict()
         if self.waiting:
             data["waiting"] = True  # to notice a start cancelled during a restart

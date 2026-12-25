@@ -12,13 +12,19 @@ Vorabversion zum Testen.
   er später mehr wert ist“.
 - **Die Kachel „Modus“ erklärt, was der gewählte Modus tut:** Unter der Auswahl steht zum Beispiel bei „Jetzt laden“,
   dass du danach selbst wieder umstellen musst.
-- **Neuer Name in der Bilanz:** Die „Feste Regel“ heißt jetzt „Einfache Zeitschaltung“. Die Berechnung ist gleich
-  geblieben.
+- **Neuer Name in der Bilanz:** Die „Feste Regel“ heißt jetzt „Einfache Zeitschaltung“. Mit ihr vergleicht die Bilanz
+  die Planung: Was hätte es gekostet, immer nur in den billigsten Stunden des Tages zu laden? An der Rechnung ändert
+  sich nichts.
 
 ### Behoben
-- **Falscher Tipp bei verlorener Verbindung:** Wachte die Batterie nicht mehr auf, empfahl die Diagnose einen minimalen
-  Ladestand von 5 %. Manche Batterien, z. B. EcoFlow Delta, verbinden sich aber erst wieder, wenn sie ganz leer waren und
-  neu starten. Der Tipp ist weg, und im Feld „Minimaler Ladestand“ steht jetzt, wann 0 % richtig ist.
+- **Ein Waschgang wird auch erkannt, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er dann
+  in den gelernten Werten für Verbrauch und Dauer. War unter „Danach läuft“ der Trockner eingetragen, wurde auch der
+  nicht eingeplant. Jetzt zählt der Waschgang mit, solange der Neustart höchstens rund 10 Minuten dauert. Das gilt
+  genauso für Geschirrspüler und Trockner.
+- **Falscher Tipp, wenn sich die Batterie nicht mehr meldet:** Die Diagnose empfahl einen minimalen Ladestand von 5 %.
+  Manche Batterien, z. B. EcoFlow Delta, melden sich aber erst wieder, wenn sie ganz leer waren und neu starten. Mit 5 %
+  passiert das nie. Hast du so eine Batterie und den Tipp befolgt, stelle den Wert unter *Batterieplaner → Geräte →
+  Batterie* wieder auf 0 %. Bei allen anderen Batterien musst du nichts tun.
 
 ## [2.0.0b6] – 2026-12-25
 

@@ -17,6 +17,7 @@ from homeassistant.config_entries import (
     ConfigSubentry,
     ConfigSubentryData,
 )
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -219,7 +220,9 @@ async def test_dishwasher_measured_by_a_smart_plug(hass: HomeAssistant, freezer)
     assert appliance.learned.runs == {"eco_50": [(pytest.approx(0.92), 286.0)]}
 
 
-async def test_run_that_ended_during_a_restart_is_not_learned(hass: HomeAssistant) -> None:
+async def test_run_that_ended_during_a_long_downtime_is_not_learned(
+    hass: HomeAssistant, freezer
+) -> None:
     _flat_tibber(hass, lambda i: 0.30)
     _miele(hass)
     _set(hass, "in_use", 0.1, 60)
@@ -229,9 +232,58 @@ async def test_run_that_ended_during_a_restart_is_not_learned(hass: HomeAssistan
     appliance.current = None
     appliance.restore(data)
     assert appliance.current is not None and not appliance.current.confirmed
+    freezer.tick(timedelta(minutes=11))
     _set(hass, "off")
     await hass.async_block_till_done()
     assert appliance.current is None and appliance.learned.runs == {}
+
+
+async def test_running_appliance_is_saved_at_the_stop(
+    hass: HomeAssistant, hass_storage, freezer
+) -> None:
+    """Without it, the time since the last regular save would make the run uncertain."""
+    freezer.move_to("2026-12-25T09:27:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "in_use", 0.1, 60)
+    entry = await _setup(hass, WASHER)
+    freezer.tick(timedelta(minutes=40))
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    stored = next(
+        value["data"]["appliances"]
+        for key, value in hass_storage.items()
+        if entry.entry_id in key and "appliances" in value["data"]
+    )
+    seen = stored[_appliance(entry).id]["current"]["seen"]
+    assert seen == "2026-12-25T10:07:00+00:00"
+
+
+async def test_run_that_ended_during_a_restart_counts(hass: HomeAssistant, freezer) -> None:
+    """Washing ends while Home Assistant restarts: learned, and the dryer is expected."""
+    freezer.move_to("2026-12-25T09:27:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    _miele(hass)
+    _set(hass, "in_use", 0.1, 60)
+    entry, washer, dryer = await _washer_and_dryer(hass)
+    freezer.tick(timedelta(minutes=120))
+    data = washer.as_dict()  # written at the stop, long after the last change of the status
+    freezer.tick(timedelta(minutes=2))
+    washer.current = None
+    washer.restore(data)
+    hass.states.async_set("sensor.washer_status", "unavailable")
+    await hass.async_block_till_done()
+    assert washer.current is not None and washer.learned.runs == {}
+    freezer.tick(timedelta(minutes=2))
+    _set(hass, "program_ended", 0.7, 0)
+    await hass.async_block_till_done()
+    assert washer.current is None
+    ((energy, minutes),) = next(iter(washer.learned.runs.values()))
+    assert energy == pytest.approx(0.6) and minutes == 122.0
+    now = dt_util.utcnow()
+    assert washer.finished() == now - timedelta(minutes=2)
+    (expected,) = entry.runtime_data.appliances.expected(now)
+    assert (expected.appliance, expected.after) == (dryer, washer)
 
 
 async def test_running_without_meter_or_remaining_time(hass: HomeAssistant, freezer) -> None:
