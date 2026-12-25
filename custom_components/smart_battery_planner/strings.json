@@ -8,7 +8,7 @@
           "layout": "How is the battery connected?"
         },
         "data_description": {
-          "layout": "Sets sensible defaults, e.g. zero export for a power station with a micro inverter."
+          "layout": "The defaults depend on this. **Micro inverter:** battery and inverter are two devices on normal sockets. **Hybrid inverter:** solar panels and battery are connected to the same, permanently installed device. **Own inverter:** the battery charges and supplies through a single cable. Not sure? Choose “Other / not sure”."
         },
         "sections": {
           "advanced": {
@@ -22,11 +22,11 @@
               "inverter_plug_device": "Smart plug at the inverter"
             },
             "data_description": {
-              "installation_battery": "Only entities of this integration are suggested for state of charge, energy counters and battery control. Example: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+              "installation_battery": "Which integration brings your battery to Home Assistant? State of charge, counters and controls are then only searched there. Example: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
               "installation_inverter": "Only needed if the inverter comes from a different integration than the battery. Example: OpenDTU, Hoymiles.",
               "installation_meter": "Provides the grid power at the main meter. Example: Shelly, Tibber, HomeWizard.",
-              "battery_plug_device": "Smart plug with power metering that the battery charges from. Grid charging switch, battery AC charging power and grid charged energy are taken from it. Example: Shelly Plug.",
-              "inverter_plug_device": "Smart plug with power metering through which the inverter feeds the house. The inverter output power is taken from it. Example: Shelly Plug."
+              "battery_plug_device": "Smart plug the battery's charging cable is connected to. It switches charging and measures how much is charged from the grid. Example: Shelly Plug.",
+              "inverter_plug_device": "Smart plug through which the inverter supplies its power to the house. It measures how much that is. Example: Shelly Plug."
             }
           }
         }
@@ -37,15 +37,15 @@
         "data": {
           "name": "Name",
           "soc_entity": "Battery state of charge",
-          "capacity_kwh": "Usable capacity",
+          "capacity_kwh": "How much energy you can really take out of the battery, in kWh. If the data sheet gives only one number, use that. Example: 1.0 for a small balcony battery, 5.1 for a home battery.",
           "max_charge_power": "Max. grid charging power",
           "max_discharge_power": "Max. discharging power"
         },
         "data_description": {
           "name": "Name of this planner (shown as device).",
-          "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
-          "capacity_kwh": "Usable battery capacity in kWh. Usable, not nominal capacity. Example: 1.0 for a 1 kWh balcony storage, 5.1 for a home storage.",
-          "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
+          "soc_entity": "How full the battery is, in %. Often called “SoC”. Example: EcoFlow “Main Battery Level” or the battery sensor of your inverter.",
+          "capacity_kwh": "How much energy you can really take out of the battery, in kWh. If the data sheet gives only one number, use that. Example: 1.0 for a small balcony battery, 5.1 for a home battery.",
+          "max_charge_power": "The highest power the battery charges with from the socket, in watts. See the data sheet or the manufacturer's app. Example: 800 W.",
           "max_discharge_power": "Maximum output power to the house. Example: 800 W."
         },
         "sections": {
@@ -63,10 +63,10 @@
             "data_description": {
               "min_soc": "The planner never discharges below this value. Example: 10 %.",
               "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
-              "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-              "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
-              "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
-              "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. Requires the battery's AC charging power or the inverter output power."
+              "round_trip_efficiency": "How much of the charged electricity comes out again. If in doubt, leave it: the battery planner measures the real value. Example: 85 % for batteries on a socket, 90–95 % on a hybrid inverter.",
+              "use_measured_efficiency": "On: once there are three measurements, the battery planner uses the measured value. Off: your value above always applies, the measured one is only displayed.",
+              "soc_fallback_entity": "Steps in when the first sensor has not reported for more than 30 minutes, e.g. the state of charge as seen by the inverter. A value of 0 counts as “no connection”. Unit: %. Example: EcoFlow PowerStream “Battery Charge”.",
+              "soc_estimate": "If the battery reports nothing, the battery planner estimates the state of charge for up to 12 hours from what has been charged and supplied since. This needs the battery's AC charging power or the inverter output power."
             }
           }
         }
@@ -80,9 +80,9 @@
           "price_entity": "Price sensor"
         },
         "data_description": {
-          "price_source": "Where to get the dynamic electricity prices from.",
-          "nordpool_entry": "Defaults to the first Nord Pool entry.",
-          "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor."
+          "price_source": "If you are a Tibber customer, choose Tibber. For other dynamic tariffs use Nord Pool or a sensor that also knows the prices of the coming hours, e.g. from EPEX Spot. Set up either one as an integration of its own first.",
+          "nordpool_entry": "Only needed if you have set up Nord Pool more than once. Otherwise leave it empty.",
+          "price_entity": "Sensor that also knows the prices of the coming hours. You see them as a list when you search for the sensor under Developer tools → States. Unit: EUR/kWh, ct/kWh or EUR/MWh. Example: price sensor of Nord Pool (HACS) or EPEX Spot."
         },
         "sections": {
           "advanced": {
@@ -96,8 +96,8 @@
             },
             "data_description": {
               "tibber_home": "Name of the Tibber home if you have more than one. Example: Home.",
-              "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
-              "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
+              "price_markup": "What your supplier adds to the day-ahead price (grid fees, levies), without VAT. See your contract or bill. Example: 15–20 ct/kWh in Germany. Enter 0 for Tibber, everything is already included there.",
+              "price_vat": "VAT on day-ahead price and additional costs. Example: 19 % in Germany; 0 for Tibber, where it is already included.",
               "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
             }
           }
@@ -105,7 +105,7 @@
       },
       "system": {
         "title": "Measuring & control",
-        "description": "This was found in your installation. Please check it and add what is missing. Everything is optional and can be changed later at each device.",
+        "description": "This was found in your installation. Please check it and add what you have. From the grid power the battery planner learns your consumption. With a switch or the discharge power it controls the battery, without them it gives recommendations. For the savings it needs the two counters of the battery under “Advanced settings”. You can change everything later.",
         "data": {
           "grid_power_entity": "Grid power",
           "pv_power_entity": "Inverter output power",
@@ -116,13 +116,13 @@
           "discharge_power_number": "Discharge power"
         },
         "data_description": {
-          "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
-          "pv_power_entity": "AC power the inverters currently feed into the house (PV and battery). Added to the grid power to get the household consumption. With several systems select all inverters. Unit: W or kW. Example: smart plug at the inverter „Power“ or EcoFlow PowerStream „Inverter Output Watts“. Consumption is learned from the history – hours without values are left out.",
-          "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Also used to check the PV forecast.",
-          "pv_forecast_entry": "One or more forecasts (Forecast.Solar, Solcast …) – several are added up, e.g. one entry per panel array. Example: all entries of the panels charging this battery.",
-          "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
-          "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). In the next step you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set."
+          "grid_power_entity": "What flows at the main meter right now: plus means you import power, minus means you export it. The battery planner learns your consumption from it. Unit: W or kW. Example: Shelly 3EM “Total power” or Tibber Pulse “Power”.",
+          "pv_power_entity": "How many watts the inverter supplies to the house right now, from solar panels and battery together. With this and the grid meter the battery planner works out your consumption. If you have several inverters, select all of them. Unit: W or kW. Example: “Power” of the smart plug at the inverter or EcoFlow PowerStream “Inverter Output Watts”.",
+          "pv_production_entity": "How many watts your solar panels produce right now, before the power goes to the battery or the house. The battery planner uses it to learn whether the forecast fits your place. Several sensors are added up. Unit: W or kW. Example: EcoFlow PowerStream “Solar 1 Watts” + “Solar 2 Watts”.",
+          "pv_forecast_entry": "Forecast for your solar power, e.g. Forecast.Solar or Solcast. Select all entries of the panels that charge this battery. Several are added up.",
+          "charge_switch": "Switch that starts and stops charging from the grid. Without it you need the “Grid charging power”, otherwise the battery does not charge from the grid. Example: the smart plug in front of the battery or the “grid charge” switch of the inverter.",
+          "mode_select": "Only if your battery can be switched with an operating mode, otherwise leave it empty. You then choose which operating mode applies to charging, holding and discharging. Example: EcoFlow PowerStream “Power supply mode”.",
+          "discharge_power_number": "Here the battery planner sets how many watts the inverter supplies to the house. If the battery should supply nothing, it turns the power down; solar power still goes to the house if the PV production is entered. Example: EcoFlow PowerStream “Custom Load Power” or the output limit of the inverter."
         },
         "sections": {
           "advanced": {
@@ -148,21 +148,21 @@
               "wake_pulse_seconds": "Wake-up pulse duration"
             },
             "data_description": {
-              "charge_energy_entity": "Total counter of the energy charged into the battery – from grid and PV together. Several counters (e.g. „from AC“ + „from DC“) are added up. Needed for savings and efficiency. Unit: kWh or Wh, only increases. Example: EcoFlow „Cumulative Energy Charge“.",
-              "discharge_energy_entity": "Total counter of the energy taken from the battery. Several counters are added up. Needed for savings and efficiency. Unit: kWh or Wh, only increases. Example: EcoFlow „Cumulative Energy Discharge“.",
+              "charge_energy_entity": "Counter for all energy that goes into the battery, from grid and solar panels together. Needed for the savings. Several counters are added up. Unit: kWh or Wh, the value only increases. Example: EcoFlow “Cumulative Energy Charge”.",
+              "discharge_energy_entity": "Counter for all energy that comes out of the battery. Needed for the savings. Several counters are added up. Unit: kWh or Wh, the value only increases. Example: EcoFlow “Cumulative Energy Discharge”.",
               "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“.",
-              "battery_ac_charge_power_entity": "Power the battery currently draws from the socket – usually measured by a smart plug in front of its charging input. Subtracted from the consumption so grid charging is not learned as household load, and helps to estimate the state of charge. With several systems select all. Unit: W or kW. Example: Shelly Plug in front of the battery „Power“.",
-              "battery_power_entity": "For hybrid inverters (e.g. Sungrow, Huawei, Fronius) whose battery is not part of the inverter output power: the power the battery is charging or discharging with, positive when discharging. The integration includes it in household consumption, energy flow, state-of-charge estimate and balance. Then enter only the inverters' PV power as *Inverter output power*. Unit: W or kW. Example: Sungrow „Battery power“.",
-              "battery_power_charge_positive": "Turn on if your sensor is positive while charging and negative while discharging.",
-              "grid_charge_energy_entity": "Total counter for the AC charging power: how much energy the battery has charged from the socket – usually the energy counter of the same smart plug. Splits the savings exactly into „cheap grid charging“ and „PV“. If left empty, everything charged while grid charging is active counts as grid energy. Unit: kWh or Wh, only increases. Example: Shelly Plug in front of the battery „Energy“.",
-              "pv_forecast_factor": "Fixed factor for the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. 1.0 is usually fine – the automatic adjustment corrects the rest.",
-              "pv_forecast_learning": "Compares the forecast with the measured PV production every day and corrects it per hour of the day (after 7 days with measurements). Needs the PV production above. The PV forecast factor is applied on top.",
+              "battery_ac_charge_power_entity": "How many watts the battery draws from the socket right now, usually measured by the smart plug in front of the battery. This way the battery planner does not mistake charging for household consumption. With several batteries select all of them. Unit: W or kW. Example: “Power” of the Shelly Plug in front of the battery.",
+              "battery_power_entity": "Only for hybrid inverters (e.g. Sungrow, Huawei, Fronius), otherwise leave it empty: how many watts the battery charges or supplies right now. Plus means it supplies power. Under “Inverter output power” you then enter only the power of the solar panels. Unit: W or kW. Example: Sungrow “Battery power”.",
+              "battery_power_charge_positive": "Switch this on if your sensor shows plus while charging and minus while discharging.",
+              "grid_charge_energy_entity": "Counts only the energy the battery has charged from the socket, usually the counter of the smart plug in front of the battery. It tells the battery planner exactly how much of the savings comes from cheap charging and how much from the sun. Unit: kWh or Wh, the value only increases. Example: “Energy” of the Shelly Plug in front of the battery.",
+              "pv_forecast_factor": "Only change this if the forecast also covers panels that are not connected to this battery. Example: 0.5 if only half of the panels charge this battery.",
+              "pv_forecast_learning": "The battery planner compares the forecast with the measured production every day and after 7 days corrects it for every hour of the day. Needs the PV production.",
               "pv_forecast_hint_kwh": "If the PV forecast is far off, Home Assistant reports it under “Repairs” – but only if on average at least this much energy per day is missing or too much. Default: 0.3 kWh. For large systems you can raise the value.",
-              "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
-              "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
-              "discharge_mode": "Fixed power or follow the grid meter (zero export).",
-              "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-              "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices.",
+              "charge_power_number": "Here the battery planner sets how many watts the battery charges with from the grid. Type: number in W. Example: EcoFlow “AC Charging Power”.",
+              "discharge_switch": "Only if your battery has a switch of its own for supplying power. It is on while the battery may supply the house. Example: inverter output on/off.",
+              "discharge_mode": "“Follow grid meter”: the battery only supplies as much as the house needs right now. “Fixed power”: it always supplies the same amount.",
+              "discharge_fixed_power": "How many watts the battery supplies with “Fixed power”. A good value is what your house always needs, e.g. for fridge and router. You can read it from the meter at night. Example: 200 W.",
+              "regulation_interval": "The minimum time between two changes of the discharge power. Example: 30 s if your device is connected through the internet (the manufacturer's cloud), otherwise 5–10 s.",
               "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the integration has no real state of charge – none arrived yet after a restart, or not even an estimate is left – it briefly switches on the grid charging switch after 10 minutes so the battery reports its state. At most 3 times, 30 minutes apart. Needs the grid charging switch.",
               "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s."
             }
@@ -180,22 +180,22 @@
         },
         "data_description": {
           "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
-          "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
+          "select_option_hold": "Hold means: the battery supplies nothing and saves its energy for later. Example: “Standby” or “Backup”. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
           "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
-          "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
+          "select_option_feed_in": "Only relevant with grid friendly PV charging: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
         }
       }
     },
     "error": {
-      "entity_not_found": "Entity not found.",
-      "not_numeric": "The entity has no numeric state.",
+      "entity_not_found": "This sensor or switch does not exist.",
+      "not_numeric": "This sensor does not show a number right now.",
       "soc_range": "Maximum must be greater than minimum.",
       "tibber_missing": "The Tibber integration is not set up.",
       "nordpool_missing": "The Nord Pool integration is not set up.",
       "price_entity_required": "Please select a price sensor.",
       "unit_percent": "Expected unit: %.",
       "select_mapping_required": "Please assign at least one option.",
-      "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
+      "entity_in_use": "Another battery planner already controls its battery with this.",
       "signal_entity_required": "Please select the signal sensor.",
       "required_for_grid_friendly": "Required for grid friendly PV charging.",
       "grid_friendly_needs_discharge_number": "Grid friendly PV charging needs the discharge power at the inverter.",
@@ -209,13 +209,16 @@
     },
     "abort": {
       "already_configured": "This battery is already configured."
+    },
+    "create_entry": {
+      "default": "Done! The sidebar on the left now shows **Battery planner** with the plan for the coming hours.\n\nIf you entered a control, it switches the battery by itself from now on. If you want to watch first, set the **Mode** tile there to **Recommend only**."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Change settings",
-        "description": "Pick a section. Changes apply once you choose **Save**. Battery, inverter, PV system and grid meter are changed directly at the device.",
+        "description": "Choose a section. **Important:** at the end, tap **Save** in this menu, otherwise your changes are lost. Change battery, inverter, PV system and grid meter directly at the respective device.",
         "menu_options": {
           "installation": "Installation & assistant",
           "consumption": "Household consumption",
@@ -226,12 +229,12 @@
       },
       "installation": {
         "title": "Your installation",
-        "description": "Answer the questions and the integration detects the entities again. Detected values replace the current ones. Then choose **Save** and check battery, inverter, PV system and grid meter.",
+        "description": "Answer the questions and the battery planner searches for your sensors and switches again. What it finds replaces the previous values, but only when you choose **Save** in the menu afterwards. Then check battery, inverter, PV system and grid meter.",
         "data": {
           "layout": "How is the battery connected?"
         },
         "data_description": {
-          "layout": "Sets sensible defaults, e.g. zero export for a power station with a micro inverter."
+          "layout": "The defaults depend on this. **Micro inverter:** battery and inverter are two devices on normal sockets. **Hybrid inverter:** solar panels and battery are connected to the same, permanently installed device. **Own inverter:** the battery charges and supplies through a single cable. Not sure? Choose “Other / not sure”."
         },
         "sections": {
           "advanced": {
@@ -245,11 +248,11 @@
               "inverter_plug_device": "Smart plug at the inverter"
             },
             "data_description": {
-              "installation_battery": "Only entities of this integration are suggested for state of charge, energy counters and battery control. Example: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+              "installation_battery": "Which integration brings your battery to Home Assistant? State of charge, counters and controls are then only searched there. Example: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
               "installation_inverter": "Only needed if the inverter comes from a different integration than the battery. Example: OpenDTU, Hoymiles.",
               "installation_meter": "Provides the grid power at the main meter. Example: Shelly, Tibber, HomeWizard.",
-              "battery_plug_device": "Smart plug with power metering that the battery charges from. Grid charging switch, battery AC charging power and grid charged energy are taken from it. Example: Shelly Plug.",
-              "inverter_plug_device": "Smart plug with power metering through which the inverter feeds the house. The inverter output power is taken from it. Example: Shelly Plug."
+              "battery_plug_device": "Smart plug the battery's charging cable is connected to. It switches charging and measures how much is charged from the grid. Example: Shelly Plug.",
+              "inverter_plug_device": "Smart plug through which the inverter supplies its power to the house. It measures how much that is. Example: Shelly Plug."
             }
           }
         }
@@ -261,14 +264,14 @@
           "presence_entity": "Presence (optional)"
         },
         "data_description": {
-          "presence_entity": "Entity that shows a long absence (e.g. vacation). The integration then plans with the base load instead of the learned consumption and leaves that time out of the learning. Short absences change nothing. Suitable: a helper with states like “home / short absence / long absence”, persons, person groups, the home zone or a “vacation” switch."
+          "presence_entity": "It tells the battery planner when you are away for longer, e.g. on vacation, so that it plans less consumption. The easiest way: create a switch “Vacation” under Settings → Devices & services → Helpers and select it here. Persons, groups of persons, the zone Home or a helper with states such as “long absence” work as well. Short absences change nothing."
         },
         "sections": {
           "advanced": {
             "name": "Advanced settings",
             "description": "Rarely needed settings with sensible defaults.",
             "data": {
-              "base_load": "Fallback base load",
+              "base_load": "Base load",
               "load_share": "Share of household consumption",
               "learning_days": "Learning period",
               "away_states": "States of a long absence",
@@ -277,11 +280,11 @@
             },
             "data_description": {
               "base_load": "Used until consumption has been learned. Example: 150–400 W.",
-              "load_share": "Which part of the household consumption this battery covers. With several batteries on one meter split it, e.g. 50 % each – also splits the zero-export regulation. Example: 100 % with one battery, 50 % each with two similar ones.",
+              "load_share": "Always 100 % with one battery. Only change it if several batteries share the same grid meter: then split it, e.g. 50 % each for two similar ones.",
               "learning_days": "Days of history used for the consumption profile. Example: 28 days.",
-              "away_states": "Only these states of the presence entity count as a long absence – then right away, without a minimum duration. The states of the presence helper are offered (once it is saved); own values can be typed. Example: long absence. Leave empty for persons, zone or switch.",
-              "away_min_hours": "Without own states: nobody must be home (or the switch on) for this long before the base load is used for planning. Example: 24 h.",
-              "return_entity": "Date/time helper with the time of the return. Until then the integration plans with the base load, afterwards with the learned consumption again – so the battery is charged cheaply in time for the return. Without a helper the absence lasts until the presence changes."
+              "away_states": "Only needed if your helper has states of its own: which one means that you are away for longer? Example: long absence. Leave it empty for a switch, persons or a zone.",
+              "away_min_hours": "How long nobody has to be home, or the switch “Vacation” has to be on, before less consumption is planned. Example: 24 h.",
+              "return_entity": "Helper of the type “Date and/or time” with the time of your return. The battery is then charged cheaply in time. Without it the battery planner only returns to normal once you are back."
             }
           }
         }
@@ -295,9 +298,9 @@
           "price_entity": "Price sensor"
         },
         "data_description": {
-          "price_source": "Where to get the dynamic electricity prices from.",
-          "nordpool_entry": "Defaults to the first Nord Pool entry.",
-          "price_entity": "Sensor with price forecast attributes (today/tomorrow). Unit: EUR/kWh, ct/kWh or EUR/MWh (converted automatically). Example: Nord Pool (HACS) or EPEX Spot price sensor."
+          "price_source": "If you are a Tibber customer, choose Tibber. For other dynamic tariffs use Nord Pool or a sensor that also knows the prices of the coming hours, e.g. from EPEX Spot. Set up either one as an integration of its own first.",
+          "nordpool_entry": "Only needed if you have set up Nord Pool more than once. Otherwise leave it empty.",
+          "price_entity": "Sensor that also knows the prices of the coming hours. You see them as a list when you search for the sensor under Developer tools → States. Unit: EUR/kWh, ct/kWh or EUR/MWh. Example: price sensor of Nord Pool (HACS) or EPEX Spot."
         },
         "sections": {
           "advanced": {
@@ -311,8 +314,8 @@
             },
             "data_description": {
               "tibber_home": "Name of the Tibber home if you have more than one. Example: Home.",
-              "price_markup": "Grid fees, levies etc. added to raw spot prices (net). Example: approx. 15–20 ct/kWh in Germany; 0 for Tibber.",
-              "price_vat": "Applied to spot price + additional costs. Example: 19 % in Germany; 0 for Tibber.",
+              "price_markup": "What your supplier adds to the day-ahead price (grid fees, levies), without VAT. See your contract or bill. Example: 15–20 ct/kWh in Germany. Enter 0 for Tibber, everything is already included there.",
+              "price_vat": "VAT on day-ahead price and additional costs. Example: 19 % in Germany; 0 for Tibber, where it is already included.",
               "feed_in_price": "What exported energy earns. Example: 0 ct (balcony system), approx. 8 ct (EEG)."
             }
           }
@@ -320,7 +323,7 @@
       },
       "strategy": {
         "title": "Strategy",
-        "description": "Thresholds and grid friendly operation. The planner always optimizes costs; these settings add rules on top.",
+        "description": "The battery planner finds the cheapest solution by itself. You can switch on additional rules here, but you do not have to.",
         "data": {
           "always_charge_price": "Always charge below (optional)",
           "negative_price_charge": "Charge fully at negative prices",
@@ -330,12 +333,12 @@
           "full_charge_days": "Regular full charge (days)"
         },
         "data_description": {
-          "always_charge_price": "In every phase with prices at or below this value the battery is filled up to the maximum state of charge – in the cheapest slots of that phase, not necessarily right away. Leave empty to disable. Example: 5 ct/kWh.",
-          "negative_price_charge": "In every phase of negative prices the battery is filled to the maximum state of charge, using the most negative slots first. Note: end-customer prices incl. fees and taxes (e.g. Tibber) are rarely negative.",
-          "cheap_fill": "In addition to the cost optimisation, fill the battery to the maximum state of charge in cheap periods – charging uses the cheapest slots. “When charging, fill up”: every planned grid charging ends with a full battery. “Cheapest hours of the day”: in the cheapest hours of each day (number below). “Well below average”: when the price is at least the share set below under the average of the next 24 hours.",
+          "always_charge_price": "As long as electricity costs no more than this, the battery is charged fully, in the cheapest hours of that time. Leave it empty to switch it off. Example: 5 ct/kWh.",
+          "negative_price_charge": "If the electricity price is below zero, the battery is charged fully. Prices including grid fees and taxes (e.g. Tibber) rarely become negative.",
+          "cheap_fill": "For more reserve than the plan considers necessary. This usually costs a little more; if in doubt, leave it “Off”.\n\n- **When charging, fill up:** if the battery planner charges anyway, it fills the battery completely.\n- **Cheapest hours of the day:** it is filled every day in the cheapest hours.\n- **Well below average:** it is filled when electricity is much cheaper than the average of the next 24 hours.",
           "load_margin": "The plan assumes this much more consumption than learned and charges accordingly – some reserve if consumption turns out higher. Example: 10 %.",
-          "grid_friendly": "Feed PV into the grid first when it helps the grid and charge the battery later, but only if the forecast safely fills the battery. Requires PV forecast, PV production sensor and discharge power control.",
-          "full_charge_days": "Every this many days the battery is charged once up to the maximum state of charge – in the cheapest window of the known prices or with sun. LFP batteries only calibrate their state of charge close to 100 %; without an occasional full charge it drifts over time. A full charge in everyday use counts too. 0 = off. Example: 14 days."
+          "grid_friendly": "Solar power goes to the grid first as long as it is needed there, and the battery charges later, often around noon. This helps the power grid, but usually does not save you money. It only happens if the sun will still fill the battery afterwards. It needs PV forecast, PV production and discharge power.",
+          "full_charge_days": "Many batteries only show their state of charge correctly if they are completely full now and then. This is the highest number of days in between. The battery charges at the cheapest time or with sun. 0 = off. Example: 14 days."
         },
         "sections": {
           "advanced": {
@@ -345,7 +348,7 @@
               "cycle_cost": "Minimum price advantage"
             },
             "data_description": {
-              "cycle_cost": "How much cheaper (after losses) charging must be than the later use, per discharged kWh. Also covers battery wear and avoids pointless cycles. Example: 2 ct/kWh."
+              "cycle_cost": "You have to save at least this much per kWh for the battery to charge. Storage losses are already deducted. This makes up for the wear of the battery. Example: 2 ct/kWh."
             }
           },
           "cheap_fill_options": {
@@ -370,10 +373,10 @@
               "grid_friendly_reserve": "Reserve"
             },
             "data_description": {
-              "grid_signal": "What decides when feeding in helps most.",
-              "grid_signal_entity": "Only for 'own sensor': a sensor with a forecast in its attributes (like price sensors). Without forecast the own PV peak is used. Example: a grid traffic light or green power index sensor with forecast.",
-              "grid_signal_high_means": "Only for 'own sensor'.",
-              "grid_friendly_reserve": "How much more PV must be forecast than needed to fill the battery before feeding in first. Example: 30 %."
+              "grid_signal": "How the battery planner recognizes when the grid needs power. The day-ahead price almost always fits. “Own PV peak”: the battery charges when your panels have the most to spare.",
+              "grid_signal_entity": "Only with “Own sensor with forecast”: a sensor that shows when there is plenty of power in the grid, including the coming hours. Example: a green power index.",
+              "grid_signal_high_means": "Only with “Own sensor with forecast”.",
+              "grid_friendly_reserve": "Solar power only goes to the grid first if this much more sun is predicted than the battery still needs. Example: 30 %."
             }
           }
         }
@@ -393,7 +396,7 @@
       "options": {
         "tibber": "Tibber",
         "nordpool": "Nord Pool",
-        "sensor": "Sensor with price forecast attributes"
+        "sensor": "Other sensor with a price forecast"
       }
     },
     "grid_signal": {
@@ -601,15 +604,15 @@
   "issues": {
     "prices_unavailable": {
       "title": "No electricity prices for {title}",
-      "description": "Smart Battery Planner could not get prices for more than 3 hours. The battery is used for self-consumption only and is not charged from the grid. Check the configured price source."
+      "description": "Smart Battery Planner has not received any electricity prices for more than 3 hours. The battery supplies the house and does not charge from the grid. Check under Settings → Devices & services whether your price source (e.g. Tibber) shows an error."
     },
     "pv_forecast_off": {
       "title": "PV forecast for {title} is far off",
-      "description": "Over the last {days} days, {percent} % of the forecast PV energy was measured. Planning corrects this automatically, but such a large deviation usually means the setup is incomplete: are all panel arrays selected as PV forecast, and do orientation and power match in the forecast integration? Is the PV production entered completely?"
+      "description": "In the last {days} days, {percent} % of the predicted solar power arrived. The battery planner compensates for this, but usually something is missing in the setup. Check in the sidebar under Battery planner → Devices → PV system: are all panel areas selected as PV forecast, and is the PV production complete? Also check orientation and power in the integration the forecast comes from (e.g. Forecast.Solar)."
     },
     "wake_failed": {
       "title": "Battery of {title} does not wake up",
-      "description": "The battery reports no state of charge, and three short charging pulses did not bring it back. The integration keeps planning as if the battery were empty. Please check the device and its WLAN connection. Tip: a minimum state of charge of e.g. 5 % (in the integration and in the manufacturer's app) prevents the battery from switching off at 0 %."
+      "description": "The battery does not report its state of charge, and three short charging pulses did not bring it back. Check whether it is switched on and connected to the Wi-Fi; switching it off and on again often helps. Until then the battery planner plans as if it were empty."
     },
     "charge_no_power": {
       "title": "{title}: charging planned, but no power flows",
@@ -617,11 +620,11 @@
     },
     "hold_discharging": {
       "title": "{title}: battery should hold, but supplies power",
-      "description": "For {minutes} minutes the battery should hold its charge, but the inverter puts out more than the PV produces. Usually the discharge power is still on an old value because the device was offline or did not accept the setting. The notice disappears once the battery holds again."
+      "description": "For {minutes} minutes the battery should supply nothing, but the inverter delivers more than the solar panels produce. Check in the manufacturer's app whether the device is reachable and which power is set there: usually an old value still applies. This notice disappears by itself."
     },
     "control_failed": {
       "title": "{title}: control fails",
-      "description": "For {minutes} minutes these entities cannot be controlled: {entities}. The battery then does not follow the plan. Please check that the device is reachable and the entities work in Home Assistant. The notice disappears once control works again."
+      "description": "For {minutes} minutes this cannot be switched: {entities}. The battery therefore does not follow the plan. Check whether the device is reachable and whether you can switch it by hand in Home Assistant. This notice disappears by itself."
     },
     "device_not_loaded": {
       "title": "{title}: device integration “{name}” not loaded",
@@ -664,7 +667,7 @@
           },
           "data_description": {
             "system_device": "The device from its integration. Matching sensors are searched there first. Without a choice the integration searches everywhere.",
-            "battery_charging": "“Own switch or charging power” fits power stations and batteries at a socket. With a hybrid inverter, the inverter charges the battery. The fields for grid charging are then not needed here."
+            "battery_charging": "“Own switch or charging power”: the battery charges from the socket. “Through the hybrid inverter”: the inverter charges it, the fields for grid charging are then not shown here."
           }
         },
         "details": {
@@ -674,7 +677,7 @@
             "name": "Name",
             "battery_charging": "How is the battery charged from the grid?",
             "soc_entity": "Battery state of charge",
-            "capacity_kwh": "Usable capacity",
+            "capacity_kwh": "How much energy you can really take out of the battery, in kWh. If the data sheet gives only one number, use that. Example: 1.0 for a small balcony battery, 5.1 for a home battery.",
             "max_charge_power": "Max. grid charging power",
             "charge_switch": "Grid charging switch",
             "charge_power_number": "Grid charging power",
@@ -682,13 +685,13 @@
           },
           "data_description": {
             "name": "What the device is called in the integration.",
-            "battery_charging": "“Own switch or charging power” fits power stations and batteries at a socket. With a hybrid inverter, the inverter charges the battery. The fields for grid charging are then not needed here.",
-            "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
-            "capacity_kwh": "Usable battery capacity in kWh. Usable, not nominal capacity. Example: 1.0 for a 1 kWh balcony storage, 5.1 for a home storage.",
-            "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
-            "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
-            "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
-            "battery_ac_charge_power_entity": "Power the battery currently draws from the socket – usually measured by a smart plug in front of its charging input. Subtracted from the consumption so grid charging is not learned as household load, and helps to estimate the state of charge. With several systems select all. Unit: W or kW. Example: Shelly Plug in front of the battery „Power“."
+            "battery_charging": "“Own switch or charging power”: the battery charges from the socket. “Through the hybrid inverter”: the inverter charges it, the fields for grid charging are then not shown here.",
+            "soc_entity": "How full the battery is, in %. Often called “SoC”. Example: EcoFlow “Main Battery Level” or the battery sensor of your inverter.",
+            "capacity_kwh": "How much energy you can really take out of the battery, in kWh. If the data sheet gives only one number, use that. Example: 1.0 for a small balcony battery, 5.1 for a home battery.",
+            "max_charge_power": "The highest power the battery charges with from the socket, in watts. See the data sheet or the manufacturer's app. Example: 800 W.",
+            "charge_switch": "Switch that starts and stops charging from the grid. Without it you need the “Grid charging power”, otherwise the battery does not charge from the grid. Example: the smart plug in front of the battery or the “grid charge” switch of the inverter.",
+            "charge_power_number": "Here the battery planner sets how many watts the battery charges with from the grid. Type: number in W. Example: EcoFlow “AC Charging Power”.",
+            "battery_ac_charge_power_entity": "How many watts the battery draws from the socket right now, usually measured by the smart plug in front of the battery. This way the battery planner does not mistake charging for household consumption. With several batteries select all of them. Unit: W or kW. Example: “Power” of the Shelly Plug in front of the battery."
           },
           "sections": {
             "advanced": {
@@ -710,15 +713,15 @@
               "data_description": {
                 "min_soc": "The planner never discharges below this value. Example: 10 %.",
                 "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
-                "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-                "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
-                "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
-                "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. This needs the AC charging power of the battery or the output power of the inverter.",
+                "round_trip_efficiency": "How much of the charged electricity comes out again. If in doubt, leave it: the battery planner measures the real value. Example: 85 % for batteries on a socket, 90–95 % on a hybrid inverter.",
+                "use_measured_efficiency": "On: once there are three measurements, the battery planner uses the measured value. Off: your value above always applies, the measured one is only displayed.",
+                "soc_fallback_entity": "Steps in when the first sensor has not reported for more than 30 minutes, e.g. the state of charge as seen by the inverter. A value of 0 counts as “no connection”. Unit: %. Example: EcoFlow PowerStream “Battery Charge”.",
+                "soc_estimate": "If the battery reports nothing, the battery planner estimates the state of charge for up to 12 hours from what has been charged and supplied since. This needs the battery's AC charging power or the inverter output power.",
                 "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the integration has no real state of charge – none arrived yet after a restart, or not even an estimate is left – it briefly switches on the grid charging switch after 10 minutes so the battery reports its state. At most 3 times, 30 minutes apart. Needs the grid charging switch.",
                 "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s.",
-                "charge_energy_entity": "Total counter of the energy charged into the battery – from grid and PV together. Several counters (e.g. „from AC“ + „from DC“) are added up. Needed for savings and efficiency. Unit: kWh or Wh, only increases. Example: EcoFlow „Cumulative Energy Charge“.",
-                "discharge_energy_entity": "Total counter of the energy taken from the battery. Several counters are added up. Needed for savings and efficiency. Unit: kWh or Wh, only increases. Example: EcoFlow „Cumulative Energy Discharge“.",
-                "grid_charge_energy_entity": "Total counter for the AC charging power: how much energy the battery has charged from the socket – usually the energy counter of the same smart plug. Splits the savings exactly into „cheap grid charging“ and „PV“. If left empty, everything charged while grid charging is active counts as grid energy. Unit: kWh or Wh, only increases. Example: Shelly Plug in front of the battery „Energy“."
+                "charge_energy_entity": "Counter for all energy that goes into the battery, from grid and solar panels together. Needed for the savings. Several counters are added up. Unit: kWh or Wh, the value only increases. Example: EcoFlow “Cumulative Energy Charge”.",
+                "discharge_energy_entity": "Counter for all energy that comes out of the battery. Needed for the savings. Several counters are added up. Unit: kWh or Wh, the value only increases. Example: EcoFlow “Cumulative Energy Discharge”.",
+                "grid_charge_energy_entity": "Counts only the energy the battery has charged from the socket, usually the counter of the smart plug in front of the battery. It tells the battery planner exactly how much of the savings comes from cheap charging and how much from the sun. Unit: kWh or Wh, the value only increases. Example: “Energy” of the Shelly Plug in front of the battery."
               }
             }
           }
@@ -730,7 +733,7 @@
             "name": "Name",
             "battery_charging": "How is the battery charged from the grid?",
             "soc_entity": "Battery state of charge",
-            "capacity_kwh": "Usable capacity",
+            "capacity_kwh": "How much energy you can really take out of the battery, in kWh. If the data sheet gives only one number, use that. Example: 1.0 for a small balcony battery, 5.1 for a home battery.",
             "max_charge_power": "Max. grid charging power",
             "charge_switch": "Grid charging switch",
             "charge_power_number": "Grid charging power",
@@ -738,13 +741,13 @@
           },
           "data_description": {
             "name": "What the device is called in the integration.",
-            "battery_charging": "“Own switch or charging power” fits power stations and batteries at a socket. With a hybrid inverter, the inverter charges the battery. The fields for grid charging are then not needed here.",
-            "soc_entity": "Sensor with the state of charge in %. Unit: %. Example: EcoFlow „Main Battery Level“ or the battery SoC sensor of your inverter.",
-            "capacity_kwh": "Usable battery capacity in kWh. Usable, not nominal capacity. Example: 1.0 for a 1 kWh balcony storage, 5.1 for a home storage.",
-            "max_charge_power": "AC charging power when charging from the grid. Example: 800 W.",
-            "charge_switch": "Turned on while charging from the grid. Type: on/off (switch, input_boolean). Example: smart plug in front of the battery's AC input, or the inverter's grid charging switch.",
-            "charge_power_number": "Set to max. charging power while charging, to its minimum otherwise. Type: number in W. Example: EcoFlow „AC Charging Power“.",
-            "battery_ac_charge_power_entity": "Power the battery currently draws from the socket – usually measured by a smart plug in front of its charging input. Subtracted from the consumption so grid charging is not learned as household load, and helps to estimate the state of charge. With several systems select all. Unit: W or kW. Example: Shelly Plug in front of the battery „Power“."
+            "battery_charging": "“Own switch or charging power”: the battery charges from the socket. “Through the hybrid inverter”: the inverter charges it, the fields for grid charging are then not shown here.",
+            "soc_entity": "How full the battery is, in %. Often called “SoC”. Example: EcoFlow “Main Battery Level” or the battery sensor of your inverter.",
+            "capacity_kwh": "How much energy you can really take out of the battery, in kWh. If the data sheet gives only one number, use that. Example: 1.0 for a small balcony battery, 5.1 for a home battery.",
+            "max_charge_power": "The highest power the battery charges with from the socket, in watts. See the data sheet or the manufacturer's app. Example: 800 W.",
+            "charge_switch": "Switch that starts and stops charging from the grid. Without it you need the “Grid charging power”, otherwise the battery does not charge from the grid. Example: the smart plug in front of the battery or the “grid charge” switch of the inverter.",
+            "charge_power_number": "Here the battery planner sets how many watts the battery charges with from the grid. Type: number in W. Example: EcoFlow “AC Charging Power”.",
+            "battery_ac_charge_power_entity": "How many watts the battery draws from the socket right now, usually measured by the smart plug in front of the battery. This way the battery planner does not mistake charging for household consumption. With several batteries select all of them. Unit: W or kW. Example: “Power” of the Shelly Plug in front of the battery."
           },
           "sections": {
             "advanced": {
@@ -766,26 +769,26 @@
               "data_description": {
                 "min_soc": "The planner never discharges below this value. Example: 10 %.",
                 "max_soc": "Grid charging stops at this value. Example: 100 % (or 90 % to protect the battery).",
-                "round_trip_efficiency": "Energy out divided by energy in. Used until enough measurements exist. Example: 85 % (AC-coupled), 90–95 % (DC-coupled).",
-                "use_measured_efficiency": "On: the measured efficiency is used for planning as soon as two measurements exist. Off: your value above is always used, the measured value is only shown.",
-                "soc_fallback_entity": "Used while the first one is unavailable, e.g. the inverter's view of the battery. A value of 0 (device offline) is ignored. Unit: %. Example: EcoFlow PowerStream „Battery Charge“.",
-                "soc_estimate": "If no state of charge is available, carry it forward from the measured power (battery AC charging, inverter output, PV) for up to 12 hours. This needs the AC charging power of the battery or the output power of the inverter.",
+                "round_trip_efficiency": "How much of the charged electricity comes out again. If in doubt, leave it: the battery planner measures the real value. Example: 85 % for batteries on a socket, 90–95 % on a hybrid inverter.",
+                "use_measured_efficiency": "On: once there are three measurements, the battery planner uses the measured value. Off: your value above always applies, the measured one is only displayed.",
+                "soc_fallback_entity": "Steps in when the first sensor has not reported for more than 30 minutes, e.g. the state of charge as seen by the inverter. A value of 0 counts as “no connection”. Unit: %. Example: EcoFlow PowerStream “Battery Charge”.",
+                "soc_estimate": "If the battery reports nothing, the battery planner estimates the state of charge for up to 12 hours from what has been charged and supplied since. This needs the battery's AC charging power or the inverter output power.",
                 "wake_pulse": "Some batteries (e.g. EcoFlow Delta) turn off their WLAN when empty and only come back after a moment of grid power. If the integration has no real state of charge – none arrived yet after a restart, or not even an estimate is left – it briefly switches on the grid charging switch after 10 minutes so the battery reports its state. At most 3 times, 30 minutes apart. Needs the grid charging switch.",
                 "wake_pulse_seconds": "How long the battery charges from the grid to wake up. Example: 20 s.",
-                "charge_energy_entity": "Total counter of the energy charged into the battery – from grid and PV together. Several counters (e.g. „from AC“ + „from DC“) are added up. Needed for savings and efficiency. Unit: kWh or Wh, only increases. Example: EcoFlow „Cumulative Energy Charge“.",
-                "discharge_energy_entity": "Total counter of the energy taken from the battery. Several counters are added up. Needed for savings and efficiency. Unit: kWh or Wh, only increases. Example: EcoFlow „Cumulative Energy Discharge“.",
-                "grid_charge_energy_entity": "Total counter for the AC charging power: how much energy the battery has charged from the socket – usually the energy counter of the same smart plug. Splits the savings exactly into „cheap grid charging“ and „PV“. If left empty, everything charged while grid charging is active counts as grid energy. Unit: kWh or Wh, only increases. Example: Shelly Plug in front of the battery „Energy“."
+                "charge_energy_entity": "Counter for all energy that goes into the battery, from grid and solar panels together. Needed for the savings. Several counters are added up. Unit: kWh or Wh, the value only increases. Example: EcoFlow “Cumulative Energy Charge”.",
+                "discharge_energy_entity": "Counter for all energy that comes out of the battery. Needed for the savings. Several counters are added up. Unit: kWh or Wh, the value only increases. Example: EcoFlow “Cumulative Energy Discharge”.",
+                "grid_charge_energy_entity": "Counts only the energy the battery has charged from the socket, usually the counter of the smart plug in front of the battery. It tells the battery planner exactly how much of the savings comes from cheap charging and how much from the sun. Unit: kWh or Wh, the value only increases. Example: “Energy” of the Shelly Plug in front of the battery."
               }
             }
           }
         }
       },
       "error": {
-        "entity_not_found": "Entity not found.",
-        "not_numeric": "The entity has no numeric state.",
+        "entity_not_found": "This sensor or switch does not exist.",
+        "not_numeric": "This sensor does not show a number right now.",
         "soc_range": "Maximum must be greater than minimum.",
         "unit_percent": "Expected unit: %.",
-        "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
+        "entity_in_use": "Another battery planner already controls its battery with this.",
         "unit_power": "Expected unit: W or kW.",
         "unit_energy": "Expected unit: kWh or Wh (energy counter).",
         "unit_watt": "Expected unit: W.",
@@ -835,13 +838,13 @@
             "name": "What the device is called in the integration.",
             "inverter_control": "The fields depend on this. “Not at all”: the integration only gives recommendations and switches nothing at the inverter.",
             "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
-            "pv_power_entity": "AC power the inverters currently feed into the house (PV and battery). Added to the grid power to get the household consumption. Further inverters can also be added as devices of their own. Unit: W or kW. Example: smart plug at the inverter „Power“ or EcoFlow PowerStream „Inverter Output Watts“. Consumption is learned from the history – hours without values are left out.",
-            "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (PV system).",
-            "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). Afterwards you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
+            "pv_power_entity": "How many watts the inverter supplies to the house right now, from solar panels and battery together. With this and the grid meter the battery planner works out your consumption. If you have several inverters, select all of them. Unit: W or kW. Example: “Power” of the smart plug at the inverter or EcoFlow PowerStream “Inverter Output Watts”.",
+            "discharge_power_number": "Here the battery planner sets how many watts the inverter supplies to the house. If the battery should supply nothing, it turns the power down; solar power still goes to the house if the PV production is entered. Example: EcoFlow PowerStream “Custom Load Power” or the output limit of the inverter.",
+            "mode_select": "Only if your battery can be switched with an operating mode, otherwise leave it empty. You then choose which operating mode applies to charging, holding and discharging. Example: EcoFlow PowerStream “Power supply mode”.",
             "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
-            "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
+            "select_option_hold": "Hold means: the battery supplies nothing and saves its energy for later. Example: “Standby” or “Backup”. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
             "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
-            "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
+            "select_option_feed_in": "Only relevant with grid friendly PV charging: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
           },
           "sections": {
             "advanced": {
@@ -856,12 +859,12 @@
                 "regulation_interval": "Minimum time between changes"
               },
               "data_description": {
-                "battery_power_entity": "For hybrid inverters (e.g. Sungrow, Huawei, Fronius) whose battery is not part of the inverter output power: the power the battery is charging or discharging with, positive when discharging. The integration includes it in household consumption, energy flow, state-of-charge estimate and balance. Then enter only the inverters' PV power as *Inverter output power*. Unit: W or kW. Example: Sungrow „Battery power“.",
-                "battery_power_charge_positive": "Turn on if your sensor is positive while charging and negative while discharging.",
-                "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
-                "discharge_mode": "Fixed power or follow the grid meter (zero export).",
-                "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-                "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+                "battery_power_entity": "Only for hybrid inverters (e.g. Sungrow, Huawei, Fronius), otherwise leave it empty: how many watts the battery charges or supplies right now. Plus means it supplies power. Under “Inverter output power” you then enter only the power of the solar panels. Unit: W or kW. Example: Sungrow “Battery power”.",
+                "battery_power_charge_positive": "Switch this on if your sensor shows plus while charging and minus while discharging.",
+                "discharge_switch": "Only if your battery has a switch of its own for supplying power. It is on while the battery may supply the house. Example: inverter output on/off.",
+                "discharge_mode": "“Follow grid meter”: the battery only supplies as much as the house needs right now. “Fixed power”: it always supplies the same amount.",
+                "discharge_fixed_power": "How many watts the battery supplies with “Fixed power”. A good value is what your house always needs, e.g. for fridge and router. You can read it from the meter at night. Example: 200 W.",
+                "regulation_interval": "The minimum time between two changes of the discharge power. Example: 30 s if your device is connected through the internet (the manufacturer's cloud), otherwise 5–10 s."
               }
             }
           }
@@ -885,13 +888,13 @@
             "name": "What the device is called in the integration.",
             "inverter_control": "The fields depend on this. “Not at all”: the integration only gives recommendations and switches nothing at the inverter.",
             "max_discharge_power": "Maximum output power to the house. Example: 800 W.",
-            "pv_power_entity": "AC power the inverters currently feed into the house (PV and battery). Added to the grid power to get the household consumption. Further inverters can also be added as devices of their own. Unit: W or kW. Example: smart plug at the inverter „Power“ or EcoFlow PowerStream „Inverter Output Watts“. Consumption is learned from the history – hours without values are left out.",
-            "discharge_power_number": "Output power setting. Set to 0 while the battery is held. Type: number in W. Example: EcoFlow PowerStream „Custom Load Power“ or the inverter's output limit. While holding, PV is passed through to the house if a PV production sensor is set (PV system).",
-            "mode_select": "A select entity of the battery or inverter (e.g. operating or priority mode). Afterwards you assign its options to the planned actions. Type: select. Example: EcoFlow PowerStream „Power supply mode“.",
+            "pv_power_entity": "How many watts the inverter supplies to the house right now, from solar panels and battery together. With this and the grid meter the battery planner works out your consumption. If you have several inverters, select all of them. Unit: W or kW. Example: “Power” of the smart plug at the inverter or EcoFlow PowerStream “Inverter Output Watts”.",
+            "discharge_power_number": "Here the battery planner sets how many watts the inverter supplies to the house. If the battery should supply nothing, it turns the power down; solar power still goes to the house if the PV production is entered. Example: EcoFlow PowerStream “Custom Load Power” or the output limit of the inverter.",
+            "mode_select": "Only if your battery can be switched with an operating mode, otherwise leave it empty. You then choose which operating mode applies to charging, holding and discharging. Example: EcoFlow PowerStream “Power supply mode”.",
             "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
-            "select_option_hold": "Set while the battery is held (no discharging). Example: „Prioritize power storage“. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
+            "select_option_hold": "Hold means: the battery supplies nothing and saves its energy for later. Example: “Standby” or “Backup”. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
             "select_option_discharge": "Set while the battery may supply the house. Example: „Prioritize power supply“.",
-            "select_option_feed_in": "Set during grid friendly feed-in. Empty = same as discharge."
+            "select_option_feed_in": "Only relevant with grid friendly PV charging: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
           },
           "sections": {
             "advanced": {
@@ -906,12 +909,12 @@
                 "regulation_interval": "Minimum time between changes"
               },
               "data_description": {
-                "battery_power_entity": "For hybrid inverters (e.g. Sungrow, Huawei, Fronius) whose battery is not part of the inverter output power: the power the battery is charging or discharging with, positive when discharging. The integration includes it in household consumption, energy flow, state-of-charge estimate and balance. Then enter only the inverters' PV power as *Inverter output power*. Unit: W or kW. Example: Sungrow „Battery power“.",
-                "battery_power_charge_positive": "Turn on if your sensor is positive while charging and negative while discharging.",
-                "discharge_switch": "Turned on while discharging is allowed. Type: on/off (switch, input_boolean). Example: inverter or battery output on/off.",
-                "discharge_mode": "Fixed power or follow the grid meter (zero export).",
-                "discharge_fixed_power": "Used in fixed mode (and as start value when following the grid). Example: 200 W (about your base load).",
-                "regulation_interval": "Protects cloud APIs (e.g. EcoFlow) from too many requests. Example: 30 s for cloud devices, 5–10 s for local devices."
+                "battery_power_entity": "Only for hybrid inverters (e.g. Sungrow, Huawei, Fronius), otherwise leave it empty: how many watts the battery charges or supplies right now. Plus means it supplies power. Under “Inverter output power” you then enter only the power of the solar panels. Unit: W or kW. Example: Sungrow “Battery power”.",
+                "battery_power_charge_positive": "Switch this on if your sensor shows plus while charging and minus while discharging.",
+                "discharge_switch": "Only if your battery has a switch of its own for supplying power. It is on while the battery may supply the house. Example: inverter output on/off.",
+                "discharge_mode": "“Follow grid meter”: the battery only supplies as much as the house needs right now. “Fixed power”: it always supplies the same amount.",
+                "discharge_fixed_power": "How many watts the battery supplies with “Fixed power”. A good value is what your house always needs, e.g. for fridge and router. You can read it from the meter at night. Example: 200 W.",
+                "regulation_interval": "The minimum time between two changes of the discharge power. Example: 30 s if your device is connected through the internet (the manufacturer's cloud), otherwise 5–10 s."
               }
             }
           }
@@ -919,7 +922,7 @@
       },
       "error": {
         "select_mapping_required": "Please assign at least one option.",
-        "entity_in_use": "This entity is already controlled by another Smart Battery Planner instance.",
+        "entity_in_use": "Another battery planner already controls its battery with this.",
         "grid_friendly_needs_discharge_number": "Grid friendly PV charging needs the discharge power at the inverter.",
         "grid_friendly_needs_forecast": "Grid friendly PV charging needs a PV forecast.",
         "unit_power": "Expected unit: W or kW.",
@@ -958,8 +961,8 @@
           },
           "data_description": {
             "name": "What the device is called in the integration.",
-            "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Also used to check the PV forecast.",
-            "pv_forecast_entry": "One or more forecasts (Forecast.Solar, Solcast …) – several are added up, e.g. one entry per panel array. Example: all entries of the panels charging this battery."
+            "pv_production_entity": "How many watts your solar panels produce right now, before the power goes to the battery or the house. The battery planner uses it to learn whether the forecast fits your place. Several sensors are added up. Unit: W or kW. Example: EcoFlow PowerStream “Solar 1 Watts” + “Solar 2 Watts”.",
+            "pv_forecast_entry": "Forecast for your solar power, e.g. Forecast.Solar or Solcast. Select all entries of the panels that charge this battery. Several are added up."
           },
           "sections": {
             "advanced": {
@@ -971,8 +974,8 @@
                 "pv_forecast_hint_kwh": "PV hint from a daily difference of"
               },
               "data_description": {
-                "pv_forecast_factor": "Fixed factor for the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. 1.0 is usually fine – the automatic adjustment corrects the rest.",
-                "pv_forecast_learning": "Compares the forecast with the measured PV production every day and corrects it per hour of the day (after 7 days with measurements). Needs the PV production above. The PV forecast factor is applied on top.",
+                "pv_forecast_factor": "Only change this if the forecast also covers panels that are not connected to this battery. Example: 0.5 if only half of the panels charge this battery.",
+                "pv_forecast_learning": "The battery planner compares the forecast with the measured production every day and after 7 days corrects it for every hour of the day. Needs the PV production.",
                 "pv_forecast_hint_kwh": "If the PV forecast is far off, Home Assistant reports it under “Repairs” – but only if on average at least this much energy per day is missing or too much. Default: 0.3 kWh. For large systems you can raise the value."
               }
             }
@@ -988,8 +991,8 @@
           },
           "data_description": {
             "name": "What the device is called in the integration.",
-            "pv_production_entity": "Current PV power (DC input of the panels). Several sensors are added up. Needed for grid friendly PV charging. Unit: W or kW. Example: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Also used to check the PV forecast.",
-            "pv_forecast_entry": "One or more forecasts (Forecast.Solar, Solcast …) – several are added up, e.g. one entry per panel array. Example: all entries of the panels charging this battery."
+            "pv_production_entity": "How many watts your solar panels produce right now, before the power goes to the battery or the house. The battery planner uses it to learn whether the forecast fits your place. Several sensors are added up. Unit: W or kW. Example: EcoFlow PowerStream “Solar 1 Watts” + “Solar 2 Watts”.",
+            "pv_forecast_entry": "Forecast for your solar power, e.g. Forecast.Solar or Solcast. Select all entries of the panels that charge this battery. Several are added up."
           },
           "sections": {
             "advanced": {
@@ -1001,8 +1004,8 @@
                 "pv_forecast_hint_kwh": "PV hint from a daily difference of"
               },
               "data_description": {
-                "pv_forecast_factor": "Fixed factor for the forecast, e.g. 0.5 if only half of the forecasted panels charge this battery. 1.0 is usually fine – the automatic adjustment corrects the rest.",
-                "pv_forecast_learning": "Compares the forecast with the measured PV production every day and corrects it per hour of the day (after 7 days with measurements). Needs the PV production above. The PV forecast factor is applied on top.",
+                "pv_forecast_factor": "Only change this if the forecast also covers panels that are not connected to this battery. Example: 0.5 if only half of the panels charge this battery.",
+                "pv_forecast_learning": "The battery planner compares the forecast with the measured production every day and after 7 days corrects it for every hour of the day. Needs the PV production.",
                 "pv_forecast_hint_kwh": "If the PV forecast is far off, Home Assistant reports it under “Repairs” – but only if on average at least this much energy per day is missing or too much. Default: 0.3 kWh. For large systems you can raise the value."
               }
             }
@@ -1047,7 +1050,7 @@
           },
           "data_description": {
             "name": "What the device is called in the integration.",
-            "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
+            "grid_power_entity": "What flows at the main meter right now: plus means you import power, minus means you export it. The battery planner learns your consumption from it. Unit: W or kW. Example: Shelly 3EM “Total power” or Tibber Pulse “Power”.",
             "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“."
           }
         },
@@ -1061,7 +1064,7 @@
           },
           "data_description": {
             "name": "What the device is called in the integration.",
-            "grid_power_entity": "Power at the main meter. Positive = import, negative = export. Used to learn consumption and for zero export. Unit: W or kW. Example: Shelly 3EM „Total power“ or Tibber Pulse „Power“.",
+            "grid_power_entity": "What flows at the main meter right now: plus means you import power, minus means you export it. The battery planner learns your consumption from it. Unit: W or kW. Example: Shelly 3EM “Total power” or Tibber Pulse “Power”.",
             "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse „Power production“."
           }
         }
@@ -1177,7 +1180,7 @@
       "step": {
         "user": {
           "title": "Add large consumer",
-          "description": "A heat pump, a wallbox or another large consumer is forecast separately from the rest of the house, so the battery is planned more accurately. The consumer itself is not controlled. For charging the car we recommend evcc.",
+          "description": "A heat pump, a wallbox or another large consumer is forecast separately from the rest of the household. The battery then plans more precisely. The consumer is not controlled. If you have an electric car, we recommend evcc for charging it, a separate program for that.",
           "data": {
             "consumer_kind": "Kind",
             "consumer_device": "Device"
@@ -1205,7 +1208,7 @@
         },
         "wallbox": {
           "title": "Wallbox",
-          "description": "Current and planned charging is part of the battery plan. evcc controls the car, the battery planner the home battery. Switch off the battery control in evcc.",
+          "description": "The battery planner takes into account when the car charges. If you use evcc (a separate program for charging electric cars), switch off its control of the home battery so that they do not both control it.",
           "data": {
             "name": "Name",
             "consumer_power_entity": "Power",
@@ -1286,7 +1289,7 @@
         },
         "config_entry_id": {
           "name": "Battery planner",
-          "description": "Only needed without an appliance and with several instances."
+          "description": "Only needed without an appliance and if you have set up several battery planners."
         }
       }
     }
@@ -1299,7 +1302,7 @@
       "message": "“{title}” is not loaded."
     },
     "entry_ambiguous": {
-      "message": "There are several battery planners. Give an appliance or the instance."
+      "message": "There are several battery planners. Specify an appliance or the battery planner."
     },
     "appliance_not_found": {
       "message": "This appliance has not been added to the battery planner."

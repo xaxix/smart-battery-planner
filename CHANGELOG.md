@@ -2,6 +2,24 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.0.0b7] – 2026-12-25
+
+Vorabversion zum Testen.
+
+### Geändert
+- **Verständlichere Texte:** Seitenleiste, Einrichtung, Hilfetexte und Hinweise sind in einfachen Worten neu
+  geschrieben. Ein Beispiel: Statt „Energie wird aufgehoben“ steht jetzt „Halten: Der Strom bleibt in der Batterie, weil
+  er später mehr wert ist“.
+- **Die Kachel „Modus“ erklärt, was der gewählte Modus tut:** Unter der Auswahl steht zum Beispiel bei „Jetzt laden“,
+  dass du danach selbst wieder umstellen musst.
+- **Neuer Name in der Bilanz:** Die „Feste Regel“ heißt jetzt „Einfache Zeitschaltung“. Die Berechnung ist gleich
+  geblieben.
+
+### Behoben
+- **Falscher Tipp bei verlorener Verbindung:** Wachte die Batterie nicht mehr auf, empfahl die Diagnose einen minimalen
+  Ladestand von 5 %. Bei Batterien, die erst nach dem völligen Entladen neu starten, verhindert genau das den Neustart.
+  Der Tipp ist weg. Für diese Batterien gilt weiter: minimaler Ladestand 0 %.
+
 ## [2.0.0b6] – 2026-12-25
 
 Vorabversion zum Testen. Enthält zusätzlich zu 2.0.0b5 die Korrekturen aus 1.6.4.

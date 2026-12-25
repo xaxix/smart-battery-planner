@@ -8,7 +8,7 @@
           "layout": "Wie ist die Batterie angeschlossen?"
         },
         "data_description": {
-          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter."
+          "layout": "Danach richten sich die Voreinstellungen. **Mikro-Wechselrichter:** Batterie und Wechselrichter sind zwei Geräte an normalen Steckdosen. **Hybrid-Wechselrichter:** Solarmodule und Batterie hängen am selben, fest eingebauten Gerät. **Eigener Wechselrichter:** Die Batterie lädt und liefert über ein einziges Kabel. Unsicher? Nimm „Anders / weiß nicht“."
         },
         "sections": {
           "advanced": {
@@ -22,11 +22,11 @@
               "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
             },
             "data_description": {
-              "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+              "installation_battery": "Über welche Integration kommt deine Batterie nach Home Assistant? Ladestand, Zähler und Steuerung werden dann nur dort gesucht. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
               "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
               "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
-              "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
-              "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+              "battery_plug_device": "Smarte Steckdose, in der das Ladekabel der Batterie steckt. Sie schaltet das Laden und misst, wie viel aus dem Netz geladen wird. Beispiel: Shelly Plug.",
+              "inverter_plug_device": "Smarte Steckdose, über die der Wechselrichter seinen Strom ins Haus liefert. Sie misst, wie viel das ist. Beispiel: Shelly Plug."
             }
           }
         }
@@ -37,15 +37,15 @@
         "data": {
           "name": "Name",
           "soc_entity": "Batterie-Ladestand",
-          "capacity_kwh": "Nutzbare Kapazität",
+          "capacity_kwh": "Wie viel Strom du der Batterie wirklich entnehmen kannst, in kWh. Steht im Datenblatt nur eine Zahl, nimm diese. Beispiel: 1,0 bei einem kleinen Balkonspeicher, 5,1 bei einem Hausspeicher.",
           "max_charge_power": "Max. Ladeleistung aus dem Netz",
           "max_discharge_power": "Max. Entladeleistung"
         },
         "data_description": {
           "name": "Name dieses Planers (wird als Gerät angezeigt).",
-          "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
-          "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh. Nutzbare, nicht Nenn-Kapazität. Beispiel: 1,0 bei einem 1-kWh-Balkonspeicher, 5,1 bei einem Hausspeicher.",
-          "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
+          "soc_entity": "Wie voll die Batterie ist, in %. Oft „SoC“ genannt. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-Sensor deines Wechselrichters.",
+          "capacity_kwh": "Wie viel Strom du der Batterie wirklich entnehmen kannst, in kWh. Steht im Datenblatt nur eine Zahl, nimm diese. Beispiel: 1,0 bei einem kleinen Balkonspeicher, 5,1 bei einem Hausspeicher.",
+          "max_charge_power": "Mit wie viel Watt die Batterie höchstens aus der Steckdose lädt. Steht im Datenblatt oder in der App des Herstellers. Beispiel: 800 W.",
           "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W."
         },
         "sections": {
@@ -63,10 +63,10 @@
             "data_description": {
               "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
               "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
-              "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-              "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
-              "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
-              "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Dafür braucht es die AC-Ladeleistung der Batterie oder die Ausgangsleistung des Wechselrichters."
+              "round_trip_efficiency": "Wie viel vom geladenen Strom wieder herauskommt. Im Zweifel so lassen: Der Batterieplaner misst den echten Wert nach. Beispiel: 85 % bei Batterien an der Steckdose, 90–95 % an einem Hybrid-Wechselrichter.",
+              "use_measured_efficiency": "Ein: Sobald drei Messungen vorliegen, plant der Batterieplaner mit dem gemessenen Wert. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+              "soc_fallback_entity": "Springt ein, wenn der erste Sensor länger als 30 Minuten nichts meldet, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 zählt als „keine Verbindung“. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+              "soc_estimate": "Meldet die Batterie nichts, schätzt der Batterieplaner den Ladestand bis zu 12 Stunden lang. Er rechnet dafür mit, was seitdem geladen und abgegeben wurde. Nötig ist die AC-Ladeleistung der Batterie oder die Wechselrichter-Ausgangsleistung."
             }
           }
         }
@@ -80,9 +80,9 @@
           "price_entity": "Preis-Sensor"
         },
         "data_description": {
-          "price_source": "Woher die dynamischen Strompreise kommen.",
-          "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
-          "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
+          "price_source": "Bist du bei Tibber, wähle Tibber. Bei anderen dynamischen Tarifen nimm Nord Pool oder einen Sensor, der auch die Preise der nächsten Stunden kennt, z. B. von EPEX Spot. Beides richtest du vorher als eigene Integration ein.",
+          "nordpool_entry": "Nur nötig, wenn du Nord Pool mehrfach eingerichtet hast. Sonst leer lassen.",
+          "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. Du siehst sie als Liste, wenn du unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchst. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
         },
         "sections": {
           "advanced": {
@@ -96,8 +96,8 @@
             },
             "data_description": {
               "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
-              "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
-              "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
+              "price_markup": "Was dein Anbieter auf den Börsenpreis aufschlägt (Netzentgelte, Abgaben), ohne Mehrwertsteuer. Steht im Vertrag oder auf der Rechnung. Beispiel: 15–20 ct/kWh in Deutschland. Bei Tibber 0 eintragen, dort ist alles schon enthalten.",
+              "price_vat": "Mehrwertsteuer auf Börsenpreis und Zusatzkosten. Beispiel: 19 % in Deutschland; 0 bei Tibber, dort ist sie schon enthalten.",
               "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
             }
           }
@@ -105,7 +105,7 @@
       },
       "system": {
         "title": "Messung & Steuerung",
-        "description": "Das wurde in deiner Installation gefunden. Bitte prüfe es und ergänze, was fehlt. Alles ist optional und lässt sich später am jeweiligen Gerät ändern.",
+        "description": "Das wurde in deiner Installation gefunden. Bitte prüfe es und ergänze, was du hast. Mit der Netzleistung lernt der Batterieplaner deinen Verbrauch. Mit Schalter oder Entladeleistung steuert er die Batterie, ohne sie gibt er Empfehlungen. Für die Ersparnis braucht er die beiden Zähler der Batterie unter „Erweiterte Einstellungen“. Alles lässt sich später ändern.",
         "data": {
           "grid_power_entity": "Netzleistung",
           "pv_power_entity": "Wechselrichter-Ausgangsleistung",
@@ -116,13 +116,13 @@
           "discharge_power_number": "Entladeleistung"
         },
         "data_description": {
-          "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
-          "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Bei mehreren Systemen alle Wechselrichter auswählen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
-          "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
-          "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden.",
-          "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
-          "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Im nächsten Schritt ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
-          "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist."
+          "grid_power_entity": "Was am Hauptzähler gerade fließt: Plus heißt, du beziehst Strom, Minus heißt, du speist ein. Daraus lernt der Batterieplaner deinen Verbrauch. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
+          "pv_power_entity": "Wie viel Watt der Wechselrichter gerade ans Haus liefert, aus Solarmodulen und Batterie zusammen. Damit und mit dem Stromzähler errechnet der Batterieplaner deinen Verbrauch. Hast du mehrere Wechselrichter, wähle alle aus. Einheit: W oder kW. Beispiel: „Power“ der Mess-Steckdose am Wechselrichter oder EcoFlow PowerStream „Inverter Output Watts“.",
+          "pv_production_entity": "Wie viel Watt deine Solarmodule gerade erzeugen, bevor der Strom in Batterie oder Haus geht. Der Batterieplaner lernt daran, ob die Vorhersage bei dir passt. Mehrere Sensoren werden addiert. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
+          "pv_forecast_entry": "Vorhersage für deinen Solarstrom, z. B. Forecast.Solar oder Solcast. Wähle alle Einträge der Module, die diese Batterie laden. Mehrere werden addiert.",
+          "charge_switch": "Schalter, mit dem das Laden aus dem Netz beginnt und endet. Ohne ihn brauchst du die „Ladeleistung Netzladen“, sonst lädt die Batterie nicht aus dem Netz. Beispiel: die smarte Steckdose vor der Batterie oder der Schalter „Netzladen“ des Wechselrichters.",
+          "mode_select": "Nur wenn sich deine Batterie über einen Betriebsmodus umschalten lässt, sonst leer lassen. Danach legst du fest, welcher Betriebsmodus fürs Laden, Halten und Entladen gilt. Beispiel: EcoFlow PowerStream „Power supply mode“.",
+          "discharge_power_number": "Hier stellt der Batterieplaner ein, wie viel Watt der Wechselrichter ans Haus liefert. Soll die Batterie nichts abgeben, regelt er herunter; Solarstrom geht weiter ins Haus, wenn die PV-Erzeugung eingetragen ist. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters."
         },
         "sections": {
           "advanced": {
@@ -148,21 +148,21 @@
               "wake_pulse_seconds": "Dauer des Weck-Impulses"
             },
             "data_description": {
-              "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
-              "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
+              "charge_energy_entity": "Zähler für allen Strom, der in die Batterie geht, aus Netz und Solarmodulen zusammen. Nötig für die Ersparnis. Mehrere Zähler werden addiert. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
+              "discharge_energy_entity": "Zähler für allen Strom, der aus der Batterie kommt. Nötig für die Ersparnis. Mehrere Zähler werden addiert. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
               "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“.",
-              "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“.",
-              "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
-              "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
-              "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“.",
-              "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
-              "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
+              "battery_ac_charge_power_entity": "Wie viel Watt die Batterie gerade aus der Steckdose zieht, meist gemessen von der Mess-Steckdose vor der Batterie. So hält der Batterieplaner das Laden nicht für Verbrauch des Hauses. Bei mehreren Batterien alle auswählen. Einheit: W oder kW. Beispiel: „Power“ des Shelly Plug vor der Batterie.",
+              "battery_power_entity": "Nur für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), sonst leer lassen: wie viel Watt die Batterie gerade lädt oder abgibt. Plus heißt, sie gibt Strom ab. Bei „Wechselrichter-Ausgangsleistung“ trägst du dann nur die Leistung der Solarmodule ein. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
+              "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden Plus und beim Entladen Minus zeigt.",
+              "grid_charge_energy_entity": "Zählt nur den Strom, den die Batterie aus der Steckdose geladen hat, meist der Zähler der Mess-Steckdose vor der Batterie. Damit weiß der Batterieplaner genau, wie viel der Ersparnis vom günstigen Laden und wie viel von der Sonne kommt. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: „Energy“ des Shelly Plug vor der Batterie.",
+              "pv_forecast_factor": "Nur ändern, wenn die Vorhersage auch für Module gilt, die nicht an dieser Batterie hängen. Beispiel: 0,5, wenn nur die Hälfte der Module diese Batterie lädt.",
+              "pv_forecast_learning": "Der Batterieplaner vergleicht die Vorhersage täglich mit der gemessenen Erzeugung und korrigiert sie nach 7 Tagen für jede Stunde des Tages. Braucht die PV-Erzeugung.",
               "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen.",
-              "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
-              "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
-              "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
-              "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-              "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten.",
+              "charge_power_number": "Hier stellt der Batterieplaner ein, mit wie viel Watt die Batterie aus dem Netz lädt. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
+              "discharge_switch": "Nur wenn deine Batterie einen eigenen Schalter für die Stromabgabe hat. Er ist an, solange die Batterie das Haus versorgen darf. Beispiel: Ausgang des Wechselrichters ein/aus.",
+              "discharge_mode": "„Stromzähler folgen“: Die Batterie gibt nur so viel ab, wie das Haus gerade braucht. „Feste Leistung“: Sie gibt immer gleich viel ab.",
+              "discharge_fixed_power": "Wie viel Watt die Batterie bei „Feste Leistung“ abgibt. Gut passt, was dein Haus immer braucht, z. B. für Kühlschrank und Router. Du liest es nachts am Stromzähler ab. Beispiel: 200 W.",
+              "regulation_interval": "Wie viel Zeit mindestens zwischen zwei Änderungen der Entladeleistung liegt. Beispiel: 30 s, wenn dein Gerät über das Internet (Cloud des Herstellers) verbunden ist, sonst 5–10 s.",
               "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Hat die Integration keinen echten Ladestand – nach einem Neustart kam noch keiner, oder es gibt nicht einmal mehr eine Schätzung –, schaltet sie nach 10 Minuten den Schalter Netzladen kurz ein, damit die Batterie ihren Stand meldet. Höchstens 3-mal im Abstand von 30 Minuten. Braucht den Schalter Netzladen.",
               "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s."
             }
@@ -180,22 +180,22 @@
         },
         "data_description": {
           "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
-          "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
+          "select_option_hold": "Halten heißt: Die Batterie gibt nichts ab und spart ihren Strom für später auf. Beispiel: „Standby“ oder „Backup“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
           "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
-          "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
+          "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
         }
       }
     },
     "error": {
-      "entity_not_found": "Entität nicht gefunden.",
-      "not_numeric": "Die Entität hat keinen numerischen Zustand.",
+      "entity_not_found": "Diesen Sensor oder Schalter gibt es nicht.",
+      "not_numeric": "Dieser Sensor zeigt gerade keine Zahl.",
       "soc_range": "Maximum muss größer als Minimum sein.",
       "tibber_missing": "Die Tibber-Integration ist nicht eingerichtet.",
       "nordpool_missing": "Die Nord-Pool-Integration ist nicht eingerichtet.",
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "unit_percent": "Erwartete Einheit: %.",
       "select_mapping_required": "Bitte mindestens eine Option zuordnen.",
-      "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
+      "entity_in_use": "Damit steuert schon ein anderer Batterieplaner seine Batterie.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "required_for_grid_friendly": "Für netzdienliches PV-Laden erforderlich.",
       "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht die Entladeleistung am Wechselrichter.",
@@ -209,13 +209,16 @@
     },
     "abort": {
       "already_configured": "Diese Batterie ist bereits eingerichtet."
+    },
+    "create_entry": {
+      "default": "Fertig! Links in der Seitenleiste findest du jetzt **Batterieplaner** mit dem Plan für die nächsten Stunden.\n\nHast du eine Steuerung eingetragen, schaltet er die Batterie ab sofort selbst. Willst du erst zusehen, stelle dort in der Kachel **Modus** auf **Nur empfehlen**."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Einstellungen ändern",
-        "description": "Wähle einen Bereich. Änderungen werden übernommen, sobald du **Speichern** wählst. Batterie, Wechselrichter, PV-Anlage und Stromzähler änderst du direkt am jeweiligen Gerät.",
+        "description": "Wähle einen Bereich. **Wichtig:** Tippe zum Schluss in diesem Menü auf **Speichern**, sonst gehen deine Änderungen verloren. Batterie, Wechselrichter, PV-Anlage und Stromzähler änderst du direkt am jeweiligen Gerät.",
         "menu_options": {
           "installation": "Anlage & Assistent",
           "consumption": "Hausverbrauch",
@@ -226,12 +229,12 @@
       },
       "installation": {
         "title": "Deine Anlage",
-        "description": "Beantworte die Fragen und die Integration erkennt die Entitäten erneut. Erkannte Werte ersetzen die bisherigen. Wähle danach **Speichern** und prüfe Batterie, Wechselrichter, PV-Anlage und Stromzähler.",
+        "description": "Beantworte die Fragen, dann sucht der Batterieplaner deine Sensoren und Schalter neu. Was er findet, ersetzt die bisherigen Werte, aber erst, wenn du danach im Menü **Speichern** wählst. Prüfe anschließend Batterie, Wechselrichter, PV-Anlage und Stromzähler.",
         "data": {
           "layout": "Wie ist die Batterie angeschlossen?"
         },
         "data_description": {
-          "layout": "Bestimmt sinnvolle Voreinstellungen, z. B. Nulleinspeisung bei einer Powerstation mit Mikro-Wechselrichter."
+          "layout": "Danach richten sich die Voreinstellungen. **Mikro-Wechselrichter:** Batterie und Wechselrichter sind zwei Geräte an normalen Steckdosen. **Hybrid-Wechselrichter:** Solarmodule und Batterie hängen am selben, fest eingebauten Gerät. **Eigener Wechselrichter:** Die Batterie lädt und liefert über ein einziges Kabel. Unsicher? Nimm „Anders / weiß nicht“."
         },
         "sections": {
           "advanced": {
@@ -245,11 +248,11 @@
               "inverter_plug_device": "Mess-Steckdose am Wechselrichter"
             },
             "data_description": {
-              "installation_battery": "Nur Entitäten dieser Integration werden für Ladestand, Energiezähler und Batterie-Steuerung vorgeschlagen. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
+              "installation_battery": "Über welche Integration kommt deine Batterie nach Home Assistant? Ladestand, Zähler und Steuerung werden dann nur dort gesucht. Beispiel: EcoFlow Cloud, Zendure, Anker SOLIX, Huawei Solar.",
               "installation_inverter": "Nur nötig, wenn der Wechselrichter über eine andere Integration kommt als die Batterie. Beispiel: OpenDTU, Hoymiles.",
               "installation_meter": "Liefert die Netzleistung am Hauptzähler. Beispiel: Shelly, Tibber, HomeWizard.",
-              "battery_plug_device": "Smarte Steckdose mit Leistungsmessung, an der die Batterie zum Laden hängt. Daraus werden Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie übernommen. Beispiel: Shelly Plug.",
-              "inverter_plug_device": "Smarte Steckdose mit Leistungsmessung, an der der Wechselrichter ins Haus speist. Daraus wird die Wechselrichter-Ausgangsleistung übernommen. Beispiel: Shelly Plug."
+              "battery_plug_device": "Smarte Steckdose, in der das Ladekabel der Batterie steckt. Sie schaltet das Laden und misst, wie viel aus dem Netz geladen wird. Beispiel: Shelly Plug.",
+              "inverter_plug_device": "Smarte Steckdose, über die der Wechselrichter seinen Strom ins Haus liefert. Sie misst, wie viel das ist. Beispiel: Shelly Plug."
             }
           }
         }
@@ -261,14 +264,14 @@
           "presence_entity": "Anwesenheit (optional)"
         },
         "data_description": {
-          "presence_entity": "Entität, die eine lange Abwesenheit (z. B. Urlaub) anzeigt. Dann plant die Integration mit der Grundlast statt mit dem gelernten Verbrauch und lässt diese Zeit beim Lernen weg. Kurze Abwesenheiten ändern nichts. Geeignet: ein Helfer mit Zuständen wie „Anwesend / kurze Abwesenheit / lange Abwesenheit“, Personen, Personengruppen, die Zone Home oder ein Schalter „Urlaub“."
+          "presence_entity": "Damit weiß der Batterieplaner, wann du länger weg bist, z. B. im Urlaub, und plant dann weniger Verbrauch. Am einfachsten: Lege unter Einstellungen → Geräte & Dienste → Helfer einen Schalter „Urlaub“ an und wähle ihn hier. Es gehen auch Personen, Personengruppen, die Zone Home oder ein Helfer mit Zuständen wie „lange Abwesenheit“. Kurze Abwesenheiten ändern nichts."
         },
         "sections": {
           "advanced": {
             "name": "Erweiterte Einstellungen",
             "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
             "data": {
-              "base_load": "Grundlast (Rückfallwert)",
+              "base_load": "Grundlast",
               "load_share": "Anteil am Hausverbrauch",
               "learning_days": "Lernzeitraum",
               "away_states": "Zustände für lange Abwesenheit",
@@ -277,11 +280,11 @@
             },
             "data_description": {
               "base_load": "Wird verwendet, bis der Verbrauch gelernt wurde. Beispiel: 150–400 W.",
-              "load_share": "Welchen Teil des Hausverbrauchs diese Batterie abdeckt. Bei mehreren Batterien an einem Zähler aufteilen, z. B. je 50 % – teilt auch die Nulleinspeisung auf. Beispiel: 100 % bei einer Batterie, je 50 % bei zwei ähnlichen.",
+              "load_share": "Bei einer Batterie immer 100 %. Nur ändern, wenn mehrere Batterien am selben Stromzähler hängen: dann aufteilen, z. B. je 50 % bei zwei ähnlichen.",
               "learning_days": "Tage an Verlauf für das Verbrauchsprofil. Beispiel: 28 Tage.",
-              "away_states": "Nur diese Zustände der Anwesenheit gelten als lange Abwesenheit – dann sofort, ohne Mindestdauer. Zur Auswahl stehen die Zustände des Anwesenheits-Helfers (sobald er gespeichert ist); eigene Werte lassen sich eintippen. Beispiel: lange Abwesenheit. Leer lassen bei Personen, Zone oder Schalter.",
-              "away_min_hours": "Ohne eigene Zustände: So lange muss niemand zu Hause sein (bzw. der Schalter an), bevor mit der Grundlast geplant wird. Beispiel: 24 h.",
-              "return_entity": "Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr. Bis dahin plant die Integration mit der Grundlast, ab dann wieder mit dem gelernten Verbrauch – so ist die Batterie bei der Rückkehr günstig vorgeladen. Ohne Helfer gilt die Abwesenheit, bis sich die Anwesenheit ändert."
+              "away_states": "Nur nötig, wenn dein Helfer eigene Zustände hat: Bei welchem bist du länger weg? Beispiel: lange Abwesenheit. Bei Schalter, Personen oder Zone leer lassen.",
+              "away_min_hours": "So lange muss niemand zu Hause oder der Schalter „Urlaub“ an sein, bevor weniger Verbrauch geplant wird. Beispiel: 24 h.",
+              "return_entity": "Helfer vom Typ „Datum und/oder Uhrzeit“ mit dem Zeitpunkt deiner Rückkehr. Dann ist die Batterie rechtzeitig günstig geladen. Ohne ihn plant der Batterieplaner erst wieder normal, wenn du zurück bist."
             }
           }
         }
@@ -295,9 +298,9 @@
           "price_entity": "Preis-Sensor"
         },
         "data_description": {
-          "price_source": "Woher die dynamischen Strompreise kommen.",
-          "nordpool_entry": "Standard: erster Nord-Pool-Eintrag.",
-          "price_entity": "Sensor mit Preisprognose in den Attributen (heute/morgen). Einheit: EUR/kWh, ct/kWh oder EUR/MWh (wird automatisch umgerechnet). Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
+          "price_source": "Bist du bei Tibber, wähle Tibber. Bei anderen dynamischen Tarifen nimm Nord Pool oder einen Sensor, der auch die Preise der nächsten Stunden kennt, z. B. von EPEX Spot. Beides richtest du vorher als eigene Integration ein.",
+          "nordpool_entry": "Nur nötig, wenn du Nord Pool mehrfach eingerichtet hast. Sonst leer lassen.",
+          "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. Du siehst sie als Liste, wenn du unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchst. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
         },
         "sections": {
           "advanced": {
@@ -311,8 +314,8 @@
             },
             "data_description": {
               "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
-              "price_markup": "Netzentgelte, Abgaben usw. zum reinen Börsenpreis (netto). Beispiel: ca. 15–20 ct/kWh in Deutschland; 0 bei Tibber.",
-              "price_vat": "Wird auf Börsenpreis + Zusatzkosten angewendet. Beispiel: 19 % in Deutschland; 0 bei Tibber.",
+              "price_markup": "Was dein Anbieter auf den Börsenpreis aufschlägt (Netzentgelte, Abgaben), ohne Mehrwertsteuer. Steht im Vertrag oder auf der Rechnung. Beispiel: 15–20 ct/kWh in Deutschland. Bei Tibber 0 eintragen, dort ist alles schon enthalten.",
+              "price_vat": "Mehrwertsteuer auf Börsenpreis und Zusatzkosten. Beispiel: 19 % in Deutschland; 0 bei Tibber, dort ist sie schon enthalten.",
               "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
             }
           }
@@ -320,7 +323,7 @@
       },
       "strategy": {
         "title": "Strategie",
-        "description": "Schwellen und netzdienlicher Betrieb. Der Planer optimiert immer die Kosten; diese Einstellungen ergänzen feste Regeln.",
+        "description": "Der Batterieplaner findet von selbst die günstigste Lösung. Hier kannst du zusätzliche Regeln einschalten, musst es aber nicht.",
         "data": {
           "always_charge_price": "Immer laden unter (optional)",
           "negative_price_charge": "Bei negativen Preisen voll laden",
@@ -330,12 +333,12 @@
           "full_charge_days": "Regelmäßig voll laden (Tage)"
         },
         "data_description": {
-          "always_charge_price": "In jeder Phase mit Preisen bis zu diesem Wert wird die Batterie bis zum maximalen Ladestand gefüllt – in den günstigsten Zeitabschnitten dieser Phase, nicht unbedingt sofort. Leer lassen zum Deaktivieren. Beispiel: 5 ct/kWh.",
-          "negative_price_charge": "In jeder Phase mit negativen Preisen wird die Batterie bis zum maximalen Ladestand gefüllt, bevorzugt in den negativsten Zeitabschnitten. Hinweis: Endkundenpreise inkl. Entgelten und Steuern (z. B. Tibber) sind selten negativ.",
-          "cheap_fill": "Zusätzlich zur Kostenoptimierung die Batterie in günstigen Zeiten bis zum maximalen Ladestand füllen – geladen wird in den günstigsten Abschnitten. „Wenn laden, dann voll“: jedes geplante Netzladen endet mit voller Batterie. „Günstigste Stunden des Tages“: in den günstigsten Stunden jedes Tages (Anzahl unten). „Deutlich unter Durchschnitt“: wenn der Preis mindestens den unten eingestellten Anteil unter dem Durchschnitt der nächsten 24 Stunden liegt.",
+          "always_charge_price": "Solange der Strom höchstens so viel kostet, wird die Batterie voll geladen, und zwar in den billigsten Stunden dieser Zeit. Leer lassen zum Ausschalten. Beispiel: 5 ct/kWh.",
+          "negative_price_charge": "Liegt der Strompreis unter null, wird die Batterie voll geladen. Preise mit Netzentgelten und Steuern (z. B. Tibber) werden selten negativ.",
+          "cheap_fill": "Für mehr Reserve, als der Plan für nötig hält. Das kostet meist etwas mehr; im Zweifel „Aus“ lassen.\n\n- **Wenn laden, dann voll:** Lädt der Batterieplaner ohnehin, macht er die Batterie ganz voll.\n- **Günstigste Stunden des Tages:** Sie wird jeden Tag in den billigsten Stunden voll geladen.\n- **Deutlich unter Durchschnitt:** Sie wird voll geladen, wenn der Strom deutlich billiger ist als im Durchschnitt der nächsten 24 Stunden.",
           "load_margin": "Der Plan rechnet mit so viel mehr Verbrauch als gelernt und lädt entsprechend mehr – für etwas Reserve, wenn der Verbrauch höher ausfällt. Beispiel: 10 %.",
-          "grid_friendly": "PV-Strom zuerst einspeisen, wenn es dem Netz hilft, und die Batterie später laden – nur wenn die Prognose die Batterie sicher füllt. Benötigt PV-Prognose, PV-Erzeugungssensor und steuerbare Entladeleistung.",
-          "full_charge_days": "Alle so viele Tage wird die Batterie einmal bis zum maximalen Ladestand geladen – im günstigsten Zeitfenster der bekannten Preise oder mit Sonne. LFP-Batterien gleichen ihre Ladestandsanzeige nur nahe 100 % ab; ohne gelegentliches Vollladen weicht sie mit der Zeit ab. Eine volle Ladung im Alltag zählt mit. 0 = aus. Beispiel: 14 Tage."
+          "grid_friendly": "Solarstrom geht zuerst ins Netz, solange er dort gebraucht wird, und die Batterie lädt später, oft mittags. Das hilft dem Stromnetz, spart dir aber in der Regel kein Geld. Es passiert nur, wenn die Sonne die Batterie danach sicher noch füllt. Nötig sind PV-Prognose, PV-Erzeugung und Entladeleistung.",
+          "full_charge_days": "Viele Batterien zeigen ihren Ladestand nur richtig an, wenn sie ab und zu ganz voll werden. So viele Tage dürfen höchstens dazwischen liegen. Geladen wird in der günstigsten Zeit oder mit Sonne. 0 = aus. Beispiel: 14 Tage."
         },
         "sections": {
           "advanced": {
@@ -345,7 +348,7 @@
               "cycle_cost": "Mindest-Preisvorteil"
             },
             "data_description": {
-              "cycle_cost": "Um wie viel günstiger (nach Verlusten) das Laden als die spätere Nutzung sein muss, pro entladener kWh. Deckt auch Batterieverschleiß ab und verhindert unnötige Zyklen. Beispiel: 2 ct/kWh."
+              "cycle_cost": "So viel musst du je kWh mindestens sparen, damit geladen wird. Speicherverluste sind dabei schon abgezogen. Das gleicht die Abnutzung der Batterie aus. Beispiel: 2 ct/kWh."
             }
           },
           "cheap_fill_options": {
@@ -370,10 +373,10 @@
               "grid_friendly_reserve": "Reserve"
             },
             "data_description": {
-              "grid_signal": "Was entscheidet, wann Einspeisen am meisten hilft.",
-              "grid_signal_entity": "Nur bei „eigener Sensor“: ein Sensor mit Prognose in den Attributen (wie Preissensoren). Ohne Prognose wird die eigene PV-Spitze verwendet. Beispiel: Netzampel- oder Grünstromindex-Sensor mit Prognose.",
-              "grid_signal_high_means": "Nur bei „eigener Sensor“.",
-              "grid_friendly_reserve": "Wie viel mehr PV als zum Füllen nötig prognostiziert sein muss, bevor zuerst eingespeist wird. Beispiel: 30 %."
+              "grid_signal": "Woran der Batterieplaner erkennt, wann das Netz Strom braucht. Der Börsenpreis passt fast immer. „Eigene PV-Spitze“: Die Batterie lädt, wenn deine Module am meisten übrig haben.",
+              "grid_signal_entity": "Nur bei „Eigener Sensor mit Prognose“: ein Sensor, der anzeigt, wann viel Strom im Netz ist, auch für die nächsten Stunden. Beispiel: ein Grünstromindex.",
+              "grid_signal_high_means": "Nur bei „Eigener Sensor mit Prognose“.",
+              "grid_friendly_reserve": "Solarstrom geht nur dann zuerst ins Netz, wenn so viel mehr Sonne vorhergesagt ist, als die Batterie noch braucht. Beispiel: 30 %."
             }
           }
         }
@@ -393,7 +396,7 @@
       "options": {
         "tibber": "Tibber",
         "nordpool": "Nord Pool",
-        "sensor": "Sensor mit Preisprognose-Attributen"
+        "sensor": "Anderer Sensor mit Preisvorschau"
       }
     },
     "grid_signal": {
@@ -601,15 +604,15 @@
   "issues": {
     "prices_unavailable": {
       "title": "Keine Strompreise für {title}",
-      "description": "Smart Battery Planner bekommt seit über 3 Stunden keine Strompreise. Die Batterie wird nur für den Eigenverbrauch genutzt und nicht aus dem Netz geladen. Bitte die Preisquelle prüfen."
+      "description": "Smart Battery Planner bekommt seit über 3 Stunden keine Strompreise. Die Batterie versorgt das Haus und lädt nicht aus dem Netz. Prüfe unter Einstellungen → Geräte & Dienste, ob deine Preisquelle (z. B. Tibber) einen Fehler zeigt."
     },
     "pv_forecast_off": {
       "title": "PV-Prognose für {title} weicht stark ab",
-      "description": "In den letzten {days} Tagen wurden {percent} % der prognostizierten PV-Energie gemessen. Die Planung gleicht das automatisch aus, doch so eine große Abweichung deutet meist auf eine unvollständige Einrichtung hin: Sind alle Modulflächen als PV-Prognose ausgewählt, und stimmen Ausrichtung und Leistung in der Prognose-Integration? Ist die PV-Erzeugung vollständig eingetragen?"
+      "description": "In den letzten {days} Tagen kamen {percent} % des vorhergesagten Solarstroms an. Der Batterieplaner gleicht das aus, doch meist fehlt etwas in der Einrichtung. Prüfe in der Seitenleiste unter Batterieplaner → Geräte → PV-Anlage: Sind alle Modulflächen als PV-Prognose ausgewählt, und ist die PV-Erzeugung vollständig? Prüfe auch Ausrichtung und Leistung in der Integration, von der die Vorhersage kommt (z. B. Forecast.Solar)."
     },
     "wake_failed": {
       "title": "Batterie von {title} wacht nicht auf",
-      "description": "Die Batterie liefert keinen Ladestand, und drei kurze Ladeimpulse haben sie nicht zurückgeholt. Die Integration plant weiter, als wäre die Batterie leer. Bitte das Gerät und seine WLAN-Verbindung prüfen. Tipp: Ein minimaler Ladestand von z. B. 5 % (in der Integration und in der App des Herstellers) verhindert, dass sich die Batterie bei 0 % abschaltet."
+      "description": "Die Batterie meldet keinen Ladestand, und drei kurze Ladeimpulse haben sie nicht zurückgeholt. Prüfe, ob sie eingeschaltet und mit dem WLAN verbunden ist; oft hilft es, sie aus- und wieder einzuschalten. Bis dahin plant der Batterieplaner, als wäre sie leer."
     },
     "charge_no_power": {
       "title": "{title}: Laden geplant, aber es fließt kein Strom",
@@ -617,11 +620,11 @@
     },
     "hold_discharging": {
       "title": "{title}: Batterie soll halten, gibt aber Strom ab",
-      "description": "Seit {minutes} Minuten soll die Batterie ihre Ladung halten, doch der Wechselrichter gibt mehr ab, als die PV erzeugt. Meist hängt die Entladeleistung noch auf einem alten Wert, weil das Gerät offline war oder die Einstellung nicht angenommen hat. Der Hinweis verschwindet, sobald die Batterie wieder hält."
+      "description": "Seit {minutes} Minuten soll die Batterie nichts abgeben, doch der Wechselrichter liefert mehr, als die Solarmodule erzeugen. Prüfe in der App des Herstellers, ob das Gerät erreichbar ist und welche Leistung dort eingestellt ist: Meist gilt noch ein alter Wert. Der Hinweis verschwindet von selbst."
     },
     "control_failed": {
       "title": "{title}: Steuerung schlägt fehl",
-      "description": "Seit {minutes} Minuten lassen sich diese Entitäten nicht steuern: {entities}. Die Batterie folgt dem Plan dann nicht. Bitte prüfen, ob das Gerät erreichbar ist und die Entitäten in Home Assistant funktionieren. Der Hinweis verschwindet, sobald die Steuerung wieder klappt."
+      "description": "Seit {minutes} Minuten lässt sich das nicht schalten: {entities}. Die Batterie folgt dem Plan deshalb nicht. Prüfe, ob das Gerät erreichbar ist und du es in Home Assistant von Hand schalten kannst. Der Hinweis verschwindet von selbst."
     },
     "device_not_loaded": {
       "title": "{title}: Geräte-Integration „{name}“ nicht geladen",
@@ -664,7 +667,7 @@
           },
           "data_description": {
             "system_device": "Das Gerät aus seiner Integration. Dort wird zuerst nach passenden Sensoren gesucht. Ohne Auswahl sucht die Integration überall.",
-            "battery_charging": "„Eigener Schalter oder Ladeleistung“ passt zu Powerstations und Batterien an einer Steckdose. Bei einem Hybrid-Wechselrichter lädt der Wechselrichter die Batterie. Dann entfallen die Felder für das Netzladen hier."
+            "battery_charging": "„Eigener Schalter oder Ladeleistung“: Die Batterie lädt aus der Steckdose. „Über den Hybrid-Wechselrichter“: Der Wechselrichter lädt sie, die Felder fürs Netzladen entfallen dann hier."
           }
         },
         "details": {
@@ -674,7 +677,7 @@
             "name": "Name",
             "battery_charging": "Wie wird die Batterie aus dem Netz geladen?",
             "soc_entity": "Batterie-Ladestand",
-            "capacity_kwh": "Nutzbare Kapazität",
+            "capacity_kwh": "Wie viel Strom du der Batterie wirklich entnehmen kannst, in kWh. Steht im Datenblatt nur eine Zahl, nimm diese. Beispiel: 1,0 bei einem kleinen Balkonspeicher, 5,1 bei einem Hausspeicher.",
             "max_charge_power": "Max. Ladeleistung aus dem Netz",
             "charge_switch": "Schalter Netzladen",
             "charge_power_number": "Ladeleistung Netzladen",
@@ -682,13 +685,13 @@
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
-            "battery_charging": "„Eigener Schalter oder Ladeleistung“ passt zu Powerstations und Batterien an einer Steckdose. Bei einem Hybrid-Wechselrichter lädt der Wechselrichter die Batterie. Dann entfallen die Felder für das Netzladen hier.",
-            "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
-            "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh. Nutzbare, nicht Nenn-Kapazität. Beispiel: 1,0 bei einem 1-kWh-Balkonspeicher, 5,1 bei einem Hausspeicher.",
-            "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
-            "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
-            "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
-            "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“."
+            "battery_charging": "„Eigener Schalter oder Ladeleistung“: Die Batterie lädt aus der Steckdose. „Über den Hybrid-Wechselrichter“: Der Wechselrichter lädt sie, die Felder fürs Netzladen entfallen dann hier.",
+            "soc_entity": "Wie voll die Batterie ist, in %. Oft „SoC“ genannt. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-Sensor deines Wechselrichters.",
+            "capacity_kwh": "Wie viel Strom du der Batterie wirklich entnehmen kannst, in kWh. Steht im Datenblatt nur eine Zahl, nimm diese. Beispiel: 1,0 bei einem kleinen Balkonspeicher, 5,1 bei einem Hausspeicher.",
+            "max_charge_power": "Mit wie viel Watt die Batterie höchstens aus der Steckdose lädt. Steht im Datenblatt oder in der App des Herstellers. Beispiel: 800 W.",
+            "charge_switch": "Schalter, mit dem das Laden aus dem Netz beginnt und endet. Ohne ihn brauchst du die „Ladeleistung Netzladen“, sonst lädt die Batterie nicht aus dem Netz. Beispiel: die smarte Steckdose vor der Batterie oder der Schalter „Netzladen“ des Wechselrichters.",
+            "charge_power_number": "Hier stellt der Batterieplaner ein, mit wie viel Watt die Batterie aus dem Netz lädt. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
+            "battery_ac_charge_power_entity": "Wie viel Watt die Batterie gerade aus der Steckdose zieht, meist gemessen von der Mess-Steckdose vor der Batterie. So hält der Batterieplaner das Laden nicht für Verbrauch des Hauses. Bei mehreren Batterien alle auswählen. Einheit: W oder kW. Beispiel: „Power“ des Shelly Plug vor der Batterie."
           },
           "sections": {
             "advanced": {
@@ -710,15 +713,15 @@
               "data_description": {
                 "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
                 "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
-                "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-                "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
-                "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
-                "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Dafür braucht es die AC-Ladeleistung der Batterie oder die Ausgangsleistung des Wechselrichters.",
+                "round_trip_efficiency": "Wie viel vom geladenen Strom wieder herauskommt. Im Zweifel so lassen: Der Batterieplaner misst den echten Wert nach. Beispiel: 85 % bei Batterien an der Steckdose, 90–95 % an einem Hybrid-Wechselrichter.",
+                "use_measured_efficiency": "Ein: Sobald drei Messungen vorliegen, plant der Batterieplaner mit dem gemessenen Wert. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+                "soc_fallback_entity": "Springt ein, wenn der erste Sensor länger als 30 Minuten nichts meldet, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 zählt als „keine Verbindung“. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+                "soc_estimate": "Meldet die Batterie nichts, schätzt der Batterieplaner den Ladestand bis zu 12 Stunden lang. Er rechnet dafür mit, was seitdem geladen und abgegeben wurde. Nötig ist die AC-Ladeleistung der Batterie oder die Wechselrichter-Ausgangsleistung.",
                 "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Hat die Integration keinen echten Ladestand – nach einem Neustart kam noch keiner, oder es gibt nicht einmal mehr eine Schätzung –, schaltet sie nach 10 Minuten den Schalter Netzladen kurz ein, damit die Batterie ihren Stand meldet. Höchstens 3-mal im Abstand von 30 Minuten. Braucht den Schalter Netzladen.",
                 "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s.",
-                "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
-                "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
-                "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“."
+                "charge_energy_entity": "Zähler für allen Strom, der in die Batterie geht, aus Netz und Solarmodulen zusammen. Nötig für die Ersparnis. Mehrere Zähler werden addiert. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
+                "discharge_energy_entity": "Zähler für allen Strom, der aus der Batterie kommt. Nötig für die Ersparnis. Mehrere Zähler werden addiert. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
+                "grid_charge_energy_entity": "Zählt nur den Strom, den die Batterie aus der Steckdose geladen hat, meist der Zähler der Mess-Steckdose vor der Batterie. Damit weiß der Batterieplaner genau, wie viel der Ersparnis vom günstigen Laden und wie viel von der Sonne kommt. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: „Energy“ des Shelly Plug vor der Batterie."
               }
             }
           }
@@ -730,7 +733,7 @@
             "name": "Name",
             "battery_charging": "Wie wird die Batterie aus dem Netz geladen?",
             "soc_entity": "Batterie-Ladestand",
-            "capacity_kwh": "Nutzbare Kapazität",
+            "capacity_kwh": "Wie viel Strom du der Batterie wirklich entnehmen kannst, in kWh. Steht im Datenblatt nur eine Zahl, nimm diese. Beispiel: 1,0 bei einem kleinen Balkonspeicher, 5,1 bei einem Hausspeicher.",
             "max_charge_power": "Max. Ladeleistung aus dem Netz",
             "charge_switch": "Schalter Netzladen",
             "charge_power_number": "Ladeleistung Netzladen",
@@ -738,13 +741,13 @@
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
-            "battery_charging": "„Eigener Schalter oder Ladeleistung“ passt zu Powerstations und Batterien an einer Steckdose. Bei einem Hybrid-Wechselrichter lädt der Wechselrichter die Batterie. Dann entfallen die Felder für das Netzladen hier.",
-            "soc_entity": "Sensor mit dem Ladestand in %. Einheit: %. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-SoC-Sensor deines Wechselrichters.",
-            "capacity_kwh": "Nutzbare Kapazität der Batterie in kWh. Nutzbare, nicht Nenn-Kapazität. Beispiel: 1,0 bei einem 1-kWh-Balkonspeicher, 5,1 bei einem Hausspeicher.",
-            "max_charge_power": "AC-Ladeleistung beim Laden aus dem Netz. Beispiel: 800 W.",
-            "charge_switch": "Wird beim Netzladen eingeschaltet. Typ: Ein/Aus (switch, input_boolean). Beispiel: smarte Steckdose vor dem AC-Eingang der Batterie oder der Netzladen-Schalter des Wechselrichters.",
-            "charge_power_number": "Wird beim Laden auf die max. Ladeleistung gesetzt, sonst auf das Minimum. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
-            "battery_ac_charge_power_entity": "Leistung, mit der die Batterie gerade aus der Steckdose lädt – meist gemessen von einer Mess-Steckdose vor dem Ladeeingang. Wird vom Verbrauch abgezogen, damit Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des Ladestands. Bei mehreren Systemen alle auswählen. Einheit: W oder kW. Beispiel: Shelly Plug vor der Batterie „Power“."
+            "battery_charging": "„Eigener Schalter oder Ladeleistung“: Die Batterie lädt aus der Steckdose. „Über den Hybrid-Wechselrichter“: Der Wechselrichter lädt sie, die Felder fürs Netzladen entfallen dann hier.",
+            "soc_entity": "Wie voll die Batterie ist, in %. Oft „SoC“ genannt. Beispiel: EcoFlow „Main Battery Level“ oder der Batterie-Sensor deines Wechselrichters.",
+            "capacity_kwh": "Wie viel Strom du der Batterie wirklich entnehmen kannst, in kWh. Steht im Datenblatt nur eine Zahl, nimm diese. Beispiel: 1,0 bei einem kleinen Balkonspeicher, 5,1 bei einem Hausspeicher.",
+            "max_charge_power": "Mit wie viel Watt die Batterie höchstens aus der Steckdose lädt. Steht im Datenblatt oder in der App des Herstellers. Beispiel: 800 W.",
+            "charge_switch": "Schalter, mit dem das Laden aus dem Netz beginnt und endet. Ohne ihn brauchst du die „Ladeleistung Netzladen“, sonst lädt die Batterie nicht aus dem Netz. Beispiel: die smarte Steckdose vor der Batterie oder der Schalter „Netzladen“ des Wechselrichters.",
+            "charge_power_number": "Hier stellt der Batterieplaner ein, mit wie viel Watt die Batterie aus dem Netz lädt. Typ: Zahl in W. Beispiel: EcoFlow „AC Charging Power“.",
+            "battery_ac_charge_power_entity": "Wie viel Watt die Batterie gerade aus der Steckdose zieht, meist gemessen von der Mess-Steckdose vor der Batterie. So hält der Batterieplaner das Laden nicht für Verbrauch des Hauses. Bei mehreren Batterien alle auswählen. Einheit: W oder kW. Beispiel: „Power“ des Shelly Plug vor der Batterie."
           },
           "sections": {
             "advanced": {
@@ -766,26 +769,26 @@
               "data_description": {
                 "min_soc": "Unter diesen Wert wird nie entladen. Beispiel: 10 %.",
                 "max_soc": "Bis zu diesem Wert wird aus dem Netz geladen. Beispiel: 100 % (oder 90 % zur Schonung).",
-                "round_trip_efficiency": "Entladene geteilt durch geladene Energie. Wird genutzt, bis genug Messwerte vorliegen. Beispiel: 85 % (AC-gekoppelt), 90–95 % (DC-gekoppelt).",
-                "use_measured_efficiency": "Ein: Der gemessene Wirkungsgrad wird für die Planung genutzt, sobald zwei Messungen vorliegen. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
-                "soc_fallback_entity": "Wird genutzt, solange der erste nicht verfügbar ist, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 (Gerät offline) wird ignoriert. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
-                "soc_estimate": "Liegt kein Ladestand vor, wird er bis zu 12 Stunden aus den gemessenen Leistungen (AC-Laden der Batterie, Wechselrichter-Ausgang, PV) fortgeschrieben. Dafür braucht es die AC-Ladeleistung der Batterie oder die Ausgangsleistung des Wechselrichters.",
+                "round_trip_efficiency": "Wie viel vom geladenen Strom wieder herauskommt. Im Zweifel so lassen: Der Batterieplaner misst den echten Wert nach. Beispiel: 85 % bei Batterien an der Steckdose, 90–95 % an einem Hybrid-Wechselrichter.",
+                "use_measured_efficiency": "Ein: Sobald drei Messungen vorliegen, plant der Batterieplaner mit dem gemessenen Wert. Aus: Es gilt immer dein Wert oben, der gemessene wird nur angezeigt.",
+                "soc_fallback_entity": "Springt ein, wenn der erste Sensor länger als 30 Minuten nichts meldet, z. B. der Ladestand aus Sicht des Wechselrichters. Ein Wert von 0 zählt als „keine Verbindung“. Einheit: %. Beispiel: EcoFlow PowerStream „Battery Charge“.",
+                "soc_estimate": "Meldet die Batterie nichts, schätzt der Batterieplaner den Ladestand bis zu 12 Stunden lang. Er rechnet dafür mit, was seitdem geladen und abgegeben wurde. Nötig ist die AC-Ladeleistung der Batterie oder die Wechselrichter-Ausgangsleistung.",
                 "wake_pulse": "Manche Batterien (z. B. EcoFlow Delta) schalten bei leerem Akku ihr WLAN ab und melden sich erst wieder, wenn sie kurz Netzstrom bekommen. Hat die Integration keinen echten Ladestand – nach einem Neustart kam noch keiner, oder es gibt nicht einmal mehr eine Schätzung –, schaltet sie nach 10 Minuten den Schalter Netzladen kurz ein, damit die Batterie ihren Stand meldet. Höchstens 3-mal im Abstand von 30 Minuten. Braucht den Schalter Netzladen.",
                 "wake_pulse_seconds": "So lange wird beim Aufwecken aus dem Netz geladen. Beispiel: 20 s.",
-                "charge_energy_entity": "Gesamtzähler der Energie, die in die Batterie geladen wurde – aus Netz und PV zusammen. Mehrere Zähler (z. B. „von AC“ + „von DC“) werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
-                "discharge_energy_entity": "Gesamtzähler der Energie, die aus der Batterie entnommen wurde. Mehrere Zähler werden addiert. Nötig für Ersparnis und Wirkungsgrad. Einheit: kWh oder Wh, steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
-                "grid_charge_energy_entity": "Gesamtzähler zur AC-Ladeleistung: wie viel Energie die Batterie aus der Steckdose geladen hat – meist der Energiezähler derselben Mess-Steckdose. Damit wird die Ersparnis genau in „günstiges Netzladen“ und „PV“ aufgeteilt. Leer gelassen zählt alles, was während des Netzladens geladen wird, als Netzstrom. Einheit: kWh oder Wh, steigt nur an. Beispiel: Shelly Plug vor der Batterie „Energy“."
+                "charge_energy_entity": "Zähler für allen Strom, der in die Batterie geht, aus Netz und Solarmodulen zusammen. Nötig für die Ersparnis. Mehrere Zähler werden addiert. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: EcoFlow „Cumulative Energy Charge“.",
+                "discharge_energy_entity": "Zähler für allen Strom, der aus der Batterie kommt. Nötig für die Ersparnis. Mehrere Zähler werden addiert. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: EcoFlow „Cumulative Energy Discharge“.",
+                "grid_charge_energy_entity": "Zählt nur den Strom, den die Batterie aus der Steckdose geladen hat, meist der Zähler der Mess-Steckdose vor der Batterie. Damit weiß der Batterieplaner genau, wie viel der Ersparnis vom günstigen Laden und wie viel von der Sonne kommt. Einheit: kWh oder Wh, der Wert steigt nur an. Beispiel: „Energy“ des Shelly Plug vor der Batterie."
               }
             }
           }
         }
       },
       "error": {
-        "entity_not_found": "Entität nicht gefunden.",
-        "not_numeric": "Die Entität hat keinen numerischen Zustand.",
+        "entity_not_found": "Diesen Sensor oder Schalter gibt es nicht.",
+        "not_numeric": "Dieser Sensor zeigt gerade keine Zahl.",
         "soc_range": "Maximum muss größer als Minimum sein.",
         "unit_percent": "Erwartete Einheit: %.",
-        "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
+        "entity_in_use": "Damit steuert schon ein anderer Batterieplaner seine Batterie.",
         "unit_power": "Erwartete Einheit: W oder kW.",
         "unit_energy": "Erwartete Einheit: kWh oder Wh (Energiezähler).",
         "unit_watt": "Erwartete Einheit: W.",
@@ -835,13 +838,13 @@
             "name": "So heißt das Gerät in der Integration.",
             "inverter_control": "Danach richten sich die Felder. „Gar nicht“: Die Integration gibt nur Empfehlungen und schaltet am Wechselrichter nichts.",
             "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
-            "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Weitere Wechselrichter kannst du auch als eigenes Gerät anlegen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
-            "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (PV-Anlage).",
-            "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Danach ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
+            "pv_power_entity": "Wie viel Watt der Wechselrichter gerade ans Haus liefert, aus Solarmodulen und Batterie zusammen. Damit und mit dem Stromzähler errechnet der Batterieplaner deinen Verbrauch. Hast du mehrere Wechselrichter, wähle alle aus. Einheit: W oder kW. Beispiel: „Power“ der Mess-Steckdose am Wechselrichter oder EcoFlow PowerStream „Inverter Output Watts“.",
+            "discharge_power_number": "Hier stellt der Batterieplaner ein, wie viel Watt der Wechselrichter ans Haus liefert. Soll die Batterie nichts abgeben, regelt er herunter; Solarstrom geht weiter ins Haus, wenn die PV-Erzeugung eingetragen ist. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters.",
+            "mode_select": "Nur wenn sich deine Batterie über einen Betriebsmodus umschalten lässt, sonst leer lassen. Danach legst du fest, welcher Betriebsmodus fürs Laden, Halten und Entladen gilt. Beispiel: EcoFlow PowerStream „Power supply mode“.",
             "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
-            "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
+            "select_option_hold": "Halten heißt: Die Batterie gibt nichts ab und spart ihren Strom für später auf. Beispiel: „Standby“ oder „Backup“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
             "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
-            "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
+            "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
           },
           "sections": {
             "advanced": {
@@ -856,12 +859,12 @@
                 "regulation_interval": "Mindestabstand zwischen Änderungen"
               },
               "data_description": {
-                "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
-                "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
-                "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
-                "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
-                "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-                "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+                "battery_power_entity": "Nur für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), sonst leer lassen: wie viel Watt die Batterie gerade lädt oder abgibt. Plus heißt, sie gibt Strom ab. Bei „Wechselrichter-Ausgangsleistung“ trägst du dann nur die Leistung der Solarmodule ein. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
+                "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden Plus und beim Entladen Minus zeigt.",
+                "discharge_switch": "Nur wenn deine Batterie einen eigenen Schalter für die Stromabgabe hat. Er ist an, solange die Batterie das Haus versorgen darf. Beispiel: Ausgang des Wechselrichters ein/aus.",
+                "discharge_mode": "„Stromzähler folgen“: Die Batterie gibt nur so viel ab, wie das Haus gerade braucht. „Feste Leistung“: Sie gibt immer gleich viel ab.",
+                "discharge_fixed_power": "Wie viel Watt die Batterie bei „Feste Leistung“ abgibt. Gut passt, was dein Haus immer braucht, z. B. für Kühlschrank und Router. Du liest es nachts am Stromzähler ab. Beispiel: 200 W.",
+                "regulation_interval": "Wie viel Zeit mindestens zwischen zwei Änderungen der Entladeleistung liegt. Beispiel: 30 s, wenn dein Gerät über das Internet (Cloud des Herstellers) verbunden ist, sonst 5–10 s."
               }
             }
           }
@@ -885,13 +888,13 @@
             "name": "So heißt das Gerät in der Integration.",
             "inverter_control": "Danach richten sich die Felder. „Gar nicht“: Die Integration gibt nur Empfehlungen und schaltet am Wechselrichter nichts.",
             "max_discharge_power": "Maximale Ausgangsleistung ins Hausnetz. Beispiel: 800 W.",
-            "pv_power_entity": "AC-Leistung, die Wechselrichter gerade ins Haus speisen (PV und Batterie). Wird zur Netzleistung addiert, um den Hausverbrauch zu erhalten. Weitere Wechselrichter kannst du auch als eigenes Gerät anlegen. Einheit: W oder kW. Beispiel: Mess-Steckdose am Wechselrichter „Power“ oder EcoFlow PowerStream „Inverter Output Watts“. Der Hausverbrauch wird aus dem Verlauf gelernt – fehlen dafür Werte, zählen diese Stunden nicht mit.",
-            "discharge_power_number": "Einstellung der Ausgangsleistung. Beim Zurückhalten 0. Typ: Zahl in W. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters. Beim Halten wird PV-Strom ins Haus durchgereicht, wenn ein PV-Erzeugungssensor eingetragen ist (PV-Anlage).",
-            "mode_select": "Eine Auswahl-Entität der Batterie bzw. des Wechselrichters (z. B. Betriebs- oder Prioritätsmodus). Danach ordnest du ihre Optionen den geplanten Aktionen zu. Typ: Auswahl. Beispiel: EcoFlow PowerStream „Power supply mode“.",
+            "pv_power_entity": "Wie viel Watt der Wechselrichter gerade ans Haus liefert, aus Solarmodulen und Batterie zusammen. Damit und mit dem Stromzähler errechnet der Batterieplaner deinen Verbrauch. Hast du mehrere Wechselrichter, wähle alle aus. Einheit: W oder kW. Beispiel: „Power“ der Mess-Steckdose am Wechselrichter oder EcoFlow PowerStream „Inverter Output Watts“.",
+            "discharge_power_number": "Hier stellt der Batterieplaner ein, wie viel Watt der Wechselrichter ans Haus liefert. Soll die Batterie nichts abgeben, regelt er herunter; Solarstrom geht weiter ins Haus, wenn die PV-Erzeugung eingetragen ist. Beispiel: EcoFlow PowerStream „Custom Load Power“ oder das Ausgangslimit des Wechselrichters.",
+            "mode_select": "Nur wenn sich deine Batterie über einen Betriebsmodus umschalten lässt, sonst leer lassen. Danach legst du fest, welcher Betriebsmodus fürs Laden, Halten und Entladen gilt. Beispiel: EcoFlow PowerStream „Power supply mode“.",
             "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
-            "select_option_hold": "Wird gesetzt, solange die Batterie gehalten wird (kein Entladen). Beispiel: „Prioritize power storage“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
+            "select_option_hold": "Halten heißt: Die Batterie gibt nichts ab und spart ihren Strom für später auf. Beispiel: „Standby“ oder „Backup“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
             "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
-            "select_option_feed_in": "Wird beim netzdienlichen Einspeisen gesetzt. Leer = wie Entladen."
+            "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
           },
           "sections": {
             "advanced": {
@@ -906,12 +909,12 @@
                 "regulation_interval": "Mindestabstand zwischen Änderungen"
               },
               "data_description": {
-                "battery_power_entity": "Für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), deren Batterie nicht in der Wechselrichter-Ausgangsleistung steckt: Leistung, mit der die Batterie gerade lädt oder entlädt, positiv beim Entladen. Die Integration rechnet sie für Hausverbrauch, Energiefluss, Ladestand-Schätzung und Bilanz mit ein. Bei *Wechselrichter-Ausgangsleistung* dann nur die PV-Leistung der Wechselrichter eintragen. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
-                "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden positiv und beim Entladen negativ ist.",
-                "discharge_switch": "Wird eingeschaltet, solange Entladen erlaubt ist. Typ: Ein/Aus (switch, input_boolean). Beispiel: Wechselrichter- oder Batterie-Ausgang ein/aus.",
-                "discharge_mode": "Feste Leistung oder dem Stromzähler folgen (Nulleinspeisung).",
-                "discharge_fixed_power": "Wird im festen Modus genutzt (und als Startwert bei Nulleinspeisung). Beispiel: 200 W (etwa deine Grundlast).",
-                "regulation_interval": "Schützt Cloud-Schnittstellen (z. B. EcoFlow) vor zu vielen Anfragen. Beispiel: 30 s bei Cloud-Geräten, 5–10 s bei lokal angebundenen Geräten."
+                "battery_power_entity": "Nur für Hybrid-Wechselrichter (z. B. Sungrow, Huawei, Fronius), sonst leer lassen: wie viel Watt die Batterie gerade lädt oder abgibt. Plus heißt, sie gibt Strom ab. Bei „Wechselrichter-Ausgangsleistung“ trägst du dann nur die Leistung der Solarmodule ein. Einheit: W oder kW. Beispiel: Sungrow „Battery power“.",
+                "battery_power_charge_positive": "Einschalten, wenn dein Sensor beim Laden Plus und beim Entladen Minus zeigt.",
+                "discharge_switch": "Nur wenn deine Batterie einen eigenen Schalter für die Stromabgabe hat. Er ist an, solange die Batterie das Haus versorgen darf. Beispiel: Ausgang des Wechselrichters ein/aus.",
+                "discharge_mode": "„Stromzähler folgen“: Die Batterie gibt nur so viel ab, wie das Haus gerade braucht. „Feste Leistung“: Sie gibt immer gleich viel ab.",
+                "discharge_fixed_power": "Wie viel Watt die Batterie bei „Feste Leistung“ abgibt. Gut passt, was dein Haus immer braucht, z. B. für Kühlschrank und Router. Du liest es nachts am Stromzähler ab. Beispiel: 200 W.",
+                "regulation_interval": "Wie viel Zeit mindestens zwischen zwei Änderungen der Entladeleistung liegt. Beispiel: 30 s, wenn dein Gerät über das Internet (Cloud des Herstellers) verbunden ist, sonst 5–10 s."
               }
             }
           }
@@ -919,7 +922,7 @@
       },
       "error": {
         "select_mapping_required": "Bitte mindestens eine Option zuordnen.",
-        "entity_in_use": "Diese Entität wird bereits von einer anderen Smart-Battery-Planner-Instanz gesteuert.",
+        "entity_in_use": "Damit steuert schon ein anderer Batterieplaner seine Batterie.",
         "grid_friendly_needs_discharge_number": "Netzdienliches PV-Laden braucht die Entladeleistung am Wechselrichter.",
         "grid_friendly_needs_forecast": "Netzdienliches PV-Laden braucht eine PV-Prognose.",
         "unit_power": "Erwartete Einheit: W oder kW.",
@@ -958,8 +961,8 @@
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
-            "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
-            "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden."
+            "pv_production_entity": "Wie viel Watt deine Solarmodule gerade erzeugen, bevor der Strom in Batterie oder Haus geht. Der Batterieplaner lernt daran, ob die Vorhersage bei dir passt. Mehrere Sensoren werden addiert. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
+            "pv_forecast_entry": "Vorhersage für deinen Solarstrom, z. B. Forecast.Solar oder Solcast. Wähle alle Einträge der Module, die diese Batterie laden. Mehrere werden addiert."
           },
           "sections": {
             "advanced": {
@@ -971,8 +974,8 @@
                 "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag"
               },
               "data_description": {
-                "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
-                "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
+                "pv_forecast_factor": "Nur ändern, wenn die Vorhersage auch für Module gilt, die nicht an dieser Batterie hängen. Beispiel: 0,5, wenn nur die Hälfte der Module diese Batterie lädt.",
+                "pv_forecast_learning": "Der Batterieplaner vergleicht die Vorhersage täglich mit der gemessenen Erzeugung und korrigiert sie nach 7 Tagen für jede Stunde des Tages. Braucht die PV-Erzeugung.",
                 "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen."
               }
             }
@@ -988,8 +991,8 @@
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
-            "pv_production_entity": "Aktuelle PV-Leistung (DC-Eingang der Module). Mehrere Sensoren werden addiert. Nötig für netzdienliches PV-Laden. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“. Dient auch dem Abgleich der PV-Prognose.",
-            "pv_forecast_entry": "Eine oder mehrere Prognosen (Forecast.Solar, Solcast …) – mehrere werden addiert, z. B. je ein Eintrag pro Modulfläche. Beispiel: alle Einträge der Module, die diese Batterie laden."
+            "pv_production_entity": "Wie viel Watt deine Solarmodule gerade erzeugen, bevor der Strom in Batterie oder Haus geht. Der Batterieplaner lernt daran, ob die Vorhersage bei dir passt. Mehrere Sensoren werden addiert. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
+            "pv_forecast_entry": "Vorhersage für deinen Solarstrom, z. B. Forecast.Solar oder Solcast. Wähle alle Einträge der Module, die diese Batterie laden. Mehrere werden addiert."
           },
           "sections": {
             "advanced": {
@@ -1001,8 +1004,8 @@
                 "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag"
               },
               "data_description": {
-                "pv_forecast_factor": "Fester Faktor für die Prognose (z. B. 0,5, wenn nur die halbe Anlage diese Batterie lädt). Meist reicht 1,0 – die automatische Anpassung gleicht den Rest aus.",
-                "pv_forecast_learning": "Vergleicht die Prognose täglich mit der gemessenen PV-Erzeugung und gleicht sie je Tagesstunde an (nach 7 Tagen mit Messwerten). Braucht die PV-Erzeugung oben. Der Faktor PV-Prognose wird zusätzlich angewendet.",
+                "pv_forecast_factor": "Nur ändern, wenn die Vorhersage auch für Module gilt, die nicht an dieser Batterie hängen. Beispiel: 0,5, wenn nur die Hälfte der Module diese Batterie lädt.",
+                "pv_forecast_learning": "Der Batterieplaner vergleicht die Vorhersage täglich mit der gemessenen Erzeugung und korrigiert sie nach 7 Tagen für jede Stunde des Tages. Braucht die PV-Erzeugung.",
                 "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen."
               }
             }
@@ -1047,7 +1050,7 @@
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
-            "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
+            "grid_power_entity": "Was am Hauptzähler gerade fließt: Plus heißt, du beziehst Strom, Minus heißt, du speist ein. Daraus lernt der Batterieplaner deinen Verbrauch. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
             "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“."
           }
         },
@@ -1061,7 +1064,7 @@
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
-            "grid_power_entity": "Leistung am Hauptzähler. Positiv = Bezug, negativ = Einspeisung. Für das Lernen des Verbrauchs und die Nulleinspeisung. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
+            "grid_power_entity": "Was am Hauptzähler gerade fließt: Plus heißt, du beziehst Strom, Minus heißt, du speist ein. Daraus lernt der Batterieplaner deinen Verbrauch. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
             "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“."
           }
         }
@@ -1177,7 +1180,7 @@
       "step": {
         "user": {
           "title": "Großverbraucher hinzufügen",
-          "description": "Eine Wärmepumpe, eine Wallbox oder ein anderer großer Verbraucher wird getrennt vom übrigen Haushalt vorhergesagt. So plant die Batterie genauer. Gesteuert wird der Verbraucher nicht. Für das Laden des Autos empfehlen wir evcc.",
+          "description": "Eine Wärmepumpe, eine Wallbox oder ein anderer großer Verbraucher wird getrennt vom übrigen Haushalt vorhergesagt. So plant die Batterie genauer. Geschaltet wird der Verbraucher nicht. Hast du ein Elektroauto, empfehlen wir zum Laden evcc, ein eigenes Programm dafür.",
           "data": {
             "consumer_kind": "Art",
             "consumer_device": "Gerät"
@@ -1205,7 +1208,7 @@
         },
         "wallbox": {
           "title": "Wallbox",
-          "description": "Laufendes und geplantes Laden wird in den Batterieplan eingerechnet. evcc steuert das Auto, der Batterieplaner die Hausbatterie. Schalte die Batteriesteuerung in evcc aus.",
+          "description": "Der Batterieplaner berücksichtigt, wann das Auto lädt. Nutzt du evcc (ein eigenes Programm zum Laden von Elektroautos), schalte dort die Steuerung der Hausbatterie aus, damit nicht beide schalten.",
           "data": {
             "name": "Name",
             "consumer_power_entity": "Leistung",
@@ -1286,7 +1289,7 @@
         },
         "config_entry_id": {
           "name": "Batterieplaner",
-          "description": "Nur nötig ohne Gerät und bei mehreren Instanzen."
+          "description": "Nur nötig ohne Gerät und wenn du mehrere Batterieplaner eingerichtet hast."
         }
       }
     }
@@ -1299,7 +1302,7 @@
       "message": "„{title}“ ist gerade nicht geladen."
     },
     "entry_ambiguous": {
-      "message": "Es gibt mehrere Batterieplaner. Gib ein Gerät oder die Instanz an."
+      "message": "Es gibt mehrere Batterieplaner. Gib ein Gerät oder den Batterieplaner an."
     },
     "appliance_not_found": {
       "message": "Dieses Gerät ist im Batterieplaner nicht angelegt."
