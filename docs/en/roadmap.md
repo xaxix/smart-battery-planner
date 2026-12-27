@@ -21,8 +21,13 @@ explains how to try it.
 - **Limit the grid import:** charging the car and the battery at the same time can put a heavy load on your grid
   connection. You will be able to set an optional limit, for example 7 kW. If your home draws more from the grid, the
   planner charges the battery more slowly or pauses it. It only slows down the battery, not the car or other devices.
-  If they alone draw more, the limit is still exceeded, so this does not replace the fuses in your home. Without an EV
-  charger (wallbox) or other large consumers you usually do not need the limit.
+  If those alone use more than the limit, it will still be exceeded, so this does not replace the fuses in your home.
+  Without an EV charger (wallbox) or other large consumers you usually do not need the limit.
+
+- **Short report for questions in the forum:** if something does not work, you will be able to copy a short overview
+  with one button and paste it into your post. It contains the version, the kind of system you have and current
+  warnings, but no names of your sensors and devices. For difficult cases the detailed [diagnostics
+  file](sidebar.md#diagnosis) remains available.
 
 ## After that – planned
 
@@ -33,11 +38,13 @@ explains how to try it.
 
 ## Under review
 
-We will first test this idea with real data. If it helps, it will come in one of the next versions.
+In the future, new ways of forecasting and planning will first run silently: the planner calculates them on the side and
+compares them with what really happened. This does not change anything for your battery. Only when the new way has
+proven to be better is it switched on.
 
 - **Reserve for cloudy days:** the forecast for solar power is sometimes wrong. The planner compares many options for
   when and how much to charge. If two cost almost the same, it could choose the one that leaves more energy in the
-  battery, in case there is less sun than expected.
+  battery, in case there is less sun than expected. It is planned to run silently from version 2.1 on.
 
 ## Your idea
 

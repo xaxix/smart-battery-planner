@@ -40,6 +40,9 @@ direkt aus dem Repo lesen.
   keinen guten Standardwert gibt. Haushaltsgeräte gehören in die Untereinträge (*Gerät hinzufügen*), nicht
   in die Optionen. Herstellerspezifisches Starten gehört in Automationen/Blueprints; die Erkennung der
   Geräte-Sensoren nur in die Tabelle `appliance_profiles.py`.
+- Neue Prognose- und Planungsverfahren erst still mitlaufen lassen: nebenbei rechnen, mit den Messwerten vergleichen
+  (Prognose vor dem Zeitraum festhalten, Ergebnis in die Diagnose-Datei), Steuerung unverändert. Einschalten erst, wenn
+  die Zahlen den Vorteil belegen.
 - Blueprints (`blueprints/automation/smart_battery_planner/`): Texte deutsch / englisch, geprüft von
   `tests/test_blueprints.py` (als echte Automation; `block_till_done` hängt dort, solange sie wartet).
   Sie gehören nicht zur Integration – Änderungen brauchen kein Release und keinen CHANGELOG-Eintrag.
