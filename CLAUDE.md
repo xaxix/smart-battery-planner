@@ -74,7 +74,8 @@ direkt aus dem Repo lesen.
   „Standby-Verbrauch“ für das, was das Gerät selbst verbraucht.
 - Aufbau: README = kurzer Einstieg (Nutzen, Voraussetzungen, Einrichtung in fünf Schritten, Verweise). Einzelheiten je
   Thema auf genau einer Seite in `docs/`: `setup`, `devices` (Einstellungen je Gerät, von anderen erweiterbar),
-  `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`. `FAQ.md` = Fragen und
+  `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`,
+  `roadmap` (geplante und geprüfte Ideen; bei jedem Release und bei angenommenen Vorschlägen nachführen). `FAQ.md` = Fragen und
   Probleme, sonst nur kurze Verweise auf `docs/de/`.
 - Anker erhalten: Forum, CHANGELOG und Oberfläche verlinken FAQ- und README-Abschnitte. Zieht ein Abschnitt um, bleibt
   die alte Überschrift mit einem Verweis stehen.
