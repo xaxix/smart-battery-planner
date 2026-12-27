@@ -177,10 +177,22 @@ def of_type(entry: ConfigEntry, kind: str) -> list[ConfigSubentry]:
     return [sub for sub in entry.subentries.values() if sub.subentry_type == kind]
 
 
-def control_kind(kind: str, data: Mapping[str, Any], layout: str | None = None) -> dict[str, str]:
-    """How a device is charged or controlled, derived from its fields."""
+def _charged_by_inverter(options: Mapping[str, Any]) -> bool:
+    """A hybrid inverter; settings from before 2.0 often do not name the installation."""
+    layout = options.get(CONF_LAYOUT)
+    if layout == Layout.HYBRID:
+        return True
+    return layout != Layout.PORTABLE and bool(
+        options.get(CONF_BATTERY_POWER) or options.get(CONF_MODE_SELECT)
+    )
+
+
+def control_kind(
+    kind: str, data: Mapping[str, Any], options: Mapping[str, Any] | None = None
+) -> dict[str, str]:
+    """How a device is charged or controlled, derived from its fields and all options."""
     if kind == SUBENTRY_BATTERY:
-        own = any(data.get(key) for key in OWN_CHARGING) or layout != Layout.HYBRID
+        own = any(data.get(key) for key in OWN_CHARGING) or not _charged_by_inverter(options or {})
         return {CONF_BATTERY_CHARGING: (BatteryCharging.OWN if own else BatteryCharging.INVERTER)}
     if kind == SUBENTRY_INVERTER:
         control = InverterControl.NONE
@@ -303,13 +315,18 @@ def _planned_devices(
         devices = of_type(entry, kind)
         if any(options.get(key) for key in anchors):
             data = _first_data(kind, options, devices)
-            data |= control_kind(kind, data, options.get(CONF_LAYOUT))
+            data |= control_kind(kind, data, options)
             if devices:
                 result[devices[0].subentry_id] = (kind, devices[0].title, data)
             else:
                 result[kind] = (kind, _name(hass, kind, data), data)
         for sub in devices[1:]:
             result[sub.subentry_id] = (kind, sub.title, _further_data(sub, options))
+    # A hybrid inverter also provides the values of battery, PV and meter: only it gets its name.
+    inverters = {title for kind, title, _data in result.values() if kind == SUBENTRY_INVERTER}
+    for key, (kind, title, data) in result.items():
+        if key == kind and kind != SUBENTRY_INVERTER and title in inverters:
+            result[key] = (kind, default_name(hass, kind), data)
     return result
 
 

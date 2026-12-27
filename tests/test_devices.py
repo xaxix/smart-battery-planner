@@ -482,3 +482,36 @@ async def test_saving_every_device_unchanged_keeps_the_options(
         options.pop("wake_pulse")  # off and not offered: the inverter charges the battery
     kept = {k: devices.as_list(v) if k in lists else v for k, v in options.items()}
     assert {key: entry.options.get(key) for key in kept} == kept
+
+
+@pytest.mark.parametrize(
+    ("changes", "charging"),
+    [
+        ({"mode_select": None}, "inverter"),  # controlled by an automation of the user
+        ({"battery_power_entity": None}, "inverter"),
+        ({"mode_select": None, "battery_power_entity": None}, "own"),
+        ({"charge_switch": "switch.charger"}, "own"),
+        ({"layout": "portable"}, "own"),
+    ],
+)
+async def test_hybrid_inverter_without_a_named_installation(
+    hass: HomeAssistant, changes: dict[str, Any], charging: str
+) -> None:
+    """Older settings do not say "hybrid", the sensors do; only the inverter gets its name."""
+    source = MockConfigEntry(domain="sungrow")
+    source.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source.entry_id, identifiers={("sungrow", "1")}, name="Sungrow"
+    )
+    for name in ("battery_soc", "grid_power", "inverter"):
+        er.async_get(hass).async_get_or_create(
+            "sensor", "sungrow", name, suggested_object_id=name, device_id=device.id
+        )
+    options = {**HYBRID, "layout": "other", **changes}
+    if options["mode_select"]:
+        er.async_get(hass).async_get_or_create(
+            "select", "sungrow", "mode", suggested_object_id="mode", device_id=device.id
+        )
+    entry = await _setup(hass, {k: v for k, v in options.items() if v is not None})
+    assert of_type(entry, "battery")[0].data["battery_charging"] == charging
+    assert [s.title for s in entry.subentries.values()] == ["Battery", "Sungrow", "Grid meter"]
