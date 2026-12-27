@@ -84,10 +84,11 @@ last applies. Without any current value the integration calculates the state of 
 to 12 hours and matches it with the next real value. The sensor *State of charge (planning)* shows the value used; the
 card draws its history from it.
 
-**Without any state of charge** (e.g. after a restart while an empty battery is offline) the integration plans as if the
-battery were empty. It keeps charging if that pays off – this wakes up many devices, and the next real value replaces the
-assumption. Optionally (*Battery → Advanced → Wake up battery after connection loss*) it briefly switches on grid charging
-after 10 minutes so that a battery that switched off when empty reports its state – at most 3 times, 30 minutes apart.
+**Without any state of charge** (e.g. after a restart while an empty battery is offline) the integration plans as if
+the battery were empty. It keeps charging if that pays off – this wakes up many devices, and the next real value
+replaces the assumption. Optionally (*Battery planner → Devices → Battery → Advanced settings → Wake up battery after
+connection loss*) it briefly switches on grid charging after 10 minutes so that a battery that switched off when empty
+reports its state – at most 3 times, 30 minutes apart.
 
 ## Safety and resources
 

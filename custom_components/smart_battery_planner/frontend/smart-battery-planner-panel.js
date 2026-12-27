@@ -771,13 +771,17 @@ const sortRows = function sortRows(rows, key, desc) {
   return desc ? sorted.reverse() : sorted;
 };
 
-const kwh = (value) => (value > 0.0005 ? `${value.toFixed(2)} kWh` : "–");
+// Decimal comma or point, as in the user's language (set with every hass update).
+let numberLanguage;
+const decimals = (value, digits) =>
+  Number(value).toLocaleString(numberLanguage, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const kwh = (value) => (value > 0.0005 ? `${decimals(value, 2)} kWh` : "–");
 // Average grid charging power (kW) of a charging row, null for other rows.
 const chargePower = (row) => {
   if (row.code !== "c" || !(row.grid > 0.01) || !(row.duration >= 60000)) return null;
   return row.grid / (row.duration / 3600000);
 };
-const kw = (value) => (value === null ? "–" : `${value.toFixed(2)} kW`);
+const kw = (value) => (value === null ? "–" : `${decimals(value, 2)} kW`);
 
 // Per-viewer display choices (browser storage may be unavailable).
 const POWER_FLAG = "smart-battery-planner-history-power";
@@ -798,7 +802,7 @@ const saveFlag = (key, value) => {
 };
 const CURRENCY_SIGNS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF" };
 const money = (value, currency) =>
-  Math.abs(value) > 0.0005 ? `${value.toFixed(2)} ${CURRENCY_SIGNS[currency] || currency || "€"}` : "–";
+  Math.abs(value) > 0.0005 ? `${decimals(value, 2)} ${CURRENCY_SIGNS[currency] || currency || "€"}` : "–";
 
 const fmtDuration = function fmtDuration(ms) {
   if (ms > 0 && ms < 60000) return `${Math.round(ms / 1000)} s`;
@@ -836,6 +840,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    numberLanguage = hass.locale?.language || undefined;
     if (first) {
       this._init();
       return;
@@ -1396,7 +1401,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const { current, planned, next } = a;
     const facts = [fact(t.status, a.status_entity ? this._format(a.status_entity) : t.noStatus)];
     if (current) {
-      const energy = current.energy_kwh === null ? "" : `${fill(t.soFar, { energy: `${current.energy_kwh.toFixed(2)} kWh` })} · `;
+      const energy = current.energy_kwh === null ? "" : `${fill(t.soFar, { energy: `${decimals(current.energy_kwh, 2)} kWh` })} · `;
       facts.push(fact(t.running, this._applianceTime(current.start), energy + fill(t.until, { end: this._applianceTime(current.end) })));
     } else if (a.expected && !planned) {
       const start = this._applianceTime(a.expected.start);
@@ -1439,7 +1444,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const fact = (label, value, extra = "", attrs = "") =>
       `<div><div class="label">${esc(label)}</div><div class="value"${attrs}>${esc(value)}</div>${extra ? `<div class="extra">${esc(extra)}</div>` : ""}</div>`;
     const facts = [fact(t.power, this._format(c.power_entity), "", ` data-power="${esc(c.power_entity)}"`)];
-    if (c.expected_kwh !== null) facts.push(fact(t.expected, `${Number(c.expected_kwh).toFixed(1)} kWh`));
+    if (c.expected_kwh !== null) facts.push(fact(t.expected, `${decimals(c.expected_kwh, 1)} kWh`));
     if (c.kind === "wallbox") facts.push(fact(t.charging, this._chargingText(c), c.protected ? t.protected : ""));
     const [today, tomorrow] = c.temperatures || [];
     const degrees = (v) => `${Number(v).toLocaleString(this._hass.locale?.language || undefined)} °C`;
@@ -1845,7 +1850,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
 
   _historyRow(r, time, span = 11) {
     const soc = r.socStart === null || r.socStart === undefined ? "–" : `${Math.round(r.socStart)} → ${Math.round(r.socEnd ?? r.socStart)} %`;
-    const price = r.price === null || r.price === undefined ? "–" : `${(r.price * 100).toFixed(1)} ct`;
+    const price = r.price === null || r.price === undefined ? "–" : `${decimals(r.price * 100, 1)} ct`;
     const mark = r.planned ? `<ha-icon class="plan-icon" icon="mdi:clock-outline" title="${esc(this._t.planned)}"></ha-icon>` : "";
     const reason = r.run ? this._runText(r.run) : this._reason(r.reason, time);
     const cls = [r.planned ? "planned" : "", reason ? "has-reason" : ""].join(" ").trim();
@@ -1859,7 +1864,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _runText(run) {
     const t = this._t.runs;
     const measured = run.energy_kwh !== null && run.energy_kwh !== undefined;
-    const text = measured ? fill(t[run.state], { energy: `${Number(run.energy_kwh).toFixed(2)} kWh`, after: run.after }) : t.noEnergy[run.state];
+    const text = measured ? fill(t[run.state], { energy: `${decimals(run.energy_kwh, 2)} kWh`, after: run.after }) : t.noEnergy[run.state];
     return `${run.name}: ${run.program ? `${this._programName(run, run.program)} · ` : ""}${text}`;
   }
 

@@ -53,7 +53,7 @@ A *blueprint* is a ready-made template for an automation, you only fill in a few
 2. Under *Settings → Automations & scenes → Blueprints*, click *Create automation* at “Smart Battery Planner”.
 3. Fill in the fields (see below) and save. All fields carry their name in German and English.
 
-**How do I know it works?** As soon as the appliance is scheduled, *Battery planner → Appliances* shows its planned start.
+**How do I know it works?** As soon as the appliance is scheduled, *Battery planner → Devices* shows its planned start.
 You find the same templates there, too.
 
 | Appliance | Blueprint |
@@ -92,7 +92,7 @@ went wrong. Switch off automations that have started your appliances so far – 
 
 ### Plan washing and drying together
 
-Select *Runs next* in the sidebar under **Battery planner → Appliances** or with *Change appliance*. The integration then
+Select *Runs next* in the sidebar under **Battery planner → Devices** or with *Change appliance*. The integration then
 looks for the start time at which both runs together are cheapest. The latest start still applies to the first appliance.
 You start the second one yourself as usual. Until then the battery counts its run as “expected”; if it does not start
 within two hours, it is dropped.

@@ -2,6 +2,59 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.0.0] – unveröffentlicht
+
+Die Einrichtung ist einfacher geworden, und du siehst auf einen Blick, was in deinem Haus läuft und geplant ist.
+
+**Vor dem Update:** Lege ein Backup an (*Einstellungen → System → Backups*). Deine Einstellungen, die Ersparnis und
+alles Gelernte bleiben erhalten. Du musst nichts neu einrichten. Schau nach dem Neustart in der Seitenleiste unter
+*Batterieplaner → Geräte*, ob Batterie, Wechselrichter, PV-Anlage und Stromzähler stimmen. Siehst du noch alte Karten,
+lade die Seite neu oder schließe die App ganz und öffne sie wieder.
+
+**Doch lieber zurück?** Öffne in HACS „Smart Battery Planner“, wähle im Menü ⋮ *Erneut herunterladen* und dort die
+Version 1.6.4. Starte danach Home Assistant neu. Deine Einstellungen bleiben dabei erhalten; das Backup brauchst du
+nur, falls etwas schiefgeht.
+
+### Neu
+- **Deine Anlage in Geräten statt in langen Listen:** Batterie, Wechselrichter, PV-Anlage und Stromzähler stehen jetzt
+  einzeln unter *Batterieplaner → Geräte*, so wie Waschmaschine und Wärmepumpe. Klicke ein Gerät an, um es zu ändern.
+- **Mehrere Wechselrichter und PV-Anlagen:** Jede PV-Anlage bekommt ihre eigene Vorhersage, zum Beispiel Dach und
+  Garage. Gesteuert wird weiterhin dein bisheriger Wechselrichter, die anderen zählen beim Hausverbrauch mit.
+- **Karte „Geplante Geräte“:** Sie zeigt, wann Spülmaschine, Waschmaschine und Trockner laufen und wann das Auto lädt,
+  zum Beispiel „noch 1:15 h, fertig 15:45“, dazu Verbrauch und ungefähre Kosten. Du bestimmst Auswahl, Reihenfolge und
+  Schriftgröße. Auf Wunsch verschwindet die Karte, solange nichts läuft oder geplant ist. Du findest sie im Dashboard
+  unter *Karte hinzufügen*.
+- **Einzelne Geräte im Energiefluss:** Die Karte „Energiefluss“ zeigt auf Wunsch jede PV-Anlage einzeln, dazu
+  Wärmepumpe, Wallbox und laufende Haushaltsgeräte. Klicke dafür auf *Dashboard bearbeiten*, bei der Karte auf
+  *Bearbeiten* und schalte „Einzelne Geräte anzeigen“ ein.
+- **Auf einen Blick sehen, welche Version läuft:** Sie steht unter *Batterieplaner → Diagnose* ganz oben. Zeigt dein
+  Browser nach einem Update noch Teile der alten Version, erscheint dort ein Hinweis.
+
+### Geändert
+- **Kürzere Einrichtung, weniger Felder:** Du gibst an, wie deine Batterie angeschlossen ist, und prüfst dann, was der
+  Planer gefunden hat. Du siehst nur noch, was zu deiner Anlage und deinem Stromtarif passt. Alles Seltene steht unter
+  „Erweiterte Einstellungen“. Deine bisherigen Werte sind noch da.
+- **Verständlichere Texte:** Seitenleiste, Einrichtung, Hilfetexte und Hinweise sind in einfachen Worten neu
+  geschrieben. Die Kachel *Modus* erklärt jetzt, was der gewählte Modus tut.
+- **Neuer Name in der Bilanz:** Die „Feste Regel“ heißt jetzt „Einfache Zeitschaltung“. An der Rechnung ändert sich
+  nichts.
+- **Keine unnötige Warnung nach einem Neustart:** Manche Geräte, z. B. von EcoFlow, brauchen bis zu einer Stunde, bis
+  alle Werte da sind. Die Diagnose zeigt so lange nur einen Hinweis.
+
+### Behoben
+- **Ein Waschgang zählt auch, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er in den
+  gelernten Werten, und ein Trockner unter „Danach läuft“ wurde nicht eingeplant. Das klappt, solange der Neustart
+  höchstens rund 10 Minuten dauert.
+- **Falscher Tipp, wenn sich die Batterie nicht mehr meldet:** Die Diagnose empfahl einen minimalen Ladestand von 5 %.
+  Manche Batterien, z. B. EcoFlow Delta, melden sich aber erst wieder, wenn sie ganz leer waren. Hast du so eine
+  Batterie, stelle den Wert unter *Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen* auf 0 %. Sonst musst
+  du nichts tun.
+- **Gleiche Preisangabe in allen Karten:** „Energiefluss“ konnte denselben Preis „günstig“ nennen, den „Günstige
+  Zeiten“ als „mittel“ anzeigte.
+- **Beträge mit Komma:** Die Seitenleiste schreibt auf Deutsch jetzt überall „1,15 €“ statt „1.15 €“.
+- **Diagnosedatei ohne Anschrift:** Bei Tibber kann der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird
+  in der Datei jetzt geschwärzt.
+
 ## [2.0.0b8] – 2026-12-27
 
 Vorabversion zum Testen.

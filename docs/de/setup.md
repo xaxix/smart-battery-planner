@@ -2,7 +2,7 @@
 
 [English](../en/setup.md) · **Deutsch** · [Zurück zur Startseite](../../README.de.md)
 
-Beim Hinzufügen der Integration führt dich ein Assistent durch fünf Schritte. Begriffe, die du nicht kennst, stehen
+Beim Hinzufügen der Integration führt dich ein Assistent durch vier kurze Schritte. Begriffe, die du nicht kennst, stehen
 [unten erklärt](#begriffe). Installation und Kurzfassung stehen auf der
 [Startseite](../../README.de.md#installation-und-einrichtung).
 
@@ -14,16 +14,10 @@ Feldern](#hinweise-zu-einzelnen-feldern) · [Später ändern](#später-ändern) 
 
 ### Deine Anlage
 
-Der Assistent fragt zuerst, wie deine Anlage aufgebaut ist:
+Der Assistent stellt zuerst eine einzige Frage: **Wie ist die Batterie angeschlossen?** Danach richten sich die
+Voreinstellungen.
 
-| Frage | Wofür |
-|---|---|
-| **Wie ist die Batterie angeschlossen?** | passende Voreinstellungen; welche Antwort zu dir passt, steht in der nächsten Tabelle |
-| **Integration der Batterie / des Wechselrichters / des Stromzählers** – zur Auswahl stehen die Integrationen deines Home Assistant | Vorschläge kommen nur von diesen Geräten |
-| **Mess-Steckdose vor der Batterie** – die Steckdose, in der das Ladekabel der Batterie steckt | schaltet das Laden und misst, wie viel aus dem Netz geladen wird |
-| **Mess-Steckdose am Wechselrichter** – die Steckdose, über die der Strom ins Haus kommt | misst, wie viel Strom Solarmodule und Batterie ans Haus abgeben |
-
-**Welche Antwort passt?** Ein *Wechselrichter* ist das Gerät, das den Strom aus Solarmodulen oder Batterie für die
+Ein *Wechselrichter* ist das Gerät, das den Strom aus Solarmodulen oder Batterie für die
 Steckdosen im Haus umwandelt.
 
 | Antwort | Passt, wenn … | Beispiel |
@@ -34,62 +28,79 @@ Steckdosen im Haus umwandelt.
 | *Nur Empfehlungen, keine Steuerung* | der Planer nichts schalten soll | |
 | *Anders / weiß nicht* | du unsicher bist; du füllst die Felder dann selbst aus | |
 
-**Nur ein Stecker?** Lädt und liefert deine Batterie über dasselbe Kabel, lass beide Fragen nach den Mess-Steckdosen
+Danach sucht die Integration passende *Entitäten* – so nennt Home Assistant einzelne Messwerte und Schalter – und füllt
+die Felder vor. Du prüfst die Vorschläge und ergänzt, was fehlt. Jedes Feld zeigt die erwartete Einheit und ein Beispiel.
+Was du selten brauchst, liegt im eingeklappten Abschnitt **„Erweiterte Einstellungen“** und startet mit sinnvollen Werten.
+
+**Schlägt er die falschen Sensoren vor?** Dann gibst du in diesem ersten Schritt unter „Erweiterte Einstellungen“ an, wo
+er suchen soll. Alle Angaben dort sind freiwillig:
+
+| Feld | Wofür |
+|---|---|
+| **Integration der Batterie / des Wechselrichters / des Stromzählers** | Vorschläge kommen nur von diesen Geräten |
+| **Mess-Steckdose vor der Batterie** – die Steckdose, in der das Ladekabel der Batterie steckt | schaltet das Laden und misst, wie viel aus dem Netz geladen wird |
+| **Mess-Steckdose am Wechselrichter** – die Steckdose, über die der Strom ins Haus kommt | misst, wie viel Strom Solarmodule und Batterie ans Haus abgeben |
+
+**Nur ein Stecker?** Lädt und liefert deine Batterie über dasselbe Kabel, lass beide Felder für die Mess-Steckdosen
 leer. Wäre die Steckdose als Ladeschalter eingetragen, könnte die ausgeschaltete Batterie auch das Haus nicht mehr
 versorgen. Nimm stattdessen die Messwerte und Schalter der Batterie selbst.
-
-Alle Fragen sind optional. Danach sucht die Integration passende *Entitäten* – so nennt Home Assistant einzelne
-Messwerte und Schalter – und füllt die Felder vor. Du prüfst die Vorschläge und ergänzt, was fehlt. Jedes Feld zeigt
-die erwartete Einheit und ein Beispiel. Selten benötigte Einstellungen liegen im eingeklappten Abschnitt
-**„Erweitert“** und starten mit sinnvollen Werten.
 
 ### Batterie
 
 Ladestand-Sensor, nutzbare Kapazität, maximale Lade- und Entladeleistung. Die *nutzbare* Kapazität ist die Energie,
-die du wirklich entnehmen kannst. Steht im Datenblatt nur eine Zahl, nimm diese. Unter „Erweitert“: minimaler
-Ladestand (voreingestellt 10 %; diesen Rest behält die Batterie immer, du musst ihn nicht von der Kapazität abziehen)
-und maximaler Ladestand, Wirkungsgrad, zweiter Ladestand-Sensor für Geräte mit Verbindungsabbrüchen.
+die du wirklich entnehmen kannst. Steht im Datenblatt nur eine Zahl, nimm diese. Unter „Erweiterte Einstellungen“:
+minimaler Ladestand (voreingestellt 10 %; diesen Rest behält die Batterie immer, du musst ihn nicht von der Kapazität
+abziehen) und maximaler Ladestand, Wirkungsgrad, zweiter Ladestand-Sensor für Geräte mit Verbindungsabbrüchen. Meldet
+sich deine Batterie nach einem Verbindungsabbruch erst wieder, wenn sie ganz leer war (z. B. EcoFlow Delta), stelle
+den minimalen Ladestand auf 0 %.
 
 ### Strompreis
 
 Bist du bei **Tibber**, wähle Tibber. Mehr ist nicht nötig, denn Tibber liefert fertige Endpreise.
 
-Bei **anderen dynamischen Tarifen** nimmst du die Börsenpreise. Dafür richtest du zuerst die Integration Nord Pool oder
-EPEX Spot ein. Bei Nord Pool wählst du *Nord Pool*, bei EPEX Spot und allen anderen *Sensor mit Preisprognose-Attributen* und
-dann den Preis-Sensor. Er muss die Preise der nächsten Stunden kennen: Die Preisliste siehst du, wenn du unter
-*Entwicklerwerkzeuge → Zustände* nach dem Sensor suchst. Trage dann unter „Erweitert“ ein, was dein Anbieter auf den
-Börsenpreis aufschlägt (Netzentgelte, Abgaben), **ohne Mehrwertsteuer**, und darunter den Satz der Mehrwertsteuer. Beides
-steht im Vertrag oder auf der Rechnung; in Deutschland sind es meist 15 bis 20 ct/kWh und 19 %.
+Bei **anderen dynamischen Tarifen** nimmst du die Börsenpreise. Dafür richtest du zuerst die Integration Nord Pool
+oder EPEX Spot ein. Bei Nord Pool wählst du *Nord Pool*, bei EPEX Spot und allen anderen *Sensor mit
+Preisprognose-Attributen* und dann den Preis-Sensor. Er muss die Preise der nächsten Stunden kennen: Die Preisliste
+siehst du, wenn du unter *Entwicklerwerkzeuge → Zustände* nach dem Sensor suchst. Trage dann unter „Erweiterte
+Einstellungen“ ein, was dein Anbieter auf den Börsenpreis aufschlägt (Netzentgelte, Abgaben), **ohne Mehrwertsteuer**,
+und darunter den Satz der Mehrwertsteuer. Beides steht im Vertrag oder auf der Rechnung; in Deutschland sind es meist
+15 bis 20 ct/kWh und 19 %.
 
-### Batterie-Steuerung
+### Messung & Steuerung
 
-Leer lassen, wenn die Integration nur planen und empfehlen soll oder du erst einmal zusehen möchtest. Nachtragen geht
-jederzeit. Soll sie die Batterie selbst steuern, trägst du ein, was deine Batterie davon anbietet. Du brauchst nicht
-alles:
+Hier siehst du, was der Assistent gefunden hat. Prüfe es und ergänze, was du hast. Alles ist freiwillig.
 
-- *Schalter Netzladen* oder *Ladeleistung Netzladen* – damit die Batterie aus dem Netz lädt. Eins von beiden genügt.
-- *Entladeleistung* – wie viel Strom die Batterie ans Haus abgibt. Schalte dann in der App des Herstellers die eigene
-  Regelung (Nulleinspeisung, Verknüpfung mit einem Stromzähler) aus, sonst arbeiten beide gegeneinander.
-- *Art der Entladeleistung* (unter „Erweitert“) – hast du ein Messgerät am Hauptzähler, nimm *Stromzähler folgen
-  (Nulleinspeisung)*: Die Batterie gibt dann nur so viel ab, wie das Haus gerade braucht. Ohne Messgerät bleibt *Feste
-  Leistung*, voreingestellt sind 200 W.
-- *Modus-Auswahl* – der Betriebsmodus deiner Batterie, z. B. „Eigenverbrauch“ oder „Zwangsladen“. Das ist etwas
-  anderes als der *Modus* des Planers („Automatisch“, „Nur empfehlen“). Danach ordnest du jeder Aktion die passende
-  Option zu.
-
-Welche Entitäten bei verbreiteten Geräten passen, steht unter [Empfohlene Einstellungen](devices.md).
-
-### Messung & Prognose
+**Zum Messen:**
 
 - *Netzleistung* – was am Hauptzähler gerade fließt: Plus heißt, du beziehst Strom, Minus heißt, du speist ein.
 - *Wechselrichter-Ausgangsleistung* – was der Wechselrichter gerade ans Haus abgibt. Bei einem Hybrid-Wechselrichter nur
   der Solarstrom, siehe [Hybrid-Wechselrichter](devices.md#hybrid-wechselrichter-mit-batterie).
-- *AC-Ladeleistung der Batterie* (unter „Erweitert“) – wie viel Watt die Batterie gerade aus der Steckdose lädt. Mit
-  diesem Wert und der Wechselrichter-Ausgangsleistung entsteht die [Bilanz](sidebar.md#bilanz).
 - *PV-Erzeugung* – was deine Solarmodule gerade erzeugen. Hat jedes Modul einen eigenen Sensor, wähle alle aus; sie werden
   addiert.
-- *Batterie geladene / entladene Energie* – die Zähler der Batterie, nötig für die Ersparnis.
-- *PV-Prognose* – die Vorhersage für deinen Solarstrom.
+- *PV-Prognose* – die Vorhersage für deinen Solarstrom. Sie kommt aus einer eigenen Integration, z. B.
+  *Forecast.Solar*, die du unter *Einstellungen → Geräte & Dienste* hinzufügst. Hast du noch keine, lass das Feld leer
+  und trage sie später nach. So lange plant der Planer ohne Sonne.
+- *Batterie geladene / entladene Energie* (unter „Erweiterte Einstellungen“) – die Zähler der Batterie, nötig für die
+  Ersparnis.
+- *AC-Ladeleistung der Batterie* (unter „Erweiterte Einstellungen“) – wie viel Watt die Batterie gerade aus der Steckdose
+  lädt. Mit diesem Wert und der Wechselrichter-Ausgangsleistung entsteht die [Bilanz](sidebar.md#bilanz).
+
+**Zum Steuern:** Lass diese Felder leer, wenn der Planer nur empfehlen soll oder du erst einmal zusehen möchtest.
+Nachtragen geht jederzeit. **Achtung:** Trägst du hier etwas ein, steuert der Planer die Batterie direkt nach dem
+Abschluss. Soll er das, trägst du ein, was deine Batterie davon anbietet. Du brauchst nicht alles:
+
+- *Schalter Netzladen* oder *Ladeleistung Netzladen* (unter „Erweiterte Einstellungen“) – damit die Batterie aus dem Netz
+  lädt. Eins von beiden genügt.
+- *Entladeleistung* – wie viel Strom die Batterie ans Haus abgibt. Schalte dann in der App des Herstellers die eigene
+  Regelung (Nulleinspeisung, Verknüpfung mit einem Stromzähler) aus, sonst arbeiten beide gegeneinander.
+- *Art der Entladeleistung* (unter „Erweiterte Einstellungen“) – hast du ein Messgerät am Hauptzähler, nimm *Stromzähler
+  folgen (Nulleinspeisung)*: Die Batterie gibt dann nur so viel ab, wie das Haus gerade braucht. Ohne Messgerät bleibt
+  *Feste Leistung*, voreingestellt sind 200 W.
+- *Modus-Auswahl* – der Betriebsmodus deiner Batterie, z. B. „Eigenverbrauch“ oder „Zwangsladen“. Das ist etwas
+  anderes als der *Modus* des Planers („Automatisch“, „Nur empfehlen“). Trägst du hier etwas ein, folgt ein kurzer
+  Zusatzschritt: Du ordnest jeder Aktion die [passende Option](#modus-auswahl) zu.
+
+Welche Entitäten bei verbreiteten Geräten passen, steht unter [Empfohlene Einstellungen](devices.md).
 
 ### Fertig – und jetzt?
 
@@ -121,9 +132,9 @@ vor dem Punkt sagt, was es ist: `sensor` ist ein Messwert, `switch` ein Schalter
 **Leistung oder Energie?** *Leistung* in Watt (W) ist, was gerade fließt. *Energie* in Kilowattstunden (kWh) ist, was
 sich über die Zeit angesammelt hat – wie Tempo und Kilometerstand im Auto.
 
-Der Assistent schlägt passende Entitäten vor – am treffsichersten, wenn du im ersten Schritt **Deine Anlage** die
-Integrationen und Mess-Steckdosen angibst. Zum Prüfen: *Einstellungen → Geräte & Dienste → Entitäten* öffnen und
-nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
+Der Assistent schlägt passende Entitäten vor – am treffsichersten, wenn du im ersten Schritt **Deine Anlage** unter
+„Erweiterte Einstellungen“ die Integrationen und Mess-Steckdosen angibst. Zum Prüfen: *Einstellungen → Geräte &
+Dienste → Entitäten* öffnen und nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
 
 | Feld | Einheit | Woran du sie erkennst |
 |---|---|---|
@@ -144,13 +155,13 @@ nach dem Gerät suchen. Die Einheit hilft bei der Zuordnung:
   bei einem Balkonkraftwerk).
 
 > **Tipp:** Lädt dein Akku kurz vor voll langsamer, trage einen etwas niedrigeren maximalen Ladestand ein (unter
-> „Erweitert“) – dann passt der Plan besser zur echten Ladekurve.
+> „Erweiterte Einstellungen“) – dann passt der Plan besser zur echten Ladekurve.
 
 ### Netzleistung
 
 Die Netzleistung misst den **ganzen Haushalt am Hauptzähler**: positiv bei Bezug aus dem Netz, negativ bei
 Einspeisung. Liefert dein Zähler Bezug und Einspeisung als zwei getrennte Sensoren, trägst du den Bezug bei
-*Netzleistung* und die Einspeisung unter „Erweitert“ bei *Einspeiseleistung* ein.
+*Netzleistung* und die Einspeisung bei *Einspeiseleistung* ein (bei der Einrichtung unter „Erweiterte Einstellungen“).
 
 **Stimmt das Vorzeichen?** Schalte den Wasserkocher ein: Der Wert muss steigen. Sinkt er, brauchst du einen Sensor mit
 gedrehtem Vorzeichen: *Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Template → Sensor*. Als Vorlage trägst
@@ -165,11 +176,11 @@ selbst, du musst dafür nichts tun.
 Eine smarte Steckdose vor dem Ladeeingang der Batterie (z. B. Shelly Plug) ist sehr nützlich und liefert gleich
 mehrere Werte (Nummer 2 im [Schaubild](#was-gehört-wohin)):
 
-| Wert der Steckdose | Feld | Bereich |
+| Wert der Steckdose | Feld | Wo |
 |---|---|---|
-| Schalter | *Schalter Netzladen* | Batterie-Steuerung |
-| Leistung (W) | *AC-Ladeleistung der Batterie* | Messung & Prognose → „Erweitert“ |
-| Energie (kWh) | *Aus dem Netz geladene Energie* | Messung & Prognose → „Erweitert“ |
+| Schalter | *Schalter Netzladen* | Geräte → Batterie |
+| Leistung (W) | *AC-Ladeleistung der Batterie* | Geräte → Batterie |
+| Energie (kWh) | *Aus dem Netz geladene Energie* | Geräte → Batterie → „Erweiterte Einstellungen“ |
 
 Die Leistung sorgt dafür, dass Netzladen nicht als Hausverbrauch gelernt wird, und hilft beim Schätzen des
 Ladestands. Mit dem Energiezähler teilt die Integration die Ersparnis genau in „günstiges Netzladen“ und „PV“ auf.
@@ -184,8 +195,8 @@ alles, was hinein- und herausgeht – auch PV.
 ### Modus-Auswahl
 
 Viele Batterien und Wechselrichter haben einen Betriebsmodus, z. B. „Eigenverbrauch“, „Zwangsladen“ oder „Backup“.
-Trägst du diese Auswahl im Bereich *Batterie-Steuerung* ein, fragt der nächste Schritt, welche Option zu welcher
-Aktion gehört:
+Trägst du diese Auswahl bei der Einrichtung ein, fragt der nächste Schritt, welche Option zu welcher Aktion gehört. Später
+findest du beides unter *Batterieplaner → Geräte → Wechselrichter*, wenn dort *Betriebsmodus umschalten* gewählt ist:
 
 | Aktion der Integration | Was passieren soll | typische Option |
 |---|---|---|
@@ -203,28 +214,48 @@ oder ein *Schalter Entladen* eingetragen ist; sonst versorgt die Batterie das Ha
 
 ## Später ändern
 
-Am einfachsten über die Seitenleiste: **Batterieplaner → Einstellungen** zeigt alle Felder auf einer Seite, nach
-Themen geordnet (Batterie, Laden aus dem Netz, Entladen & Wechselrichter, Stromzähler & Verbrauch, PV & Prognose,
-Strompreis, Strategie); jeder Bereich wird einzeln gespeichert. Alternativ: *Einstellungen → Geräte & Dienste →
-Smart Battery Planner → Konfigurieren* öffnet ein Menü mit allen Bereichen. Bereich wählen, anpassen, zurück im
-Menü **Speichern** wählen. **Anlage & Assistent** stellt die Fragen zur Anlage erneut und erkennt die Entitäten
-neu. Selten benötigte Felder stehen im eingeklappten Abschnitt **„Erweitert“**, die Netzsignal-Einstellungen im
-Bereich *Strategie* unter **„Optionen zum netzdienlichen Laden“**.
+Nach der Einrichtung legt der Planer aus deinen Angaben einzelne Geräte an: **Batterie**, **Wechselrichter**,
+**PV-Anlage** und **Stromzähler**. In der Seitenleiste änderst du alles an zwei Stellen:
+
+- **Batterieplaner → Geräte:** alles, was zu einem Gerät gehört. Klicke unter *Deine Anlage* auf das Gerät, ändere die
+  Felder und drücke **Speichern**. Du siehst nur Felder, die zu deinem Gerät passen.
+- **Batterieplaner → Einstellungen:** alles, was für das ganze Haus gilt, also *Hausverbrauch*, *Strompreis* und
+  *Strategie*.
+
+**Zweiter Wechselrichter oder zweite PV-Anlage?** Klicke unter *Batterieplaner → Geräte* auf *Batterie,
+Wechselrichter, PV-Anlage oder Zähler hinzufügen* und wähle auf der Seite, die sich öffnet, *Wechselrichter
+hinzufügen* oder *PV-Anlage hinzufügen*. Jede PV-Anlage bekommt ihre eigene Vorhersage, zum Beispiel Dach und Garage.
+Gesteuert wird der Wechselrichter aus der Einrichtung, er steht in der Liste oben. Die anderen zählen beim
+Hausverbrauch mit.
+
+**Zweite Batterie?** Jeder Planer steuert genau eine Batterie. Füge den Smart Battery Planner dafür ein zweites Mal
+hinzu, siehe [Mehrere Batterien](multiple-batteries.md).
+
+**Vieles auf einmal geändert?** Klicke im Batterieplaner ganz unten in der *Übersicht* auf *Assistent öffnen*. Du
+landest auf der Seite der Integration; dort auf *Konfigurieren* und **Anlage & Assistent**. Der Assistent stellt die
+Frage zur Anlage erneut und sucht deine Sensoren und Schalter neu. Übernommen wird das erst, wenn du danach im Menü
+**Speichern** wählst.
 
 ## Alle Felder
 
-Bei der Einrichtung und unter *Konfigurieren* sind die Felder etwas anders sortiert als in der Seitenleiste. Die letzte
-Spalte sagt, wo du sie unter *Batterieplaner → Einstellungen* findest.
+Bei der ersten Einrichtung stehen die Felder der Geräte zusammen im Schritt *Messung & Steuerung*. Danach findest du
+sie hier. Die *max. Entladeleistung* aus dem Schritt *Batterie* steht dann beim Wechselrichter.
 
-| Bereich | sichtbar | unter „Erweitert“ | in der Seitenleiste |
-|---|---|---|---|
-| **Batterie** | Batterie-Ladestand, nutzbare Kapazität, max. Lade- und Entladeleistung | minimaler und maximaler Ladestand, Wirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen | Batterie; Ladeleistung unter *Laden aus dem Netz*, Entladeleistung unter *Entladen & Wechselrichter* |
-| **Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise), Einspeisevergütung | Strompreis |
-| **Batterie-Steuerung** | Schalter und Ladeleistung Netzladen, Entladeleistung, Modus-Auswahl | Schalter Entladen, Art der Entladeleistung, feste Entladeleistung, Mindestabstand zwischen Änderungen, Batterie bei Verbindungsverlust aufwecken | Laden aus dem Netz; Entladen & Wechselrichter; Betriebsmodus von Batterie oder Wechselrichter; Aufwecken unter *Batterie* |
-| **Messung & Prognose: Verbrauch** | Netzleistung, Anwesenheit | Einspeiseleistung, Grundlast, Lernzeitraum, Anteil am Hausverbrauch, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr | Stromzähler & Verbrauch |
-| **Messung & Prognose: Batterie** | Wechselrichter-Ausgangsleistung, Batterie geladene und entladene Energie | AC-Ladeleistung der Batterie, aus dem Netz geladene Energie, Batterieleistung (Hybrid-Wechselrichter), Batterieleistung negativ beim Entladen | Entladen & Wechselrichter; Zähler unter *Batterie*, Werte zum Laden unter *Laden aus dem Netz* |
-| **Messung & Prognose: Sonne** | PV-Erzeugung, PV-Prognose | Faktor PV-Prognose, PV-Prognose automatisch anpassen, PV-Hinweis ab Abweichung pro Tag (ab wann Home Assistant eine schlechte Vorhersage meldet) | PV & Prognose |
-| **Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Voll laden, wenn günstig, Zuschlag auf den Verbrauch, Netzdienliches PV-Laden, Regelmäßig voll laden | Mindest-Preisvorteil; eigene Abschnitte für „Voll laden, wenn günstig“ und netzdienliches Laden | Strategie |
+| Wo in der Seitenleiste | sichtbar | unter „Erweiterte Einstellungen“ |
+|---|---|---|
+| **Geräte → Batterie** | Wie wird die Batterie aus dem Netz geladen, Batterie-Ladestand, nutzbare Kapazität, max. Ladeleistung aus dem Netz, Schalter Netzladen, Ladeleistung Netzladen, AC-Ladeleistung der Batterie | minimaler und maximaler Ladestand, Gesamtwirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen, Batterie bei Verbindungsverlust aufwecken, Dauer des Weck-Impulses, Batterie geladene und entladene Energie, aus dem Netz geladene Energie |
+| **Geräte → Wechselrichter** | Wie wird der Wechselrichter gesteuert, max. Entladeleistung (Obergrenze in Watt), Wechselrichter-Ausgangsleistung, Entladeleistung (der Regler, den der Planer verstellt), Modus-Auswahl mit den Optionen je Aktion | Batterieleistung (Hybrid-Wechselrichter), Batterieleistung negativ beim Entladen, Schalter Entladen, Art der Entladeleistung, feste Entladeleistung, Mindestabstand zwischen Änderungen |
+| **Geräte → PV-Anlage** | PV-Erzeugung, PV-Prognose | Faktor PV-Prognose, PV-Prognose automatisch anpassen, PV-Hinweis ab Abweichung pro Tag (ab wann Home Assistant eine schlechte Vorhersage meldet) |
+| **Geräte → Stromzähler** | Netzleistung, Einspeiseleistung | |
+| **Einstellungen → Hausverbrauch** | Anwesenheit | Grundlast, Anteil am Hausverbrauch, Lernzeitraum, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
+| **Einstellungen → Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise), Einspeisevergütung |
+| **Einstellungen → Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Voll laden, wenn günstig, Zuschlag auf den Verbrauch, Netzdienliches PV-Laden, Regelmäßig voll laden | Mindest-Preisvorteil |
+
+**Dir fehlt ein Feld?** Die Fragen *Wie wird die Batterie aus dem Netz geladen?* und *Wie wird der Wechselrichter
+gesteuert?* gibt es erst nach der Einrichtung. Der Planer hat sie aus deinen Angaben schon beantwortet. Beim
+Wechselrichter hängt es von dieser Antwort ab, welche Felder du siehst: Die *Modus-Auswahl* erscheint nur bei
+*Betriebsmodus umschalten*, und bei *Gar nicht* entfallen alle Felder zum Steuern. Lädt ein Hybrid-Wechselrichter
+deine Batterie, fallen bei der Batterie die Felder für einen eigenen Ladeschalter weg.
 
 ## Anwesenheit und Urlaub
 
@@ -234,15 +265,14 @@ dann mit der *Grundlast* statt mit dem gelernten Verbrauch und lässt diese Zeit
 stimmt die Prognose sofort wieder. **Kurze Abwesenheiten** (Einkaufen, Arbeit) ändern nichts: In dieser Zeit läuft
 oft die Waschmaschine.
 
-Einrichten unter *Konfigurieren → Messung & Prognose* (bzw. in der Seitenleiste unter *Einstellungen → Stromzähler
-& Verbrauch*):
+Einrichten in der Seitenleiste unter *Batterieplaner → Einstellungen → Hausverbrauch*:
 
 | Feld | Was eintragen |
 |---|---|
 | **Anwesenheit** | Eine Entität, die die Abwesenheit anzeigt – siehe unten. |
-| **Zustände für lange Abwesenheit** *(Erweitert)* | Bei einem Helfer mit eigenen Zuständen: der Zustand der langen Abwesenheit, z. B. `lange Abwesenheit` – zuerst die *Anwesenheit* auswählen und speichern, dann hier den Zustand wählen. Sobald der Helfer ihn hat, giltst du als abwesend, ohne Mindestdauer. |
-| **Mindestdauer der Abwesenheit** *(Erweitert)* | Ohne eigene Zustände: so lange muss niemand zu Hause sein, Standard 24 h. |
-| **Rückkehr** *(Erweitert, optional)* | Ein Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr (siehe unten). |
+| **Zustände für lange Abwesenheit** *(Erweiterte Einstellungen)* | Bei einem Helfer mit eigenen Zuständen: der Zustand der langen Abwesenheit, z. B. `lange Abwesenheit` – zuerst die *Anwesenheit* auswählen und speichern, dann hier den Zustand wählen. Sobald der Helfer ihn hat, giltst du als abwesend, ohne Mindestdauer. |
+| **Mindestdauer der Abwesenheit** *(Erweiterte Einstellungen)* | Ohne eigene Zustände: so lange muss niemand zu Hause sein, Standard 24 h. |
+| **Rückkehr** *(Erweiterte Einstellungen, optional)* | Ein Datum/Uhrzeit-Helfer mit dem Zeitpunkt der Rückkehr (siehe unten). |
 
 Geeignete Entitäten für **Anwesenheit**:
 

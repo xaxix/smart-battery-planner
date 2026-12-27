@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](../de/setup.md) · [Back to the start page](../../README.md)
 
-When you add the integration, an assistant leads you through five steps. Terms you do not know are [explained
+When you add the integration, an assistant leads you through four short steps. Terms you do not know are [explained
 below](#glossary). Installation and the short version are on the [start page](../../README.md#installation-and-setup).
 
 **Contents:** [The steps](#the-steps) · [What goes where?](#what-goes-where) ·
@@ -14,16 +14,9 @@ below](#glossary). Installation and the short version are on the [start page](..
 
 ### Your installation
 
-First the assistant asks how your installation is built:
+The assistant starts with a single question: **How is the battery connected?** The defaults depend on the answer.
 
-| Question | Used for |
-|---|---|
-| **How is the battery connected?** | suitable defaults; the next table shows which answer fits you |
-| **Integration of the battery / the inverter / the grid meter** – choose from the integrations of your Home Assistant | suggestions come from these devices only |
-| **Smart plug in front of the battery** – the plug the battery's charging cable is connected to | switches charging and measures how much is charged from the grid |
-| **Smart plug at the inverter** – the plug through which the power gets into the house | measures how much power solar panels and battery supply to the house |
-
-**Which answer fits?** An *inverter* is the device that converts the power from solar panels or battery for the sockets in
+An *inverter* is the device that converts the power from solar panels or battery for the sockets in
 your house.
 
 | Answer | Fits if … | Example |
@@ -34,21 +27,31 @@ your house.
 | *Recommendations only, no control* | the planner should not switch anything | |
 | *Other / not sure* | you are not sure; you then fill in the fields yourself | |
 
-**Only one plug?** If your battery charges and supplies through the same cable, leave both questions about the smart
+The integration then looks for matching *entities* – that is what Home Assistant calls single readings and switches – and
+pre-fills the fields. You check the suggestions and add what is missing. Every field shows the expected unit and an
+example. What you rarely need is in the collapsed section **“Advanced settings”** and starts with sensible values.
+
+**Does it suggest the wrong sensors?** Then tell it where to look, in this first step under “Advanced settings”.
+Everything there is optional:
+
+| Field | Used for |
+|---|---|
+| **Integration of the battery / the inverter / the grid meter** | suggestions come from these devices only |
+| **Smart plug in front of the battery** – the plug the battery's charging cable is connected to | switches charging and measures how much is charged from the grid |
+| **Smart plug at the inverter** – the plug through which the power gets into the house | measures how much power solar panels and battery supply to the house |
+
+**Only one plug?** If your battery charges and supplies through the same cable, leave both fields for the smart
 plugs empty. If the plug were used as the charging switch, a switched-off battery could no longer supply the house
 either. Use the readings and switches of the battery itself instead.
-
-All questions are optional. The integration then looks for matching *entities* – that is what Home Assistant calls
-single readings and switches – and pre-fills the fields. You check the suggestions and add what is missing. Every
-field shows the expected unit and an example. Settings you rarely need are in the collapsed section **“Advanced”** and
-start with sensible values.
 
 ### Battery
 
 State of charge sensor, usable capacity, maximum charging and discharging power. The *usable* capacity is the energy
-you can really take out. If the data sheet gives only one number, use that. Under “Advanced”: minimum state of charge
-(default 10 %; the battery always keeps this rest, you do not have to deduct it from the capacity) and maximum state
-of charge, efficiency, and a second state of charge sensor for devices that lose their connection.
+you can really take out. If the data sheet gives only one number, use that. Under “Advanced settings”: minimum state
+of charge (default 10 %; the battery always keeps this rest, you do not have to deduct it from the capacity) and
+maximum state of charge, efficiency, and a second state of charge sensor for devices that lose their connection. If
+your battery only reports again after a lost connection once it was completely empty (e.g. EcoFlow Delta), set the
+minimum state of charge to 0 %.
 
 ### Electricity price
 
@@ -57,37 +60,44 @@ If you are a **Tibber** customer, choose Tibber. Nothing else is needed, because
 For **other dynamic tariffs** use the day-ahead prices. Set up the integration Nord Pool or EPEX Spot first. For Nord
 Pool choose *Nord Pool*, for EPEX Spot and all others *Sensor with price forecast attributes* and then the price
 sensor. It has to know the prices of the coming hours: you see the price list when you search for the sensor under
-*Developer tools → States*. Then enter under “Advanced” what your supplier adds to the day-ahead price (grid fees,
+*Developer tools → States*. Then enter under “Advanced settings” what your supplier adds to the day-ahead price (grid fees,
 levies), **without VAT**, and below it the VAT rate. Both are in your contract or on your bill; in Germany they are
 usually 15 to 20 ct/kWh and 19 %.
 
-### Battery control
+### Measuring & control
 
-Leave it empty if the integration should only plan and recommend, or if you want to watch first. You can add it at any
-time. If it should control the battery itself, enter what your battery offers. You do not need everything:
+Here you see what the assistant found. Check it and add what you have. Everything is optional.
 
-- *Grid charging switch* or *Grid charging power* – so that the battery charges from the grid. One of them is enough.
-- *Discharge power* – how much power the battery supplies to the house. In this case switch off the manufacturer's own
-  control in its app (zero export, link to a meter), otherwise the two work against each other.
-- *Discharge power mode* (under “Advanced”) – if you have a meter at the main connection, choose *Follow grid meter (zero
-  export)*: the battery then only supplies as much as the house needs right now. Without a meter leave it at *Fixed power*,
-  the default is 200 W.
-- *Mode selection* – the operating mode of your battery, e.g. “self use” or “force charge”. This is not the *Mode* of the
-  planner (“Automatic”, “Recommend only”). You then assign the matching option to each action.
-
-[Recommended settings](devices.md) shows which entities fit for common devices.
-
-### Measurement & forecast
+**For measuring:**
 
 - *Grid power* – what flows at the main meter right now: plus means you import power, minus means you export it.
 - *Inverter output power* – what the inverter supplies to the house right now. With a hybrid inverter only the solar power,
   see [hybrid inverter](devices.md#hybrid-inverter-with-battery).
-- *Battery AC charging power* (under “Advanced”) – how many watts the battery charges with from the socket right now. The
-  [balance](sidebar.md#balance) is built from this value and the inverter output power.
 - *PV production* – what your solar panels produce right now. If every panel has a sensor of its own, select all of them;
   they are added up.
-- *Battery charged / discharged energy* – the counters of the battery, needed for the savings.
-- *PV forecast* – the forecast for your solar power.
+- *PV forecast* – the forecast for your solar power. It comes from an integration of its own, e.g. *Forecast.Solar*,
+  which you add under *Settings → Devices & services*. If you do not have one yet, leave the field empty and add it
+  later. Until then the planner plans without sun.
+- *Battery charged / discharged energy* (under “Advanced settings”) – the counters of the battery, needed for the savings.
+- *Battery AC charging power* (under “Advanced settings”) – how many watts the battery charges with from the socket right
+  now. The [balance](sidebar.md#balance) is built from this value and the inverter output power.
+
+**For control:** leave these fields empty if the planner should only recommend, or if you want to watch first. You can
+add them at any time. **Note:** if you enter something here, the planner controls the battery right after the setup.
+If that is what you want, enter what your battery offers. You do not need everything:
+
+- *Grid charging switch* or *Grid charging power* (under “Advanced settings”) – so that the battery charges from the grid.
+  One of them is enough.
+- *Discharge power* – how much power the battery supplies to the house. In this case switch off the manufacturer's own
+  control in its app (zero export, link to a meter), otherwise the two work against each other.
+- *Discharge power mode* (under “Advanced settings”) – if you have a meter at the main connection, choose *Follow grid
+  meter (zero export)*: the battery then only supplies as much as the house needs right now. Without a meter leave it at
+  *Fixed power*, the default is 200 W.
+- *Mode selection* – the operating mode of your battery, e.g. “self use” or “force charge”. This is not the *Mode* of the
+  planner (“Automatic”, “Recommend only”). If you enter something here, a short extra step follows: you assign the
+  [matching option](#mode-selection) to each action.
+
+[Recommended settings](devices.md) shows which entities fit for common devices.
 
 ### Done – what now?
 
@@ -118,8 +128,8 @@ what it is: `sensor` is a reading, `switch` a switch, `number` an adjustable num
 over time – like speed and mileage in a car.
 
 The assistant suggests matching entities – most accurately if you name the integrations and smart plugs in the first
-step **Your installation**. To check: open *Settings → Devices & services → Entities* and search for the device. The
-unit helps with the assignment:
+step **Your installation** under “Advanced settings”. To check: open *Settings → Devices & services → Entities* and
+search for the device. The unit helps with the assignment:
 
 | Field | Unit | How to recognize it |
 |---|---|---|
@@ -140,13 +150,13 @@ unit helps with the assignment:
   system).
 
 > **Tip:** If your battery charges more slowly shortly before it is full, enter a slightly lower maximum state of
-> charge (under “Advanced”) – the plan then matches the real charging curve better.
+> charge (under “Advanced settings”) – the plan then matches the real charging curve better.
 
 ### Grid power
 
 The grid power measures the **whole household at the main meter**: positive when importing from the grid, negative when
 exporting. If your meter provides import and export as two separate sensors, enter the import under *Grid power* and
-the export under “Advanced” in *Grid export power*.
+the export under *Grid export power* (during the setup under “Advanced settings”).
 
 **Is the sign right?** Switch on the kettle: the value has to rise. If it drops, you need a sensor with the sign
 reversed: *Settings → Devices & services → Helpers → Create helper → Template → Sensor*. Enter `{{
@@ -161,11 +171,11 @@ itself, you do not have to do anything.
 A smart plug in front of the charging input of the battery (e.g. Shelly Plug) is very useful and provides several
 values at once (number 2 in the [diagram](#what-goes-where)):
 
-| Value of the plug | Field | Section |
+| Value of the plug | Field | Where |
 |---|---|---|
-| Switch | *Grid charging switch* | Battery control |
-| Power (W) | *Battery AC charging power* | Measurement & forecast → “Advanced” |
-| Energy (kWh) | *Grid charged energy* | Measurement & forecast → “Advanced” |
+| Switch | *Grid charging switch* | Devices → Battery |
+| Power (W) | *Battery AC charging power* | Devices → Battery |
+| Energy (kWh) | *Grid charged energy* | Devices → Battery → “Advanced settings” |
 
 The power makes sure that grid charging is not learned as household consumption, and helps to estimate the state of
 charge. With the energy counter the integration splits the savings exactly into “cheap charging” and “PV”.
@@ -180,7 +190,8 @@ everything that goes in and out – PV included.
 ### Mode selection
 
 Many batteries and inverters have an operating mode, e.g. “self use”, “force charge” or “backup”. If you enter this
-selection in the section *Battery control*, the next step asks which option belongs to which action:
+selection during the setup, the next step asks which option belongs to which action. Later you find both under *Battery
+planner → Devices → Inverter* if *Switch the operating mode* is chosen there:
 
 | Action of the integration | What should happen | Typical option |
 |---|---|---|
@@ -198,44 +209,64 @@ power* or a *Discharge switch* is entered; otherwise the battery supplies the ho
 
 ## Change it later
 
-The easiest way is the sidebar: **Battery planner → Settings** shows all fields on one page, grouped by topic; each
-section is saved on its own. Alternatively *Settings → Devices & services → Smart Battery Planner → Configure* opens a
-menu with all sections. Choose a section, adjust it, then choose **Save** in the menu. **Installation & assistant**
-asks the questions about your installation again and detects the entities again. Fields you rarely need are in the
-collapsed section **“Advanced”**, the settings for the grid signal are under *Strategy* in **“Options for grid friendly
-charging”**.
+After the setup the planner turns your answers into single devices: **battery**, **inverter**, **PV system** and **grid
+meter**. In the sidebar you change everything in two places:
+
+- **Battery planner → Devices:** everything that belongs to a device. Click the device under *Your energy system*, change
+  the fields and press **Save**. You only see fields that fit your device.
+- **Battery planner → Settings:** everything that applies to the whole house, i.e. *Household consumption*, *Electricity
+  price* and *Strategy*.
+
+**A second inverter or PV system?** Under *Battery planner → Devices* click *Add battery, inverter, PV system or
+meter* and choose *Add inverter* or *Add PV system* on the page that opens. Every PV system gets a forecast of its
+own, for example roof and garage. The inverter from the setup is controlled, it is at the top of the list. The others
+count towards the household consumption.
+
+**A second battery?** Each planner controls exactly one battery. Add the Smart Battery Planner a second time for it,
+see [Several batteries](multiple-batteries.md).
+
+**Changed a lot at once?** In the battery planner click *Open assistant* at the very bottom of the *Overview*. This
+opens the page of the integration; click *Configure* there and then **Installation & assistant**. The assistant asks
+the question about your installation again and searches for your sensors and switches once more. This only takes
+effect when you choose **Save** in the menu afterwards.
 
 ## All fields
 
-During the setup and under *Configure* the fields are sorted a little differently than in the sidebar. The last column tells
-you where to find them under *Battery planner → Settings*.
+During the first setup the fields of the devices are together in the step *Measuring & control*. Afterwards you find
+them here. The *max. discharging power* from the step *Battery* is then at the inverter.
 
-| Section | visible | under “Advanced” | in the sidebar |
-|---|---|---|---|
-| **Battery** | Battery state of charge, usable capacity, max. charging and discharging power | minimum and maximum state of charge, efficiency, use measured efficiency, second state of charge sensor, estimate state of charge during outages | Battery; charging power under *Charging from the grid*, discharging power under *Discharging & inverter* |
-| **Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes | additional costs and VAT (for pure day-ahead prices), feed-in compensation | Electricity price |
-| **Battery control** | Grid charging switch and power, discharge power, mode selection | discharge switch, discharge power mode, fixed discharge power, minimum time between changes, wake up battery after connection loss | Charging from the grid; Discharging & inverter; Operating mode of battery or inverter; waking up under *Battery* |
-| **Measurement & forecast: consumption** | Grid power, presence | grid export power, fallback base load, learning period, share of household consumption, states of a long absence, minimum duration of the absence, return | Meter & consumption |
-| **Measurement & forecast: battery** | Inverter output power, battery charged and discharged energy | battery AC charging power, grid charged energy, battery power (hybrid inverter), battery power is negative when discharging | Discharging & inverter; counters under *Battery*, values for charging under *Charging from the grid* |
-| **Measurement & forecast: sun** | PV production, PV forecast | PV forecast factor, adjust PV forecast automatically, PV hint from a daily difference of (when Home Assistant reports a bad forecast) | PV & forecast |
-| **Strategy** | Always charge below, charge fully at negative prices, fill up when cheap, consumption margin, grid friendly PV charging, regular full charge | Minimum price advantage; sections of their own for “Fill up when cheap” and grid friendly charging | Strategy |
+| Where in the sidebar | visible | under “Advanced settings” |
+|---|---|---|
+| **Devices → Battery** | How is the battery charged from the grid, battery state of charge, usable capacity, max. grid charging power, grid charging switch, grid charging power, battery AC charging power | minimum and maximum state of charge, round-trip efficiency, use measured efficiency, second state of charge sensor, estimate state of charge during outages, wake up battery after connection loss, wake-up pulse duration, battery charged and discharged energy, grid charged energy |
+| **Devices → Inverter** | How is the inverter controlled, max. discharging power (upper limit in watts), inverter output power, discharge power (the control the planner adjusts), mode selection with the options for each action | battery power (hybrid inverter), battery power is negative when discharging, discharge switch, discharge power mode, fixed discharge power, minimum time between changes |
+| **Devices → PV system** | PV production, PV forecast | PV forecast factor, adjust PV forecast automatically, PV hint from a daily difference of (when Home Assistant reports a bad forecast) |
+| **Devices → Grid meter** | Grid power, grid export power | |
+| **Settings → Household consumption** | Presence | base load, share of household consumption, learning period, states of a long absence, minimum duration of the absence, return |
+| **Settings → Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes | additional costs and VAT (for pure day-ahead prices), feed-in compensation |
+| **Settings → Strategy** | Always charge below, charge fully at negative prices, fill up when cheap, consumption margin, grid friendly PV charging, regular full charge | minimum price advantage |
+
+**Is a field missing?** The questions *How is the battery charged from the grid?* and *How is the inverter
+controlled?* only appear after the setup. The planner has already answered them from what you entered. For the
+inverter this answer decides which fields you see: the *Mode selection* only appears with *Switch the operating mode*,
+and with *Not at all* all fields for control disappear. If a hybrid inverter charges your battery, the battery does
+not show the fields for a charging switch of its own.
 
 ## Presence and vacation
 
 While you are on vacation the house only needs the base load (fridge, router, standby). So that the battery does not
 charge from the grid for the usual consumption, the integration can take a **long absence** into account: it then plans
-with the *Fallback base load* instead of the learned consumption and leaves this time out when learning – after the
+with the *Base load* instead of the learned consumption and leaves this time out when learning – after the
 vacation the forecast is right again immediately. **Short absences** (shopping, work) change nothing: the washing
 machine often runs during that time.
 
-Set it up under *Configure → Measurement & forecast* (or in the sidebar under *Settings → Meter & consumption*):
+Set it up in the sidebar under *Battery planner → Settings → Household consumption*:
 
 | Field | What to enter |
 |---|---|
 | **Presence** | An entity that shows the absence – see below. |
-| **States of a long absence** *(Advanced)* | For a helper with its own states: the state of the long absence, e.g. `long absence`. First select *Presence* and save, then choose the state here. As soon as the helper has it, you count as absent, without a minimum duration. |
-| **Minimum duration of the absence** *(Advanced)* | Without own states: how long nobody has to be home, default 24 h. |
-| **Return** *(Advanced, optional)* | A date/time helper with the time of your return (see below). |
+| **States of a long absence** *(Advanced settings)* | For a helper with its own states: the state of the long absence, e.g. `long absence`. First select *Presence* and save, then choose the state here. As soon as the helper has it, you count as absent, without a minimum duration. |
+| **Minimum duration of the absence** *(Advanced settings)* | Without own states: how long nobody has to be home, default 24 h. |
+| **Return** *(Advanced settings, optional)* | A date/time helper with the time of your return (see below). |
 
 Suitable entities for **Presence**:
 

@@ -5,10 +5,10 @@
 These examples show which sensor or switch of your device belongs in which field. Set up devices of other manufacturers
 following the same pattern. Your device is missing? Start with [other batteries](#other-batteries).
 
-**Where are the fields?** The headings below are the ones used during the setup. In the sidebar under *Battery planner
-→ Settings* the same fields are sorted differently, see [All fields](setup.md#all-fields). You find the names of your
-sensors under *Settings → Devices & services* at the device. *Mode selection* always means the operating mode of your
-battery, not the mode of the planner. Words such as *hold* or *zero export* are explained in the
+**Where are the fields?** In the sidebar under *Battery planner → Devices* at the respective device, see [All
+fields](setup.md#all-fields). During the first setup they are together in the step *Measuring & control*. You find the
+names of your sensors under *Settings → Devices & services* at the device. *Mode selection* always means the operating
+mode of your battery, not the mode of the planner. Words such as *hold* or *zero export* are explained in the
 [glossary](setup.md#glossary).
 
 **Contents:** [EcoFlow PowerStream with Delta/River](#ecoflow-powerstream-with-deltariver) ·
@@ -46,16 +46,17 @@ the Wi-Fi only after it has switched off completely and restarted. With a minimu
 on but offline – and does not come back. At 0 % it runs empty and switches off, and *Wake up battery after connection
 loss* restarts it including its Wi-Fi by switching on charging for 20 seconds.
 
-**Battery control**
+**Control** (*Battery planner → Devices → Battery* and *→ Inverter*)
 
-| Field | Entity | Effect |
-|---|---|---|
-| Grid charging switch | smart plug in front of the AC input of the Delta/River | grid charging on/off |
-| Grid charging power | *AC Charging Power* of the Delta/River | power while charging from the grid |
-| Discharge power | *Custom Load Power* of the PowerStream | supply to the house |
-| Discharge power mode | *Follow grid meter (zero export)* | supply follows the consumption |
-| Mode selection | *Power supply mode* of the PowerStream | store or supply |
-| Minimum time between changes | 30 s | goes easy on the EcoFlow cloud |
+| Device | Field | Entity | Effect |
+|---|---|---|---|
+| Battery | Grid charging switch | smart plug in front of the AC input of the Delta/River | grid charging on/off |
+| Battery | Grid charging power | *AC Charging Power* of the Delta/River | power while charging from the grid |
+| Inverter | How is the inverter controlled? | *Switch the operating mode* | shows the *Mode selection* |
+| Inverter | Discharge power | *Custom Load Power* of the PowerStream | supply to the house |
+| Inverter | Mode selection | *Power supply mode* of the PowerStream | store or supply |
+| Inverter | Discharge power mode *(Advanced settings)* | *Follow grid meter (zero export)* | supply follows the consumption |
+| Inverter | Minimum time between changes *(Advanced settings)* | 30 s | goes easy on the EcoFlow cloud |
 
 > **Tip:** Remove the link to a smart meter from the PowerStream in the EcoFlow app. Otherwise the PowerStream follows
 > the meter itself and overwrites the power that the integration sets.
@@ -74,17 +75,17 @@ This is how both controls work together: in the mode *Prioritize power supply* t
 most the current PV power (0 W at night): the sun supplies the house, the surplus charges the battery and the stored
 energy is kept for later. While **charging from the grid**, *Prioritize power storage* stores the energy in the battery.
 
-**Measurement & forecast**
+**Measuring** (*Battery planner → Devices*)
 
-| Field | Entity |
-|---|---|
-| Grid power | power at the main meter (e.g. Shelly 3EM) |
-| Inverter output power | *Inverter Output Watts* of the PowerStream or a smart plug at the PowerStream – the sensor should have been delivering values for a while (see *Diagnosis → History for learning*) |
-| Battery AC charging power | power of the plug in front of the AC input of the Delta/River |
-| Grid charged energy | energy counter of the same plug |
-| Battery charged / discharged energy | *Cumulative Energy Charge* / *Discharge* of the Delta/River |
-| PV production | *Solar 1 Watts* and *Solar 2 Watts* of the PowerStream (select both, they are added up) |
-| PV forecast | Forecast.Solar entry of the balcony panels |
+| Device | Field | Entity |
+|---|---|---|
+| Grid meter | Grid power | power at the main meter (e.g. Shelly 3EM) |
+| Inverter | Inverter output power | *Inverter Output Watts* of the PowerStream or a smart plug at the PowerStream – the sensor should have been delivering values for a while (see *Diagnosis → History for learning*) |
+| Battery | Battery AC charging power | power of the plug in front of the AC input of the Delta/River |
+| Battery | Grid charged energy *(Advanced settings)* | energy counter of the same plug |
+| Battery | Battery charged / discharged energy *(Advanced settings)* | *Cumulative Energy Charge* / *Discharge* of the Delta/River |
+| PV system | PV production | *Solar 1 Watts* and *Solar 2 Watts* of the PowerStream (select both, they are added up) |
+| PV system | PV forecast | Forecast.Solar entry of the balcony panels |
 
 ## Hybrid inverter with battery
 
@@ -96,15 +97,19 @@ With a hybrid inverter, solar panels and battery are connected to the same, perm
 | Grid charging switch or power | “Grid charge” switch or a number for the charging power |
 | Discharge power | discharge or export limit |
 | Mode selection | operating mode (e.g. “Self use”, “Force charge”, “Backup”) |
-| Battery power (hybrid inverter) *(Measurement & forecast, Advanced)* | charging/discharging power of the battery (e.g. Sungrow “Battery power”) |
+| Battery power (hybrid inverter) *(Devices → Inverter → Advanced settings)* | charging/discharging power of the battery (e.g. Sungrow “Battery power”) |
 | Inverter output power | only the PV power of the inverters, without the battery |
 | PV production | the same PV power (or the DC power of the panels) |
 
 With a hybrid inverter the battery is not connected through a smart plug of its own. Enter the **Battery power** so
 that household consumption, the *Energy flow* card, the state of charge estimate and the balance see the charging and
-discharging. Look at the sensor in the evening while the battery supplies the house: if it shows a minus, switch on
-**Battery power is negative when discharging**. Further inverters (micro inverters too) belong in *Inverter output
-power* and *PV production*.
+discharging. If your inverter has a “Grid charge” switch of its own, choose *Own switch or charging power* under
+*Battery planner → Devices → Battery* at *How is the battery charged from the grid?*, otherwise you do not see the
+field for it.
+
+Look at the battery power sensor in the evening while the battery supplies the house: if it shows a minus, switch on
+**Battery power is negative when discharging**. Add further inverters (micro inverters too) as devices of their own,
+see [Change it later](setup.md#change-it-later).
 
 Mode options: *Charge from grid* → force charge or grid charge, *Discharge* → self use, *Hold* → backup/storage – or
 self use if a discharge power is controlled.
@@ -125,10 +130,11 @@ If you do not find anything for control, choose [recommendations only](#recommen
 
 ## Recommendations only, your own automations
 
-Leave the section *Battery control* empty, choose the mode **“Recommend only”** and use the sensors **“Charge from
-grid”** and **“Discharge allowed”** (both only know “on” and “off”) in your own automations. Example: an automation
-switches on the plug in front of the charger while “Charge from grid” is on. It is ready to copy under [Switch the
-plug in front of the charger](entities.md#switch-the-plug-in-front-of-the-charger).
+During the setup choose *Recommendations only, no control* and leave the fields for control empty. Then choose the
+mode **“Recommend only”** and use the sensors **“Charge from grid”** and **“Discharge allowed”** (both only know “on”
+and “off”) in your own automations. Example: an automation switches on the plug in front of the charger while “Charge
+from grid” is on. It is ready to copy under [Switch the plug in front of the
+charger](entities.md#switch-the-plug-in-front-of-the-charger).
 
 ## Cloud batteries
 
@@ -142,9 +148,9 @@ batteries connected through a cloud:
   It recognizes old values that got stuck.
 - **Planning without any state of charge:** after a restart with an empty battery that switched itself off, the
   integration plans as if it were empty – and charges as soon as that pays off.
-- **Wake up an empty battery:** with *Wake up battery after connection loss* (*Battery → Advanced*) the integration
-  briefly switches on grid charging when no state of charge arrives any more. After 10 minutes without a value it
-  charges for 20 seconds, at most 3 times, 30 minutes apart.
+- **Wake up an empty battery:** with *Wake up battery after connection loss* (*Battery planner → Devices → Battery →
+  Advanced settings*) the integration briefly switches on grid charging when no state of charge arrives any more.
+  After 10 minutes without a value it charges for 20 seconds, at most 3 times, 30 minutes apart.
 - **Zero export through the micro inverter:** the supply to the house follows the grid meter. While *holding*, solar
   power still goes to the house and the stored energy is kept for later.
 - **Switch the operating mode:** the integration changes a mode selection such as “prioritize storage” / “prioritize

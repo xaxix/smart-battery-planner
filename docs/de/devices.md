@@ -6,8 +6,8 @@ Die folgenden Beispiele zeigen, welcher Sensor oder Schalter deines Geräts in w
 Hersteller richtest du nach demselben Muster ein. Dein Gerät fehlt? Fang mit
 [Andere Batterien](#andere-batterien) an.
 
-**Wo sind die Felder?** Die Überschriften unten heißen wie bei der Einrichtung. In der Seitenleiste unter
-*Batterieplaner → Einstellungen* sind dieselben Felder anders sortiert, siehe [Alle Felder](setup.md#alle-felder). Wie
+**Wo sind die Felder?** In der Seitenleiste unter *Batterieplaner → Geräte* beim jeweiligen Gerät, siehe [Alle
+Felder](setup.md#alle-felder). Bei der ersten Einrichtung stehen sie zusammen im Schritt *Messung & Steuerung*. Wie
 deine Sensoren heißen, siehst du unter *Einstellungen → Geräte & Dienste* beim Gerät. Mit *Modus-Auswahl* ist immer
 der Betriebsmodus deiner Batterie gemeint, nicht der Modus des Planers. Wörter wie *Halten* oder *Nulleinspeisung*
 sind bei den [Begriffen](setup.md#begriffe) erklärt.
@@ -47,16 +47,17 @@ wieder ins WLAN, wenn sie sich einmal ganz abschaltet und neu startet. Mit einem
 bleibt sie eingeschaltet, aber offline – und kommt nicht zurück. Bei 0 % läuft sie leer, schaltet sich ab, und
 *Batterie bei Verbindungsverlust aufwecken* startet sie samt WLAN neu, indem es für 20 Sekunden das Laden einschaltet.
 
-**Batterie-Steuerung**
+**Steuern** (*Batterieplaner → Geräte → Batterie* und *→ Wechselrichter*)
 
-| Feld | Entität | Wirkung |
-|---|---|---|
-| Schalter Netzladen | smarte Steckdose vor dem AC-Eingang der Delta/River | Netzladen ein/aus |
-| Ladeleistung Netzladen | *AC Charging Power* der Delta/River | Ladeleistung beim Netzladen |
-| Entladeleistung | *Custom Load Power* des PowerStream | Abgabe ins Haus |
-| Art der Entladeleistung | *Stromzähler folgen (Nulleinspeisung)* | Abgabe folgt dem Verbrauch |
-| Modus-Auswahl | *Power supply mode* des PowerStream | Speichern oder Abgeben |
-| Mindestabstand zwischen Änderungen | 30 s | schont die EcoFlow-Cloud |
+| Gerät | Feld | Entität | Wirkung |
+|---|---|---|---|
+| Batterie | Schalter Netzladen | smarte Steckdose vor dem AC-Eingang der Delta/River | Netzladen ein/aus |
+| Batterie | Ladeleistung Netzladen | *AC Charging Power* der Delta/River | Ladeleistung beim Netzladen |
+| Wechselrichter | Wie wird der Wechselrichter gesteuert? | *Betriebsmodus umschalten* | blendet die *Modus-Auswahl* ein |
+| Wechselrichter | Entladeleistung | *Custom Load Power* des PowerStream | Abgabe ins Haus |
+| Wechselrichter | Modus-Auswahl | *Power supply mode* des PowerStream | Speichern oder Abgeben |
+| Wechselrichter | Art der Entladeleistung *(Erweiterte Einstellungen)* | *Stromzähler folgen (Nulleinspeisung)* | Abgabe folgt dem Verbrauch |
+| Wechselrichter | Mindestabstand zwischen Änderungen *(Erweiterte Einstellungen)* | 30 s | schont die EcoFlow-Cloud |
 
 > **Tipp:** In der EcoFlow-App beim PowerStream die Verknüpfung mit einem Smartmeter aufheben. Sonst regelt der
 > PowerStream die Abgabe selbst nach dem Zähler und überschreibt die Leistung, die die Integration setzt.
@@ -76,17 +77,17 @@ diese Leistung auf höchstens die aktuelle PV-Leistung (nachts 0 W): Die Sonne v
 lädt den Akku, und die gespeicherte Energie bleibt für später. Beim **Netzladen** speichert *Prioritize power
 storage* die Energie in der Batterie.
 
-**Messung & Prognose**
+**Messen** (*Batterieplaner → Geräte*)
 
-| Feld | Entität |
-|---|---|
-| Netzleistung | Leistung am Hauptzähler (z. B. Shelly 3EM) |
-| Wechselrichter-Ausgangsleistung | *Inverter Output Watts* des PowerStream oder eine Mess-Steckdose am PowerStream – der Sensor sollte schon länger Werte liefern (siehe *Diagnose → Verlauf für das Lernen*) |
-| AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
-| Aus dem Netz geladene Energie | Energiezähler derselben Steckdose |
-| Batterie geladene / entladene Energie | *Cumulative Energy Charge* / *Discharge* der Delta/River |
-| PV-Erzeugung | *Solar 1 Watts* und *Solar 2 Watts* des PowerStream (beide auswählen, sie werden addiert) |
-| PV-Prognose | Forecast.Solar-Eintrag der Balkonmodule |
+| Gerät | Feld | Entität |
+|---|---|---|
+| Stromzähler | Netzleistung | Leistung am Hauptzähler (z. B. Shelly 3EM) |
+| Wechselrichter | Wechselrichter-Ausgangsleistung | *Inverter Output Watts* des PowerStream oder eine Mess-Steckdose am PowerStream – der Sensor sollte schon länger Werte liefern (siehe *Diagnose → Verlauf für das Lernen*) |
+| Batterie | AC-Ladeleistung der Batterie | Leistung der Steckdose vor dem AC-Eingang der Delta/River |
+| Batterie | Aus dem Netz geladene Energie *(Erweiterte Einstellungen)* | Energiezähler derselben Steckdose |
+| Batterie | Batterie geladene / entladene Energie *(Erweiterte Einstellungen)* | *Cumulative Energy Charge* / *Discharge* der Delta/River |
+| PV-Anlage | PV-Erzeugung | *Solar 1 Watts* und *Solar 2 Watts* des PowerStream (beide auswählen, sie werden addiert) |
+| PV-Anlage | PV-Prognose | Forecast.Solar-Eintrag der Balkonmodule |
 
 ## Hybrid-Wechselrichter mit Batterie
 
@@ -98,15 +99,19 @@ Bei einem Hybrid-Wechselrichter hängen Solarmodule und Batterie am selben, fest
 | Schalter Netzladen bzw. Ladeleistung | „Grid charge“-Schalter bzw. Ladeleistungs-Zahl |
 | Entladeleistung | Entlade- oder Einspeiselimit |
 | Modus-Auswahl | Betriebsmodus (z. B. „Self use“, „Force charge“, „Backup“) |
-| Batterieleistung (Hybrid-Wechselrichter) *(Messung & Prognose, Erweitert)* | Lade-/Entladeleistung der Batterie (z. B. Sungrow „Battery power“) |
+| Batterieleistung (Hybrid-Wechselrichter) *(Geräte → Wechselrichter → Erweiterte Einstellungen)* | Lade-/Entladeleistung der Batterie (z. B. Sungrow „Battery power“) |
 | Wechselrichter-Ausgangsleistung | nur die PV-Leistung der Wechselrichter, ohne Batterie |
 | PV-Erzeugung | dieselbe PV-Leistung (bzw. DC-Leistung der Module) |
 
 Bei Hybrid-Wechselrichtern steckt die Batterie nicht in einer eigenen Mess-Steckdose. Damit Hausverbrauch, Karte
-„Energiefluss“, Ladestand-Schätzung und Bilanz das Laden und Entladen sehen, die **Batterieleistung** eintragen.
+„Energiefluss“, Ladestand-Schätzung und Bilanz das Laden und Entladen sehen, die **Batterieleistung** eintragen. Hat
+dein Wechselrichter einen eigenen „Grid charge“-Schalter, wähle unter *Batterieplaner → Geräte → Batterie* bei *Wie
+wird die Batterie aus dem Netz geladen?* die Antwort *Eigener Schalter oder Ladeleistung*, sonst siehst du das Feld
+dafür nicht.
+
 Schau abends nach, wenn die Batterie das Haus versorgt: Zeigt der Sensor dann ein Minus, schalte **Batterieleistung
-negativ beim Entladen** ein. Weitere Wechselrichter (auch Mikrowechselrichter) gehören mit in
-*Wechselrichter-Ausgangsleistung* und *PV-Erzeugung*.
+negativ beim Entladen** ein. Weitere Wechselrichter (auch Mikrowechselrichter) legst du als eigenes Gerät an, siehe
+[Später ändern](setup.md#später-ändern).
 
 Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* → Eigenverbrauch, *Halten*
 → Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird.
@@ -127,10 +132,11 @@ Findest du nichts zum Steuern, wähle [nur Empfehlungen](#nur-empfehlungen-eigen
 
 ## Nur Empfehlungen, eigene Automationen
 
-Bereich *Batterie-Steuerung* leer lassen, Modus **„Nur empfehlen“** wählen und die Sensoren **„Aus Netz laden“** und
-**„Entladen erlaubt“** (beide kennen nur „an“ und „aus“) in eigenen Automationen verwenden. Beispiel: Eine Automation
-schaltet die Steckdose vor dem Ladegerät ein, solange „Aus Netz laden“ an ist. Sie steht fertig unter [Steckdose vor
-dem Ladegerät schalten](entities.md#steckdose-vor-dem-ladegerät-schalten).
+Bei der Einrichtung *Nur Empfehlungen, keine Steuerung* wählen und die Felder zum Steuern leer lassen, dann Modus
+**„Nur empfehlen“** wählen und die Sensoren **„Aus Netz laden“** und **„Entladen erlaubt“** (beide kennen nur „an“ und
+„aus“) in eigenen Automationen verwenden. Beispiel: Eine Automation schaltet die Steckdose vor dem Ladegerät ein,
+solange „Aus Netz laden“ an ist. Sie steht fertig unter [Steckdose vor dem Ladegerät
+schalten](entities.md#steckdose-vor-dem-ladegerät-schalten).
 
 ## Cloud-Batterien
 
@@ -144,9 +150,9 @@ nützlich für alle Batterien, die über eine Cloud angebunden sind:
   weiter. Alte, stehen gebliebene Werte erkennt sie.
 - **Planung ohne jeden Ladestand:** Nach einem Neustart mit leerer, abgeschalteter Batterie plant die Integration,
   als wäre sie leer – und lädt, sobald es sich lohnt.
-- **Leere Batterie wieder aufwecken:** Mit *Batterie → Erweitert → Batterie bei Verbindungsverlust aufwecken*
-  schaltet die Integration kurz das Netzladen ein, wenn kein Ladestand mehr kommt – eine eigene Automation dafür
-  brauchst du nicht.
+- **Leere Batterie wieder aufwecken:** Mit *Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen → Batterie
+  bei Verbindungsverlust aufwecken* schaltet die Integration kurz das Netzladen ein, wenn kein Ladestand mehr kommt –
+  eine eigene Automation dafür brauchst du nicht.
 - **Nulleinspeisung über den Mikro-Wechselrichter:** Die Abgabe ins Haus folgt dem Stromzähler. Beim *Halten* geht
   der Sonnenstrom weiter ins Haus, die gespeicherte Energie bleibt für später – auch wenn der Regler nur grobe
   Schritte anbietet.

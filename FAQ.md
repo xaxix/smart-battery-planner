@@ -234,8 +234,8 @@ Das zeigt die Kachel **PV-Prognose** in der Seitenleiste (und der Sensor *PV-Pro
 Treffsicherheit*): wie viel Prozent der vorhergesagten Energie tatsächlich gemessen wurden. Die
 Integration vergleicht dafür jeden Tag die Prognose mit der **PV-Erzeugung** und passt sie nach
 7 Tagen mit Messwerten **je Tagesstunde** an – einzelne Wolkentage fallen dabei nicht ins Gewicht.
-Du musst dafür nichts tun. Ausschalten lässt es sich unter *Batterieplaner →
-Einstellungen → PV & Prognose → Erweitert → PV-Prognose automatisch anpassen*.
+Du musst dafür nichts tun. Ausschalten lässt es sich unter *Batterieplaner → Geräte →
+PV-Anlage → Erweiterte Einstellungen → PV-Prognose automatisch anpassen*.
 
 Weicht die Prognose dauerhaft stark ab (unter 70 % oder über 130 %, im Schnitt mindestens 0,3 kWh am Tag),
 meldet Home Assistant das unter *Reparaturen*. Die 0,3 kWh kannst du an derselben Stelle unter *PV-Hinweis ab
@@ -358,17 +358,16 @@ Integration – ist ein anderer Sensor desselben Geräts gewählt, findet sie ih
 ### Meine Batterie verliert regelmäßig die Verbindung
 
 Die Planung läuft trotzdem weiter. Am meisten hilft es, einen zweiten Ladestand-Sensor einzutragen und das Schätzen
-eingeschaltet zu lassen (*Batterieplaner → Einstellungen → Batterie → Erweitert*). Im Einzelnen:
+eingeschaltet zu lassen (*Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen*). Im Einzelnen:
 
-1. **Zweiter Ladestand-Sensor** (Bereich *Batterie*, „Erweitert“), z. B. der Ladestand aus Sicht des Wechselrichters.
+1. **Zweiter Ladestand-Sensor**, z. B. der Ladestand aus Sicht des Wechselrichters.
    Solange der erste Sensor in den letzten 30 Minuten gemeldet hat, gilt er; sonst der zuletzt gemeldete Wert – ein
    Cloud-Gerät, das nach einem Verbindungsabbruch seinen alten Wert stehen lässt, fällt so auf. Ein Wert von 0 vom
    zweiten Sensor gilt als „offline“.
-2. **Ladestand bei Ausfällen schätzen** (Bereich *Batterie*, „Erweitert“): Fehlt jeder aktuelle Wert,
-   rechnet die Integration den Ladestand bis zu 12 Stunden aus den gemessenen Leistungen weiter –
-   AC-Ladeleistung der Batterie, Wechselrichter-Ausgang und PV-Erzeugung (Bereich *Messung &
-   Prognose*). Lokal messende Sensoren wie smarte Steckdosen eignen sich dafür besonders. Sobald wieder
-   ein echter Wert kommt, wird abgeglichen und sofort neu geplant.
+2. **Ladestand bei Ausfällen schätzen**: Fehlt jeder aktuelle Wert, rechnet die Integration den Ladestand bis zu 12
+   Stunden aus den gemessenen Leistungen weiter – AC-Ladeleistung der Batterie, Wechselrichter-Ausgang und
+   PV-Erzeugung. Lokal messende Sensoren wie smarte Steckdosen eignen sich dafür besonders. Sobald wieder ein echter
+   Wert kommt, wird abgeglichen und sofort neu geplant.
 3. **Veraltete Werte erkennen:** Wurde ein Wert länger als 30 Minuten nicht gemeldet und zeigt die
    Energiebilanz inzwischen eine deutliche Änderung, nutzt die Integration die Schätzung.
 4. **Kein Wert:** Fehlt jeder Ladestand (etwa nach einem Neustart, während eine leere Batterie offline
@@ -376,12 +375,12 @@ eingeschaltet zu lassen (*Batterieplaner → Einstellungen → Batterie → Erwe
    lohnt – viele Geräte, die sich bei 0 % abschalten, melden sich dadurch wieder.
 
 > **Tipp für Batterien, die sich bei 0 % abschalten** (z. B. EcoFlow Delta): Schalte in der Seitenleiste unter
-> *Einstellungen → Batterie → Erweitert* die Option **„Batterie bei Verbindungsverlust aufwecken“** ein. Hat die
-> Integration keinen echten Ladestand – nach einem Neustart oder wenn nicht einmal die Schätzung reicht –, schaltet
-> sie nach 10 Minuten für 20 Sekunden das Netzladen ein; die Batterie meldet sich dann meist wieder. Eigene
-> Automationen dafür sind nicht mehr nötig. Den **minimalen Ladestand** in der Integration und in der App des
-> Herstellers dafür auf **0 %** lassen: Bleibt die Batterie bei z. B. 5 % eingeschaltet, startet ihr WLAN nicht neu
-> und die Verbindung kommt oft nicht zurück.
+> *Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen* die Option **„Batterie bei Verbindungsverlust
+> aufwecken“** ein. Hat die Integration keinen echten Ladestand – nach einem Neustart oder wenn nicht einmal die
+> Schätzung reicht –, schaltet sie nach 10 Minuten für 20 Sekunden das Netzladen ein; die Batterie meldet sich dann
+> meist wieder. Eigene Automationen dafür sind nicht mehr nötig. Den **minimalen Ladestand** in der Integration und in
+> der App des Herstellers dafür auf **0 %** lassen: Bleibt die Batterie bei z. B. 5 % eingeschaltet, startet ihr WLAN
+> nicht neu und die Verbindung kommt oft nicht zurück.
 
 Welchen Ladestand die Integration gerade verwendet und woher er kommt, zeigen die Kachel *Ladestand* und die *Diagnose*.
 
@@ -436,8 +435,8 @@ sie trotzdem, regelt meist noch etwas anderes dieselbe Leistung:
 
 ### Ersparnis bleibt bei 0 oder der Wirkungsgrad fehlt
 
-Die **Ersparnis** braucht die **Energiezähler „geladen“ und „entladen“** der Batterie (Bereich
-*Messung & Prognose*) – Sensoren in kWh, die nur ansteigen. Sie zählt, sobald die Batterie nach der
+Die **Ersparnis** braucht die **Energiezähler „geladen“ und „entladen“** der Batterie (*Batterieplaner → Geräte →
+Batterie → Erweiterte Einstellungen*) – Sensoren in kWh, die nur ansteigen. Sie zählt, sobald die Batterie nach der
 Einrichtung Energie abgibt.
 
 Beim **Wirkungsgrad** musst du nichts tun, außer etwas zu warten: Der erste Wert kommt meist, wenn die Batterie ein- bis

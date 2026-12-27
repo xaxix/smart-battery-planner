@@ -6,7 +6,7 @@ After the setup the entry **Battery planner** appears in the sidebar of Home Ass
 set up several batteries, choose one at the top right.
 
 **Contents:** [Overview](#overview) · [History & plan](#history--plan) · [Balance](#balance) ·
-[Appliances](#appliances) · [Settings](#settings) · [Diagnosis](#diagnosis)
+[Devices](#devices) · [Settings](#settings) · [Diagnosis](#diagnosis)
 
 ## Overview
 
@@ -83,26 +83,33 @@ The integration calculates finished months only once. If you change a setting th
 everything. The button **“Recalculate balance”** does this on request, e.g. if you corrected old readings in
 Home Assistant.
 
-## Appliances
+## Devices
 
-Your [household appliances](appliances.md#household-appliances) with their status, current or planned start, expected
-energy and duration of the next run and the learned values per program. From here you get to *Add appliance* and to
-ready-made templates (*blueprints*) that start your appliances at the cheapest time. Below are the [large
-consumers](appliances.md#large-consumers) with their power and expected consumption of the next 24 hours.
+<a id="appliances"></a>
 
-<p align="center"><img src="../../assets/panel-appliances-en.png" alt="Appliances: dishwasher with planned start and learned energy per program, running washing machine and dryer, below them links to the blueprints as well as heat pump and wallbox with expected consumption" width="720"></p>
+Everything the planner works with, in three groups. On the right you see at once what is going on, for example “starts
+21:30” or the current power. Click a device to see more or to change it.
+
+- **[Household appliances](appliances.md#household-appliances):** status, current or planned start, expected energy and
+  duration of the next run and the learned values per program. With ready-made templates (*blueprints*) they start at the
+  cheapest time.
+- **Your energy system:** battery, inverter, PV system and grid meter with their [fields](setup.md#all-fields). You only
+  see what fits your device and save each device on its own.
+- **[Large consumers](appliances.md#large-consumers):** heat pump and wallbox with their power and expected consumption of
+  the next 24 hours.
+
+<p align="center"><img src="../../assets/panel-appliances-en.png" alt="Devices: dishwasher, washing machine and dryer with start time or status at the top, below them links to the blueprints, then battery, inverter, PV system and grid meter with current values, heat pump and wallbox at the bottom" width="720"></p>
 
 ## Settings
 
-All fields of the configuration, grouped by topic: *Battery*, *Charging from the grid*, *Discharging & inverter*,
-*Operating mode of battery or inverter*, *Meter & consumption*, *PV & forecast*, *Electricity price* and *Strategy*.
-The explanations and checks are the same as under *Configure*. Each section is saved on its own; the integration then
-reloads with the new settings.
+What applies to the whole house: *Household consumption*, *Electricity price* and *Strategy* (every rule in a collapsible
+block of its own). Battery, inverter, PV system and grid meter are changed under [Devices](#devices). Each section is saved
+on its own; the planner then reloads with the new settings.
 
 **Installation changed?** If you replaced a device, added a smart plug or set up a new integration, let the assistant
-pre-fill the fields again: At the very bottom of the *Overview* click *Open assistant*, then *Configure →
-Installation & assistant*. It only suggests readings and switches of the devices you name. Nothing changes until you choose
-**Save** in the menu.
+pre-fill the fields again: At the very bottom of the *Overview* click *Open assistant*, then *Configure → Installation
+& assistant*. It searches for your readings and switches again; if you name devices under “Advanced settings”, only at
+these. Nothing changes until you choose **Save** in the menu.
 
 ## Diagnosis
 

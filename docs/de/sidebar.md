@@ -90,25 +90,29 @@ Messwerte in Home Assistant korrigiert hast.
 
 ## Geräte
 
-Deine [Haushaltsgeräte](appliances.md#haushaltsgeräte) mit Status, laufendem oder geplantem Start, erwartetem
-Verbrauch und Dauer des nächsten Laufs und den gelernten Werten je Programm. Von hier geht es zu *Gerät hinzufügen*
-und zu fertigen Vorlagen (*Blueprints*), mit denen deine Geräte zur günstigsten Zeit starten. Darunter stehen die
-[Großverbraucher](appliances.md#großverbraucher) mit Leistung und erwartetem Verbrauch der nächsten 24 Stunden.
+Alles, was am Planer beteiligt ist, in drei Gruppen. Rechts siehst du sofort, was los ist, zum Beispiel „startet 21:30“
+oder die aktuelle Leistung. Klicke ein Gerät an, um mehr zu sehen oder es zu ändern.
 
-<p align="center"><img src="../../assets/panel-appliances.png" alt="Geräte: Geschirrspüler mit geplantem Start und gelerntem Verbrauch je Programm, laufende Waschmaschine und Trockner, darunter Links zu den Blueprints sowie Wärmepumpe und Wallbox mit erwartetem Verbrauch" width="720"></p>
+- **[Haushaltsgeräte](appliances.md#haushaltsgeräte):** Status, laufender oder geplanter Start, erwarteter Verbrauch und
+  Dauer des nächsten Laufs und die gelernten Werte je Programm. Über fertige Vorlagen (*Blueprints*) starten sie zur
+  günstigsten Zeit.
+- **Deine Anlage:** Batterie, Wechselrichter, PV-Anlage und Stromzähler mit ihren [Feldern](setup.md#alle-felder). Du
+  siehst nur, was zu deinem Gerät passt, und speicherst jedes Gerät einzeln.
+- **[Großverbraucher](appliances.md#großverbraucher):** Wärmepumpe und Wallbox mit Leistung und erwartetem Verbrauch der
+  nächsten 24 Stunden.
+
+<p align="center"><img src="../../assets/panel-appliances.png" alt="Geräte: oben Geschirrspüler, Waschmaschine und Trockner mit Startzeit oder Status, darunter Links zu den Blueprints, dann Batterie, Wechselrichter, PV-Anlage und Stromzähler mit aktuellen Werten, unten Wärmepumpe und Wallbox" width="720"></p>
 
 ## Einstellungen
 
-Alle Felder der Konfiguration, nach Themen geordnet – *Batterie*, *Laden aus dem Netz*, *Entladen &
-Wechselrichter*, *Betriebsmodus von Batterie oder Wechselrichter*, *Stromzähler & Verbrauch*, *PV & Prognose*,
-*Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block) – mit denselben Erklärungen und
-Prüfungen wie unter *Konfigurieren*. Jeder Bereich wird einzeln gespeichert; die Integration lädt danach mit den
-neuen Einstellungen.
+Was für das ganze Haus gilt: *Hausverbrauch*, *Strompreis* und *Strategie* (jede Regel als eigener einklappbarer Block).
+Batterie, Wechselrichter, PV-Anlage und Stromzähler änderst du unter [Geräte](#geräte). Jeder Bereich wird einzeln
+gespeichert; der Planer lädt danach mit den neuen Einstellungen.
 
-**Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration neu
-eingerichtet, lässt du die Felder vom Assistenten neu vorbelegen: Ganz unten in der *Übersicht* auf *Assistent öffnen*
-klicken, dann *Konfigurieren → Anlage & Assistent*. Er schlägt nur Messwerte und Schalter der Geräte vor, die du
-angibst. Geändert wird erst etwas, wenn du im Menü **Speichern** wählst.
+**Anlage geändert?** Hast du ein Gerät getauscht, eine Mess-Steckdose ergänzt oder eine Integration neu eingerichtet,
+lässt du die Felder vom Assistenten neu vorbelegen: Ganz unten in der *Übersicht* auf *Assistent öffnen* klicken, dann
+*Konfigurieren → Anlage & Assistent*. Er sucht deine Messwerte und Schalter neu; gibst du unter „Erweiterte
+Einstellungen“ Geräte an, nur bei diesen. Geändert wird erst etwas, wenn du im Menü **Speichern** wählst.
 
 ## Diagnose
 

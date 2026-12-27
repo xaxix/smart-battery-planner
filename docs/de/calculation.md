@@ -87,11 +87,11 @@ hat. Fehlt jeder aktuelle Wert, rechnet die Integration den Ladestand bis zu 12 
 weiter und gleicht ihn mit dem nächsten echten Wert ab. Der Sensor *Ladestand (Planung)* zeigt den jeweils verwendeten
 Wert; die Karte zeichnet daraus den Verlauf.
 
-**Ohne jeden Ladestand** (z. B. nach einem Neustart, während eine leere Batterie offline ist) plant die
-Integration, als wäre die Batterie leer. So wird weiter geladen, wenn es sich lohnt – das weckt viele Geräte
-wieder auf, und der nächste echte Wert ersetzt die Annahme. Optional (*Batterie → Erweitert → Batterie bei
-Verbindungsverlust aufwecken*) schaltet sie dann nach 10 Minuten kurz das Netzladen ein, damit eine Batterie, die
-sich bei leerem Akku abschaltet, ihren Stand meldet – höchstens 3-mal im Abstand von 30 Minuten.
+**Ohne jeden Ladestand** (z. B. nach einem Neustart, während eine leere Batterie offline ist) plant die Integration,
+als wäre die Batterie leer. So wird weiter geladen, wenn es sich lohnt – das weckt viele Geräte wieder auf, und der
+nächste echte Wert ersetzt die Annahme. Optional (*Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen →
+Batterie bei Verbindungsverlust aufwecken*) schaltet sie dann nach 10 Minuten kurz das Netzladen ein, damit eine
+Batterie, die sich bei leerem Akku abschaltet, ihren Stand meldet – höchstens 3-mal im Abstand von 30 Minuten.
 
 ## Sicherheit und Ressourcen
 

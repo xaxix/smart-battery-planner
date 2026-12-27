@@ -107,7 +107,8 @@ Dazu Home Assistant mit **HACS**, dem Community-Store für Erweiterungen – sie
 3. **Hinzufügen:** *Einstellungen → Geräte & Dienste → Integration hinzufügen →* „Smart Battery Planner“.
 4. **Fragen beantworten:** Zuerst wählst du, wie deine Batterie angeschlossen ist. Danach sind die Felder für
    Batterie, Strompreis, Steuerung und Messung soweit möglich ausgefüllt. Du prüfst und ergänzt.
-   Willst du ganz sicher erst zusehen, lass die *Batterie-Steuerung* noch leer und trage sie später nach.
+   Willst du ganz sicher erst zusehen, lass die Felder zum Steuern (*Schalter Netzladen*, *Entladeleistung*,
+   *Modus-Auswahl*) noch leer und trage sie später nach.
 5. **Erst einmal zuschauen:** Öffne links in der Seitenleiste **Batterieplaner** und stelle in der Kachel
    *Modus* **Nur empfehlen** ein. Sonst schaltet der Planer die Batterie sofort selbst, wenn du bei der
    Einrichtung eine Steuerung eingetragen hast. Schau dir den Plan einen Tag lang an. Passt alles, stellst du
@@ -124,7 +125,7 @@ B. für EcoFlow und Hybrid-Wechselrichter, stehen unter [Empfohlene Einstellunge
 - **Verbrauch:** Zeichnet Home Assistant deinen Stromzähler schon länger auf, ist die Verbrauchsprognose sofort da. Ab
   zwei Wochen Daten unterscheidet sie nach Wochentagen. Ohne Daten rechnet sie mit der *Grundlast*: dem Strom, den
   dein Haus immer braucht, z. B. für Kühlschrank und Router. Voreingestellt sind 300 W. Ändern kannst
-  du sie unter *Batterieplaner → Einstellungen → Stromzähler & Verbrauch*.
+  du sie unter *Batterieplaner → Einstellungen → Hausverbrauch*.
 - **Preise:** Die Preise für morgen kommen meist am frühen Nachmittag. Dann reicht der Plan bis zum Ende des
   Folgetags.
 - **Ersparnis:** Sie zählt, sobald die Batterie das Haus versorgt. Dafür müssen die beiden Zähler der Batterie

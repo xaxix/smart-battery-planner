@@ -107,7 +107,8 @@ You also need Home Assistant with **HACS**, the community store for extensions �
 3. **Add it:** *Settings → Devices & services → Add integration →* “Smart Battery Planner”.
 4. **Answer the questions:** first you choose how your battery is connected. The fields for battery, electricity
    price, control and measurement are then filled in as far as possible. You check them and add what is missing.
-   To be on the safe side, leave *Battery control* empty for now and add it later.
+   To be on the safe side, leave the fields for control (*Grid charging switch*, *Discharge power*, *Mode
+   selection*) empty for now and add them later.
 5. **Just watch at first:** open **Battery planner** in the sidebar on the left and set the *Mode* tile to
    **Recommend only**. Otherwise the planner controls the battery right away if you entered a control during the
    setup. Watch the plan for a day. If everything looks right, switch to **Automatic**.
@@ -122,8 +123,8 @@ EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
 
 - **Consumption:** if Home Assistant has been recording your grid meter for a while, the consumption forecast
   is available right away. From two weeks of data it distinguishes the days of the week. Without data it uses the
-  *Fallback base load*: the power your house always needs, e.g. for fridge and router. The default is 300 W.
-  You can change it under *Battery planner → Settings → Meter & consumption*.
+  *Base load*: the power your house always needs, e.g. for fridge and router. The default is 300 W.
+  You can change it under *Battery planner → Settings → Household consumption*.
 - **Prices:** the prices for tomorrow usually arrive in the early afternoon. The plan then covers the whole
   next day.
 - **Savings:** they count as soon as the battery powers the house. This needs the two counters of the battery (charged
