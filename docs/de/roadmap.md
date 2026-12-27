@@ -23,6 +23,10 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   sie allein schon mehr, wird die Grenze trotzdem überschritten. Die Sicherungen im Haus ersetzt das also nicht. Ohne
   Wallbox oder andere große Verbraucher brauchst du die Grenze meist nicht.
 
+- **Kurzbericht für Fragen im Forum:** Klappt etwas nicht, kopierst du künftig mit einem Knopf eine kurze Übersicht und fügst
+  sie in deinen Beitrag ein. Darin stehen Version, Art deiner Anlage und aktuelle Warnungen, aber keine Namen deiner
+  Sensoren und Geräte. Für schwierige Fälle gibt es weiterhin die ausführliche [Diagnose-Datei](sidebar.md#diagnose).
+
 ## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
@@ -32,11 +36,13 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
 
 ## In Prüfung
 
-Wir rechnen diese Idee erst mit echten Messwerten durch. Bringt sie etwas, kommt sie in eine der nächsten Versionen.
+Neue Rechenwege für Vorhersage und Planung laufen künftig erst still mit: Der Planer rechnet sie nebenbei aus und vergleicht
+sie mit dem, was wirklich passiert ist. An deiner Batterie ändert sich dadurch nichts. Erst wenn der neue Weg
+nachweislich besser ist, wird er eingeschaltet.
 
 - **Reserve für trübe Tage:** Die Vorhersage für den Solarstrom liegt manchmal daneben. Der Planer vergleicht viele
   Möglichkeiten, wann und wie viel die Batterie lädt. Sind zwei fast gleich teuer, könnte er die nehmen, bei der mehr
-  Strom in der Batterie bleibt, falls die Sonne weniger scheint als erwartet.
+  Strom in der Batterie bleibt, falls die Sonne weniger scheint als erwartet. Ab Version 2.1 soll das still mitlaufen.
 
 ## Deine Idee
 

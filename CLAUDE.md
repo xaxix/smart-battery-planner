@@ -47,6 +47,9 @@ direkt aus dem Repo lesen.
   gleicht sie mit den flachen Optionen ab, die Planung, Steuerung und Bilanz lesen (ein Feld gehört zu genau einem
   Gerät, `DEVICE_KEYS`). `schemas.py`: Felder und Prüfungen; `system_form.py`: Formular je Gerät für Dialog und
   Seitenleiste; `system_flow.py`: Dialoge.
+- Neue Prognose- und Planungsverfahren erst still mitlaufen lassen: nebenbei rechnen, mit den Messwerten vergleichen
+  (Prognose vor dem Zeitraum festhalten, Ergebnis in die Diagnose-Datei), Steuerung unverändert. Einschalten erst, wenn
+  die Zahlen den Vorteil belegen.
 - Blueprints (`blueprints/automation/smart_battery_planner/`): Texte deutsch / englisch, geprüft von
   `tests/test_blueprints.py` (als echte Automation; `block_till_done` hängt dort, solange sie wartet).
   Sie gehören nicht zur Integration – Änderungen brauchen kein Release und keinen CHANGELOG-Eintrag.
