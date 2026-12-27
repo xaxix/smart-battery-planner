@@ -1,0 +1,40 @@
+# Roadmap
+
+**English** · [Deutsch](../de/roadmap.md) · [Back to the start page](../../README.md)
+
+This page shows what comes next for the Smart Battery Planner. The list follows user feedback and can change. There
+are no fixed dates. What is already finished is in the [changelog](../../CHANGELOG.md) (in German).
+
+## Version 2.0 – being tested
+
+A pre-release (beta) is already available. The
+[forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372/19)
+explains how to try it.
+
+- **Simpler setup:** you set up battery, inverter, PV system (balcony systems too) and grid meter one by one. You only
+  see the fields that fit your system.
+- **Several inverters and PV systems:** each PV system gets its own forecast.
+- **New card “Planned devices”:** it shows when household appliances run and when the car charges.
+
+## Version 2.1 – planned
+
+- **Limit the grid import:** charging the car and the battery at the same time can put a heavy load on your grid
+  connection. You will be able to set an optional limit, for example 7 kW. If your home draws more from the grid, the
+  planner charges the battery more slowly or pauses it. It only slows down the battery, not the car or other devices.
+  If they alone draw more, the limit is still exceeded, so this does not replace the fuses in your home. Without a
+  wallbox or other large consumers you usually do not need the limit.
+
+## Under review
+
+We will first test this idea with real data. If it helps, it will come in one of the next versions.
+
+- **Reserve for cloudy days:** the forecast for solar power is sometimes wrong. The planner compares many options for
+  when and how much to charge. If two cost almost the same, it could choose the one that leaves more energy in the
+  battery, in case there is less sun than expected.
+
+## Your idea
+
+Post it in the
+[forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+or open an [issue](https://github.com/xaxix/smart-battery-planner/issues) on GitHub. A short description of your system
+and what you are missing helps most.

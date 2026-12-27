@@ -141,6 +141,7 @@ EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
 | [Several batteries](docs/en/multiple-batteries.md) | Several batteries on one grid meter |
 | [Modes, entities and automations](docs/en/entities.md) | What each mode and sensor means, ready-made automations |
 | [How it is calculated](docs/en/calculation.md) | For the curious: planning, savings, learning, safety |
+| [Roadmap](docs/en/roadmap.md) | What comes next |
 
 ## Help and discussion
 

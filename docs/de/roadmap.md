@@ -1,0 +1,39 @@
+# Roadmap
+
+[English](../en/roadmap.md) · **Deutsch** · [Zurück zur Startseite](../../README.de.md)
+
+Hier siehst du, was beim Smart Battery Planner als Nächstes kommt. Die Liste folgt den Rückmeldungen der Nutzer und
+kann sich ändern. Feste Termine gibt es nicht. Was schon fertig ist, steht im [Changelog](../../CHANGELOG.md).
+
+## Version 2.0 – im Test
+
+Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
+[Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372/19).
+
+- **Einfachere Einrichtung:** Batterie, Wechselrichter, PV-Anlage (auch ein Balkonkraftwerk) und Stromzähler richtest
+  du einzeln ein. Du siehst nur die Felder, die zu deiner Anlage passen.
+- **Mehrere Wechselrichter und PV-Anlagen:** Jede PV-Anlage bekommt ihre eigene Vorhersage.
+- **Neue Karte „Geplante Geräte“:** Sie zeigt, wann Haushaltsgeräte laufen und wann das Auto lädt.
+
+## Version 2.1 – geplant
+
+- **Netzbezug begrenzen:** Laden Auto und Batterie gleichzeitig, kann das den Hausanschluss stark belasten. Künftig
+  gibst du auf Wunsch eine Grenze an, zum Beispiel 7 kW. Zieht dein Haus mehr aus dem Netz, lädt der Planer die
+  Batterie langsamer oder macht eine Pause. Er bremst nur die Batterie, nicht das Auto oder andere Geräte. Verbrauchen
+  sie allein schon mehr, wird die Grenze trotzdem überschritten. Die Sicherungen im Haus ersetzt das also nicht. Ohne
+  Wallbox oder andere große Verbraucher brauchst du die Grenze meist nicht.
+
+## In Prüfung
+
+Wir rechnen diese Idee erst mit echten Messwerten durch. Bringt sie etwas, kommt sie in eine der nächsten Versionen.
+
+- **Reserve für trübe Tage:** Die Vorhersage für den Solarstrom liegt manchmal daneben. Der Planer vergleicht viele
+  Möglichkeiten, wann und wie viel die Batterie lädt. Sind zwei fast gleich teuer, könnte er die nehmen, bei der mehr
+  Strom übrig bleibt, falls die Sonne weniger scheint als erwartet.
+
+## Deine Idee
+
+Schreib sie ins
+[Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+oder lege auf GitHub ein [Issue](https://github.com/xaxix/smart-battery-planner/issues) an. Am meisten hilft eine kurze
+Beschreibung deiner Anlage und was dir fehlt.
