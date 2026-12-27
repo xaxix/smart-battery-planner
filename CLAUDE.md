@@ -71,8 +71,7 @@ direkt aus dem Repo lesen.
 - Aufbau: README = kurzer Einstieg (Nutzen, Voraussetzungen, Einrichtung in fünf Schritten, Verweise). Einzelheiten je
   Thema auf genau einer Seite in `docs/`: `setup`, `devices` (Einstellungen je Gerät, von anderen erweiterbar),
   `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`,
-  `roadmap` (geplante und geprüfte Ideen; bei jedem Release und bei angenommenen Vorschlägen nachführen). `FAQ.md` = Fragen und
-  Probleme, sonst nur kurze Verweise auf `docs/de/`.
+  `roadmap` (siehe *Roadmap*). `FAQ.md` = Fragen und Probleme, sonst nur kurze Verweise auf `docs/de/`.
 - Anker erhalten: Forum, CHANGELOG und Oberfläche verlinken FAQ- und README-Abschnitte. Zieht ein Abschnitt um, bleibt
   die alte Überschrift mit einem Verweis stehen.
 - READMEs werden in HACS angezeigt: Bilder dort nur als Markdown (ohne Link darum, ohne runde
@@ -110,3 +109,16 @@ direkt aus dem Repo lesen.
 - Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
 - Community: [Forumsbeitrag](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
   (Badge und Hilfe-Abschnitt beider READMEs, FAQ-Einleitung, `docs/*/devices.md`).
+
+## Roadmap
+- Jeder geplante oder geprüfte Punkt in `docs/*/roadmap.md` verlinkt ein GitHub-Issue mit Problem, Umfang und „Done when“
+  (Englisch, kurze deutsche Zusammenfassung, keine Angaben zur Anlage des Nutzers).
+- Vor der Arbeit an einer neuen Version zuerst Roadmap und offene Issues lesen
+  (`gh api repos/xaxix/smart-battery-planner/issues`). Entscheidungen, die den Umfang ändern, im Issue nachtragen.
+- Zusagen im Forum oder in Issues sofort als Issue und in der Roadmap (beide Sprachen) festhalten. Neue öffentliche
+  Issues vorher mit dem Nutzer abstimmen.
+- Vor jedem Entwurf dem Nutzer nennen, welche Punkte der Version nach „Done when“ fertig sind und welche fehlen; er
+  entscheidet: noch umsetzen oder in eine spätere Version verschieben.
+- Mit dem Versionscommit den Abschnitt der Version aus der Roadmap nehmen (Fertiges steht im CHANGELOG), sonst bricht der
+  Release-Ablauf ab (`.github/scripts/check_roadmap.py`; Vorabversionen ausgenommen). Issues nach der Veröffentlichung
+  mit Hinweis auf die Version schließen.

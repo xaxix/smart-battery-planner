@@ -3,7 +3,9 @@
 [English](../en/roadmap.md) · **Deutsch** · [Zurück zur Startseite](../../README.de.md)
 
 Hier siehst du, was beim Smart Battery Planner als Nächstes kommt. Die Liste folgt den Rückmeldungen der Nutzer und
-kann sich ändern. Feste Termine gibt es nicht. Was schon fertig ist, steht im [Changelog](../../CHANGELOG.md).
+kann sich ändern. Feste Termine gibt es nicht. Was schon fertig ist, steht im [Changelog](../../CHANGELOG.md). Hinter
+*Details* findest du auf GitHub die genaue Beschreibung auf Englisch mit kurzer deutscher Zusammenfassung. Dort kannst
+du auch mitreden.
 
 ## Version 2.0 – im Test
 
@@ -22,10 +24,12 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   Batterie langsamer oder macht eine Pause. Er bremst nur die Batterie, nicht das Auto oder andere Geräte. Verbrauchen
   sie allein schon mehr, wird die Grenze trotzdem überschritten. Die Sicherungen im Haus ersetzt das also nicht. Ohne
   Wallbox oder andere große Verbraucher brauchst du die Grenze meist nicht.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/1)
 
-- **Kurzbericht für Fragen im Forum:** Klappt etwas nicht, kopierst du künftig mit einem Knopf eine kurze Übersicht und fügst
-  sie in deinen Beitrag ein. Darin stehen Version, Art deiner Anlage und aktuelle Warnungen, aber keine Namen deiner
-  Sensoren und Geräte. Für schwierige Fälle gibt es weiterhin die ausführliche [Diagnose-Datei](sidebar.md#diagnose).
+- **Kurzbericht für Fragen im Forum:** Klappt etwas nicht, kopierst du künftig mit einem Knopf eine kurze Übersicht
+  und fügst sie in deinen Beitrag ein. Darin stehen Version, Art deiner Anlage und aktuelle Warnungen, aber keine
+  Namen deiner Sensoren und Geräte. Für schwierige Fälle gibt es weiterhin die ausführliche
+  [Diagnose-Datei](sidebar.md#diagnose). [Details](https://github.com/xaxix/smart-battery-planner/issues/2)
 
 ## Danach – geplant
 
@@ -33,6 +37,7 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   beisteuern können, zum Beispiel für Niederländisch oder Französisch. Dafür wirst du nur die englischen Texte
   übersetzen und auf GitHub einreichen, ganz ohne Programmieren. Du brauchst dort ein kostenloses Konto. Was noch
   nicht übersetzt ist, erscheint auf Englisch. Die Anleitung folgt, sobald es so weit ist.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/3)
 
 ## In Prüfung
 
@@ -43,10 +48,11 @@ nachweislich besser ist, wird er eingeschaltet.
 - **Reserve für trübe Tage:** Die Vorhersage für den Solarstrom liegt manchmal daneben. Der Planer vergleicht viele
   Möglichkeiten, wann und wie viel die Batterie lädt. Sind zwei fast gleich teuer, könnte er die nehmen, bei der mehr
   Strom in der Batterie bleibt, falls die Sonne weniger scheint als erwartet. Ab Version 2.1 soll das still mitlaufen.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/4)
 
 ## Deine Idee
 
 Schreib sie ins
 [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
-oder lege auf GitHub ein [Issue](https://github.com/xaxix/smart-battery-planner/issues) an. Am meisten hilft eine kurze
+oder lege auf GitHub einen Eintrag an, dort [Issue](https://github.com/xaxix/smart-battery-planner/issues) genannt. Am meisten hilft eine kurze
 Beschreibung deiner Anlage und was dir fehlt.

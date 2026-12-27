@@ -57,6 +57,10 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: python3 .github/scripts/release_notes.py "${TAG#v}" > notes.md && cat notes.md
+      - name: Nothing planned for this version is left on the roadmap
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: python3 .github/scripts/check_roadmap.py "${TAG#v}"
       - uses: actions/upload-artifact@v4
         with:
           name: notes
