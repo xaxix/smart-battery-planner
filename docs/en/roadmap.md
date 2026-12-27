@@ -3,7 +3,8 @@
 **English** · [Deutsch](../de/roadmap.md) · [Back to the start page](../../README.md)
 
 This page shows what comes next for the Smart Battery Planner. The list follows user feedback and can change. There
-are no fixed dates. What is already finished is in the [changelog](../../CHANGELOG.md) (in German).
+are no fixed dates. What is already finished is in the [changelog](../../CHANGELOG.md) (in German). *Details* leads to
+the exact description on GitHub, where you can also join the discussion.
 
 ## Version 2.0 – being tested
 
@@ -23,28 +24,30 @@ explains how to try it.
   planner charges the battery more slowly or pauses it. It only slows down the battery, not the car or other devices.
   If those alone use more than the limit, it will still be exceeded, so this does not replace the fuses in your home.
   Without an EV charger (wallbox) or other large consumers you usually do not need the limit.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/1)
 
 - **Short report for questions in the forum:** if something does not work, you will be able to copy a short overview
   with one button and paste it into your post. It contains the version, the kind of system you have and current
   warnings, but no names of your sensors and devices. For difficult cases the detailed [diagnostics
-  file](sidebar.md#diagnosis) remains available.
+  file](sidebar.md#diagnosis) remains available. [Details](https://github.com/xaxix/smart-battery-planner/issues/2)
 
 ## After that – planned
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to
   contribute a translation, for example Dutch or French. You will only have to translate the English texts and submit
   them on GitHub, without any programming. You need a free account there. Texts that are not translated yet appear in
-  English. The instructions will follow when it is ready.
+  English. The instructions will follow when it is ready. [Details](https://github.com/xaxix/smart-battery-planner/issues/3)
 
 ## Under review
 
-In the future, new ways of forecasting and planning will first run silently: the planner calculates them on the side and
-compares them with what really happened. This does not change anything for your battery. Only when the new way has
-proven to be better is it switched on.
+In the future, new ways of forecasting and planning will first run silently: the planner calculates them on the side
+and compares them with what really happened. This does not change anything for your battery. A new way is only
+switched on once it has proven to be better.
 
 - **Reserve for cloudy days:** the forecast for solar power is sometimes wrong. The planner compares many options for
   when and how much to charge. If two cost almost the same, it could choose the one that leaves more energy in the
   battery, in case there is less sun than expected. It is planned to run silently from version 2.1 on.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/4)
 
 ## Your idea
 
