@@ -68,6 +68,8 @@ HISTORY_KEYS = (
     CONF_BATTERY_AC_CHARGE_POWER,
 )
 HISTORY_OK = 0.8  # share of hours with values
+# Some integrations fetch all values only once an hour; until then a restarted sensor is unknown.
+FIRST_VALUE_GRACE = timedelta(minutes=65)
 HISTORY_POOR = 0.2
 NEW_SENSOR_GRACE = 86400  # first value more than a day after the window start: new sensor
 LOW_LOAD_SHARE = 0.5  # learned average below half the base load looks wrong
@@ -244,6 +246,13 @@ def sensor_checks(
             if state is None:
                 checks.append(
                     _check("sensors", "sensor_missing", "error", field=key, entity=entity_id)
+                )
+            elif (
+                state.state == STATE_UNKNOWN
+                and dt_util.utcnow() - state.last_changed < FIRST_VALUE_GRACE
+            ):
+                checks.append(
+                    _check("sensors", "sensor_waiting", "info", field=key, entity=entity_id)
                 )
             elif state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 checks.append(

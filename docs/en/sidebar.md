@@ -115,7 +115,9 @@ The diagnosis answers **“Why doesn't the battery charge tonight?”** with the
 price, what a kWh from the battery would then cost and how much is needed in the expensive hours. It also checks the
 setup, each time with a hint what you can change:
 
-- Do all sensors deliver values, and is their history sufficient for learning?
+- Do all sensors deliver values, and is their history sufficient for learning? After a restart of Home Assistant it
+  takes up to an hour for some devices until all values are there. Until then you only see a hint that the value is
+  still to come. If it is still missing after that, a warning appears.
 - Can the learned consumption be right?
 - Do the power sensors of a hybrid inverter fit together?
 - How are efficiency, stored energy, savings and PV forecast doing?

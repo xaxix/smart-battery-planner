@@ -168,6 +168,18 @@ def test_sensor_checks_report_missing_and_unavailable(hass: HomeAssistant) -> No
     assert _ids(sensor_checks(hass, fields, {"pv_power_entity": "sensor.pv"})) == ["sensors_ok"]
 
 
+def test_sensor_without_value_after_a_restart_is_no_warning(hass: HomeAssistant, freezer) -> None:
+    """Some integrations deliver a value only up to an hour after they were loaded."""
+    hass.states.async_set("sensor.pv", "unknown")
+    fields, options = {"pv_power_entity": None}, {"pv_power_entity": "sensor.pv"}
+    freezer.tick(timedelta(minutes=61))
+    waiting = sensor_checks(hass, fields, options)
+    assert [(c["id"], c["level"]) for c in waiting] == [("sensor_waiting", "info")]
+    freezer.tick(timedelta(minutes=5))
+    late = sensor_checks(hass, fields, options)
+    assert [(c["id"], c["level"]) for c in late] == [("sensor_unavailable", "warn")]
+
+
 def _pv(
     ratio: float | None,
     days: int,

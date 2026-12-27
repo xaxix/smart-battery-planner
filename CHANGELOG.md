@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [2.0.0b8] – 2026-12-25
+## [2.0.0b8] – 2026-12-27
 
 Vorabversion zum Testen.
 
@@ -14,6 +14,11 @@ Vorabversion zum Testen.
 - **Restdauer auch beim Laden des Autos:** Die Karte „Geplante Geräte“ zeigt jetzt zum Beispiel „noch 1:15 h, fertig
   15:45“. Blaue Balken zeigen immer, wann ein Gerät läuft oder lädt, passend zu den Uhrzeiten oben auf der Karte.
   Grüne Balken zeigen, wie weit ein laufendes Gerät ist.
+
+### Geändert
+- **Keine unnötige Warnung nach einem Neustart:** Nach einem Neustart von Home Assistant dauert es bei manchen
+  Geräten, z. B. von EcoFlow, bis zu einer Stunde, bis alle Werte da sind. Die Diagnose zeigt so lange den Hinweis,
+  dass der Wert noch kommt. Fehlt er danach immer noch, erscheint wie bisher die Warnung „ist gerade nicht verfügbar“.
 
 ## [2.0.0b7] – 2026-12-25
 

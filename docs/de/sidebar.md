@@ -121,7 +121,9 @@ Die Diagnose beantwortet **„Warum lädt die Batterie heute Nacht nicht?“** m
 Preis, was eine kWh aus der Batterie dann kostet und wie viel in den teuren Stunden gebraucht wird. Außerdem prüft
 sie die Einrichtung, jeweils mit einem Hinweis, was du ändern kannst:
 
-- Liefern alle Sensoren Werte, und reicht ihr Verlauf für das Lernen?
+- Liefern alle Sensoren Werte, und reicht ihr Verlauf für das Lernen? Nach einem Neustart von Home Assistant dauert es
+  bei manchen Geräten bis zu einer Stunde, bis alle Werte da sind. So lange steht dort nur ein Hinweis, dass der Wert
+  noch kommt. Fehlt er danach immer noch, erscheint eine Warnung.
 - Kann der gelernte Verbrauch stimmen?
 - Passen die Leistungssensoren eines Hybrid-Wechselrichters zusammen?
 - Wie stehen Wirkungsgrad, gespeicherte Energie, Ersparnis und PV-Prognose?
