@@ -21,8 +21,15 @@ explains how to try it.
 - **Limit the grid import:** charging the car and the battery at the same time can put a heavy load on your grid
   connection. You will be able to set an optional limit, for example 7 kW. If your home draws more from the grid, the
   planner charges the battery more slowly or pauses it. It only slows down the battery, not the car or other devices.
-  If they alone draw more, the limit is still exceeded, so this does not replace the fuses in your home. Without a
-  wallbox or other large consumers you usually do not need the limit.
+  If they alone draw more, the limit is still exceeded, so this does not replace the fuses in your home. Without an EV
+  charger (wallbox) or other large consumers you usually do not need the limit.
+
+## After that – planned
+
+- **More languages:** so far the interface is available in German and English. In the future, anyone will be able to
+  contribute a translation, for example Dutch or French. You will only have to translate the English texts and submit
+  them on GitHub, without any programming. You need a free account there. Texts that are not translated yet appear in
+  English. The instructions will follow when it is ready.
 
 ## Under review
 

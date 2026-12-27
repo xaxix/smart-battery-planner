@@ -23,13 +23,20 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   sie allein schon mehr, wird die Grenze trotzdem überschritten. Die Sicherungen im Haus ersetzt das also nicht. Ohne
   Wallbox oder andere große Verbraucher brauchst du die Grenze meist nicht.
 
+## Danach – geplant
+
+- **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
+  beisteuern können, zum Beispiel für Niederländisch oder Französisch. Dafür wirst du nur die englischen Texte
+  übersetzen und auf GitHub einreichen, ganz ohne Programmieren. Du brauchst dort ein kostenloses Konto. Was noch
+  nicht übersetzt ist, erscheint auf Englisch. Die Anleitung folgt, sobald es so weit ist.
+
 ## In Prüfung
 
 Wir rechnen diese Idee erst mit echten Messwerten durch. Bringt sie etwas, kommt sie in eine der nächsten Versionen.
 
 - **Reserve für trübe Tage:** Die Vorhersage für den Solarstrom liegt manchmal daneben. Der Planer vergleicht viele
   Möglichkeiten, wann und wie viel die Batterie lädt. Sind zwei fast gleich teuer, könnte er die nehmen, bei der mehr
-  Strom übrig bleibt, falls die Sonne weniger scheint als erwartet.
+  Strom in der Batterie bleibt, falls die Sonne weniger scheint als erwartet.
 
 ## Deine Idee
 
