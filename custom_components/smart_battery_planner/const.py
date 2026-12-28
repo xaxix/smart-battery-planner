@@ -173,6 +173,12 @@ CONF_APPLIANCE_STATUS: Final = "status_entity"
 CONF_APPLIANCE_PROGRAM: Final = "program_entity"
 CONF_APPLIANCE_ENERGY: Final = "energy_entity"
 CONF_APPLIANCE_REMAINING: Final = "remaining_entity"
+APPLIANCE_ENTITIES: Final = (
+    CONF_APPLIANCE_STATUS,
+    CONF_APPLIANCE_PROGRAM,
+    CONF_APPLIANCE_ENERGY,
+    CONF_APPLIANCE_REMAINING,
+)
 CONF_APPLIANCE_KWH: Final = "run_energy"
 CONF_APPLIANCE_MINUTES: Final = "run_minutes"
 CONF_APPLIANCE_FOLLOW_UP: Final = "follow_up"  # subentry id of the appliance that runs next

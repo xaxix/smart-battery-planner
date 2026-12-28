@@ -64,6 +64,7 @@ def _coordinator(
         "discharge_counter": SimpleNamespace(seen=None),
         "profile": SimpleNamespace(hours_learned=0, total_by_hour=dict, base_load_kw=0.16),
         "consumers": SimpleNamespace(consumers={}, wallboxes=[]),
+        "appliances": SimpleNamespace(appliances={}),
         "controller": SimpleNamespace(has_controls=False),
         "wake": SimpleNamespace(attempts=0, result=None),
         "wake_log": [],
@@ -166,6 +167,23 @@ def test_sensor_checks_report_missing_and_unavailable(hass: HomeAssistant) -> No
         ("sensor_missing", "sensor.gone"),
     ]
     assert _ids(sensor_checks(hass, fields, {"pv_power_entity": "sensor.pv"})) == ["sensors_ok"]
+
+
+def test_sensor_checks_report_missing_appliance_entities(hass: HomeAssistant) -> None:
+    """A renamed entity is reported; one without a value (switched off) is not."""
+    hass.states.async_set("sensor.washer_status", "unavailable")
+    config = {
+        "status_entity": "sensor.washer_status",
+        "program_entity": "sensor.old_program",
+        "remaining_entity": "",
+    }
+    washer = SimpleNamespace(name="Washer", config=config)
+    checks = sensor_checks(hass, {}, {}, [washer])
+    assert [(c["id"], c["level"], c["params"]) for c in checks] == [
+        ("appliance_missing", "error", {"name": "Washer", "entity": "sensor.old_program"})
+    ]
+    hass.states.async_set("sensor.old_program", "cottons")
+    assert _ids(sensor_checks(hass, {}, {}, [washer])) == ["sensors_ok"]
 
 
 def test_sensor_without_value_after_a_restart_is_no_warning(hass: HomeAssistant, freezer) -> None:

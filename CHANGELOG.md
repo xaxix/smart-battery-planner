@@ -51,6 +51,10 @@ nur, falls etwas schiefgeht.
 - **Ein Waschgang zählt auch, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er in den
   gelernten Werten, und ein Trockner unter „Danach läuft“ wurde nicht eingeplant. Das klappt, solange der Neustart
   höchstens rund 10 Minuten dauert.
+- **Die Diagnose meldet, wenn ein Sensor eines Haushaltsgeräts nicht mehr da ist:** Benennst du in Home Assistant zum
+  Beispiel den Sensor um, der den Status deiner Waschmaschine zeigt, erkennt der Batterieplaner nicht mehr, wann sie
+  läuft. Unter *Batterieplaner → Diagnose* stand bisher trotzdem, alle Sensoren seien in Ordnung. Jetzt steht dort,
+  welcher Sensor fehlt und wo du ihn neu auswählst.
 - **Falscher Tipp, wenn sich die Batterie nicht mehr meldet:** Die Diagnose empfahl einen minimalen Ladestand von 5 %.
   Manche Batterien, z. B. EcoFlow Delta, melden sich aber erst wieder, wenn sie ganz leer waren. Hast du so eine
   Batterie, stelle den Wert unter *Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen* auf 0 %. Sonst musst

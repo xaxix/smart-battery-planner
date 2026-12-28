@@ -6,6 +6,7 @@ id into a sentence (de/en) and fills in the params. Levels: ok, info, warn, erro
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from statistics import median
 from typing import TYPE_CHECKING, Any
@@ -17,6 +18,7 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    APPLIANCE_ENTITIES,
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_CHARGE_ENERGY,
     CONF_CHARGE_POWER_NUMBER,
@@ -56,6 +58,7 @@ from .tracker import (
 )
 
 if TYPE_CHECKING:
+    from .appliances import Appliance
     from .coordinator import SmartBatteryCoordinator
 
 Check = dict[str, Any]
@@ -235,11 +238,27 @@ def full_charge_check(coordinator: SmartBatteryCoordinator) -> Check | None:
 # --- sensors, history, learned values -----------------------------------------------
 
 
+def appliance_checks(hass: HomeAssistant, appliances: Iterable[Appliance]) -> list[Check]:
+    """Entities of household appliances that do not exist (anymore), e.g. after renaming.
+
+    Without a value is fine: many appliances report nothing while switched off.
+    """
+    return [
+        _check("sensors", "appliance_missing", "error", name=appliance.name, entity=entity_id)
+        for appliance in appliances
+        for key in APPLIANCE_ENTITIES
+        if (entity_id := appliance.config.get(key)) and hass.states.get(entity_id) is None
+    ]
+
+
 def sensor_checks(
-    hass: HomeAssistant, fields: dict[str, Any], options: dict[str, Any]
+    hass: HomeAssistant,
+    fields: dict[str, Any],
+    options: dict[str, Any],
+    appliances: Iterable[Appliance] = (),
 ) -> list[Check]:
     """Every configured entity exists and currently has a value."""
-    checks: list[Check] = []
+    checks = appliance_checks(hass, appliances)
     for key in fields:
         for entity_id in _entities(options.get(key)):
             state = hass.states.get(entity_id)
@@ -685,7 +704,7 @@ async def async_diagnose(
     profile = coordinator.profile
     checks = _charge_checks(coordinator)
     checks += _state_checks(coordinator)
-    checks += sensor_checks(hass, fields, options)
+    checks += sensor_checks(hass, fields, options, coordinator.appliances.appliances.values())
     checks.append(
         profile_check(profile.hours_learned, profile.total_by_hour(), profile.base_load_kw)
     )

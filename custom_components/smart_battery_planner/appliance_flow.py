@@ -28,6 +28,7 @@ from homeassistant.helpers.selector import (
 
 from .appliance_profiles import PROFILES
 from .const import (
+    APPLIANCE_ENTITIES,
     CONF_APPLIANCE_DEVICE,
     CONF_APPLIANCE_ENERGY,
     CONF_APPLIANCE_FOLLOW_UP,
@@ -42,12 +43,6 @@ from .const import (
 )
 
 SENSORS_SECTION = "sensors"
-SENSOR_KEYS = (
-    CONF_APPLIANCE_STATUS,
-    CONF_APPLIANCE_PROGRAM,
-    CONF_APPLIANCE_ENERGY,
-    CONF_APPLIANCE_REMAINING,
-)
 ENERGY_UNITS = frozenset(
     {UnitOfEnergy.WATT_HOUR, UnitOfEnergy.KILO_WATT_HOUR, UnitOfEnergy.MEGA_WATT_HOUR}
 )
@@ -234,7 +229,7 @@ class ApplianceFlow(ConfigSubentryFlow):
         self._data.pop(CONF_APPLIANCE_FOLLOW_UP, None)  # an emptied field is not sent
         sensors = values.pop(SENSORS_SECTION, None)
         if sensors is not None:
-            for key in SENSOR_KEYS:
+            for key in APPLIANCE_ENTITIES:
                 self._data.pop(key, None)
             values |= {key: value for key, value in sensors.items() if value}
         self._data |= values
@@ -251,8 +246,8 @@ class ApplianceFlow(ConfigSubentryFlow):
         suggested = {
             CONF_APPLIANCE_KWH: DEFAULT_APPLIANCE_KWH,
             CONF_APPLIANCE_MINUTES: DEFAULT_APPLIANCE_MINUTES,
-            **{key: value for key, value in self._data.items() if key not in SENSOR_KEYS},
-            SENSORS_SECTION: {k: v for k, v in self._data.items() if k in SENSOR_KEYS},
+            **{key: value for key, value in self._data.items() if key not in APPLIANCE_ENTITIES},
+            SENSORS_SECTION: {k: v for k, v in self._data.items() if k in APPLIANCE_ENTITIES},
         }
         return self.async_show_form(
             step_id=step_id,
