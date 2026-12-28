@@ -44,6 +44,9 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   [Verlauf & Plan](sidebar.md#verlauf--plan) bei jedem geplanten Halten stehen, dazu je Monat in der
   [Bilanz](sidebar.md#bilanz) und pro Tag in der [Diagnose](sidebar.md#diagnose). Von der Ersparnis in der Bilanz ist er
   schon heute abgezogen, du musst nichts selbst abziehen.
+
+  Weil in der Bilanz weitere Werte dazukommen, lässt sich dort der Kasten „Was bringt die Batterie?“ künftig auf- und
+  zuklappen. Zugeklappt zeigt er weiterhin, wie viel du gespart hast.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/6)
 
 ## Danach – geplant

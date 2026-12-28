@@ -43,6 +43,9 @@ explains how to try it.
   example. Yours may lose more or less. The loss will be shown under [History & plan](sidebar.md#history--plan) for every
   planned hold, per month in the [balance](sidebar.md#balance) and per day in the [diagnosis](sidebar.md#diagnosis). It
   is already deducted from the savings in the balance today, so you do not need to subtract it yourself.
+
+  Because more values will be added to the balance, you will be able to open and close the box “What does the battery save
+  you?” there. When closed, it still shows how much you have saved.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/6)
 
 ## After that – planned
