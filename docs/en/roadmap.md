@@ -37,6 +37,14 @@ explains how to try it.
   warnings, but no names of your sensors and devices. For difficult cases the detailed [diagnostics
   file](sidebar.md#diagnosis) remains available. [Details](https://github.com/xaxix/smart-battery-planner/issues/2)
 
+- **See what holding costs:** while the battery holds, it supplies nothing and saves its energy for later. That is not
+  entirely free, because the battery and the inverter use a few watts themselves. You will see how much this adds up to:
+  in percent of charge, in kWh and in money. If a battery holds for a whole day, its charge may drop by about 4 %, for
+  example. Yours may lose more or less. The loss will be shown under [History & plan](sidebar.md#history--plan) for every
+  planned hold, per month in the [balance](sidebar.md#balance) and per day in the [diagnosis](sidebar.md#diagnosis). It
+  is already deducted from the savings in the balance today, so you do not need to subtract it yourself.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/6)
+
 ## After that – planned
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to

@@ -37,6 +37,15 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   Namen deiner Sensoren und Geräte. Für schwierige Fälle gibt es weiterhin die ausführliche
   [Diagnose-Datei](sidebar.md#diagnose). [Details](https://github.com/xaxix/smart-battery-planner/issues/2)
 
+- **Sehen, was das Halten kostet:** Hält die Batterie, gibt sie nichts ab und spart ihren Strom für später auf. Ganz
+  ohne Verlust geht das nicht, denn Batterie und Wechselrichter verbrauchen selbst ein paar Watt. Künftig siehst du, wie
+  viel das ausmacht: in Prozent Ladestand, in kWh und in Euro. Hält eine Batterie einen ganzen Tag, kann ihr Ladestand
+  dadurch zum Beispiel um etwa 4 % sinken. Bei dir kann es mehr oder weniger sein. Der Verlust wird unter
+  [Verlauf & Plan](sidebar.md#verlauf--plan) bei jedem geplanten Halten stehen, dazu je Monat in der
+  [Bilanz](sidebar.md#bilanz) und pro Tag in der [Diagnose](sidebar.md#diagnose). Von der Ersparnis in der Bilanz ist er
+  schon heute abgezogen, du musst nichts selbst abziehen.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/6)
+
 ## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
