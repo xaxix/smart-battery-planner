@@ -42,9 +42,10 @@ nur, falls etwas schiefgeht.
   alle Werte da sind. Die Diagnose zeigt so lange nur einen Hinweis.
 
 ### Behoben
-- **Solarstrom mit Forecast.Solar wieder zur richtigen Uhrzeit:** Seit Home Assistant 2026.11 rechnete der Planer den
-  vorhergesagten Solarstrom eine Stunde zu früh ein, zum Beispiel den Ertrag von 12 bis 13 Uhr schon ab 11 Uhr. Das
-  stimmt jetzt wieder. Der Planer vergleicht die Vorhersage laufend mit deinem echten Ertrag und passt sie an deine
+- **Solarstrom mit Forecast.Solar wieder zur richtigen Uhrzeit:** Das betrifft dich nur, wenn deine Solarvorhersage von
+  Forecast.Solar kommt, einem Dienst, der den Ertrag deiner Solarmodule schätzt. Seit Home Assistant 2026.11 rechnete
+  der Planer ihn eine Stunde zu früh ein, zum Beispiel den Ertrag von 12 bis 13 Uhr schon ab 11 Uhr. Das stimmt jetzt
+  wieder. Der Planer vergleicht die Vorhersage laufend mit deinem echten Ertrag und passt sie an deine
   Anlage an. Weil auch dieser Vergleich verschoben war, beginnt er einmal von vorn. Das dauert etwa sieben Tage. Bis
   dahin plant er mit der Vorhersage ohne diese Anpassung. Du musst nichts tun.
 - **Ein Waschgang zählt auch, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er in den
@@ -59,6 +60,26 @@ nur, falls etwas schiefgeht.
 - **Beträge mit Komma:** Die Seitenleiste schreibt auf Deutsch jetzt überall „1,15 €“ statt „1.15 €“.
 - **Diagnosedatei ohne Anschrift:** Bei Tibber kann der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird
   in der Datei jetzt geschwärzt.
+
+## [2.0.0b9] – 2026-12-28
+
+Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.0.0.
+
+### Geändert
+- **Zahlen mit Komma:** Die Seitenleiste schreibt auf Deutsch jetzt überall „1,15 €“ statt „1.15 €“.
+
+### Behoben
+- **Solarstrom mit Forecast.Solar wieder zur richtigen Uhrzeit:** Das betrifft dich nur, wenn deine Solarvorhersage von
+  Forecast.Solar kommt, einem Dienst, der den Ertrag deiner Solarmodule schätzt. Seit Home Assistant 2026.11 rechnete
+  der Planer ihn eine Stunde zu früh ein, zum Beispiel den Ertrag von 12 bis 13 Uhr schon ab 11 Uhr. Das stimmt jetzt
+  wieder. Der Planer vergleicht die Vorhersage laufend mit deinem echten Ertrag und passt sie an deine
+  Anlage an. Weil auch dieser Vergleich verschoben war, beginnt er einmal von vorn. Das dauert etwa sieben Tage. Bis
+  dahin plant er mit der Vorhersage ohne diese Anpassung. Du musst nichts tun.
+- **Hybrid-Wechselrichter richtig erkannt:** Ein Hybrid-Wechselrichter steuert Solarmodule und Batterie in einem Gerät.
+  Beim Umstieg von Version 1 trug der Planer manchmal ein, dass die Batterie über ein eigenes Ladegerät lädt. Dadurch
+  fragte er nach Angaben, die es bei deiner Anlage nicht gibt. Das korrigiert er jetzt von selbst. Hast du so einen
+  Wechselrichter? Dann sieh nach dem Update unter *Batterieplaner → Geräte → Batterie* nach: Bei „Wie wird die Batterie
+  aus dem Netz geladen?“ muss „Über den Hybrid-Wechselrichter“ stehen. Wenn nicht, stelle es dort um.
 
 ## [2.0.0b8] – 2026-12-27
 
