@@ -22,8 +22,14 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
 - **Netzbezug begrenzen:** Laden Auto und Batterie gleichzeitig, kann das den Hausanschluss stark belasten. Künftig
   gibst du auf Wunsch eine Grenze an, zum Beispiel 7 kW. Zieht dein Haus mehr aus dem Netz, lädt der Planer die
   Batterie langsamer oder macht eine Pause. Er bremst nur die Batterie, nicht das Auto oder andere Geräte. Verbrauchen
-  sie allein schon mehr, wird die Grenze trotzdem überschritten. Die Sicherungen im Haus ersetzt das also nicht. Ohne
-  Wallbox oder andere große Verbraucher brauchst du die Grenze meist nicht.
+  sie allein schon mehr, wird die Grenze trotzdem überschritten. Sie ersetzt also nicht die Sicherungen im Haus. Ohne
+  Ladestation fürs Auto (Wallbox) oder andere große Verbraucher brauchst du die Grenze meist nicht.
+
+  Auf Wunsch wirst du zusätzlich eine Grenze je Phase angeben können. In vielen Häusern kommt der Strom über drei
+  Leitungen an, die Phasen. Jede versorgt einen Teil der Geräte. Hängen Auto und Batterie an derselben Phase, kann
+  diese überlastet sein, obwohl das ganze Haus noch unter seiner Grenze liegt. Auch dann lädt der Planer die Batterie
+  langsamer oder macht eine Pause. Dafür muss dein Stromzähler in Home Assistant für jede Phase einen eigenen Wert
+  liefern. Ohne diese Angaben gilt nur die Grenze für das ganze Haus.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/1)
 
 - **Kurzbericht für Fragen im Forum:** Klappt etwas nicht, kopierst du künftig mit einem Knopf eine kurze Übersicht

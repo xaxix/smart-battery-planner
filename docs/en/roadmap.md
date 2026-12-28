@@ -24,6 +24,12 @@ explains how to try it.
   planner charges the battery more slowly or pauses it. It only slows down the battery, not the car or other devices.
   If those alone use more than the limit, it will still be exceeded, so this does not replace the fuses in your home.
   Without an EV charger (wallbox) or other large consumers you usually do not need the limit.
+
+  If you like, you will also be able to set a limit for each phase. In many homes the electricity arrives through three
+  lines, the phases. Each one supplies some of the devices. If the car and the battery are on the same phase, it can be
+  overloaded while the home as a whole is still below its limit. In that case, too, the planner charges the battery more
+  slowly or pauses it. For this, your grid meter has to provide a separate value for each phase in Home Assistant.
+  Without these limits, only the one for the whole home applies.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/1)
 
 - **Short report for questions in the forum:** if something does not work, you will be able to copy a short overview
