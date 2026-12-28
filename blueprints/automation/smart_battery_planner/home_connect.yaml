@@ -184,19 +184,29 @@ actions:
             wurde nicht gestartet. / No start time found, the appliance was not started.
       - sequence: !input on_problem
       - stop: no start time
-  - action: home_connect.set_program_and_options
-    data:
-      device_id: "{{ device_id(operation_state) }}"
-      affects_to: active_program
-      program: "{{ chosen }}"
-      b_s_h_common_option_start_in_relative: "{{ plan.delay_seconds }}"
-    continue_on_error: true
-  - wait_template: "{{ states(operation_state) in ['delayedstart', 'run'] }}"
-    timeout: "00:02:00"
-    continue_on_timeout: true
+  - variables:
+      start_at: "{{ as_timestamp(now()) + plan.delay_seconds }}"
+  # Refused, e.g. because the door is still open: try once more before reporting it.
+  - repeat:
+      while:
+        - condition: template
+          value_template: >-
+            {{ repeat.index <= 2 and states(operation_state) not in ['delayedstart', 'run'] }}
+      sequence:
+        - action: home_connect.set_program_and_options
+          data:
+            device_id: "{{ device_id(operation_state) }}"
+            affects_to: active_program
+            program: "{{ chosen }}"
+            b_s_h_common_option_start_in_relative: "{{ [start_at - as_timestamp(now()), 0] | max | round | int }}"
+          continue_on_error: true
+        - wait_template: "{{ states(operation_state) in ['delayedstart', 'run'] }}"
+          timeout:
+            seconds: "{{ 30 if repeat.index == 1 else 90 }}"
+          continue_on_timeout: true
   - if:
       - condition: template
-        value_template: "{{ not wait.completed }}"
+        value_template: "{{ states(operation_state) not in ['delayedstart', 'run'] }}"
     then:
       - variables:
           problem: >-
