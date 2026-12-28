@@ -399,9 +399,27 @@ async def test_home_connect_needs_no_power_switch(hass: HomeAssistant, freezer, 
 
 async def test_home_connect_reports_a_refused_start(hass: HomeAssistant, freezer, planner) -> None:
     freezer.move_to(START)
-    _dev, _starts, problems = await _home_connect(hass, freezer)
-    await _later(hass, freezer, minutes=2, seconds=1)
-    assert len(problems) == 1 and "Fernstart" in problems[0].data["text"]
+    _dev, starts, problems = await _home_connect(hass, freezer)
+    await _later(hass, freezer, seconds=31)
+    assert len(starts) == 2 and not problems
+    await _later(hass, freezer, seconds=91)
+    assert len(starts) == 2 and len(problems) == 1
+    assert "Fernstart" in problems[0].data["text"]
+
+
+async def test_home_connect_tries_again_after_a_refusal(
+    hass: HomeAssistant, freezer, planner
+) -> None:
+    """The door was still open: the second try keeps the start time and nothing is reported."""
+    freezer.move_to(START)
+    _dev, starts, problems = await _home_connect(hass, freezer)
+    await _later(hass, freezer, seconds=31)
+    delays = [start.data["b_s_h_common_option_start_in_relative"] for start in starts]
+    assert delays == [7200, 7169]
+    hass.states.async_set("sensor.dish_state", "delayedstart")
+    await _settle()
+    await _later(hass, freezer, minutes=5)
+    assert len(starts) == 2 and not problems
 
 
 async def _any(hass: HomeAssistant, **inputs: Any) -> tuple[list[Any], list[Any]]:
