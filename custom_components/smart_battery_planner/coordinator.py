@@ -141,6 +141,7 @@ from .sources import (
     async_learn_load_profile,
     current_price,
     parse_price_attributes,
+    pv_learning_shifted,
 )
 from .standby import MAX_STEP_HOURS as STANDBY_MAX_STEP_H
 from .tracker import CounterWatch, EfficiencyEstimator, SavingsTracker
@@ -153,6 +154,7 @@ WAKE_LOG_KEEP = timedelta(days=35)
 DEFAULT_START_WINDOW = timedelta(hours=24)  # appliance start without a deadline
 COUNTER_FRESH = timedelta(minutes=15)  # battery counter belongs to the current SoC
 
+PV_HOURS = 2  # recorded PV hours: 1 (absent) had Forecast.Solar an hour early since HA 2026.11
 PRICE_ISSUE_AFTER = timedelta(hours=3)
 
 type SmartBatteryConfigEntry = ConfigEntry[SmartBatteryCoordinator]
@@ -313,6 +315,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Persisted tracker, learning data, mode and last state of charge."""
         self.tracker = SavingsTracker.from_dict(stored.get("tracker"))
         self.pv_correction.load(stored.get("pv_learning"))
+        if stored.get("pv_hours") != PV_HOURS and pv_learning_shifted(self.hass, self.options):
+            self.pv_correction.reset()  # forecast and measurement were compared one hour apart
         self._reset_changed_measurements(stored.get("setup_keys"))
         self.wake_log = [dict(w) for w in stored.get("wake_log") or [] if isinstance(w, dict)]
         if self.wake_log:
@@ -496,6 +500,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             "tracker": self.tracker.as_dict(),
             "mode": self.mode.value,
             "pv_learning": self.pv_correction.as_dict(),
+            "pv_hours": PV_HOURS,
             "wake_log": self.wake_log,
             "setup_keys": self._setup_keys(),
         }

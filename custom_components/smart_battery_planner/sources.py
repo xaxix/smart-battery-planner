@@ -12,6 +12,7 @@ from typing import Any
 
 from homeassistant.components.recorder.history import state_changes_during_period
 from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.recorder import get_instance
@@ -63,6 +64,10 @@ _PRICE_KEYS = ("value", "price", "total", "price_per_kwh", "price_eur_kwh")
 
 # Providers whose energy platform keys each value by the END of its period.
 END_KEYED_FORECAST_DOMAINS = frozenset({"forecast_solar", "open_meteo_solar_forecast"})
+
+# Home Assistant keys Forecast.Solar by the START of the period since this version.
+FORECAST_SOLAR_START_KEYED = (2026, 11)
+HA_VERSION = (MAJOR_VERSION, MINOR_VERSION)
 
 KNOWN_SOLAR_FORECAST_DOMAINS = ("forecast_solar", "solcast_solar", "open_meteo_solar_forecast")
 
@@ -272,6 +277,26 @@ def pv_forecast_entries(options: dict[str, Any]) -> list[str]:
     return [value] if isinstance(value, str) else [v for v in value if v]
 
 
+def forecast_solar_start_keyed() -> bool:
+    """Whether this Home Assistant keys Forecast.Solar values by the start of the period."""
+    return HA_VERSION >= FORECAST_SOLAR_START_KEYED
+
+
+def forecast_end_keyed(domain: str) -> bool:
+    """Whether the energy platform of ``domain`` keys each value by the end of its period."""
+    if domain == "forecast_solar" and forecast_solar_start_keyed():
+        return False
+    return domain in END_KEYED_FORECAST_DOMAINS
+
+
+def pv_learning_shifted(hass: HomeAssistant, options: dict[str, Any]) -> bool:
+    """Whether earlier versions recorded this PV forecast one hour early."""
+    if not forecast_solar_start_keyed():
+        return False
+    entries = map(hass.config_entries.async_get_entry, pv_forecast_entries(options))
+    return any(entry is not None and entry.domain == "forecast_solar" for entry in entries)
+
+
 async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) -> PriceSeries:
     """Raw PV forecast as (start, end, kWh) intervals, summed over all configured entries.
 
@@ -315,7 +340,7 @@ async def _async_fetch_entry(hass: HomeAssistant, entry_id: str) -> PriceSeries:
         when = _to_datetime(timestamp)
         if when is not None:
             points.append((when, max(0.0, float(wh)) / 1000))
-    return energy_series(points, end_keyed=entry.domain in END_KEYED_FORECAST_DOMAINS)
+    return energy_series(points, end_keyed=forecast_end_keyed(entry.domain))
 
 
 def merge_series(series: list[PriceSeries]) -> PriceSeries:

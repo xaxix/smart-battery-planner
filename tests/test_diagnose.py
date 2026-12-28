@@ -239,6 +239,19 @@ async def test_changed_sensors_start_measurements_anew(hass: HomeAssistant) -> N
     assert coordinator.pv_correction.learning.forecast == {}
 
 
+async def test_shifted_pv_learning_starts_anew_once(hass: HomeAssistant) -> None:
+    """Hours recorded with Forecast.Solar an hour early are dropped, later ones are kept."""
+    coordinator = (await _setup(hass)).runtime_data
+    coordinator.pv_correction.learning.record_forecast("2026-12-01", {11: 0.4})
+    stored = coordinator._serialize()  # noqa: SLF001
+    old = {k: v for k, v in stored.items() if k != "pv_hours"}
+    target = "custom_components.smart_battery_planner.coordinator.pv_learning_shifted"
+    for data, shifted, kept in ((stored, True, True), (old, False, True), (old, True, False)):
+        with patch(target, return_value=shifted):
+            coordinator._restore(data)  # noqa: SLF001
+        assert bool(coordinator.pv_correction.learning.forecast) is kept
+
+
 async def test_savings_since(hass: HomeAssistant, hass_ws_client) -> None:
     """The savings totals carry since when they count (setup, then last reset)."""
     entry = await _setup(hass)

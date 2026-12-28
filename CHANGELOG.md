@@ -42,6 +42,11 @@ nur, falls etwas schiefgeht.
   alle Werte da sind. Die Diagnose zeigt so lange nur einen Hinweis.
 
 ### Behoben
+- **Solarstrom mit Forecast.Solar wieder zur richtigen Uhrzeit:** Seit Home Assistant 2026.11 rechnete der Planer den
+  vorhergesagten Solarstrom eine Stunde zu früh ein, zum Beispiel den Ertrag von 12 bis 13 Uhr schon ab 11 Uhr. Das
+  stimmt jetzt wieder. Der Planer vergleicht die Vorhersage laufend mit deinem echten Ertrag und passt sie an deine
+  Anlage an. Weil auch dieser Vergleich verschoben war, beginnt er einmal von vorn. Das dauert etwa sieben Tage. Bis
+  dahin plant er mit der Vorhersage ohne diese Anpassung. Du musst nichts tun.
 - **Ein Waschgang zählt auch, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er in den
   gelernten Werten, und ein Trockner unter „Danach läuft“ wurde nicht eingeplant. Das klappt, solange der Neustart
   höchstens rund 10 Minuten dauert.

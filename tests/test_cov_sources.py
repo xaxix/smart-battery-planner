@@ -25,6 +25,7 @@ from custom_components.smart_battery_planner.sources import (
     energy_series,
     parse_price_attributes,
     pv_forecast_entries,
+    pv_learning_shifted,
     unit_factor,
 )
 from homeassistant.core import HomeAssistant, SupportsResponse
@@ -295,8 +296,51 @@ async def test_pv_forecast_empty_data(hass: HomeAssistant) -> None:
             assert await async_fetch_pv_forecast(hass, {CONF_PV_FORECAST_ENTRY: entry_id}) == []
 
 
+@pytest.mark.parametrize(
+    ("version", "domain", "offset"),
+    [
+        ((2026, 10), "forecast_solar", -1),
+        ((2026, 11), "forecast_solar", 0),
+        ((2027, 1), "forecast_solar", 0),
+        ((2026, 12), "open_meteo_solar_forecast", -1),
+        ((2026, 12), "solcast_solar", 0),
+    ],
+)
+async def test_pv_forecast_hour_by_version(
+    hass: HomeAssistant, version: tuple[int, int], domain: str, offset: int
+) -> None:
+    """Home Assistant 2026.11 moved Forecast.Solar from the end to the start of the hour."""
+    entry_id = _entry(hass, domain)
+    hour = timedelta(hours=1)
+    wh_hours = {(DAY + h * hour).isoformat(): h * 10 for h in (10, 11, 12)}
+    with (
+        patch(f"{SOURCES}.HA_VERSION", version),
+        _integration(platform=_platform(wh_hours)),
+    ):
+        series = await async_fetch_pv_forecast(hass, {CONF_PV_FORECAST_ENTRY: entry_id})
+    assert series == [
+        (DAY + (h + offset) * hour, DAY + (h + offset + 1) * hour, h / 100) for h in (10, 11, 12)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("version", "domain", "shifted"),
+    [
+        ((2026, 10), "forecast_solar", False),
+        ((2026, 11), "forecast_solar", True),
+        ((2026, 11), "solcast_solar", False),
+    ],
+)
+async def test_pv_learning_shifted(
+    hass: HomeAssistant, version: tuple[int, int], domain: str, shifted: bool
+) -> None:
+    options = {CONF_PV_FORECAST_ENTRY: [_entry(hass, domain), "gone"]}
+    with patch(f"{SOURCES}.HA_VERSION", version):
+        assert pv_learning_shifted(hass, options) is shifted
+
+
 async def test_pv_forecast_end_keyed_single_entry(hass: HomeAssistant) -> None:
-    entry_id = _entry(hass, "forecast_solar")
+    entry_id = _entry(hass, "open_meteo_solar_forecast")
     wh_hours = {
         (DAY + timedelta(hours=9)).isoformat(): 100,
         "garbage": 999,
@@ -305,7 +349,7 @@ async def test_pv_forecast_end_keyed_single_entry(hass: HomeAssistant) -> None:
     }
     with _integration(platform=_platform(wh_hours)) as get_integration:
         series = await async_fetch_pv_forecast(hass, {CONF_PV_FORECAST_ENTRY: entry_id})
-    get_integration.assert_awaited_once_with(hass, "forecast_solar")
+    get_integration.assert_awaited_once_with(hass, "open_meteo_solar_forecast")
     hour = timedelta(hours=1)
     assert series == [
         (DAY + 8 * hour, DAY + 9 * hour, 0.1),
