@@ -44,9 +44,14 @@ explains how to try it.
   planned hold, per month in the [balance](sidebar.md#balance) and per day in the [diagnosis](sidebar.md#diagnosis). It
   is already deducted from the savings in the balance today, so you do not need to subtract it yourself.
 
-  Because more values will be added to the balance, you will be able to open and close the box “What does the battery save
-  you?” there. When closed, it still shows how much you have saved.
+  Because more values will be added to the balance, you will be able to expand and collapse the box “What does the battery
+  save you?” there. When collapsed, it still shows how much you have saved.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/6)
+
+- **Balance by year:** so far, the [balance](sidebar.md#balance) shows at most the last 12 months. In future, all months
+  will be kept, and every year gets its own total, for example for savings and charged energy. Past years are collapsed:
+  you only see their total. Click a year to see its individual months. The total of all years is at the bottom.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/7)
 
 ## After that – planned
 

@@ -49,6 +49,12 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
   zuklappen. Zugeklappt zeigt er weiterhin, wie viel du gespart hast.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/6)
 
+- **Bilanz nach Jahren:** Die [Bilanz](sidebar.md#bilanz) zeigt bisher höchstens die letzten 12 Monate. Künftig bleiben
+  alle Monate erhalten, und jedes Jahr bekommt eine eigene Summe, zum Beispiel für Ersparnis und geladenen Strom.
+  Vergangene Jahre sind zugeklappt: Du siehst nur ihre Summe und klappst sie auf, wenn du die einzelnen Monate sehen
+  willst. Ganz unten steht die Summe aller Jahre.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/7)
+
 ## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
