@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 from custom_components import smart_battery_planner as integration
 from custom_components.smart_battery_planner.const import DOMAIN, Action
