@@ -44,6 +44,17 @@ explains how to try it.
   them on GitHub, without any programming. You need a free account there. Texts that are not translated yet appear in
   English. The instructions will follow when it is ready. [Details](https://github.com/xaxix/smart-battery-planner/issues/3)
 
+- **Is the planning worth it? More comparisons on the Balance page:** the [Balance](sidebar.md#balance) page in the
+  sidebar already shows what you save compared with a house without a battery. Next to it are two simpler batteries for
+  comparison: one that only stores solar power, and one that charges at the cheapest hours with a simple timer. Two
+  comparisons are to be added:
+  - What would you have saved if the battery had been charged to a fixed level every night, for example to 70 % or
+    100 %?
+  - You can also let the planner only give recommendations, without controlling the battery. What would you have saved
+    if it had controlled the battery?
+
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/5)
+
 ## Under review
 
 In the future, new ways of forecasting and planning will first run silently: the planner calculates them on the side
