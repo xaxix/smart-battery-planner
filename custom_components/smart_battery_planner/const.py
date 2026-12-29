@@ -132,6 +132,11 @@ class DischargeMode(StrEnum):
 # --- Measurement ---------------------------------------------------------------
 CONF_GRID_POWER: Final = "grid_power_entity"
 CONF_GRID_EXPORT_POWER: Final = "grid_export_power_entity"
+# Optional limits of what the home draws from the grid; only battery charging is slowed down.
+CONF_MAX_GRID_IMPORT: Final = "max_grid_import"  # kW, whole home
+CONF_PHASE_POWER: Final = "phase_power_entities"  # L1, L2, L3
+CONF_MAX_PHASE_IMPORT: Final = "max_phase_import"  # kW, each phase
+CONF_BATTERY_PHASE: Final = "battery_phase"
 CONF_PV_POWER: Final = "pv_power_entity"
 CONF_BATTERY_AC_CHARGE_POWER: Final = "battery_ac_charge_power_entity"
 # Signed battery power of hybrid systems (battery not in the inverter output).
@@ -201,6 +206,16 @@ class BatteryCharging(StrEnum):
 
     OWN = "own"  # its own switch or power setting, e.g. a power station at a smart plug
     INVERTER = "inverter"  # the (hybrid) inverter
+
+
+class BatteryPhase(StrEnum):
+    """The phase the battery charges from."""
+
+    UNKNOWN = "unknown"
+    L1 = "l1"
+    L2 = "l2"
+    L3 = "l3"
+    ALL = "all"  # balanced on three phases
 
 
 class InverterControl(StrEnum):

@@ -11,11 +11,12 @@ from homeassistant.setup import async_setup_component
 from .test_init import OPTIONS, _flat_tibber
 
 
-async def _setup(hass: HomeAssistant) -> MockConfigEntry:
+async def _setup(hass: HomeAssistant, **more: object) -> MockConfigEntry:
     _flat_tibber(hass, lambda i: 0.30)
     hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
     hass.states.async_set("sensor.soc_b", "60", {"unit_of_measurement": "%"})
-    entry = MockConfigEntry(domain=DOMAIN, title="Balkon", options=OPTIONS, unique_id="x")
+    options = OPTIONS | more
+    entry = MockConfigEntry(domain=DOMAIN, title="Balkon", options=options, unique_id="x")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -208,3 +209,33 @@ async def test_panel_file_is_served(hass: HomeAssistant, hass_client) -> None:
     response = await (await hass_client()).get(PANEL_URL)
     assert response.status == 200
     assert "smart-battery-planner-panel" in await response.text()
+
+
+async def test_import_limit_is_saved_and_removed(hass: HomeAssistant, hass_ws_client) -> None:
+    """The limit is part of the grid meter; an emptied field removes it."""
+    entry = await _setup(hass, grid_power_entity="sensor.grid")
+    client = await hass_ws_client(hass)
+    form = await _device(client, entry, "meter")
+    advanced = next(f for f in form["schema"] if f["name"] == "advanced")
+    fields = [f["name"] for f in advanced["schema"]]
+    assert fields == [
+        "max_grid_import",
+        "phase_power_entities",
+        "max_phase_import",
+        "battery_phase",
+    ]
+    assert entry.runtime_data.limiter is None
+
+    async def save(**values) -> dict:
+        advanced = {"battery_phase": "unknown", **values}
+        await client.send_json_auto_id(_save(entry, form, advanced=advanced))
+        result = (await client.receive_json())["result"]
+        await hass.async_block_till_done()
+        return result["errors"]
+
+    assert await save(max_phase_import=4.6) == {"phase_power_entities": "three_phases"}
+    assert await save(max_grid_import=7) == {}
+    assert entry.options["max_grid_import"] == 7
+    assert entry.runtime_data.limiter.limits.total_w == 7000
+    assert await save() == {}
+    assert "max_grid_import" not in entry.options and entry.runtime_data.limiter is None

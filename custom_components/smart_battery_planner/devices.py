@@ -24,6 +24,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_BATTERY_CHARGING,
+    CONF_BATTERY_PHASE,
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_CHARGE_POSITIVE,
     CONF_CAPACITY_KWH,
@@ -43,9 +44,12 @@ from .const import (
     CONF_LAYOUT,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
+    CONF_MAX_GRID_IMPORT,
+    CONF_MAX_PHASE_IMPORT,
     CONF_MAX_SOC,
     CONF_MIN_SOC,
     CONF_MODE_SELECT,
+    CONF_PHASE_POWER,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_FORECAST_FACTOR,
     CONF_PV_HINT_KWH,
@@ -120,7 +124,14 @@ DEVICE_KEYS: Final[dict[str, tuple[str, ...]]] = {
         CONF_PV_LEARN,
         CONF_PV_HINT_KWH,
     ),
-    SUBENTRY_METER: (CONF_GRID_POWER, CONF_GRID_EXPORT_POWER),
+    SUBENTRY_METER: (
+        CONF_GRID_POWER,
+        CONF_GRID_EXPORT_POWER,
+        CONF_MAX_GRID_IMPORT,
+        CONF_PHASE_POWER,
+        CONF_MAX_PHASE_IMPORT,
+        CONF_BATTERY_PHASE,
+    ),
 }
 ALL_KEYS: Final = frozenset(key for keys in DEVICE_KEYS.values() for key in keys)
 # What a further device of a type adds; everything else is taken from the first one.

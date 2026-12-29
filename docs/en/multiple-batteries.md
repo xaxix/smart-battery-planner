@@ -9,6 +9,8 @@ If all batteries are connected to the **same grid meter**, pay attention to thes
 
 - Split the **Share of household consumption** (*Settings → Household consumption → Advanced settings*), e.g. 50 %
   each. Each battery then plans its part of the consumption, and the zero export is split as well.
+- **[Limit the grid import](devices.md#limit-the-grid-import):** Enter the same limit for every battery. Each one then
+  only takes its share of what is still free.
 - In every instance add **all** inverters under *Devices*, so that the household consumption is learned correctly. Its own
   inverter comes first: only the first one is controlled.
 - As **PV forecast** select in each instance the entries of the panels that charge this battery. If you only have one

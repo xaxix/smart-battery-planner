@@ -128,6 +128,51 @@ self use if a discharge power is controlled.
 
 If you do not find anything for control, choose [recommendations only](#recommendations-only-your-own-automations).
 
+## Limit the grid import
+
+If car and battery charge at the same time, this can overload the grid connection of your home, in the worst case a
+fuse blows. You can enter a limit for this, for example 7 kW. If your home draws more from the grid, the planner
+charges the battery from the grid more slowly or pauses. Solar power keeps charging it. Without a charging station for
+the car (wallbox) or other large consumers you usually do not need the limit.
+
+**Important: the limit does not replace the fuses in your home.** Only the battery is slowed down, not the car or
+other devices. If they alone need more, the limit is exceeded all the same. The planner also reacts only when your
+grid meter reports a new value. An electrician can tell you which value suits your connection.
+
+How to do it: open *Battery planner → Devices → Grid meter → Advanced settings* in the sidebar, enter the value in kW
+at **Highest grid import (whole home)** and save. After that *Battery planner → Diagnosis* shows a note that begins
+with “Grid import limited”. To get rid of the limit, empty the field.
+
+What happens then:
+
+- **When planning:** in every quarter of an hour the planner only charges as much as fits next to the expected
+  consumption. It charges the rest in other cheap hours. If there are not enough of them, the battery does not get
+  quite as full.
+- **When charging:** with every new value of the grid meter it checks how much is still free. It stays about 100 W
+  below your limit. If it gets too much, the battery charges more slowly at once. It only charges faster again when
+  enough has been free for about a minute.
+- **If there is not enough room at all**, charging pauses. It continues when enough has been free for five minutes.
+  This keeps things from switching back and forth. If your charging power cannot be set, for example with a plug that
+  only knows on and off, there is only full charging or a pause.
+- **If the grid meter reports no value for more than two minutes**, charging pauses until it is back.
+
+*Diagnosis* shows whether the limit is slowing down charging right now and how much power is still free.
+
+### Limit per phase
+
+In many homes the power arrives through three lines, the phases L1, L2 and L3. Each supplies some of the devices. If
+car and battery are connected to the same phase, it can be overloaded although the whole home is still below its
+limit. There are three more fields in the same place for this. You only need them if your grid meter reports a value
+of its own for each phase in Home Assistant:
+
+| Field | What to enter |
+|---|---|
+| Grid power per phase (L1, L2, L3) | the three sensors that show how much comes from the grid through each phase right now, in this order |
+| Highest grid import per phase | the limit in kW, it applies to each of the three phases |
+| Phase of the battery | the phase the battery charges from. If you do not know it, leave *I don't know*, then the phase carrying the most power right now always counts. *All three evenly* only fits if your battery is permanently connected to three phases, not with a normal socket |
+
+The limit for the whole home and the limit per phase apply at the same time. You can also use only one of the two.
+
 ## Recommendations only, your own automations
 
 During the setup choose *Recommendations only, no control* and leave the fields for control empty. Then choose the

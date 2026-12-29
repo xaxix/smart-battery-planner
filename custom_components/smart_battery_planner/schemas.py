@@ -43,6 +43,7 @@ from .const import (
     CONF_AWAY_STATES,
     CONF_BASE_LOAD_W,
     CONF_BATTERY_AC_CHARGE_POWER,
+    CONF_BATTERY_PHASE,
     CONF_BATTERY_PLUG,
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_CHARGE_POSITIVE,
@@ -80,11 +81,14 @@ from .const import (
     CONF_LOAD_SHARE,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
+    CONF_MAX_GRID_IMPORT,
+    CONF_MAX_PHASE_IMPORT,
     CONF_MAX_SOC,
     CONF_MIN_SOC,
     CONF_MODE_SELECT,
     CONF_NEGATIVE_PRICE_CHARGE,
     CONF_NORDPOOL_ENTRY,
+    CONF_PHASE_POWER,
     CONF_PRESENCE_ENTITY,
     CONF_PRICE_ENTITY,
     CONF_PRICE_MARKUP,
@@ -130,6 +134,7 @@ from .const import (
     DEFAULT_REGULATION_INTERVAL,
     DEFAULT_WAKE_PULSE_SECONDS,
     DOMAIN,
+    BatteryPhase,
     CheapFill,
     DischargeMode,
     GridSignal,
@@ -183,6 +188,9 @@ OPTIONAL_ENTITY_KEYS = (
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_PRODUCTION,
     CONF_ALWAYS_CHARGE_PRICE,
+    CONF_MAX_GRID_IMPORT,
+    CONF_PHASE_POWER,
+    CONF_MAX_PHASE_IMPORT,
     CONF_GRID_SIGNAL_ENTITY,
     CONF_MODE_SELECT,
     *SELECT_OPTION_KEYS,
@@ -222,6 +230,10 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_WAKE_PULSE_SECONDS: ADVANCED,
     # measurement
     CONF_GRID_EXPORT_POWER: ADVANCED,
+    CONF_MAX_GRID_IMPORT: ADVANCED,
+    CONF_PHASE_POWER: ADVANCED,
+    CONF_MAX_PHASE_IMPORT: ADVANCED,
+    CONF_BATTERY_PHASE: ADVANCED,
     CONF_BATTERY_AC_CHARGE_POWER: ADVANCED,
     CONF_BATTERY_POWER: ADVANCED,
     CONF_BATTERY_POWER_CHARGE_POSITIVE: ADVANCED,
@@ -642,6 +654,25 @@ async def system_schema(hass: HomeAssistant) -> vol.Schema:
     return vol.Schema(schema)
 
 
+def grid_limit_schema() -> vol.Schema:
+    """Optional limits of what the home draws from the grid."""
+    limit = _number(0, 100, 0.1, UnitOfPower.KILO_WATT)
+    return vol.Schema(
+        {
+            vol.Optional(CONF_MAX_GRID_IMPORT): limit,
+            vol.Optional(CONF_PHASE_POWER): POWER_SENSORS,
+            vol.Optional(CONF_MAX_PHASE_IMPORT): limit,
+            vol.Required(CONF_BATTERY_PHASE, default=BatteryPhase.UNKNOWN): SelectSelector(
+                SelectSelectorConfig(
+                    options=[phase.value for phase in BatteryPhase],
+                    translation_key=CONF_BATTERY_PHASE,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+        }
+    )
+
+
 def consumption_schema(hass: HomeAssistant, presence_entity: str | None = None) -> vol.Schema:
     """Consumption of the house (``presence_entity``: offer its states)."""
     return vol.Schema(
@@ -715,11 +746,11 @@ def validate_battery(
                 float(state.state)
             except ValueError:
                 errors[CONF_SOC_ENTITY] = "not_numeric"
-        if (err := _check_unit(hass, data[CONF_SOC_ENTITY], PERCENT_UNITS, "unit_percent")) and (
+        if (err := check_unit(hass, data[CONF_SOC_ENTITY], PERCENT_UNITS, "unit_percent")) and (
             CONF_SOC_ENTITY not in errors
         ):
             errors[CONF_SOC_ENTITY] = err
-    if err := _check_unit(hass, data.get(CONF_SOC_FALLBACK), PERCENT_UNITS, "unit_percent"):
+    if err := check_unit(hass, data.get(CONF_SOC_FALLBACK), PERCENT_UNITS, "unit_percent"):
         errors[CONF_SOC_FALLBACK] = err
     if data[CONF_MIN_SOC] >= data[CONF_MAX_SOC]:
         errors[CONF_MAX_SOC] = "soc_range"
@@ -733,7 +764,7 @@ ENERGY_UNITS = frozenset({"Wh", "kWh", "MWh"})
 WATT_UNITS = frozenset({"W"})
 
 
-def _check_unit(
+def check_unit(
     hass: HomeAssistant, entity_ids: str | list[str] | None, allowed: frozenset[str], error: str
 ) -> str | None:
     """Return the error key if an entity reports a unit that is not allowed."""
@@ -794,7 +825,7 @@ def validate_control(
         if data.get(key) and data[key] in in_use:
             errors[key] = "entity_in_use"
     for key in (CONF_CHARGE_POWER_NUMBER, CONF_DISCHARGE_POWER_NUMBER):
-        if key not in errors and (err := _check_unit(hass, data.get(key), WATT_UNITS, "unit_watt")):
+        if key not in errors and (err := check_unit(hass, data.get(key), WATT_UNITS, "unit_watt")):
             errors[key] = err
     if data.get(CONF_WAKE_PULSE) and not data.get(CONF_CHARGE_SWITCH):
         errors[CONF_WAKE_PULSE] = "wake_needs_switch"
@@ -833,10 +864,10 @@ def validate_measurement(
         CONF_BATTERY_POWER,
         CONF_PV_PRODUCTION,
     ):
-        if err := _check_unit(hass, data.get(key), POWER_UNITS, "unit_power"):
+        if err := check_unit(hass, data.get(key), POWER_UNITS, "unit_power"):
             errors[key] = err
     for key in (CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY, CONF_GRID_CHARGE_ENERGY):
-        if err := _check_unit(hass, data.get(key), ENERGY_UNITS, "unit_energy"):
+        if err := check_unit(hass, data.get(key), ENERGY_UNITS, "unit_energy"):
             errors[key] = err
     return errors
 

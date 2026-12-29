@@ -454,6 +454,15 @@
         "mode": "Betriebsmodus umschalten",
         "none": "Gar nicht"
       }
+    },
+    "battery_phase": {
+      "options": {
+        "unknown": "Weiß ich nicht",
+        "l1": "L1",
+        "l2": "L2",
+        "l3": "L3",
+        "all": "Alle drei gleichmäßig"
+      }
     }
   },
   "entity": {
@@ -1052,6 +1061,24 @@
             "name": "So heißt das Gerät in der Integration.",
             "grid_power_entity": "Was am Hauptzähler gerade fließt: Plus heißt, du beziehst Strom, Minus heißt, du speist ein. Daraus lernt der Batterieplaner deinen Verbrauch. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
             "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Erweiterte Einstellungen",
+              "description": "Meist nur nötig mit einer Ladestation fürs Auto oder anderen großen Verbrauchern: Damit zieht dein Haus nicht zu viel Strom auf einmal aus dem Netz.",
+              "data": {
+                "max_grid_import": "Höchster Netzbezug (ganzes Haus)",
+                "phase_power_entities": "Netzleistung je Phase (L1, L2, L3)",
+                "max_phase_import": "Höchster Netzbezug je Phase",
+                "battery_phase": "Phase der Batterie"
+              },
+              "data_description": {
+                "max_grid_import": "Zieht dein Haus mehr als diesen Wert aus dem Netz, zum Beispiel weil gleichzeitig ein Auto lädt, lädt die Batterie langsamer aus dem Netz oder macht Pause. Gebremst wird nur die Batterie, nicht das Auto. Das ersetzt keine Sicherung. Den passenden Wert nennt dir ein Elektriker. Beispiel: 7 kW. Leer = keine Grenze.",
+                "phase_power_entities": "Nur nötig, wenn du auch jede Phase einzeln begrenzen willst. Phasen sind die drei Stromleitungen, die ins Haus kommen. Wähle die drei Sensoren, die zeigen, wie viel gerade über jede Phase aus dem Netz kommt, in der Reihenfolge L1, L2, L3. Einheit: W oder kW. Beispiel: Beim Stromzähler Shelly 3EM heißen sie Phase A, B und C.",
+                "max_phase_import": "Gilt für jede der drei Phasen, zusätzlich zur Grenze für das ganze Haus. Den passenden Wert nennt dir ein Elektriker. Beispiel: 4,6 kW. Leer = keine Grenze je Phase.",
+                "battery_phase": "An welcher Phase die Steckdose oder das Ladegerät der Batterie hängt. Weißt du es nicht, lass „Weiß ich nicht“ stehen: Dann zählt die Phase, über die gerade am meisten Strom fließt. „Alle drei gleichmäßig“ passt nur bei einer Batterie, die fest an drei Phasen angeschlossen ist."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -1066,11 +1093,31 @@
             "name": "So heißt das Gerät in der Integration.",
             "grid_power_entity": "Was am Hauptzähler gerade fließt: Plus heißt, du beziehst Strom, Minus heißt, du speist ein. Daraus lernt der Batterieplaner deinen Verbrauch. Einheit: W oder kW. Beispiel: Shelly 3EM „Total power“ oder Tibber Pulse „Power“.",
             "grid_export_power_entity": "Nur wenn Bezug und Einspeisung getrennte Sensoren sind. Einheit: W oder kW, positive Werte. Beispiel: Tibber Pulse „Power production“."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Erweiterte Einstellungen",
+              "description": "Meist nur nötig mit einer Ladestation fürs Auto oder anderen großen Verbrauchern: Damit zieht dein Haus nicht zu viel Strom auf einmal aus dem Netz.",
+              "data": {
+                "max_grid_import": "Höchster Netzbezug (ganzes Haus)",
+                "phase_power_entities": "Netzleistung je Phase (L1, L2, L3)",
+                "max_phase_import": "Höchster Netzbezug je Phase",
+                "battery_phase": "Phase der Batterie"
+              },
+              "data_description": {
+                "max_grid_import": "Zieht dein Haus mehr als diesen Wert aus dem Netz, zum Beispiel weil gleichzeitig ein Auto lädt, lädt die Batterie langsamer aus dem Netz oder macht Pause. Gebremst wird nur die Batterie, nicht das Auto. Das ersetzt keine Sicherung. Den passenden Wert nennt dir ein Elektriker. Beispiel: 7 kW. Leer = keine Grenze.",
+                "phase_power_entities": "Nur nötig, wenn du auch jede Phase einzeln begrenzen willst. Phasen sind die drei Stromleitungen, die ins Haus kommen. Wähle die drei Sensoren, die zeigen, wie viel gerade über jede Phase aus dem Netz kommt, in der Reihenfolge L1, L2, L3. Einheit: W oder kW. Beispiel: Beim Stromzähler Shelly 3EM heißen sie Phase A, B und C.",
+                "max_phase_import": "Gilt für jede der drei Phasen, zusätzlich zur Grenze für das ganze Haus. Den passenden Wert nennt dir ein Elektriker. Beispiel: 4,6 kW. Leer = keine Grenze je Phase.",
+                "battery_phase": "An welcher Phase die Steckdose oder das Ladegerät der Batterie hängt. Weißt du es nicht, lass „Weiß ich nicht“ stehen: Dann zählt die Phase, über die gerade am meisten Strom fließt. „Alle drei gleichmäßig“ passt nur bei einer Batterie, die fest an drei Phasen angeschlossen ist."
+              }
+            }
           }
         }
       },
       "error": {
-        "unit_power": "Erwartete Einheit: W oder kW."
+        "unit_power": "Erwartete Einheit: W oder kW.",
+        "three_phases": "Wähle bei „Netzleistung je Phase“ genau drei Sensoren, einen je Phase. Willst du keine Grenze je Phase, leere „Netzleistung je Phase“ und „Höchster Netzbezug je Phase“.",
+        "phase_limit_missing": "Trage „Höchster Netzbezug je Phase“ ein oder entferne die drei Sensoren bei „Netzleistung je Phase“."
       },
       "abort": {
         "single_device": "Dieses Gerät gibt es schon. Du kannst es über das Zahnrad ändern.",

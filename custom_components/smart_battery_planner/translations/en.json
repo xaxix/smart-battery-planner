@@ -454,6 +454,15 @@
         "mode": "Switch the operating mode",
         "none": "Not at all"
       }
+    },
+    "battery_phase": {
+      "options": {
+        "unknown": "I don't know",
+        "l1": "L1",
+        "l2": "L2",
+        "l3": "L3",
+        "all": "All three evenly"
+      }
     }
   },
   "entity": {
@@ -1052,6 +1061,24 @@
             "name": "What the device is called in the integration.",
             "grid_power_entity": "What flows at the main meter right now: plus means you import power, minus means you export it. The battery planner learns your consumption from it. Unit: W or kW. Example: Shelly 3EM “Total power” or Tibber Pulse “Power”.",
             "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse “Power production”."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Advanced settings",
+              "description": "Usually only needed with a charging station for the car or other large consumers: it keeps your home from drawing too much power from the grid at once.",
+              "data": {
+                "max_grid_import": "Highest grid import (whole home)",
+                "phase_power_entities": "Grid power per phase (L1, L2, L3)",
+                "max_phase_import": "Highest grid import per phase",
+                "battery_phase": "Phase of the battery"
+              },
+              "data_description": {
+                "max_grid_import": "If your home draws more than this from the grid, for example because a car is charging at the same time, the battery charges from the grid more slowly or pauses. Only the battery is slowed down, not the car. This does not replace a fuse. An electrician can tell you the right value. Example: 7 kW. Empty = no limit.",
+                "phase_power_entities": "Only needed if you also want to limit every single phase. Phases are the three power lines that enter the house. Choose the three sensors that show how much comes from the grid through each phase right now, in the order L1, L2, L3. Unit: W or kW. Example: the grid meter Shelly 3EM calls them phase A, B and C.",
+                "max_phase_import": "Applies to each of the three phases, in addition to the limit for the whole home. An electrician can tell you the right value. Example: 4.6 kW. Empty = no limit per phase.",
+                "battery_phase": "The phase the socket or charger of the battery is connected to. If you do not know it, leave “I don't know”: then the phase carrying the most power right now counts. “All three evenly” only fits a battery that is permanently connected to three phases."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -1066,11 +1093,31 @@
             "name": "What the device is called in the integration.",
             "grid_power_entity": "What flows at the main meter right now: plus means you import power, minus means you export it. The battery planner learns your consumption from it. Unit: W or kW. Example: Shelly 3EM “Total power” or Tibber Pulse “Power”.",
             "grid_export_power_entity": "Only if import and export are separate sensors. Unit: W or kW, positive values. Example: Tibber Pulse “Power production”."
+          },
+          "sections": {
+            "advanced": {
+              "name": "Advanced settings",
+              "description": "Usually only needed with a charging station for the car or other large consumers: it keeps your home from drawing too much power from the grid at once.",
+              "data": {
+                "max_grid_import": "Highest grid import (whole home)",
+                "phase_power_entities": "Grid power per phase (L1, L2, L3)",
+                "max_phase_import": "Highest grid import per phase",
+                "battery_phase": "Phase of the battery"
+              },
+              "data_description": {
+                "max_grid_import": "If your home draws more than this from the grid, for example because a car is charging at the same time, the battery charges from the grid more slowly or pauses. Only the battery is slowed down, not the car. This does not replace a fuse. An electrician can tell you the right value. Example: 7 kW. Empty = no limit.",
+                "phase_power_entities": "Only needed if you also want to limit every single phase. Phases are the three power lines that enter the house. Choose the three sensors that show how much comes from the grid through each phase right now, in the order L1, L2, L3. Unit: W or kW. Example: the grid meter Shelly 3EM calls them phase A, B and C.",
+                "max_phase_import": "Applies to each of the three phases, in addition to the limit for the whole home. An electrician can tell you the right value. Example: 4.6 kW. Empty = no limit per phase.",
+                "battery_phase": "The phase the socket or charger of the battery is connected to. If you do not know it, leave “I don't know”: then the phase carrying the most power right now counts. “All three evenly” only fits a battery that is permanently connected to three phases."
+              }
+            }
           }
         }
       },
       "error": {
-        "unit_power": "Expected unit: W or kW."
+        "unit_power": "Expected unit: W or kW.",
+        "three_phases": "Choose exactly three sensors at “Grid power per phase”, one per phase. If you do not want a limit per phase, empty “Grid power per phase” and “Highest grid import per phase”.",
+        "phase_limit_missing": "Enter “Highest grid import per phase” or remove the three sensors at “Grid power per phase”."
       },
       "abort": {
         "single_device": "This device already exists. You can change it with the gear icon.",

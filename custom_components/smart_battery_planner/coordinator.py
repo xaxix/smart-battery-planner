@@ -56,6 +56,7 @@ from .const import (
     CONF_MAX_SOC,
     CONF_MIN_SOC,
     CONF_NEGATIVE_PRICE_CHARGE,
+    CONF_PHASE_POWER,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_HINT_KWH,
     CONF_PV_POWER,
@@ -100,6 +101,7 @@ from .const import (
 )
 from .consumers import CarCharging, ConsumerManager
 from .controller import BatteryController
+from .grid_limit import GridLimiter, Reading, allowed_w, limits_from
 from .health import (
     DEVICE_GRACE,
     FAILING_AFTER,
@@ -149,6 +151,7 @@ from .tracker import CounterWatch, EfficiencyEstimator, SavingsTracker
 from .wake import WakeMonitor
 
 _LOGGER = logging.getLogger(__name__)
+COMMAND_SETTLES = timedelta(seconds=20)  # a battery follows a new charging power with a delay
 CHARGE_RATE_MIN_W = 50  # below this the plug sees no charging (standby)
 
 WAKE_LOG_KEEP = timedelta(days=35)
@@ -201,6 +204,7 @@ class PlannerData:
     pv_next_24h: float | None = None
     prices_until: datetime | None = None
     status: str = "ok"
+    charge_wanted: bool = False  # before the limit of the grid import
     soc_stale: bool = False  # last known SoC used (sensor briefly unavailable)
     soc_source: str = "sensor"  # sensor | fallback | estimated | stale
     away: bool = False  # long absence: planned with the base load
@@ -241,6 +245,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
         self.options: dict[str, Any] = dict(entry.options)
         self.controller = BatteryController(hass, self.options)
+        limits = limits_from(self.options)
+        self.limiter = GridLimiter(limits) if limits.active else None
+        self._commands: list[tuple[datetime, float]] = []  # last charging powers, for the limiter
         self.tracker = SavingsTracker()
         self.mode: Mode = Mode.AUTO
         self.profile = LoadProfile(0.3)
@@ -364,6 +371,15 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 async_track_state_change_event(
                     self.hass, [self.options[CONF_GRID_POWER]], self._async_on_grid
                 )
+            )
+        if self.limiter is not None:
+            meters = {
+                entity_id
+                for key in (CONF_GRID_POWER, CONF_GRID_EXPORT_POWER, CONF_PHASE_POWER)
+                for entity_id in _as_list(self.options.get(key))
+            }
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, list(meters), self._async_on_limit)
             )
         self._register_feed_in_listener()
         # Watch every controlled entity: set it again as soon as the device is back
@@ -733,6 +749,58 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if self.mode is not Mode.RECOMMEND:
             await self._async_regulate()
 
+    async def _async_on_limit(self, _event: Event[EventStateChangedData]) -> None:
+        """The grid import changed: slow charging down at once if it is too much."""
+        if self.limiter is None or self.data is None or not self.data.charge_wanted:
+            return
+        if self.mode is Mode.RECOMMEND or not self.controller.has_controls:
+            return
+        before = self.limiter.power
+        action = self._within_limit(Action.CHARGE, dt_util.utcnow())
+        if self.limiter.power == before:
+            return
+        self.data.action = action
+        await self.controller.async_apply(
+            action, self._grid_power(), self._pv_production(), force=True
+        )
+        self.async_update_listeners()
+
+    def _within_limit(self, action: Action, now: datetime) -> Action:
+        """Charge only as fast as the limit of the grid import allows, or hold."""
+        if self.limiter is None:
+            return action
+        self.limiter.share = self.load_share or 1.0
+        if action is not Action.CHARGE:
+            self.limiter.reset()
+            self._commands = []
+            self.controller.charge_cap_w = None
+            return action
+        power = self.limiter.update(now, self.grid_reading(now), self.controller.charge_ability())
+        self.controller.charge_cap_w = power or None
+        if not self._commands or self._commands[-1][1] != power:
+            self._commands = [*self._commands[-1:], (now, power)]
+        return Action.CHARGE if power else Action.HOLD
+
+    def grid_reading(self, now: datetime) -> Reading:
+        """What grid meter and battery measure for the limit of the grid import."""
+        charging = self.charging_w()
+        if charging is None:
+            charging = self._commanded_w(now)
+        supplying = 0.0
+        if charging < CHARGE_RATE_MIN_W:
+            # A hybrid battery is measured itself; solar power of the inverter goes on.
+            battery = self.battery_power_w()
+            supplying = max(0.0, battery if battery is not None else self.output_w() or 0.0)
+        phases = [self._float_state(e) for e in _as_list(self.options.get(CONF_PHASE_POWER))]
+        return Reading(self._grid_power_raw(), phases, charging, supplying)
+
+    def _commanded_w(self, now: datetime) -> float:
+        """Charging power without a measurement: the last command, once it has had time."""
+        if self.controller.last_action is not Action.CHARGE:
+            return 0.0
+        settled = [power for when, power in self._commands if now - when >= COMMAND_SETTLES]
+        return settled[-1] if settled else 0.0
+
     async def _async_regulate(self) -> None:
         power = self._grid_power()
         if power is not None:
@@ -824,6 +892,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _max_charge_kw(self) -> float:
         """Configured charge power, or the measured one while it cannot be set."""
         configured = float(self.options.get(CONF_MAX_CHARGE_W, 0)) / 1000
+        if self.limiter is not None:
+            configured = min(configured, self.limiter.limits.most_w() / 1000)
         if self.charge_limit_kw is not None and configured > 0:
             return min(configured, self.charge_limit_kw)
         return configured
@@ -893,7 +963,14 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             cycle_cost=float(opts.get(CONF_CYCLE_COST, DEFAULT_CYCLE_COST)) / 100,
             feed_in_price=float(opts.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100,
             standby_kw=self.standby_kw,
+            max_import_kw=self._max_import_kw,
         )
+
+    @property
+    def _max_import_kw(self) -> float | None:
+        """This battery's share of what the home may draw (as its share of the load)."""
+        total = self.limiter.limits.total_w if self.limiter is not None else None
+        return None if total is None else total / 1000 * (self.load_share or 1.0)
 
     @property
     def efficiency(self) -> float:
@@ -1288,6 +1365,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._finish_charge_once(data, params)
         data.action, data.status = self._decide(data)
         data.action = self._keep_from_car(data.action)
+        data.charge_wanted = data.action is Action.CHARGE
+        if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
+            data.action = self._within_limit(data.action, now)
         self._update_tracker(data, params)
         self._note_full(data, params)
         self._check_health(data, params, now)
@@ -1326,6 +1406,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         """Short grid charging pulse while no real state of charge is known."""
         if not self.options.get(CONF_WAKE_PULSE) or not self.controller.charge_switch:
             return
+        if self.limiter is not None:
+            allowed = allowed_w(self.limiter.limits, self.grid_reading(now))
+            if allowed is None or allowed < self.controller.max_charge_w:
+                return  # the pulse charges with full power: try again later
         due = self.wake.update(now, self.soc_missing(data))
         self._update_wake_issue()
         self._settle_wake_log()

@@ -10,6 +10,8 @@ Hängen alle Batterien am **selben Stromzähler**, achte auf diese Felder:
 
 - **Anteil am Hausverbrauch** (*Einstellungen → Hausverbrauch → Erweiterte Einstellungen*) aufteilen, z. B. je 50 %.
   Jede Batterie plant dann ihren Teil des Verbrauchs ein, und die Nulleinspeisung wird ebenfalls aufgeteilt.
+- **[Netzbezug begrenzen](devices.md#netzbezug-begrenzen):** Trage dieselbe Grenze bei jeder Batterie ein. Jede
+  nimmt sich dann nur ihren Anteil von dem, was noch frei ist.
 - Lege in jeder Instanz unter *Geräte* **alle** Wechselrichter an, damit der Hausverbrauch richtig gelernt wird. Den eigenen
   zuerst: Nur der erste wird gesteuert.
 - Als **PV-Prognose** je Instanz die Einträge der Module wählen, die diese Batterie laden. Hast du nur eine

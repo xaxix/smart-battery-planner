@@ -38,6 +38,7 @@ from .const import (
     Action,
     DischargeMode,
 )
+from .grid_limit import Wanted
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +74,7 @@ class BatteryController:
             Action.FEED_IN: options.get(CONF_SELECT_FEED_IN) or options.get(CONF_SELECT_DISCHARGE),
         }
         self.last_action: Action | None = None
+        self.charge_cap_w: float | None = None  # limit of the grid import (see grid_limit)
         self._pulse_until: float | None = None
         self._last_pv: float | None = None
         self._last_write: dict[str, float] = {}
@@ -171,8 +173,17 @@ class BatteryController:
         """
         return bool(self.charge_switch and self.charge_number and self.max_charge_w > 0)
 
+    def charge_ability(self) -> Wanted:
+        """Full charging power and whether it can be set lower right now."""
+        state = self.hass.states.get(self.charge_number) if self.charge_number else None
+        usable = state is not None and state.state != STATE_UNAVAILABLE
+        minimum = float(state.attributes.get("min", 0)) if state is not None else 0.0
+        return Wanted(self.max_charge_w, usable, minimum)
+
     def _charge_power(self, charging: bool) -> float:
         """Target of the charge power setting."""
+        if charging and self.charge_cap_w is not None:
+            return min(self.max_charge_w, self.charge_cap_w)
         if charging or self.keeps_charge_power:
             return self.max_charge_w
         return 0.0  # the setting alone starts and stops charging

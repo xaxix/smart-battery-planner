@@ -60,6 +60,7 @@ def _coordinator(
         "mode": Mode.AUTO,
         "battery_params": lambda: PARAMS,
         "tracker": SavingsTracker(),
+        "limiter": None,
         "charge_counter": SimpleNamespace(seen=None),
         "discharge_counter": SimpleNamespace(seen=None),
         "profile": SimpleNamespace(hours_learned=0, total_by_hour=dict, base_load_kw=0.16),

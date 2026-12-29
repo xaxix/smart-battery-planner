@@ -45,6 +45,7 @@ from .const import (
 )
 from .consumers import Consumer, HeatPump, evcc_controls_battery
 from .flow_check import DAYS as FLOW_DAYS, async_flows, find_mismatches
+from .grid_limit import LimitState, allowed_w
 from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
 from .sources import MIN_PART_HOURS, pv_forecast_entries
@@ -195,6 +196,8 @@ def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     checks.append(charge_analysis(data.plan.slots, coordinator.battery_params()))
     if (power := charge_power_check(coordinator)) is not None:
         checks.append(power)
+    if (limit := limit_check(coordinator)) is not None:
+        checks.append(limit)
     checks.extend(health_checks(coordinator.health))
     if (full := full_charge_check(coordinator)) is not None:
         checks.append(full)
@@ -223,6 +226,22 @@ def charge_power_check(coordinator: SmartBatteryCoordinator) -> Check | None:
         return _check("charge", "charge_power_unavailable", "warn", entity=entity)
     measured = round(coordinator.charge_limit_kw * 1000)
     return _check("charge", "charge_power_measured", "warn", entity=entity, measured=measured)
+
+
+def limit_check(coordinator: SmartBatteryCoordinator) -> Check | None:
+    """What the limit of the grid import does to charging right now."""
+    if (limiter := coordinator.limiter) is None:
+        return None
+    allowed = allowed_w(limiter.limits, coordinator.grid_reading(dt_util.utcnow()))
+    if allowed is None:
+        return _check("charge", "limit_no_value", "warn")
+    free = round(max(0.0, allowed))
+    if limiter.state in (LimitState.PAUSED, LimitState.NO_VALUE):
+        return _check("charge", "limit_paused", "info", free=free)
+    if limiter.state is LimitState.SLOWED:
+        watts = round(limiter.power or 0.0)
+        return _check("charge", "limit_slowed", "info", free=free, watts=watts)
+    return _check("charge", "limit_ok", "ok", free=free)
 
 
 def full_charge_check(coordinator: SmartBatteryCoordinator) -> Check | None:

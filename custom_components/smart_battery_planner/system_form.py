@@ -36,7 +36,9 @@ from .const import (
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
     CONF_INVERTER_CONTROL,
+    CONF_MAX_PHASE_IMPORT,
     CONF_MODE_SELECT,
+    CONF_PHASE_POWER,
     CONF_PV_FORECAST_ENTRY,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
@@ -178,6 +180,7 @@ async def form_schema(
             schemas.control_schema(),
             schemas.control_select_schema(modes),
             await schemas.system_schema(hass),
+            schemas.grid_limit_schema(),
         )
         for marker, validator in schema.schema.items()
     }
@@ -254,6 +257,18 @@ def _incomplete(kind: str, data: Mapping[str, Any]) -> dict[str, str]:
     return {}
 
 
+def _grid_limit(hass: HomeAssistant, data: Mapping[str, Any]) -> dict[str, str]:
+    """A limit per phase needs a power sensor for each of the three phases."""
+    sensors = data.get(CONF_PHASE_POWER) or []
+    if err := schemas.check_unit(hass, sensors, schemas.POWER_UNITS, "unit_power"):
+        return {CONF_PHASE_POWER: err}
+    if (sensors or data.get(CONF_MAX_PHASE_IMPORT)) and len(set(sensors)) != 3:
+        return {CONF_PHASE_POWER: "three_phases"}
+    if sensors and not data.get(CONF_MAX_PHASE_IMPORT):
+        return {CONF_MAX_PHASE_IMPORT: "phase_limit_missing"}
+    return {}
+
+
 def validate(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -272,6 +287,7 @@ def validate(
     if kind in (SUBENTRY_BATTERY, SUBENTRY_INVERTER):
         found |= schemas.validate_control(hass, options, entry.entry_id)
     found |= schemas.validate_measurement(hass, options, options)
+    found |= _grid_limit(hass, options)
     own = {*DEVICE_KEYS[kind]}
     if kind in (SUBENTRY_INVERTER, SUBENTRY_PV):
         own.add("base")  # grid friendly operation needs both

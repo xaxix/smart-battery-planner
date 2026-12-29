@@ -21,7 +21,7 @@ OPTIONS = {
 
 
 def _coordinator(hass: HomeAssistant, action=Action.CHARGE, options=OPTIONS) -> SimpleNamespace:
-    c = SimpleNamespace(hass=hass, options=options, charge_limit_kw=None)
+    c = SimpleNamespace(hass=hass, options=options, charge_limit_kw=None, limiter=None)
     c.controller = SimpleNamespace(last_action=action)
     c._float_state = lambda e: C._float_state(c, e)
     c._sum_states = lambda e: C._sum_states(c, e)

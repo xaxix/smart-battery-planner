@@ -260,3 +260,27 @@ def test_last_percent_does_not_start_discharging() -> None:
     }
     running = optimize(slots, PARAMS, PARAMS.min_soc + 0.01, NOW, running=Action.DISCHARGE)
     assert running.slots[0].action is Action.DISCHARGE or running.slots[1].action is Action.HOLD
+
+
+def test_import_limit_moves_charging_to_other_cheap_hours():
+    """Less fits into an hour with much consumption: the plan makes up for it."""
+    prices = [0.30] * 24
+    prices[2:6] = [0.18, 0.181, 0.182, 0.183]
+    prices[17:21] = [0.40] * 4
+    slots = _slots(prices)
+    slots[2] = replace(slots[2], load_kwh=6.8)  # the car
+    free = optimize(slots, PARAMS, 0.1, NOW)
+    assert optimize(slots, replace(PARAMS, max_import_kw=100), 0.1, NOW) == free
+    limited = optimize(slots, replace(PARAMS, max_import_kw=7.0), 0.1, NOW)
+    assert free.slots[2].battery_in_kwh > 0.7
+    assert limited.slots[2].battery_in_kwh <= 0.2 + 1e-9
+    assert all(s.grid_import_kwh <= 7.0 + 1e-9 for s in limited.slots)
+
+    def charged(plan):
+        return sum(s.battery_in_kwh for s in plan.slots[2:6])
+
+    assert abs(charged(limited) - charged(free)) < 0.1
+    # More than the limit without the battery: nothing is charged then.
+    slots[2] = replace(slots[2], load_kwh=8.0)
+    limited = optimize(slots, replace(PARAMS, max_import_kw=7.0), 0.1, NOW)
+    assert limited.slots[2].battery_in_kwh == 0

@@ -90,6 +90,7 @@ WARNINGS: Final[dict[str, str]] = {
     "history_no_meter": "no grid power sensor",
     "history_unavailable": "history could not be read",
     "hold_discharging": "battery supplies power although it should hold",
+    "limit_no_value": "grid meter has no value, charging pauses because of the import limit",
     "load_low": "learned consumption looks too low",
     "prices_missing": "no electricity prices",
     "pv_mismatch": "inverter output and PV production do not fit together",
@@ -118,7 +119,7 @@ def _system(entry: SmartBatteryConfigEntry) -> str:
     return ", ".join(part for part in parts if part)
 
 
-def _control(controller: BatteryController) -> str:
+def _control(controller: BatteryController, limited: bool) -> str:
     """Which controls are set up, not what they are called."""
     parts = []
     if controller.mode_select:
@@ -132,6 +133,8 @@ def _control(controller: BatteryController) -> str:
         parts.append(f"output power ({follows})")
     if controller.discharge_switch:
         parts.append("discharging switch")
+    if limited:
+        parts.append("limit for the grid import")
     return ", ".join(parts) or "none"
 
 
@@ -198,7 +201,7 @@ def build_report(
     lines = [
         ("Version", f"{version}, Home Assistant {HA_VERSION}"),
         ("System", _system(entry)),
-        ("Control", _control(coordinator.controller)),
+        ("Control", _control(coordinator.controller, coordinator.limiter is not None)),
         ("Mode", MODES.get(coordinator.mode, "unknown")),
         ("Data", _sources(entry)),
         ("Consumers", _consumers(entry)),

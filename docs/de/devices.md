@@ -130,6 +130,50 @@ Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *
 
 Findest du nichts zum Steuern, wähle [nur Empfehlungen](#nur-empfehlungen-eigene-automationen).
 
+## Netzbezug begrenzen
+
+Laden Auto und Batterie gleichzeitig, kann das den Hausanschluss überlasten, im schlimmsten Fall löst eine Sicherung
+aus. Dafür kannst du eine Grenze eintragen, zum Beispiel 7 kW. Zieht dein Haus mehr aus dem Netz, lädt der Planer die
+Batterie langsamer aus dem Netz oder macht eine Pause. Solarstrom lädt sie weiter. Ohne Ladestation fürs Auto
+(Wallbox) oder andere große Verbraucher brauchst du die Grenze meist nicht.
+
+**Wichtig: Die Grenze ersetzt nicht die Sicherungen im Haus.** Gebremst wird nur die Batterie, nicht das Auto oder
+andere Geräte. Verbrauchen sie allein schon mehr, wird die Grenze trotzdem überschritten. Außerdem reagiert der Planer
+erst, wenn dein Stromzähler einen neuen Wert meldet. Welcher Wert für deinen Anschluss passt, sagt dir ein Elektriker.
+
+So geht es: Öffne links in der Seitenleiste *Batterieplaner → Geräte → Stromzähler → Erweiterte Einstellungen*, dann
+bei **Höchster Netzbezug (ganzes Haus)** den Wert in kW eintragen und speichern. Danach steht unter *Batterieplaner →
+Diagnose* ein Hinweis, der mit „Netzbezug begrenzt“ beginnt. Willst du die Grenze wieder loswerden, leere das Feld.
+
+Was dann passiert:
+
+- **Beim Planen:** Der Planer lädt in jeder Viertelstunde nur so viel, wie neben dem erwarteten Verbrauch noch Platz
+  hat. Den Rest lädt er in anderen günstigen Stunden. Gibt es davon zu wenige, wird die Batterie nicht ganz so voll.
+- **Beim Laden:** Mit jedem neuen Wert des Stromzählers prüft er, wie viel noch frei ist. Er bleibt etwa 100 W unter
+  deiner Grenze. Wird es zu viel, lädt die Batterie sofort langsamer. Wieder schneller lädt sie erst, wenn etwa eine
+  Minute lang genug frei war.
+- **Reicht der Platz gar nicht mehr**, macht das Laden Pause. Weiter geht es, wenn fünf Minuten lang genug frei war.
+  So schaltet nichts ständig hin und her. Lässt sich deine Ladeleistung nicht einstellen, zum Beispiel bei einer
+  Steckdose, die nur an und aus kann, gibt es nur volles Laden oder Pause.
+- **Liefert der Stromzähler länger als zwei Minuten keinen Wert**, macht das Laden Pause, bis er wieder da ist.
+
+Unter *Diagnose* steht, ob die Grenze das Laden gerade bremst und wie viel Leistung noch frei ist.
+
+### Grenze je Phase
+
+In vielen Häusern kommt der Strom über drei Leitungen an, die Phasen L1, L2 und L3. Jede versorgt einen Teil der
+Geräte. Hängen Auto und Batterie an derselben Phase, kann diese überlastet sein, obwohl das ganze Haus noch unter
+seiner Grenze liegt. Dafür gibt es drei weitere Felder an derselben Stelle. Du brauchst sie nur, wenn dein Stromzähler
+in Home Assistant für jede Phase einen eigenen Wert liefert:
+
+| Feld | Was du einträgst |
+|---|---|
+| Netzleistung je Phase (L1, L2, L3) | die drei Sensoren, die zeigen, wie viel gerade über jede Phase aus dem Netz kommt, in dieser Reihenfolge |
+| Höchster Netzbezug je Phase | die Grenze in kW, sie gilt für jede der drei Phasen |
+| Phase der Batterie | an welcher Phase die Batterie lädt. Weißt du es nicht, lass *Weiß ich nicht* stehen, dann zählt immer die Phase, über die gerade am meisten Strom fließt. *Alle drei gleichmäßig* passt nur, wenn deine Batterie fest an drei Phasen angeschlossen ist, nicht bei einer normalen Steckdose |
+
+Die Grenze für das ganze Haus und die Grenze je Phase gelten gleichzeitig. Du kannst auch nur eine von beiden nutzen.
+
 ## Nur Empfehlungen, eigene Automationen
 
 Bei der Einrichtung *Nur Empfehlungen, keine Steuerung* wählen und die Felder zum Steuern leer lassen, dann Modus

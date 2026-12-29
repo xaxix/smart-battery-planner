@@ -60,6 +60,7 @@ class BatteryParams:
     cycle_cost: float = 0.0  # currency / kWh discharged
     feed_in_price: float = 0.0  # currency / kWh exported
     standby_kw: float = 0.0  # the battery's own consumption, drawn around the clock
+    max_import_kw: float | None = None  # charging keeps the grid import below this
 
     @property
     def eta(self) -> float:
@@ -188,6 +189,8 @@ def _simulate(
 
     if action is Action.CHARGE:
         grid_in = max(0.0, min(max_in - pv_in, room))
+        if params.max_import_kw is not None:
+            grid_in = min(grid_in, max(0.0, params.max_import_kw * hours - grid_import))
         batt_in += grid_in
         grid_import += grid_in
     elif action is Action.DISCHARGE and deficit > 0 and not slot.held:
