@@ -2,14 +2,18 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [2.0.0] – unveröffentlicht
+## [2.0.0] – 2026-12-29
 
 Die Einrichtung ist einfacher geworden, und du siehst auf einen Blick, was in deinem Haus läuft und geplant ist.
 
 **Vor dem Update:** Lege ein Backup an (*Einstellungen → System → Backups*). Deine Einstellungen, die Ersparnis und
-alles Gelernte bleiben erhalten. Du musst nichts neu einrichten. Schau nach dem Neustart in der Seitenleiste unter
-*Batterieplaner → Geräte*, ob Batterie, Wechselrichter, PV-Anlage und Stromzähler stimmen. Siehst du noch alte Karten,
-lade die Seite neu oder schließe die App ganz und öffne sie wieder.
+alles Gelernte bleiben erhalten. Einzige Ausnahme: Kommt deine Solarvorhersage von Forecast.Solar, lernt der Planer die
+Anpassung an deine Anlage neu (siehe *Behoben*).
+
+**Nach dem Neustart:** Öffne in der Seitenleiste *Batterieplaner → Geräte*. Dort sollten Batterie, Wechselrichter,
+PV-Anlage und Stromzähler mit den richtigen Sensoren stehen. Schau bei der Batterie auch nach den beiden
+Energie-Sensoren, siehe *Keine falschen Sensoren mehr* unter *Behoben*. Siehst du noch alte Karten, lade die Seite neu
+oder schließe die App ganz und öffne sie wieder.
 
 **Doch lieber zurück?** Öffne in HACS „Smart Battery Planner“, wähle im Menü ⋮ *Erneut herunterladen* und dort die
 Version 1.6.4. Starte danach Home Assistant neu. Deine Einstellungen bleiben dabei erhalten; das Backup brauchst du
@@ -19,7 +23,8 @@ nur, falls etwas schiefgeht.
 - **Deine Anlage in Geräten statt in langen Listen:** Batterie, Wechselrichter, PV-Anlage und Stromzähler stehen jetzt
   einzeln unter *Batterieplaner → Geräte*, so wie Waschmaschine und Wärmepumpe. Klicke ein Gerät an, um es zu ändern.
 - **Mehrere Wechselrichter und PV-Anlagen:** Jede PV-Anlage bekommt ihre eigene Vorhersage, zum Beispiel Dach und
-  Garage. Gesteuert wird weiterhin dein bisheriger Wechselrichter, die anderen zählen beim Hausverbrauch mit.
+  Garage. Der Planer steuert weiterhin nur deinen bisherigen Wechselrichter. Den Strom der anderen berücksichtigt er,
+  wenn er deinen Hausverbrauch ausrechnet.
 - **Karte „Geplante Geräte“:** Sie zeigt, wann Spülmaschine, Waschmaschine und Trockner laufen und wann das Auto lädt,
   zum Beispiel „noch 1:15 h, fertig 15:45“, dazu Verbrauch und ungefähre Kosten. Du bestimmst Auswahl, Reihenfolge und
   Schriftgröße. Auf Wunsch verschwindet die Karte, solange nichts läuft oder geplant ist. Du findest sie im Dashboard
@@ -34,10 +39,15 @@ nur, falls etwas schiefgeht.
 - **Kürzere Einrichtung, weniger Felder:** Du gibst an, wie deine Batterie angeschlossen ist, und prüfst dann, was der
   Planer gefunden hat. Du siehst nur noch, was zu deiner Anlage und deinem Stromtarif passt. Alles Seltene steht unter
   „Erweiterte Einstellungen“. Deine bisherigen Werte sind noch da.
+- **Einspeisevergütung leichter zu finden:** Bekommst du Geld für Solarstrom, den du ins Netz abgibst, trage den Betrag
+  je kWh unter *Batterieplaner → Einstellungen → Strompreis* ein, zum Beispiel 8 ct. Das Feld gab es schon, es war aber
+  unter „Erweiterte Einstellungen“ versteckt. Steht dort 0, behandelt der Planer deinen Solarstrom als kostenlos. Für
+  Anlagen ohne Vergütung ist das richtig, sonst zeigt er eine zu hohe Ersparnis.
 - **Verständlichere Texte:** Seitenleiste, Einrichtung, Hilfetexte und Hinweise sind in einfachen Worten neu
   geschrieben. Die Kachel *Modus* erklärt jetzt, was der gewählte Modus tut.
-- **Neuer Name in der Bilanz:** Die „Feste Regel“ heißt jetzt „Einfache Zeitschaltung“. An der Rechnung ändert sich
-  nichts.
+- **Neuer Name in der Bilanz:** Unter *Batterieplaner → Bilanz* siehst du zum Vergleich, was eine Batterie sparen würde,
+  die einfach nach der Uhr lädt. Dieser Vergleich hieß „Feste Regel“ und heißt jetzt „Einfache Zeitschaltung“. An der
+  Rechnung ändert sich nichts.
 - **Keine unnötige Warnung nach einem Neustart:** Manche Geräte, z. B. von EcoFlow, brauchen bis zu einer Stunde, bis
   alle Werte da sind. Die Diagnose zeigt so lange nur einen Hinweis.
 
@@ -49,33 +59,34 @@ nur, falls etwas schiefgeht.
   Anlage an. Weil auch dieser Vergleich verschoben war, beginnt er einmal von vorn. Das dauert etwa sieben Tage. Bis
   dahin plant er mit der Vorhersage ohne diese Anpassung. Du musst nichts tun.
 - **Ein Waschgang zählt auch, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er in den
-  gelernten Werten, und ein Trockner unter „Danach läuft“ wurde nicht eingeplant. Das klappt, solange der Neustart
-  höchstens rund 10 Minuten dauert.
+  gelernten Werten, und der Trockner, den du bei der Waschmaschine unter „Danach läuft“ ausgewählt hast, wurde nicht
+  eingeplant. Das klappt, solange der Neustart höchstens rund 10 Minuten dauert.
 - **Keine falschen Sensoren mehr beim Anlegen einer Batterie:** Der Batterieplaner konnte für die geladene und die
   entladene Energie den Sensor eines E-Bikes oder einen seiner eigenen vorschlagen. Dann stimmten die Ersparnis und die
   Kosten der gespeicherten Energie nicht. Hast du deine Batterie schon angelegt, klicke in der Seitenleiste auf
   *Batterieplaner* und öffne *Geräte → Batterie → Erweiterte Einstellungen*. Bei „Batterie geladene Energie“ und
   „Batterie entladene Energie“ müssen Sensoren deiner Batterie oder deines Wechselrichters stehen. Steht dort etwas
-  anderes, wähle die richtigen aus oder leere die Felder, und speichere. Die Ersparnis beginnst du danach unter
-  *Batterieplaner → Diagnose → „Ersparnis zurücksetzen“* neu.
+  anderes, wähle die richtigen aus oder leere die Felder, und speichere. Nur wenn du etwas geändert hast, setze danach
+  unter *Batterieplaner → Diagnose* die Ersparnis zurück. Sie zählt dann wieder ab 0.
 - **Der Wirkungsgrad wird bei Hybrid-Wechselrichtern auch bei Sonne gemessen:** Das betrifft dich nur, wenn Solarmodule
   und Batterie am selben Wechselrichter hängen. Der Wirkungsgrad sagt, wie viel vom geladenen Strom wieder herauskommt.
   Damit rechnet der Planer aus, ob sich Laden lohnt. Bisher verwarf er jede Messung mit nennenswerter Sonne, manche
-  Anlagen bekamen deshalb nie einen gemessenen Wert. Ist unter *Batterieplaner → Geräte → Wechselrichter → Erweiterte
-  Einstellungen* die „Batterieleistung“ eingetragen, klappt das jetzt von selbst.
+  Anlagen bekamen deshalb nie einen gemessenen Wert. Unter *Batterieplaner → Geräte → Wechselrichter → Erweiterte
+  Einstellungen* muss dafür bei „Batterieleistung“ der Sensor stehen, der zeigt, mit wie viel Watt die Batterie gerade
+  lädt oder Strom abgibt.
 - **Die Diagnose meldet, wenn ein Sensor eines Haushaltsgeräts nicht mehr da ist:** Benennst du in Home Assistant zum
   Beispiel den Sensor um, der den Status deiner Waschmaschine zeigt, erkennt der Batterieplaner nicht mehr, wann sie
   läuft. Unter *Batterieplaner → Diagnose* stand bisher trotzdem, alle Sensoren seien in Ordnung. Jetzt steht dort,
   welcher Sensor fehlt und wo du ihn neu auswählst.
 - **Falscher Tipp, wenn sich die Batterie nicht mehr meldet:** Die Diagnose empfahl einen minimalen Ladestand von 5 %.
   Manche Batterien, z. B. EcoFlow Delta, melden sich aber erst wieder, wenn sie ganz leer waren. Hast du so eine
-  Batterie, stelle den Wert unter *Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen* auf 0 %. Sonst musst
-  du nichts tun.
+  Batterie, stelle den „Minimalen Ladestand“ unter *Batterieplaner → Geräte → Batterie → Erweiterte Einstellungen* auf
+  0 %. Sonst musst du nichts tun.
 - **Gleiche Preisangabe in allen Karten:** „Energiefluss“ konnte denselben Preis „günstig“ nennen, den „Günstige
   Zeiten“ als „mittel“ anzeigte.
 - **Beträge mit Komma:** Die Seitenleiste schreibt auf Deutsch jetzt überall „1,15 €“ statt „1.15 €“.
-- **Diagnosedatei ohne Anschrift:** Bei Tibber kann der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird
-  in der Datei jetzt geschwärzt.
+- **Diagnose-Datei ohne Anschrift:** Diese Datei kannst du bei Problemen herunterladen und mitschicken. Bei Tibber kann
+  der Name des Strompreis-Sensors deine Anschrift enthalten. Er wird in der Datei jetzt geschwärzt.
 
 ## [2.0.0b9] – 2026-12-28
 

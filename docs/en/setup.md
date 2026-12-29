@@ -242,7 +242,7 @@ them here. The *max. discharging power* from the step *Battery* is then at the i
 | **Devices → PV system** | PV production, PV forecast | PV forecast factor, adjust PV forecast automatically, PV hint from a daily difference of (when Home Assistant reports a bad forecast) |
 | **Devices → Grid meter** | Grid power, grid export power | |
 | **Settings → Household consumption** | Presence | base load, share of household consumption, learning period, states of a long absence, minimum duration of the absence, return |
-| **Settings → Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes | additional costs and VAT (for pure day-ahead prices), feed-in compensation |
+| **Settings → Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes; feed-in compensation | additional costs and VAT (for pure day-ahead prices) |
 | **Settings → Strategy** | Always charge below, charge fully at negative prices, fill up when cheap, consumption margin, grid friendly PV charging, regular full charge | minimum price advantage |
 
 **Is a field missing?** The questions *How is the battery charged from the grid?* and *How is the inverter

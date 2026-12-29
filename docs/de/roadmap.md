@@ -7,16 +7,6 @@ kann sich ändern. Feste Termine gibt es nicht. Was schon fertig ist, steht im [
 *Details* findest du auf GitHub die genaue Beschreibung auf Englisch mit kurzer deutscher Zusammenfassung. Dort kannst
 du auch mitreden.
 
-## Version 2.0 – im Test
-
-Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
-[Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372/19).
-
-- **Einfachere Einrichtung:** Batterie, Wechselrichter, PV-Anlage (auch ein Balkonkraftwerk) und Stromzähler richtest
-  du einzeln ein. Du siehst nur die Felder, die zu deiner Anlage passen.
-- **Mehrere Wechselrichter und PV-Anlagen:** Jede PV-Anlage bekommt ihre eigene Vorhersage.
-- **Neue Karte „Geplante Geräte“:** Sie zeigt, wann Haushaltsgeräte laufen und wann das Auto lädt.
-
 ## Version 2.1 – geplant
 
 - **Netzbezug begrenzen:** Laden Auto und Batterie gleichzeitig, kann das den Hausanschluss stark belasten. Künftig

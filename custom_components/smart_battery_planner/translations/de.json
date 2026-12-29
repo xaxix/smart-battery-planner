@@ -77,12 +77,14 @@
         "data": {
           "price_source": "Preisquelle",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
-          "price_entity": "Preis-Sensor"
+          "price_entity": "Preis-Sensor",
+          "feed_in_price": "Einspeisevergütung"
         },
         "data_description": {
           "price_source": "Bist du bei Tibber, wähle Tibber. Bei anderen dynamischen Tarifen nimm Nord Pool oder einen Sensor, der auch die Preise der nächsten Stunden kennt, z. B. von EPEX Spot. Beides muss schon als eigene Integration eingerichtet sein. Zeigt der Sensor nur den Börsenpreis, trage unter „Erweiterte Einstellungen“ auch die Zusatzkosten und die Mehrwertsteuer ein.",
           "nordpool_entry": "Nur nötig, wenn du Nord Pool mehrfach eingerichtet hast. Sonst leer lassen.",
-          "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine lange Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
+          "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine lange Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
+          "feed_in_price": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Damit erkennt der Planer, ob sich Speichern oder Einspeisen mehr lohnt, und rechnet die Ersparnis richtig aus. Der Betrag steht in der Abrechnung für deine Einspeisung. Beispiel: 8 ct/kWh. Bekommst du nichts, wie bei den meisten Balkonkraftwerken, lass 0 stehen."
         },
         "sections": {
           "advanced": {
@@ -91,14 +93,12 @@
             "data": {
               "tibber_home": "Tibber-Zuhause (optional)",
               "price_markup": "Zusatzkosten (netto)",
-              "price_vat": "Mehrwertsteuer",
-              "feed_in_price": "Einspeisevergütung"
+              "price_vat": "Mehrwertsteuer"
             },
             "data_description": {
               "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
               "price_markup": "Was dein Anbieter auf den Börsenpreis aufschlägt (Netzentgelte, Abgaben), ohne Mehrwertsteuer. Steht im Vertrag oder auf der Rechnung. Beispiel: 15–20 ct/kWh in Deutschland. Bei Tibber 0 eintragen, dort ist alles schon enthalten.",
-              "price_vat": "Mehrwertsteuer auf Börsenpreis und Zusatzkosten. Beispiel: 19 % in Deutschland; 0 bei Tibber, dort ist sie schon enthalten.",
-              "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+              "price_vat": "Mehrwertsteuer auf Börsenpreis und Zusatzkosten. Beispiel: 19 % in Deutschland; 0 bei Tibber, dort ist sie schon enthalten."
             }
           }
         }
@@ -295,12 +295,14 @@
         "data": {
           "price_source": "Preisquelle",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
-          "price_entity": "Preis-Sensor"
+          "price_entity": "Preis-Sensor",
+          "feed_in_price": "Einspeisevergütung"
         },
         "data_description": {
           "price_source": "Bist du bei Tibber, wähle Tibber. Bei anderen dynamischen Tarifen nimm Nord Pool oder einen Sensor, der auch die Preise der nächsten Stunden kennt, z. B. von EPEX Spot. Beides muss schon als eigene Integration eingerichtet sein. Zeigt der Sensor nur den Börsenpreis, trage unter „Erweiterte Einstellungen“ auch die Zusatzkosten und die Mehrwertsteuer ein.",
           "nordpool_entry": "Nur nötig, wenn du Nord Pool mehrfach eingerichtet hast. Sonst leer lassen.",
-          "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine lange Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot."
+          "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine lange Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
+          "feed_in_price": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Damit erkennt der Planer, ob sich Speichern oder Einspeisen mehr lohnt, und rechnet die Ersparnis richtig aus. Der Betrag steht in der Abrechnung für deine Einspeisung. Beispiel: 8 ct/kWh. Bekommst du nichts, wie bei den meisten Balkonkraftwerken, lass 0 stehen."
         },
         "sections": {
           "advanced": {
@@ -309,14 +311,12 @@
             "data": {
               "tibber_home": "Tibber-Zuhause (optional)",
               "price_markup": "Zusatzkosten (netto)",
-              "price_vat": "Mehrwertsteuer",
-              "feed_in_price": "Einspeisevergütung"
+              "price_vat": "Mehrwertsteuer"
             },
             "data_description": {
               "tibber_home": "Name des Tibber-Zuhauses, falls du mehrere hast. Beispiel: Zuhause.",
               "price_markup": "Was dein Anbieter auf den Börsenpreis aufschlägt (Netzentgelte, Abgaben), ohne Mehrwertsteuer. Steht im Vertrag oder auf der Rechnung. Beispiel: 15–20 ct/kWh in Deutschland. Bei Tibber 0 eintragen, dort ist alles schon enthalten.",
-              "price_vat": "Mehrwertsteuer auf Börsenpreis und Zusatzkosten. Beispiel: 19 % in Deutschland; 0 bei Tibber, dort ist sie schon enthalten.",
-              "feed_in_price": "Was eingespeister Strom bringt. Beispiel: 0 ct (Balkonkraftwerk), ca. 8 ct (EEG)."
+              "price_vat": "Mehrwertsteuer auf Börsenpreis und Zusatzkosten. Beispiel: 19 % in Deutschland; 0 bei Tibber, dort ist sie schon enthalten."
             }
           }
         }

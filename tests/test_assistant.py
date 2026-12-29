@@ -193,7 +193,8 @@ async def _to_system_step(hass: HomeAssistant, layout: str):
     soc = suggested(result)["soc_entity"] or "sensor.soc"
     result = await flow.async_configure(result["flow_id"], {**battery, "soc_entity": soc})
     # Tibber is preselected and asks for nothing else.
-    assert [str(k) for k in result["data_schema"].schema] == ["price_source", "advanced"]
+    shown = [str(k) for k in result["data_schema"].schema]
+    assert shown == ["price_source", "feed_in_price", "advanced"]
     result = await flow.async_configure(result["flow_id"], {"price_source": "tibber"})
     assert result["step_id"] == "system"
     return result

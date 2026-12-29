@@ -6,17 +6,6 @@ This page shows what comes next for the Smart Battery Planner. The list follows 
 are no fixed dates. What is already finished is in the [changelog](../../CHANGELOG.md) (in German). *Details* leads to
 the exact description on GitHub, where you can also join the discussion.
 
-## Version 2.0 – being tested
-
-A pre-release (beta) is already available. The
-[forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372/19)
-explains how to try it.
-
-- **Simpler setup:** you set up battery, inverter, PV system (balcony systems too) and grid meter one by one. You only
-  see the fields that fit your system.
-- **Several inverters and PV systems:** each PV system gets its own forecast.
-- **New card “Planned devices”:** it shows when household appliances run and when the car charges.
-
 ## Version 2.1 – planned
 
 - **Limit the grid import:** charging the car and the battery at the same time can put a heavy load on your grid

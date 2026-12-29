@@ -248,7 +248,7 @@ sie hier. Die *max. Entladeleistung* aus dem Schritt *Batterie* steht dann beim 
 | **Geräte → PV-Anlage** | PV-Erzeugung, PV-Prognose | Faktor PV-Prognose, PV-Prognose automatisch anpassen, PV-Hinweis ab Abweichung pro Tag (ab wann Home Assistant eine schlechte Vorhersage meldet) |
 | **Geräte → Stromzähler** | Netzleistung, Einspeiseleistung | |
 | **Einstellungen → Hausverbrauch** | Anwesenheit | Grundlast, Anteil am Hausverbrauch, Lernzeitraum, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
-| **Einstellungen → Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise), Einspeisevergütung |
+| **Einstellungen → Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen; Einspeisevergütung | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise) |
 | **Einstellungen → Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Voll laden, wenn günstig, Zuschlag auf den Verbrauch, Netzdienliches PV-Laden, Regelmäßig voll laden | Mindest-Preisvorteil |
 
 **Dir fehlt ein Feld?** Die Fragen *Wie wird die Batterie aus dem Netz geladen?* und *Wie wird der Wechselrichter
