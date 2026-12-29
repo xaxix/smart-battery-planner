@@ -92,22 +92,31 @@ class PvForecastCorrector:
 
     def correct(self, raw: PriceSeries) -> PriceSeries:
         """Forecast used for planning: raw x manual factor x learned hourly factor."""
-        manual = self.manual_factor
+        scaled = self._scaled(raw)
         if not self.active:
-            return [(s, e, kwh * manual) for s, e, kwh in raw] if manual != 1 else list(raw)
+            return scaled
         return [
-            (s, e, kwh * manual * self.accuracy.factor(dt_util.as_local(s).hour))
-            for s, e, kwh in split_hourly(raw)
+            (s, e, kwh * self.accuracy.factor(dt_util.as_local(s).hour))
+            for s, e, kwh in split_hourly(scaled)
         ]
 
+    def _scaled(self, raw: PriceSeries) -> PriceSeries:
+        """The forecast with the manual factor."""
+        manual = self.manual_factor
+        return [(s, e, kwh * manual) for s, e, kwh in raw] if manual != 1 else list(raw)
+
     def observe(self, raw: PriceSeries, now: datetime, full: bool, measured: bool) -> None:
-        """Remember today's forecast and whether this hour may be learned from."""
+        """Remember today's forecast and whether this hour may be learned from.
+
+        The forecast counts with the manual factor, like that of several PV systems:
+        what is learned comes on top of it.
+        """
         if not self.options.get(CONF_PV_PRODUCTION):
             return
         local = dt_util.as_local(now)
         day = local.date().isoformat()
         if raw:
-            self.learning.record_forecast(day, hourly_energy(raw, day))
+            self.learning.record_forecast(day, hourly_energy(self._scaled(raw), day))
         if full or not measured:
             self.learning.exclude(day, local.hour)
 
@@ -166,11 +175,19 @@ class PvForecastCorrector:
 
     def as_dict(self) -> dict[str, Any]:
         """Serialize."""
-        return self.learning.as_dict()
+        return {**self.learning.as_dict(), "factor": self.manual_factor}
 
     def load(self, data: dict[str, Any] | None) -> None:
-        """Restore and evaluate."""
+        """Restore and evaluate; the forecasts follow a changed manual factor.
+
+        Up to 2.0 they were stored without the factor.
+        """
         self.learning = PvLearning.from_dict(data)
+        before, factor = float((data or {}).get("factor", 1.0)), self.manual_factor
+        if before != factor:
+            if before <= 0:
+                self.learning = PvLearning()
+            self.learning.scale_forecasts(factor / before if before > 0 else 1.0)
         self.evaluate(dt_util.now().date().isoformat())
 
 

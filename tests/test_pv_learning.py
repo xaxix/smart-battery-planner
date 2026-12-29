@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from custom_components.smart_battery_planner.pv_forecast import (
     PvForecastCorrector,
@@ -120,6 +121,30 @@ def test_observe_excludes_full_or_unmeasured_hours() -> None:
     corrector.observe(raw, now, full=True, measured=True)
     assert corrector.learning.forecast["2026-11-02"] == {"11": 0.4}
     assert corrector.learning.excluded["2026-11-02"] == [11]
+
+
+def test_manual_factor_does_not_count_twice() -> None:
+    """Half of the forecast panels are measured: with the factor 0.5 nothing is left to learn."""
+    options = {"pv_production_entity": ["sensor.pv"], "pv_forecast_factor": 0.5}
+    corrector = PvForecastCorrector(None, options)  # type: ignore[arg-type]
+    now = _t0() + timedelta(hours=11, minutes=10)
+    raw = [(_t0() + timedelta(hours=11), _t0() + timedelta(hours=12), 0.4)]
+    corrector.observe(raw, now, full=False, measured=True)
+    assert corrector.learning.forecast["2026-11-02"] == {"11": 0.2}
+    assert corrector.as_dict()["factor"] == 0.5
+
+    def loaded(data: dict[str, Any], factor: float) -> dict[str, dict[str, float]]:
+        corrector.options["pv_forecast_factor"] = factor
+        corrector.load(data)
+        return corrector.learning.forecast
+
+    stored = {k: v for k, v in corrector.as_dict().items() if k != "factor"}
+    assert loaded(stored, 0.5) == {"2026-11-02": {"11": 0.1}}  # up to 2.0: without the factor
+    stored["factor"] = 0.5
+    assert loaded(stored, 0.5) == {"2026-11-02": {"11": 0.2}}
+    assert loaded(stored, 1.0) == {"2026-11-02": {"11": 0.4}}  # changed by the user
+    stored["factor"] = 0.0
+    assert loaded(stored, 1.0) == {}
 
 
 def test_sum_hourly_adds_entities() -> None:

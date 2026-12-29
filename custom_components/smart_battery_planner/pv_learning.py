@@ -50,6 +50,12 @@ class PvLearning:
         """Measured energy per hour of a finished day."""
         self.actual[day] = {str(h): round(max(0.0, v), 4) for h, v in hourly.items()}
 
+    def scale_forecasts(self, factor: float) -> None:
+        """The recorded forecasts as if they had been made with another factor."""
+        for hours in self.forecast.values():
+            for hour, kwh in hours.items():
+                hours[hour] = round(kwh * factor, 4)
+
     def exclude(self, day: str, hour: int) -> None:
         """Do not learn from this hour (battery full or no measurement)."""
         hours = self.excluded.setdefault(day, [])

@@ -300,8 +300,7 @@ def pv_learning_shifted(hass: HomeAssistant, options: dict[str, Any]) -> bool:
 async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) -> PriceSeries:
     """Raw PV forecast as (start, end, kWh) intervals, summed over all configured entries.
 
-    The manual factor and the learned correction are applied by the coordinator,
-    so the comparison with the measurement always uses the unchanged forecast.
+    The coordinator applies the manual factor and the learned correction.
     Only the factors of several PV systems have to be applied before the sum.
     """
     if systems := options.get(CONF_PV_SYSTEMS):
