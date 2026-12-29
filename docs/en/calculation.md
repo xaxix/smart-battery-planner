@@ -77,6 +77,9 @@ efficiency. With *Battery AC charging power* and *Inverter output power* the int
 battery. The plan uses it from three measurements on, as the median of the last five – so a single unusual run does not
 shift the plan on its own.
 
+For hybrid inverters with *Battery power* the integration measures directly at the battery, also in the sun. What the
+inverter loses while converting is usually not included.
+
 ## State of charge during connection losses
 
 The main sensor applies as long as it has reported within the last 30 minutes. After that the sensor that reported

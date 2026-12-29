@@ -2,9 +2,11 @@
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.smart_battery_planner.detect import async_detect
+from custom_components.smart_battery_planner.detect import async_detect, async_detect_device
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+KWH = {"unit_of_measurement": "kWh"}
 
 
 def _add(
@@ -234,3 +236,34 @@ async def test_detect_nothing(hass: HomeAssistant) -> None:
     result = await async_detect(hass)
     assert "soc_entity" not in result.suggestions
     assert result.summary("–") == "–"
+
+
+async def test_counters_of_other_things_are_not_the_battery(hass: HomeAssistant) -> None:
+    """An e-bike and the planner's own sensors count energy too, but not this battery's."""
+    bike = _device(hass, "ebike", "bike")
+    planner = _device(hass, "smart_battery_planner", "planner")
+    inverter = _device(hass, "modbus_manager", "inverter")
+
+    def energy(platform: str, object_id: str, name: str, device: str) -> str:
+        return _add(hass, "sensor", platform, object_id, name, "energy", device, "5", KWH)
+
+    energy("ebike", "performance_line_geladene_energie", "Geladene Energie", bike)
+    energy("smart_battery_planner", "planner_entladen", "Entladen", planner)
+    keys = ["charge_energy_entity", "discharge_energy_entity"]
+    assert await async_detect_device(hass, keys, inverter, set()) == {}
+    assert not set(keys) & (await async_detect(hass)).suggestions.keys()
+
+    charged = energy("modbus_manager", "sh10_charge", "Total battery charge", inverter)
+    energy("modbus_manager", "sh10_charge_pv", "Total battery charge from PV", inverter)
+    out = energy("modbus_manager", "sh10_discharge", "Total battery discharge", inverter)
+    expected = {keys[0]: [charged], keys[1]: [out]}
+    assert await async_detect_device(hass, keys, inverter, set()) == expected
+    found = (await async_detect(hass)).suggestions
+    assert {key: found[key] for key in keys} == expected
+
+
+async def test_helper_without_a_device_is_suggested(hass: HomeAssistant) -> None:
+    """A counter the user built (helper, YAML) has no device and says what it counts."""
+    hass.states.async_set("sensor.geladene_energie", "5", {"device_class": "energy", **KWH})
+    found = await async_detect_device(hass, ["charge_energy_entity"], None, set())
+    assert found == {"charge_energy_entity": ["sensor.geladene_energie"]}

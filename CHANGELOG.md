@@ -51,6 +51,18 @@ nur, falls etwas schiefgeht.
 - **Ein Waschgang zählt auch, wenn er während eines Neustarts von Home Assistant endet:** Bisher fehlte er in den
   gelernten Werten, und ein Trockner unter „Danach läuft“ wurde nicht eingeplant. Das klappt, solange der Neustart
   höchstens rund 10 Minuten dauert.
+- **Keine falschen Sensoren mehr beim Anlegen einer Batterie:** Der Batterieplaner konnte für die geladene und die
+  entladene Energie den Sensor eines E-Bikes oder einen seiner eigenen vorschlagen. Dann stimmten die Ersparnis und die
+  Kosten der gespeicherten Energie nicht. Hast du deine Batterie schon angelegt, klicke in der Seitenleiste auf
+  *Batterieplaner* und öffne *Geräte → Batterie → Erweiterte Einstellungen*. Bei „Batterie geladene Energie“ und
+  „Batterie entladene Energie“ müssen Sensoren deiner Batterie oder deines Wechselrichters stehen. Steht dort etwas
+  anderes, wähle die richtigen aus oder leere die Felder, und speichere. Die Ersparnis beginnst du danach unter
+  *Batterieplaner → Diagnose → „Ersparnis zurücksetzen“* neu.
+- **Der Wirkungsgrad wird bei Hybrid-Wechselrichtern auch bei Sonne gemessen:** Das betrifft dich nur, wenn Solarmodule
+  und Batterie am selben Wechselrichter hängen. Der Wirkungsgrad sagt, wie viel vom geladenen Strom wieder herauskommt.
+  Damit rechnet der Planer aus, ob sich Laden lohnt. Bisher verwarf er jede Messung mit nennenswerter Sonne, manche
+  Anlagen bekamen deshalb nie einen gemessenen Wert. Ist unter *Batterieplaner → Geräte → Wechselrichter → Erweiterte
+  Einstellungen* die „Batterieleistung“ eingetragen, klappt das jetzt von selbst.
 - **Die Diagnose meldet, wenn ein Sensor eines Haushaltsgeräts nicht mehr da ist:** Benennst du in Home Assistant zum
   Beispiel den Sensor um, der den Status deiner Waschmaschine zeigt, erkennt der Batterieplaner nicht mehr, wann sie
   läuft. Unter *Batterieplaner → Diagnose* stand bisher trotzdem, alle Sensoren seien in Ordnung. Jetzt steht dort,

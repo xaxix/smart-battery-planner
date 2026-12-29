@@ -265,13 +265,14 @@ RULES: dict[str, Rule] = {
         device_classes=("energy",),
         keywords={
             "battery charge energy": 4,
+            "battery charge": 3,
             "charge energy": 3,
             "charged energy": 3,
             "battery in": 2,
             "energy in": 1,
             "geladen": 3,
         },
-        negative=("discharge", "entlad", "solar", "today", "daily", "month", "year"),
+        negative=("discharge", "entlad", "solar", "from pv", "today", "daily", "month", "year"),
         platform_bonus=_BATTERY_BONUS,
     ),
     CONF_DISCHARGE_ENERGY: Rule(
@@ -279,6 +280,7 @@ RULES: dict[str, Rule] = {
         device_classes=("energy",),
         keywords={
             "battery discharge energy": 4,
+            "battery discharge": 3,
             "discharge energy": 3,
             "discharged energy": 3,
             "battery out": 2,
@@ -292,6 +294,11 @@ RULES: dict[str, Rule] = {
 # Energy counters may consist of several sensors of one device (e.g. "from AC" +
 # "from DC"); they are summed.
 MULTI_FIELDS = frozenset({CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY, CONF_PV_PRODUCTION})
+
+# Other things count charged energy too (e-bikes, cars, power stations): a counter must
+# belong to the battery or at least say so.
+BATTERY_COUNTERS = frozenset({CONF_CHARGE_ENERGY, CONF_DISCHARGE_ENERGY})
+BATTERY_WORDS = ("batter", "akku", "speicher", "storage")
 
 # Fields are assigned in this order; an entity is used for one field only.
 FIELD_ORDER = (
@@ -389,6 +396,7 @@ def _candidates(hass: HomeAssistant) -> list[_Candidate]:
     result: list[_Candidate] = []
     seen: set[str] = set()
     for entry in registry.entities.values():
+        seen.add(entry.entity_id)  # an ignored one must not come back through its state below
         if entry.disabled or entry.platform in IGNORED_PLATFORMS:
             continue
         state = hass.states.get(entry.entity_id)
@@ -403,7 +411,6 @@ def _candidates(hass: HomeAssistant) -> list[_Candidate]:
                 entry.entity_id, entry.platform, _normalize(names), device_class, entry.device_id
             )
         )
-        seen.add(entry.entity_id)
     # Entities without unique id (e.g. YAML template sensors) only exist as states.
     for state in hass.states.async_all():
         if state.entity_id in seen:
@@ -505,14 +512,19 @@ async def async_detect_device(
         pools.append(everything)
     suggestions: dict[str, Any] = {}
     for cands in pools:
-        _fill_gaps(cands, wanted, suggestions)
+        _fill_gaps(cands, wanted, suggestions, device_id)
     _derive_limits(hass, suggestions)
     if CONF_PV_FORECAST_ENTRY in wanted and (free := await _free_forecast(hass, exclude)):
         suggestions[CONF_PV_FORECAST_ENTRY] = [free]
     return {key: value for key, value in suggestions.items() if key in wanted}
 
 
-def _fill_gaps(cands: list[_Candidate], wanted: set[str], suggestions: dict[str, Any]) -> None:
+def _fill_gaps(
+    cands: list[_Candidate],
+    wanted: set[str],
+    suggestions: dict[str, Any],
+    device_id: str | None,
+) -> None:
     """Add suggestions for the wanted fields that have none yet."""
     used = {
         entity
@@ -520,7 +532,7 @@ def _fill_gaps(cands: list[_Candidate], wanted: set[str], suggestions: dict[str,
         for entity in (value if isinstance(value, list) else [value])
     }
     found: dict[str, Any] = {}
-    _assign_entities(cands, found, set(), Installation(), used)
+    _assign_entities(cands, found, set(), Installation(), used, device_id)
     for key in wanted - suggestions.keys():
         if key in found:
             suggestions[key] = found[key]
@@ -544,6 +556,20 @@ def _pool(
         for c in cands
         if (key == CONF_GRID_CHARGE_ENERGY or c.entity_id not in used)
         and inst.allows(key, c.platform)
+    ]
+
+
+def _battery_counters(cands: list[_Candidate], device_id: str | None) -> list[_Candidate]:
+    """Entities of the battery's device, of battery integrations or named after a battery.
+
+    Without a device (helpers, YAML sensors) nothing speaks against them.
+    """
+    return [
+        c
+        for c in cands
+        if c.device_id in (None, device_id)
+        or c.platform in BATTERY_PLATFORMS
+        or any(word in c.text for word in BATTERY_WORDS)
     ]
 
 
@@ -579,13 +605,24 @@ def _assign_entities(
     platforms: set[str],
     inst: Installation,
     used: set[str],
+    device_id: str | None = None,
 ) -> None:
-    """Assign entities field by field; an entity is used for one field only."""
+    """Assign entities field by field; an entity is used for one field only.
+
+    ``device_id``: the device the user chose, else the one with the state of charge counts.
+    """
     tibber_import, tibber_export = _tibber_power(cands)
     fixed = {CONF_GRID_POWER: tibber_import, CONF_GRID_EXPORT_POWER: tibber_export}
     fixed = {k: v for k, v in fixed.items() if v and inst.allows(k, "tibber")}
     for key in FIELD_ORDER:
-        if key in suggestions or (picked := _pick(key, cands, used, fixed, inst)) is None:
+        if key in suggestions:
+            continue
+        pool = cands
+        if key in BATTERY_COUNTERS:
+            soc = suggestions.get(CONF_SOC_ENTITY)
+            own = device_id or next((c.device_id for c in cands if c.entity_id == soc), None)
+            pool = _battery_counters(cands, own)
+        if (picked := _pick(key, pool, used, fixed, inst)) is None:
             continue
         best, entity_ids = picked
         suggestions[key] = entity_ids if key in MULTI_FIELDS else entity_ids[0]

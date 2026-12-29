@@ -453,7 +453,8 @@ nicht mitzählen. Ohne Steckdosen nutzt sie die Energiezähler der Batterie.
   halbe nutzbare Kapazität geladen und entladen hat – meist nach ein bis zwei vollen Zyklen.
 - Durchläufe mit nennenswerter Sonne (mehr als ein Zehntel der geladenen Energie) werden übersprungen,
   weil sich PV- und Batteriestrom am Wechselrichter nicht sauber trennen lassen. Im Winter geht es daher
-  meist schneller als im Sommer.
+  meist schneller als im Sommer. Bei einem Hybrid-Wechselrichter mit eingetragener *Batterieleistung* stört
+  die Sonne nicht.
 - Den Stand siehst du in der Seitenleiste auf der Kachel *Gemessener Wirkungsgrad*. Vor der ersten Messung steht dort
   „wird gemessen“ und z. B. „erste Messung zu 60 % fertig“. Nach der ersten Messung steht dort ihr Wert mit „vorläufig
   (1 von 3 Messungen)“ – genutzt wird er ab der dritten – und wie weit die nächste ist. Bei 100 % fehlt nur noch, dass

@@ -80,6 +80,9 @@ selbst an den Steckdosen mit (Ausgang minus PV-Erzeugung; Durchläufe mit nennen
 sonst nimmt sie die Energiezähler der Batterie. Geplant wird damit ab drei Messungen, mit dem Median der letzten
 fünf – ein einzelner ungewöhnlicher Durchlauf verschiebt den Plan so nicht allein.
 
+Bei Hybrid-Wechselrichtern mit *Batterieleistung* misst die Integration direkt an der Batterie, auch bei Sonne. Was der
+Wechselrichter beim Umwandeln verliert, ist darin meist nicht enthalten.
+
 ## Ladestand bei Verbindungsabbrüchen
 
 Der Hauptsensor gilt, solange er in den letzten 30 Minuten gemeldet hat. Danach gilt der Sensor, der zuletzt gemeldet

@@ -399,6 +399,13 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def _measures_power(self) -> bool:
         return any((self._estimator, self._ac_meter, self._charge_origin))
 
+    @property
+    def _battery_measured_directly(self) -> bool:
+        """The battery power itself is measured (hybrid inverter), not plug and inverter."""
+        return bool(self.options.get(CONF_BATTERY_POWER)) and not self.options.get(
+            CONF_BATTERY_AC_CHARGE_POWER
+        )
+
     def _sample_powers(self, now: datetime) -> None:
         if not self._measures_power:
             return
@@ -424,6 +431,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if self._estimator is not None:
             self._estimator.sample(now, *powers)
         if self._ac_meter is not None:
+            if self._battery_measured_directly:
+                # Nothing to tell apart: solar power does not disturb this measurement.
+                powers = (max(0.0, -battery), max(0.0, battery), 0.0)
             self.tracker.add_ac(*self._ac_meter.sample(now, *powers))
 
     def _soc_reading(self, entity_id: str | None, fallback: bool) -> tuple[float, datetime] | None:

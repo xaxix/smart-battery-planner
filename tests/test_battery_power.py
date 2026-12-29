@@ -9,6 +9,7 @@ from custom_components.smart_battery_planner.balance import Sources, make_step, 
 from custom_components.smart_battery_planner.coordinator import SmartBatteryCoordinator as C
 from custom_components.smart_battery_planner.sources import load_signs
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .test_cov_coordinator import _setup
 from .test_init import _flat_tibber
@@ -116,3 +117,26 @@ async def test_savings_follow_the_measured_import(
     tracker = coordinator.tracker
     assert tracker.charged_grid_kwh == pytest.approx(grid_kwh, abs=0.01)
     assert tracker.charged_pv_kwh == pytest.approx(2 - grid_kwh, abs=0.01)
+
+
+@pytest.mark.parametrize("plug", [False, True])
+async def test_solar_power_does_not_disturb_the_direct_measurement(
+    hass: HomeAssistant, freezer, plug: bool
+) -> None:
+    """Battery power measured itself: no PV counted that would discard the efficiency sample."""
+    freezer.move_to("2026-12-07T10:00:00+00:00")
+    _flat_tibber(hass, lambda i: 0.30)
+    watts = {"unit_of_measurement": "W"}
+    for entity, value in (("battery", 2000), ("pv_ac", 3000), ("pv", 3000), ("plug", 0)):
+        hass.states.async_set(f"sensor.{entity}", str(value), watts)
+    hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
+    options = {**HYBRID, "pv_production_entity": ["sensor.pv"]}
+    if plug:
+        options["battery_ac_charge_power_entity"] = ["sensor.plug"]
+    coordinator = (await _setup(hass, options)).runtime_data
+    before = list(coordinator.tracker.ac_totals)
+    coordinator._sample_powers(dt_util.utcnow())
+    freezer.tick(timedelta(minutes=30))
+    coordinator._sample_powers(dt_util.utcnow())
+    delta = [b - a for a, b in zip(before, coordinator.tracker.ac_totals, strict=True)]
+    assert delta == pytest.approx([0.0, 1.0, 1.5 if plug else 0.0], abs=0.01)
