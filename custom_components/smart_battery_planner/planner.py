@@ -457,6 +457,85 @@ def optimize(
 
 
 @dataclass(slots=True, frozen=True)
+class Scenario:
+    """One possible course of the next days."""
+
+    slots: list[Slot]
+    tail: list[Slot]
+
+
+class Outlook:
+    """The planner's decision for the current slot, for one or several scenarios.
+
+    The cost-to-go does not depend on the state of charge, so one outlook answers for
+    any number of batteries. With one scenario only it decides like ``optimize``.
+    """
+
+    def __init__(
+        self,
+        scenarios: Sequence[Scenario],
+        params: BatteryParams,
+        now: datetime,
+        fill_by: set[int] | None = None,
+    ) -> None:
+        """Solve every scenario backwards from its end to the end of the current slot."""
+        self._parts: list[tuple[_Ctx, list[float]]] = []
+        for scenario in scenarios:
+            slots = scenario.slots
+            ctx = _context(slots, params, now, _TIE_ORDER, None, fill_by)
+            lowest = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
+            row = ctx.with_target(len(slots), _terminal_value(ctx, lowest, scenario.tail))
+            for t in range(len(slots) - 1, 0, -1):
+                row = _backward_row(ctx, t, row)
+            self._parts.append((ctx, row))
+
+    def decide(
+        self,
+        soc: float,
+        running: Action | None,
+        weights: Sequence[float] = (1.0,),
+        premium: float = 0.0,
+    ) -> Action:
+        """Cheapest action on average over the scenarios, each with its weight.
+
+        ``premium``: what one more kWh in the battery after this slot may cost extra.
+        """
+        ctx = self._parts[0][0]
+        stored = min(ctx.e_max, max(0.0, soc * ctx.params.capacity_kwh))
+        options = [
+            (action, *self._outcome(action, stored, weights))
+            for action in ctx.worthwhile(0, stored, running)
+        ]
+        best, best_total = options[0][0], math.inf
+        for action, cost, left in options:
+            if cost - premium * left < best_total - 1e-9:
+                best, best_total = action, cost - premium * left
+        return best
+
+    def _outcome(
+        self, action: Action, stored: float, weights: Sequence[float]
+    ) -> tuple[float, float]:
+        """Expected cost from now on and expected content after the slot."""
+        cost = left = 0.0
+        for weight, (ctx, row) in zip(weights, self._parts, strict=True):
+            sim = ctx.simulate(action, stored, 0)
+            cost += weight * (sim.cost + _interp(row, sim.soc_next / ctx.step))
+            left += weight * sim.soc_next
+        return cost, left
+
+
+def apply_action(
+    action: Action, soc: float, slot: Slot, params: BatteryParams
+) -> tuple[float, float]:
+    """State of charge after a slot in which the battery did ``action``, and the cost."""
+    cap = params.capacity_kwh
+    sim = _simulate(
+        action, soc * cap, slot, 1.0, params, params.min_soc * cap, params.max_soc * cap
+    )
+    return sim.soc_next / cap, sim.cost
+
+
+@dataclass(slots=True, frozen=True)
 class ApplianceRun:
     """Consumption of an appliance: ``energy_kwh`` spread evenly over the run."""
 

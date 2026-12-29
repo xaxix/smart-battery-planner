@@ -511,6 +511,36 @@ def make_step(start: float, hours: float, values: Mapping[str, float], src: Sour
     return step
 
 
+async def async_net_demand(
+    hass: HomeAssistant, src: Sources, start: datetime, end: datetime
+) -> float | None:
+    """Mean demand without the battery (kW) between two times of the last days.
+
+    None unless every 5-minute mean of the time is there and none of them is stuck.
+    """
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        start - timedelta(seconds=FROZEN_AFTER),  # to recognise a value that stands still
+        end,
+        src.powers,
+        "5minute",
+        {"power": "kW"},
+        STAT_TYPES,
+    )
+    first, last = start.timestamp(), end.timestamp()
+    demand = []
+    for begin, values in _means(stats, FIVE_MINUTES, src.powers).items():
+        if not first <= begin < last or any(e not in values for e, _s in src.grid):
+            continue
+        grid = sum(values[e] * sign for e, sign in src.grid) * src.share
+        if (flows := _flows(values, src, grid)) is not None:
+            demand.append(flows[0])
+    if not demand or len(demand) < round((last - first) / FIVE_MINUTES):
+        return None
+    return sum(demand) / len(demand)
+
+
 type Period = tuple[float, float, dict[str, float]]  # start, hours, mean per statistic id
 
 

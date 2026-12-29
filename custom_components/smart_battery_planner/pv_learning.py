@@ -22,6 +22,7 @@ KEEP_DAYS = 35
 WINDOW_DAYS = 28
 MIN_DAYS = 7  # usable days before a correction is applied
 MIN_HOUR_KWH = 0.01  # forecast below this (night, dawn) says nothing about accuracy
+MIN_DAY_KWH = 0.1  # days with less forecast say nothing about its spread
 GAP_SHARE = 0.05  # a day with less than 5 % of the forecast is treated as missing data
 FACTOR_MIN = 0.5
 FACTOR_MAX = 1.5
@@ -110,6 +111,16 @@ class PvLearning:
             result.factors[hour] = _clamp(median(ratios)) if len(ratios) >= MIN_DAYS else overall
         result.overall = overall
         return result
+
+    def day_ratios(self, days: list[str], accuracy: PvAccuracy) -> list[float]:
+        """Measured / corrected forecast of every usable day: how far single days are off."""
+        ratios = []
+        for day in days:
+            pairs = self._pairs([day])
+            forecast = sum(fc * accuracy.factor(h) for h, v in pairs.items() for fc, _ in v)
+            if forecast >= MIN_DAY_KWH:
+                ratios.append(sum(act for v in pairs.values() for _, act in v) / forecast)
+        return ratios
 
     # --- persistence ----------------------------------------------------------------
 

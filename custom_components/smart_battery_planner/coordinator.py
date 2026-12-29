@@ -131,6 +131,7 @@ from .planner import (
 )
 from .presence import PresenceConfig, is_away, long_away, presence_config, return_time
 from .pv_forecast import FULL_MARGIN, PvForecastCorrector
+from .silent_test import SilentTestRunner
 from .soc_estimator import SocEstimator
 from .sources import (
     LoadProfile,
@@ -284,6 +285,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._cars = CarCharging([], [])
         self._busy: dict[str, datetime] = {}  # appliances whose next run is known
         self._plan_inputs: PlanInputs | None = None
+        self.silent_test = SilentTestRunner(self)
         self._estimator: SocEstimator | None = None
         # Efficiency on the AC side: smart plug in front of the charger + inverter output.
         self._ac_meter: AcMeter | None = None
@@ -331,6 +333,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             if self._estimator is not None and dt_util.utcnow() - when <= SOC_STALE_MAX:
                 self._estimator.reset(float(value), when)
         self.last_full = dt_util.parse_datetime(str(stored.get("last_full") or ""))
+        self.silent_test.test.load(stored.get("silent_test"))
         self.appliances.restore(stored.get("appliances"))
         self.consumers.restore(stored.get("consumers"))
         balance_months = stored.get("balance_months")
@@ -349,6 +352,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
         self._unsubs.extend(self.appliances.async_start())
         self._unsubs.extend(self.consumers.async_start())
+        self._unsubs.append(self.silent_test.async_start())
         # Re-plan at every quarter hour (price slot boundaries).
         self._unsubs.append(
             async_track_time_change(
@@ -518,6 +522,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             data["last_full"] = self.last_full.isoformat()
         if self.balance_months:
             data["balance_months"] = self.balance_months
+        if (silent := self.silent_test.test.as_dict()) is not None:
+            data["silent_test"] = silent
         if self.appliances.appliances:
             data["appliances"] = self.appliances.as_dict()
         if self.consumers.consumers:
@@ -541,6 +547,10 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if cache != self.balance_months:
             self.balance_months = cache
             self._schedule_save()
+
+    def async_schedule_save(self) -> None:
+        """Save soon."""
+        self._schedule_save()
 
     def _schedule_save(self) -> None:
         self._store.async_delay_save(self._serialize, STORAGE_SAVE_DELAY)
@@ -594,9 +604,13 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         slots = [replace(slot, load_kwh=max(0.0, slot.load_kwh - usual(slot))) for slot in slots]
         return add_runs(slots, others, now)
 
+    def plan_inputs_at(self, now: datetime) -> PlanInputs | None:
+        """What the current plan was made from, starting with the current slot."""
+        return self._plan_inputs.at(now) if self._plan_inputs is not None else None
+
     async def async_best_start(self, request: StartRequest, now: datetime) -> StartChoice:
         """Start time with the lowest cost of house, battery and appliance together."""
-        inputs = self._plan_inputs.at(now) if self._plan_inputs is not None else None
+        inputs = self.plan_inputs_at(now)
         appliance = request.appliance
         choice = None
         follow_up = self.appliances.follow_up(appliance) if appliance else None

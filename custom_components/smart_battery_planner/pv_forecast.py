@@ -133,6 +133,11 @@ class PvForecastCorrector:
         days = sorted(d for d in self.learning.actual if d < today)[-WINDOW_DAYS:]
         self.accuracy = self.learning.evaluate(days)
 
+    def day_ratios(self, today: str) -> list[float]:
+        """Measured / corrected forecast of the last finished days."""
+        days = sorted(d for d in self.learning.actual if d < today)[-WINDOW_DAYS:]
+        return self.learning.day_ratios(days, self.accuracy)
+
     async def _async_measured(self, entities: list[str], day: str) -> dict[int, float]:
         """Hourly mean production (kW == kWh per hour) of a local day."""
         start = dt_util.as_utc(
