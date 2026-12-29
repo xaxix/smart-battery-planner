@@ -2,7 +2,9 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [2.1.0] – unveröffentlicht
+## [2.1.0b1] – 2026-12-29
+
+Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.1.0.
 
 ### Neu
 - **Sehen, was das Halten kostet:** Beim Halten gibt die Batterie nichts ab und spart ihren Strom für später auf.
@@ -14,14 +16,14 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   letzten 12 Monate. Jetzt siehst du alle Monate, seit du den Batterieplaner nutzt, und jedes Jahr bekommt eine eigene
   Summe. Frühere Jahre sind zugeklappt: Klicke auf die Jahreszahl, um ihre Monate zu sehen. Ganz unten steht die Summe
   aller Jahre.
-- **Auto und Batterie laden gleichzeitig, ohne den Hausanschluss zu überlasten:** Auf Wunsch gibst du an, wie viel
-  dein Haus höchstens aus dem Netz ziehen soll, zum Beispiel 7 kW. Wird es mehr, lädt die Batterie langsamer oder
-  macht Pause und holt das möglichst in anderen günstigen Stunden nach. Den passenden Wert für dein Haus nennt dir ein
-  Elektriker. Du findest das Feld unter *Batterieplaner → Geräte → Stromzähler → Erweiterte Einstellungen → Höchster
-  Netzbezug (ganzes Haus)*. Gebremst wird nur das Laden der Batterie aus dem Netz, nicht das Auto oder andere Geräte.
-  Die Grenze ersetzt also keine Sicherung. Lässt du das Feld leer, bleibt alles wie bisher. Auch eine Grenze für jede
-  der drei Stromleitungen im Haus (Phasen) ist möglich, siehe [Netzbezug
-  begrenzen](docs/de/devices.md#netzbezug-begrenzen).
+- **Netzbezug begrenzen, wenn Auto und Batterie gleichzeitig laden:** Auf Wunsch gibst du an, wie viel dein Haus
+  höchstens aus dem Netz ziehen soll, zum Beispiel 7 kW. Wird es mehr, lädt die Batterie langsamer oder macht Pause
+  und holt das möglichst in anderen günstigen Stunden nach. Den passenden Wert für dein Haus nennt dir ein Elektriker.
+  Du findest das Feld unter *Batterieplaner → Geräte → Stromzähler → Erweiterte Einstellungen → Höchster Netzbezug
+  (ganzes Haus)*. Gebremst wird nur das Laden der Batterie aus dem Netz, nicht das Auto oder andere Geräte. Die Grenze
+  ersetzt also keine Sicherung. Lässt du das Feld leer, bleibt alles wie bisher. Auch eine Grenze für jede der drei
+  Stromleitungen im Haus (Phasen) ist möglich, siehe [Netzbezug
+  begrenzen](https://github.com/xaxix/smart-battery-planner/blob/beta/2.1/docs/de/devices.md#netzbezug-begrenzen).
 - **Schneller Hilfe im Forum:** Klappt etwas nicht, klicke auf *Batterieplaner → Diagnose → Kurzbericht erstellen* und
   dann auf *Kopieren*. Den Text fügst du in deinen Beitrag im Forum ein. Darin stehen unter anderem Version, Art deiner
   Anlage und aktuelle Warnungen, aber keine Namen deiner Sensoren und Geräte. Er ist auf Englisch, damit ihn im Forum
