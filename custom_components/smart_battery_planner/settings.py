@@ -401,7 +401,12 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
             row["price"] = mean_price(slots, start, end)
     connection.send_result(
         msg["id"],
-        {"planned": planned, "wakes": coordinator.wake_log, "appliances": appliances},
+        {
+            "planned": planned,
+            "wakes": coordinator.wake_log,
+            "appliances": appliances,
+            "standby_measured": coordinator.tracker.standby.watts is not None,
+        },
     )
 
 
@@ -547,5 +552,6 @@ async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[s
         hass, coordinator.battery_params(), src, sums, coordinator.balance_months
     )
     coordinator.store_balance_months(months)
+    balance.add_holding(result, coordinator.tracker.standby.watts, coordinator.battery_params())
     coordinator.balance_cache = (dt_util.utcnow(), result)
     return result

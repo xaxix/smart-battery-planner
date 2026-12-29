@@ -13,6 +13,7 @@ from typing import Any
 
 from .const import Action
 from .planner import RESUME_SOC, BatteryParams, PlannedSlot
+from .standby import holding_loss
 from .tracker import SavingsTracker, project_stored_cost, usable_cost
 
 ACTION_CODES = {Action.CHARGE: "c", Action.HOLD: "h", Action.DISCHARGE: "d", Action.FEED_IN: "f"}
@@ -114,6 +115,21 @@ def mean_price(slots: list[PlannedSlot], start: datetime, end: datetime) -> floa
     return round(total / seconds, 4) if seconds else None
 
 
+def _hold_loss(
+    block: list[PlannedSlot], params: BatteryParams, watts: float | None, price: float | None
+) -> dict[str, float] | None:
+    """What the battery loses in a planned hold; None: not holding, empty or not measured."""
+    if block[0].action is not Action.HOLD or watts is None or price is None:
+        return None
+    if block[0].soc_start <= params.min_soc + EMPTY:
+        return None
+    hours = (block[-1].end - block[0].start).total_seconds() / 3600
+    if watts > 0:  # it cannot lose more than it has
+        left = (block[0].soc_start - params.min_soc) * params.capacity_kwh
+        hours = min(hours, left / watts * 1000)
+    return holding_loss(watts, hours, params.capacity_kwh, price * params.eta)
+
+
 def plan_blocks(
     slots: list[PlannedSlot], params: BatteryParams, tracker: SavingsTracker, rules: Rules
 ) -> list[dict[str, Any]]:
@@ -128,6 +144,7 @@ def plan_blocks(
         min_soc=params.min_soc,
     )
     eff = max(0.3, min(1.0, params.round_trip_efficiency))
+    price = mean_price(slots, slots[0].start, slots[-1].end)
     rows = []
     for start, end in _runs(slots):
         block = slots[start:end]
@@ -153,6 +170,7 @@ def plan_blocks(
                 "out": round(out, 3),
                 "price": round(weighted / seconds, 4) if seconds else None,
                 "savings": round(savings, 4),
+                "loss": _hold_loss(block, params, tracker.standby.watts, price),
                 "reason": block_reason(
                     slots,
                     start,

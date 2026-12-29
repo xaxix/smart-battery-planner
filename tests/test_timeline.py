@@ -9,6 +9,7 @@ from custom_components.smart_battery_planner.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.smart_battery_planner.planner import ApplianceRun, BatteryParams, PlannedSlot
+from custom_components.smart_battery_planner.standby import StandbyMeter
 from custom_components.smart_battery_planner.timeline import Rules, mean_price, plan_blocks
 from custom_components.smart_battery_planner.tracker import SavingsTracker
 from homeassistant.core import HomeAssistant
@@ -138,3 +139,17 @@ async def test_timeline_shows_appliances(hass: HomeAssistant, hass_ws_client, fr
     # The times of the runs are not part of the diagnostics file.
     data = await async_get_config_entry_diagnostics(hass, entry)
     assert "log" not in data["appliances"][appliance.id]
+
+
+def test_planned_hold_shows_its_loss() -> None:
+    """Only a hold with energy in the battery loses something, and never more than there is."""
+    tracker = SavingsTracker()
+    assert [r["loss"] for r in plan_blocks(SLOTS, PARAMS, tracker, Rules())] == [None] * 4
+    tracker.standby = StandbyMeter(hours=20.0, drop_kwh=0.4, capacity_kwh=4.0)  # 20 W
+    empty, charge, hold, discharge = plan_blocks(SLOTS, PARAMS, tracker, Rules())
+    assert empty["loss"] is charge["loss"] is discharge["loss"] is None
+    mean = sum(s.price for s in SLOTS) / len(SLOTS)
+    assert hold["loss"] == {"kwh": 0.02, "percent": 0.5, "cost": round(0.02 * mean * 0.9, 4)}
+    nearly_empty = [_slot(h, Action.HOLD, 0.30, (0.125, 0.125)) for h in range(10)]
+    (row,) = plan_blocks(nearly_empty, PARAMS, tracker, Rules())
+    assert row["loss"]["kwh"] == 0.1  # 200 Wh would be more than the battery holds

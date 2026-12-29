@@ -13,7 +13,7 @@ from custom_components.smart_battery_planner.coordinator import (
 )
 from custom_components.smart_battery_planner.diagnose import standby_check
 from custom_components.smart_battery_planner.planner import BatteryParams, Slot, _simulate
-from custom_components.smart_battery_planner.standby import StandbyMeter
+from custom_components.smart_battery_planner.standby import StandbyMeter, holding_loss
 from custom_components.smart_battery_planner.tracker import SavingsTracker
 
 IDLE = {"charge_w": 0.0, "output_w": 0.0, "pv_w": 0.0}
@@ -91,7 +91,16 @@ def test_simulated_batteries_drain_too() -> None:
 def test_diagnose_shows_the_standby() -> None:
     assert standby_check(StandbyMeter(hours=3.0))["params"] == {"hours": 3.0, "needed": 12}
     check = standby_check(StandbyMeter(hours=20.0, drop_kwh=0.4, capacity_kwh=4.0))
-    assert check["id"] == "standby_ok" and check["params"] == {"watts": 20, "kwh_day": 0.48}
+    assert check["id"] == "standby_ok"
+    assert check["params"] == {"watts": 20, "kwh_day": 0.48, "percent_day": 12.0}
+    check = standby_check(StandbyMeter(hours=20.0, drop_kwh=0.4, capacity_kwh=4.0), 0.25)
+    assert check["id"] == "standby_cost" and check["params"]["money_day"] == 0.12
+
+
+def test_holding_loss() -> None:
+    assert holding_loss(20, 24, 4.0, 0.25) == {"kwh": 0.48, "percent": 12.0, "cost": 0.12}
+    # Negative prices do not turn a loss into a gain; an unknown size gives no share.
+    assert holding_loss(20, 24, 0.0, -0.1) == {"kwh": 0.48, "percent": 0.0, "cost": 0.0}
 
 
 def _coordinator(action: Action, ac: bool, use_measured: bool = True) -> SimpleNamespace:

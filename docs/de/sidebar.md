@@ -36,6 +36,9 @@ Strompreis und Ersparnis.
 - **Vergangenes** stammt aus dem Verlauf von Home Assistant (Standard: 10 Tage).
 - **Geplantes** steht unter der Linie *Jetzt*, mit dem **Grund** – z. B. „Günstig laden für die teuren Stunden ab
   18:00“.
+- **Verlust beim Halten:** Beim Halten gibt die Batterie nichts ab und spart ihren Strom für später auf. Batterie und
+  Wechselrichter verbrauchen dabei selbst ein paar Watt. Bei jedem geplanten Halten steht, wie viel das ungefähr kostet:
+  in kWh, in Prozent einer vollen Batterie und in Geld. Der Plan berücksichtigt das bereits.
 - **Haushaltsgeräte** haben eigene Zeilen mit Startzeit, Programm und Verbrauch, ebenso laufendes und geplantes
   Laden des Autos. Startet ein Gerät erst nach Mitternacht, wähle *Nächste 2 Tage*.
 - **Filtern** kannst du nach Zeitraum, *Vergangenheit* / *Planung* und Aktion, **sortieren** per Klick auf jede
@@ -51,7 +54,9 @@ Strompreis und Ersparnis.
 
 ## Bilanz
 
-Die Bilanz zeigt, wie viel die Planung wirklich bringt. Oben stehen deine Stromkosten in vier Varianten:
+Die Bilanz zeigt, wie viel die Planung wirklich bringt. Der Kasten *Was bringt die Batterie?* zeigt, wie viel Geld du
+gespart hast. Klicke ihn an, um ihn aufzuklappen. Dann siehst du auch den Verlust beim Halten und deine Stromkosten in
+vier Varianten:
 
 - **Ohne Batterie:** Das Haus nimmt allen Strom direkt aus Netz und PV.
 - **Batterie ohne Planung:** Sie speichert nur überschüssigen Sonnenstrom und versorgt das Haus, sobald sie kann.
@@ -83,6 +88,13 @@ teuren Abendstunden in der Batterie bleibt.
 Sie zeigt, wie viel aus dem Netz und aus PV geladen, entladen und ins Netz eingespeist wurde und wie viel die
 Batterie gespart hat. Die Werte reichen bis zur Einrichtung der Integration zurück. Die Ersparnis ist dieselbe wie
 auf den Kacheln. Vom Vergleich oben kann sie abweichen, vor allem, wenn dort viele Stunden fehlen.
+
+Die Spalte **Verlust beim Halten** schätzt, wie viel Strom Batterie und Wechselrichter selbst verbraucht haben, während
+die Batterie hielt: in kWh, in Prozent einer vollen Batterie und in Geld. Beispiel: 50 % heißt, dass im ganzen Monat
+zusammen eine halbe Batterieladung verloren ging. Du musst das nicht von der Ersparnis abziehen, dort ist es schon
+abgezogen. Solange noch nicht gemessen ist, wie viel Batterie und Wechselrichter selbst verbrauchen, fehlt die Spalte.
+Die Messung läuft von selbst. Sie braucht mindestens 12 Stunden, in denen die Batterie weder lädt noch Strom abgibt und
+keine Sonne scheint, meist also einige Tage. Unter [Diagnose](#diagnose) siehst du, wie weit sie ist.
 
 Abgeschlossene Monate rechnet die Integration nur einmal. Änderst du eine Einstellung, die die Bilanz beeinflusst,
 rechnet sie alles neu. Mit dem Knopf **„Bilanz neu berechnen“** stößt du das selbst an, z. B. wenn du alte
@@ -130,6 +142,8 @@ sie die Einrichtung, jeweils mit einem Hinweis, was du ändern kannst:
   noch kommt. Fehlt er danach immer noch, erscheint eine Warnung.
 - Kann der gelernte Verbrauch stimmen?
 - Passen die Leistungssensoren eines Hybrid-Wechselrichters zusammen?
+- Wie viel Strom verbrauchen Batterie und Wechselrichter selbst, und was kostet das, wenn die Batterie einen ganzen Tag
+  hält?
 - Wie stehen Wirkungsgrad, gespeicherte Energie, Ersparnis und PV-Prognose?
 
 Dort lassen sich auch Ersparnis, Wirkungsgrad-Messung und PV-Prognose-Abgleich neu beginnen.

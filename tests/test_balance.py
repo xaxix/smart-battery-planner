@@ -448,3 +448,32 @@ def test_cache_resumes_after_closed_months() -> None:
     assert updated["state"]["simple"] == pytest.approx(0.5)
     kept = balance.new_cache(key, resumed, {}, {}, january)
     assert kept["state"] == {"after": "2026-11", "simple": 1.0, "rule": 2.0}
+
+
+def test_loss_while_holding() -> None:
+    """Counted while the battery holds and is not empty; the costs stay as they are."""
+
+    def values(**changes: float) -> dict[str, float]:
+        base = {"grid": 0.4, "out": 0.0, "charge": 0.0, "pv": 0.0, "price": 0.30, "soc": 50.0}
+        return {f"sensor.{key}": value for key, value in {**base, **changes}.items()}
+
+    rows = [
+        values(),
+        values(out=0.2, pv=0.2),  # solar power passes through
+        values(out=0.3),  # supplies the house
+        values(charge=0.5),
+        values(soc=1.0),  # empty
+        {k: v for k, v in values().items() if k != "sensor.soc"},
+    ]
+    steps = [make_step(DAY + i * 3600, 1.0, row, SRC) for i, row in enumerate(rows)]
+    assert [s.idle for s in steps if s] == [True, True, False, False, True, True]
+    row = month_result(simulate([s for s in steps if s], PARAMS)["2026-12"], PARAMS)
+    assert row["hold_hours"] == 2.0
+
+    result = {"months": [dict(row), {"month": "2026-11"}]}
+    balance.add_holding(result, None, PARAMS)
+    assert result == {"months": [row, {"month": "2026-11"}], "standby_measured": False}
+    balance.add_holding(result, 10.0, PARAMS)
+    loss = result["months"][0].pop("hold_loss")
+    assert loss == {"kwh": 0.02, "percent": 1.0, "cost": 0.006}
+    assert result == {"months": [row, {"month": "2026-11"}], "standby_measured": True}

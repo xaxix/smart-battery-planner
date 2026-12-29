@@ -38,6 +38,11 @@ battery is not counted as more expensive. The planned battery's content comes
 from the planner's state-of-charge sensor; the simple battery starts with the
 same content.
 
+The hours in which the real battery held its charge (neither charged nor supplied,
+and was not empty) are counted as well. With the measured standby consumption they
+tell what holding cost. That is an estimate for information only: the real grid
+exchange already contains it, so it is not subtracted from anything.
+
 The energy and savings sums per month come from the planner's own sensors
 (charged from grid / PV, discharged, savings), the export from the grid meter.
 
@@ -75,14 +80,16 @@ from .const import (
     CONF_SOC_ENTITY,
     CONF_SOC_FALLBACK,
 )
-from .planner import BatteryParams
+from .planner import RESUME_SOC, BatteryParams
+from .standby import IDLE_W, holding_loss
 
 MONTHS = 12
-CACHE_VERSION = 2  # raise when the calculation changes: cached months are recomputed
+CACHE_VERSION = 3  # raise when the calculation changes: cached months are recomputed
 FIVE_MINUTES = 300.0
 HOUR = 3600.0
 # Planner sensors whose monthly change is shown (key -> sensor key of the planner).
 SUM_KEYS = ("charged_grid", "charged_pv", "discharged", "savings_grid", "savings_pv")
+EMPTY = RESUME_SOC  # this close to the minimum state of charge a battery counts as empty
 FROZEN_AFTER = HOUR  # a non-zero power value that stays exactly the same this long is stuck
 RULE_CHARGE = 0.10  # fixed rule: charge from the grid in the cheapest 10 % of each day
 RULE_HOLD = 0.30  # fixed rule: do not discharge in the cheapest 30 %
@@ -102,6 +109,7 @@ class Step:
     soc: float | None
     discharged: float = 0.0  # kW the real battery supplied (for its wear)
     offline: bool = False  # the real battery was not reachable
+    idle: bool = False  # the real battery neither charged nor supplied
 
 
 @dataclass(slots=True)
@@ -120,6 +128,7 @@ class Month:
     price_sum: float = 0.0
     recorded_hours: float = 0.0  # the planner was running (its price was recorded)
     compared_hours: float = 0.0
+    hold_hours: float = 0.0  # real battery held its charge
     offline_hours: float = 0.0  # real battery unreachable: not compared
     sim_end: tuple[float, float] | None = None  # simulated contents after the last step
     content: dict[str, float] = field(default_factory=dict)  # first/last content per scenario
@@ -293,6 +302,8 @@ def _compare(
     month.note_content(real, False, simple=simple.content, rule=rule.content)
     supplied = (simple.supplied_kwh, rule.supplied_kwh)
     month.compared_hours += h
+    if step.idle and step.soc is not None and step.soc > params.min_soc + EMPTY:
+        month.hold_hours += h
     month.cost_actual += _cost(step.grid, h, p, feed_in) + step.discharged * h * wear
     month.wear += step.discharged * h * wear
     month.cost_none += _cost(step.net or 0.0, h, p, feed_in)
@@ -337,6 +348,8 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
         "planning_gain": round(simple - actual, 2),
         "rule_gain": round(rule - actual, 2),
         "offline_hours": round(month.offline_hours, 1),
+        "hold_hours": round(month.hold_hours, 2),
+        "stored_value": round(value, 5),
         # Parts of cost_actual, for the diagnostics file.
         "wear": round(month.wear, 2),
         "stored_gain": round(month.stored_gain("real", value), 2),
@@ -472,8 +485,10 @@ def _battery(values: Mapping[str, float], ids: list[tuple[str, float]]) -> float
     return sum(values[e] * sign for e, sign in ids)
 
 
-def _flows(values: Mapping[str, float], src: Sources, grid: float) -> tuple[float, float] | None:
-    """Demand without the battery (all PV, none of the battery's flows) and its output."""
+def _flows(
+    values: Mapping[str, float], src: Sources, grid: float
+) -> tuple[float, float, float] | None:
+    """Demand without the battery (all PV, none of its flows), its output and its charging."""
     parts = [
         _total(values, src.output) if src.output else 0.0,
         _total(values, src.pv) if src.pv else 0.0,
@@ -484,7 +499,8 @@ def _flows(values: Mapping[str, float], src: Sources, grid: float) -> tuple[floa
         return None
     output, pv, charge, battery = (p or 0.0 for p in parts)
     supplied = max(0.0, output - pv) + max(0.0, battery)
-    return grid + output - pv - charge + battery, supplied
+    charging = charge + max(0.0, -battery)
+    return grid + output - pv - charge + battery, supplied, charging
 
 
 def _reachable(values: Mapping[str, float], src: Sources) -> bool:
@@ -507,7 +523,8 @@ def make_step(start: float, hours: float, values: Mapping[str, float], src: Sour
     if not _reachable(values, src):
         step.offline = True
     elif flows := _flows(values, src, grid):
-        step.net, step.discharged = flows
+        step.net, step.discharged, charging = flows
+        step.idle = max(step.discharged, charging) < IDLE_W / 1000
     return step
 
 
@@ -569,6 +586,16 @@ def note_recorded(months: Mapping[str, Month], rows: Sequence[Period], src: Sour
     for start, hours, values in rows:
         if src.price in values and (month := months.get(month_key(start))) is not None:
             month.recorded_hours += hours
+
+
+def add_holding(result: dict[str, Any], watts: float | None, params: BatteryParams) -> None:
+    """What holding cost per month, from the standby consumption measured up to now."""
+    result["standby_measured"] = watts is not None
+    if watts is None:
+        return
+    for row in result["months"]:
+        if (hours := row.get("hold_hours")) is not None:
+            row["hold_loss"] = holding_loss(watts, hours, params.capacity_kwh, row["stored_value"])
 
 
 def add_sums(

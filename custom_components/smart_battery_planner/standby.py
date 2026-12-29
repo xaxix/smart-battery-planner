@@ -33,6 +33,19 @@ SOC_LOW = 0.01
 SOC_HIGH = 0.99
 
 
+def holding_loss(watts: float, hours: float, capacity_kwh: float, value: float) -> dict[str, float]:
+    """What a battery loses while it holds: kWh, share of its capacity (%) and money.
+
+    ``value``: worth of a kWh in the battery - what it saves when it is supplied later.
+    """
+    kwh = watts / 1000 * hours
+    return {
+        "kwh": round(kwh, 3),
+        "percent": round(kwh / capacity_kwh * 100, 1) if capacity_kwh > 0 else 0.0,
+        "cost": round(kwh * max(0.0, value), 4),
+    }
+
+
 @dataclass(slots=True)
 class StandbyMeter:
     """Idle hours and the state-of-charge drop measured in them."""

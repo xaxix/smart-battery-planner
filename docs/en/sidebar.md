@@ -34,6 +34,9 @@ start, end, state of charge, charged and discharged energy, average price and sa
 
 - **The past** comes from the history of Home Assistant (default: 10 days).
 - **The plan** is below the line *Now*, with the **reason** – e.g. “Charge cheaply for the expensive hours from 18:00”.
+- **Loss while holding:** while holding, the battery supplies nothing and saves its energy for later. The battery and
+  the inverter use a few watts themselves during that time. Every planned hold shows roughly what this costs: in kWh, in
+  percent of a full battery and in money. The plan already takes it into account.
 - **Household appliances** have rows of their own with start time, program and energy, and so does current and planned
   charging of the car. If an appliance only starts after midnight, choose *Next 2 days*.
 - **Filter** by period, *Past* / *Plan* and action, **sort** with a click on any column.
@@ -48,7 +51,8 @@ start, end, state of charge, charged and discharged energy, average price and sa
 
 ## Balance
 
-The balance shows how much the planning really brings. At the top are your electricity costs in four variants:
+The balance shows how much the planning really brings. The box *What does the battery save you?* shows how much money
+you saved. Click it to expand it. Then you also see the loss while holding and your electricity costs in four variants:
 
 - **Without battery:** the house takes all power directly from grid and PV.
 - **Battery without planning:** it only stores surplus solar power and supplies the house as soon as it can. Most
@@ -78,6 +82,13 @@ cheap charging from the grid, in summer also from saving solar power for the exp
 It shows how much was charged from grid and PV, discharged and fed into the grid, and how much the battery saved. The
 values reach back to the setup of the integration. The savings are the same as on the tiles. They can differ from the
 comparison above, especially if many hours are missing there.
+
+The column **Loss while holding** estimates how much energy the battery and the inverter used themselves while the
+battery was holding: in kWh, in percent of a full battery and in money. Example: 50 % means that half a battery charge
+was lost over the whole month. You do not need to deduct this from the savings, it is already deducted there. As long as
+it has not been measured how much the battery and the inverter use themselves, the column is missing. The measurement
+runs by itself. It needs at least 12 hours in which the battery neither charges nor supplies power and the sun does not
+shine, so it usually takes a few days. [Diagnosis](#diagnosis) shows how far it is.
 
 The integration calculates finished months only once. If you change a setting that affects the balance, it recalculates
 everything. The button **“Recalculate balance”** does this on request, e.g. if you corrected old readings in
@@ -127,6 +138,8 @@ setup, each time with a hint what you can change:
   still to come. If it is still missing after that, a warning appears.
 - Can the learned consumption be right?
 - Do the power sensors of a hybrid inverter fit together?
+- How much energy do the battery and the inverter use themselves, and what does it cost if the battery holds for a whole
+  day?
 - How are efficiency, stored energy, savings and PV forecast doing?
 
 You can also reset the savings, the efficiency measurement and the PV forecast comparison there.

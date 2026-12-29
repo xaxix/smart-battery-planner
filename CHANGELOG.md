@@ -2,6 +2,20 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.1.0] – unveröffentlicht
+
+### Neu
+- **Sehen, was das Halten kostet:** Beim Halten gibt die Batterie nichts ab und spart ihren Strom für später auf.
+  Batterie und Wechselrichter verbrauchen dabei selbst ein paar Watt. Jetzt siehst du, wie viel dadurch ungefähr
+  verloren geht: in kWh, in Prozent einer vollen Batterie und in Geld. Es steht unter *Batterieplaner → Verlauf & Plan*
+  bei jedem geplanten Halten, unter *Bilanz* für jeden Monat und unter *Diagnose* für einen ganzen Tag. Deine Ersparnis
+  in der Bilanz ändert sich nicht: Der Verlust war dort schon vorher abgezogen.
+
+### Geändert
+- **Bilanz übersichtlicher:** Der Kasten „Was bringt die Batterie?“ zeigt zuerst nur, wie viel du gespart hast. Klicke
+  ihn an, um zu sehen, was dein Strom ohne Batterie oder ohne Planung gekostet hätte. Dein Browser merkt sich, ob er
+  auf- oder zugeklappt war.
+
 ## [2.0.0] – 2026-12-29
 
 Die Einrichtung ist einfacher geworden, und du siehst auf einen Blick, was in deinem Haus läuft und geplant ist.

@@ -48,7 +48,8 @@ from .flow_check import DAYS as FLOW_DAYS, async_flows, find_mismatches
 from .planner import BatteryParams, PlannedSlot
 from .pv_learning import MIN_DAYS, WINDOW_DAYS
 from .sources import MIN_PART_HOURS, pv_forecast_entries
-from .standby import MIN_HOURS as STANDBY_MIN_HOURS, StandbyMeter
+from .standby import MIN_HOURS as STANDBY_MIN_HOURS, StandbyMeter, holding_loss
+from .timeline import mean_price
 from .tracker import (
     MIN_THROUGHPUT_FRACTION,
     SAMPLES_NEEDED,
@@ -548,8 +549,11 @@ def efficiency_check(
     return _check("efficiency", "eff_ok", "ok", **params)
 
 
-def standby_check(meter: StandbyMeter) -> Check:
-    """The battery's own consumption while idle: measured, or how far the measurement is."""
+def standby_check(meter: StandbyMeter, value: float | None = None) -> Check:
+    """The battery's own consumption while idle: measured, or how far the measurement is.
+
+    ``value``: worth of a kWh in the battery, to show what a day of holding costs.
+    """
     watts = meter.watts
     if watts is None:
         return _check(
@@ -559,13 +563,22 @@ def standby_check(meter: StandbyMeter) -> Check:
             hours=round(meter.hours, 1),
             needed=round(STANDBY_MIN_HOURS),
         )
-    return _check(
-        "efficiency",
-        "standby_ok",
-        "ok",
-        watts=round(watts),
-        kwh_day=round(watts * 24 / 1000, 2),
-    )
+    day = holding_loss(watts, 24, meter.capacity_kwh, value or 0.0)
+    params = {
+        "watts": round(watts),
+        "kwh_day": round(day["kwh"], 2),
+        "percent_day": day["percent"],
+    }
+    if value is None:
+        return _check("efficiency", "standby_ok", "ok", **params)
+    return _check("efficiency", "standby_cost", "ok", **params, money_day=day["cost"])
+
+
+def _stored_value(coordinator: SmartBatteryCoordinator, params: BatteryParams) -> float | None:
+    """Worth of a kWh in the battery: the mean price of the plan, less the losses."""
+    slots = coordinator.data.plan.slots if coordinator.data else []
+    price = mean_price(slots, slots[0].start, slots[-1].end) if slots else None
+    return None if price is None else price * params.eta
 
 
 def stored_check(
@@ -627,7 +640,7 @@ def _computed_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
             params.capacity_kwh,
             ac=bool(options.get(CONF_BATTERY_AC_CHARGE_POWER) and options.get(CONF_PV_POWER)),
         ),
-        standby_check(tracker.standby),
+        standby_check(tracker.standby, _stored_value(coordinator, params)),
     ]
     if counters:
         soc = None if data is None else data.soc

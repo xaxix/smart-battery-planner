@@ -168,10 +168,16 @@ const TEXT = {
     balanceOffline: "{hours} Stunden fehlen, weil deine Batterie nicht erreichbar war.",
     balanceGaps: "{hours} Stunden fehlen, weil ein Messwert fehlte oder stillstand.",
     balanceNeeds: "Für den Vergleich mit „ohne Batterie“ und „ohne Planung“ braucht der Batterieplaner zwei Messwerte: „AC-Ladeleistung der Batterie“ (was sie gerade aus der Steckdose lädt) und „Wechselrichter-Ausgangsleistung“ (Geräte → Batterie und Wechselrichter).",
+    balanceHolding: "Verlust beim Halten seit {since}: ungefähr {kwh}, {cost}. Während die Batterie hält, gibt sie nichts ab und spart ihren Strom für später auf. Batterie und Wechselrichter verbrauchen dabei selbst etwas Strom. Von der Ersparnis ist das schon abgezogen.",
+    balanceHoldingLearning: "Verlust beim Halten: wird noch gemessen. Wie weit die Messung ist, steht unter „Diagnose“.",
+    lossText: "{kwh} ({percent} % einer vollen Batterie), {cost}",
+    holdLoss: "Während des Haltens verliert die Batterie ungefähr {loss}.",
+    holdLearning: "Wie viel Strom die Batterie beim Halten verliert, wird noch gemessen. Wie weit die Messung ist, steht unter „Diagnose“.",
+    lessThan: "unter {cost}",
     balanceMonths: "Monate",
     balanceEmpty: "Noch keine Daten. Die Bilanz füllt sich von selbst, sobald Home Assistant genug Messwerte gesammelt hat.",
     balanceError: "Die Bilanz konnte nicht berechnet werden, weil Home Assistant die gespeicherten Messwerte gerade nicht liefert. Versuche es später noch einmal.",
-    balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung", rule_gain: "Vorteil ggü. Zeitschaltung" },
+    balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung", rule_gain: "Vorteil ggü. Zeitschaltung", hold_loss: "Verlust beim Halten (geschätzt; % einer vollen Batterie)" },
     version: "Version {v}",
     oldPage: "Das Update ist fertig, aber dein Browser oder die App zeigt noch Teile von Version {v}. Lade die Seite neu. Hilft das nicht, schließe die App oder den Browser ganz und öffne sie wieder.",
     reloadPage: "Seite neu laden",
@@ -271,7 +277,8 @@ const TEXT = {
       eff_ok: "Gemessen: {value} % (aus {samples} Messungen, {low}–{high} %). Für die Planung genutzt: {used} – eingestellt sind {configured} %.",
       eff_low: "Gemessen nur {value} % (aus {samples} Messungen, {low}–{high} %). Das ist ungewöhnlich niedrig. Oft messen die beiden Zähler an verschiedenen Stellen, z. B. einer an der Steckdose und der andere in der Batterie. Prüfe „Batterie geladene Energie“ und „Batterie entladene Energie“ unter Geräte → Batterie. Für die Planung genutzt: {used}.",
       standby_learning: "Der Standby-Verbrauch der Batterie wird gemessen ({hours} von {needed} Stunden): wie viel Ladestand sie verliert, während sie weder lädt noch Strom abgibt und keine Sonne scheint. Danach zählt er nicht mehr zum Wirkungsgrad, sondern wird als fester Verbrauch eingeplant.",
-      standby_ok: "Standby-Verbrauch der Batterie (Gerät und Wechselrichter im Leerlauf): {watts} W, rund {kwh_day} kWh am Tag. Er wird als fester Verbrauch eingeplant und zählt nicht zum Wirkungsgrad.",
+      standby_ok: "Standby-Verbrauch: Batterie und Wechselrichter verbrauchen selbst {watts} W, auch wenn sie nichts tun. Hält die Batterie einen ganzen Tag, verliert sie rund {kwh_day} kWh, das sind {percent_day} % einer vollen Batterie. Das ist der Verlust beim Halten. Der Planer rechnet ihn schon ein, du musst nichts tun.",
+      standby_cost: "Standby-Verbrauch: Batterie und Wechselrichter verbrauchen selbst {watts} W, auch wenn sie nichts tun. Hält die Batterie einen ganzen Tag, verliert sie rund {kwh_day} kWh, das sind {percent_day} % einer vollen Batterie und etwa {money_day}. Das ist der Verlust beim Halten. Der Planer rechnet ihn schon ein, du musst nichts tun.",
       stored_ok: "In der Batterie: rechnerisch {grid} kWh aus dem Netz und {pv} kWh aus PV. Eine entnommene kWh kostet im Mittel {cost} – mit Lade- und Entladeverlusten und Verschleiß.",
       stored_empty: "Die Batterie ist rechnerisch leer – Kosten der gespeicherten Energie gibt es erst nach dem nächsten Laden.",
       stored_mismatch: "Die gespeicherte Energie passt nicht zum Ladestand: gerechnet {grid} kWh aus dem Netz und {pv} kWh aus PV, laut Ladestand nutzbar {content} kWh. Die Integration gleicht das von selbst aus: Energie, die kein Zähler gemeldet hat, bewertet sie mit dem aktuellen Strompreis; zu viel gerechnete Energie nimmt sie heraus. Bleibt die Meldung, prüfe die Zähler für geladene und entladene Energie (Batterie → Erweiterte Einstellungen).",
@@ -453,10 +460,16 @@ const TEXT = {
     balanceOffline: "{hours} hours are missing because your battery was not reachable.",
     balanceGaps: "{hours} hours are missing because a reading was missing or stood still.",
     balanceNeeds: "To compare with “without battery” and “without planning”, the battery planner needs two readings: “Battery AC charging power” (what it charges from the socket right now) and “Inverter output power” (Devices → battery and inverter).",
+    balanceHolding: "Loss while holding since {since}: about {kwh}, {cost}. While the battery holds, it supplies nothing and saves its energy for later. The battery and the inverter use a little power themselves during that time. This is already deducted from the savings.",
+    balanceHoldingLearning: "Loss while holding: still being measured. “Diagnosis” shows how far the measurement is.",
+    lossText: "{kwh} ({percent} % of a full battery), {cost}",
+    holdLoss: "While holding, the battery loses about {loss}.",
+    holdLearning: "How much energy the battery loses while holding is still being measured. “Diagnosis” shows how far the measurement is.",
+    lessThan: "less than {cost}",
     balanceMonths: "Months",
     balanceEmpty: "No data yet. The balance fills by itself once Home Assistant has collected enough readings.",
     balanceError: "The balance could not be calculated because Home Assistant does not provide the stored readings right now. Please try again later.",
-    balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning", rule_gain: "Gain vs. simple timer" },
+    balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning", rule_gain: "Gain vs. simple timer", hold_loss: "Loss while holding (estimate; % of a full battery)" },
     version: "Version {v}",
     oldPage: "The update is complete, but your browser or the app still shows parts of version {v}. Reload the page. If that does not help, close the app or browser completely and open it again.",
     reloadPage: "Reload page",
@@ -556,7 +569,8 @@ const TEXT = {
       eff_ok: "Measured: {value} % (from {samples} measurements, {low}–{high} %). Used for planning: {used} – configured: {configured} %.",
       eff_low: "Measured only {value} % (from {samples} measurements, {low}–{high} %). That is unusually low. Often the two counters measure at different places, e.g. one at the socket and the other inside the battery. Check “Battery charged energy” and “Battery discharged energy” under Devices → Battery. Used for planning: {used}.",
       standby_learning: "The battery's standby consumption is being measured ({hours} of {needed} hours): how much charge it loses while neither charging nor supplying power, without sun. After that it no longer counts towards the efficiency but is planned as a constant consumption.",
-      standby_ok: "Standby consumption of the battery (device and inverter idling): {watts} W, about {kwh_day} kWh a day. It is planned as a constant consumption and does not count towards the efficiency.",
+      standby_ok: "Standby consumption: the battery and the inverter use {watts} W themselves, even when they do nothing. If the battery holds for a whole day, it loses about {kwh_day} kWh, which is {percent_day} % of a full battery. This is the loss while holding. The planner already takes it into account, you do not have to do anything.",
+      standby_cost: "Standby consumption: the battery and the inverter use {watts} W themselves, even when they do nothing. If the battery holds for a whole day, it loses about {kwh_day} kWh, which is {percent_day} % of a full battery and about {money_day}. This is the loss while holding. The planner already takes it into account, you do not have to do anything.",
       stored_ok: "In the battery: {grid} kWh from the grid and {pv} kWh from PV (computed). A kWh taken out costs {cost} on average – losses and wear included.",
       stored_empty: "The battery is empty by calculation – the cost of stored energy is known again after the next charge.",
       stored_mismatch: "The stored energy does not match the state of charge: computed {grid} kWh from the grid and {pv} kWh from PV, the state of charge says {content} kWh usable. The integration evens this out by itself: energy no counter reported is valued at the current price, energy counted too much is removed. If the message stays, check the counters for charged and discharged energy (Battery → Advanced settings).",
@@ -590,7 +604,7 @@ const DIAG_KINDS = {
   cheap_price: "price", cost: "price", cycle_cost: "price", peak_price: "price",
   start: "time", cheap_at: "time", peak_at: "time", until: "time", last: "time", since: "time",
   first: "day", complete: "day", next: "day",
-  total: "money", saved_grid: "money", saved_pv: "money", gain: "money", loss: "money",
+  total: "money", saved_grid: "money", saved_pv: "money", gain: "money", loss: "money", money_day: "money",
   active: "flag", used: "flag", exact: "flag",
   field: "field", source: "source",
 };
@@ -647,7 +661,7 @@ const plannedRows = function plannedRows(blocks, start, end) {
     .filter((b) => b.end > b.start)
     .map((b) => ({
       code: b.code, start: b.start, end: b.end, duration: b.end - b.start, socStart: b.soc_start, socEnd: b.soc_end,
-      grid: b.grid, pv: b.pv, out: b.out, price: b.price, savings: b.savings, reason: b.reason, planned: true,
+      grid: b.grid, pv: b.pv, out: b.out, price: b.price, savings: b.savings, reason: b.reason, loss: b.loss, planned: true,
     }));
 };
 
@@ -787,6 +801,7 @@ const kw = (value) => (value === null ? "–" : `${decimals(value, 2)} kW`);
 
 // Per-viewer display choices (browser storage may be unavailable).
 const POWER_FLAG = "smart-battery-planner-history-power";
+const BALANCE_FLAG = "smart-battery-planner-balance-open";
 const loadFlag = (key, fallback) => {
   try {
     const value = window.localStorage.getItem(key);
@@ -805,6 +820,14 @@ const saveFlag = (key, value) => {
 const CURRENCY_SIGNS = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF" };
 const money = (value, currency) =>
   Math.abs(value) > 0.0005 ? `${decimals(value, 2)} ${CURRENCY_SIGNS[currency] || currency || "€"}` : "–";
+
+// Loss while holding of several months together (null if there is none).
+const sumLoss = (months) => {
+  const losses = months.map((m) => m.hold_loss).filter(Boolean);
+  if (!losses.length) return null;
+  const sum = (key) => losses.reduce((total, loss) => total + Number(loss[key] || 0), 0);
+  return { kwh: sum("kwh"), cost: sum("cost") };
+};
 
 const fmtDuration = function fmtDuration(ms) {
   if (ms > 0 && ms < 60000) return `${Math.round(ms / 1000)} s`;
@@ -969,6 +992,13 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .bal-row.actual .bar { background: var(--primary-color); opacity: 1; }
         .bal-row .sum { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
         @media (max-width: 480px) { .bal-row { grid-template-columns: 1fr auto; } .bal-row .bar { grid-column: 1 / -1; grid-row: 2; } }
+        details.balance > summary { cursor: pointer; list-style: none; }
+        details.balance > summary::-webkit-details-marker { display: none; }
+        details.balance > summary h2::before { content: "▸"; color: var(--secondary-text-color); display: inline-block; width: 1.1em; }
+        details.balance[open] > summary h2::before { content: "▾"; }
+        details.balance > summary .desc { margin-bottom: 0; }
+        details.balance > .body { margin-top: 14px; }
+        .bal-table td .muted { margin: 0; }
         .bal-result { font-size: 1.1em; font-weight: 500; margin-top: 10px; }
         .bal-hours { margin: 6px 0; }
         .app-section { padding-bottom: 12px; }
@@ -1551,6 +1581,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     main.innerHTML = this._balanceSummary(months, comparable) + `<div class="table-wrap">${this._balanceTable(months)}</div>`
       + `<div class="bal-actions">${this._resetButton("balance")}</div>`;
     main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
+    const box = main.querySelector("details.balance");
+    if (box) box.addEventListener("toggle", () => box.isConnected && saveFlag(BALANCE_FLAG, box.open));
   }
 
   _monthName(key, long = true) {
@@ -1583,22 +1615,38 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     if (offline > 0) coverage.push(fill(t.balanceOffline, { hours: offline }));
     if (gaps > 0) coverage.push(fill(t.balanceGaps, { hours: gaps }));
     const since = this._monthName(compared[compared.length - 1].month);
-    return `<div class="section"><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(fill(t.balanceSince, { since }))}</div>
-      ${bars}<div class="bal-result">${esc(result)}</div><div class="bal-hours">${esc(coverage.join(" "))}</div><div class="muted">${esc(t.balanceNote)}</div></div>`;
+    const holding = this._balanceHolding(compared, since);
+    return `<details class="section balance" ${loadFlag(BALANCE_FLAG, false) ? "open" : ""}>
+      <summary><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(fill(t.balanceSince, { since }))}</div><div class="bal-result">${esc(result)}</div></summary>
+      <div class="body">${bars}<div class="bal-hours">${esc(coverage.join(" "))}</div>${holding ? `<div class="bal-hours">${esc(holding)}</div>` : ""}<div class="muted">${esc(t.balanceNote)}</div></div></details>`;
+  }
+
+  // What holding cost in all months together; empty as long as the backend does not tell.
+  _balanceHolding(months, since) {
+    if (this._balance.standby_measured === false) return this._t.balanceHoldingLearning;
+    const loss = sumLoss(months);
+    return loss ? fill(this._t.balanceHolding, { since, kwh: `${decimals(loss.kwh, 2)} kWh`, cost: this._lossCost(loss.cost) }) : "";
   }
 
   _balanceTable(months) {
     const t = this._t;
     const cur = this._currency();
     const keys = ["month", "charged_grid", "charged_pv", "discharged", "export", "savings", "savings_grid", "savings_pv", "planning_gain", "rule_gain"];
+    if (months.some((m) => m.hold_loss)) keys.push("hold_loss");
     const value = (m, k) => (k === "savings" ? (m.savings_grid || 0) + (m.savings_pv || 0) : m[k]);
     const cell = (m, k) => {
       const v = value(m, k);
       if (v === undefined || v === null) return "–";
+      if (k === "hold_loss") {
+        // Several months together could be more than 100 % of the battery: only kWh and money.
+        const share = v.percent === undefined ? "" : `${decimals(v.percent, 1)} % · `;
+        return `${kwh(v.kwh)}<div class="muted">${esc(share)}${money(v.cost, cur)}</div>`;
+      }
       return ["charged_grid", "charged_pv", "discharged", "export"].includes(k) ? kwh(v) : money(v, cur);
     };
     const row = (m) => `<tr><td>${esc(this._monthName(m.month))}</td>${keys.slice(1).map((k) => `<td>${cell(m, k)}</td>`).join("")}</tr>`;
     const totals = Object.fromEntries(keys.slice(1).map((k) => [k, months.reduce((a, m) => a + (value(m, k) || 0), 0)]));
+    if (keys.includes("hold_loss")) totals.hold_loss = sumLoss(months);
     const foot = `<tr><td>${esc(t.totals)}</td>${keys.slice(1).map((k) => `<td>${cell(totals, k)}</td>`).join("")}</tr>`;
     return `<table class="bal-table"><thead><tr>${keys.map((k) => `<th>${esc(t.balanceCols[k])}</th>`).join("")}</tr></thead>
       <tbody>${months.map(row).join("")}</tbody><tfoot>${foot}</tfoot></table>`;
@@ -1664,6 +1712,15 @@ class SmartBatteryPlannerPanel extends HTMLElement {
   _money(value) {
     const currency = (this._hass.config && this._hass.config.currency) || "EUR";
     return value.toLocaleString(this._hass.locale?.language || undefined, { style: "currency", currency });
+  }
+
+  // "0.24 kWh (4.8 % of the battery), €0.06"; tiny amounts are not shown as zero.
+  _lossText(loss) {
+    return fill(this._t.lossText, { kwh: `${decimals(loss.kwh, 2)} kWh`, percent: decimals(loss.percent, 1), cost: this._lossCost(loss.cost) });
+  }
+
+  _lossCost(cost) {
+    return cost > 0 && cost < 0.01 ? fill(this._t.lessThan, { cost: this._money(0.01) }) : this._money(cost);
   }
 
   _day(iso) {
@@ -1750,6 +1807,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       h.rowsFor = rowsFor;
       if (h.rows.some((r) => OPTIONAL_ACTIONS.includes(r.code))) return this._renderHistory(main);
     }
+    if (h.lossOpen && h.rows.some((r) => r.planned && r.code === "h")) {
+      main.lastElementChild.textContent = `${t.historyHint} ${t.holdLearning}`;
+    }
     this._renderHistoryTable(main.querySelector(".table-wrap"));
   }
 
@@ -1763,6 +1823,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     let timeline = { planned: [], wakes: [], appliances: [] };
     try {
       timeline = await this._hass.callWS({ type: `${DOMAIN}/timeline`, entry_id: this._entryId });
+      this._hist.lossOpen = timeline.standby_measured === false;
     } catch (err) {
       // older backend or not loaded: past rows only
     }
@@ -1854,12 +1915,19 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const soc = r.socStart === null || r.socStart === undefined ? "–" : `${Math.round(r.socStart)} → ${Math.round(r.socEnd ?? r.socStart)} %`;
     const price = r.price === null || r.price === undefined ? "–" : `${decimals(r.price * 100, 1)} ct`;
     const mark = r.planned ? `<ha-icon class="plan-icon" icon="mdi:clock-outline" title="${esc(this._t.planned)}"></ha-icon>` : "";
-    const reason = r.run ? this._runText(r.run) : this._reason(r.reason, time);
+    const reason = this._rowText(r, time);
     const cls = [r.planned ? "planned" : "", reason ? "has-reason" : ""].join(" ").trim();
     const why = reason ? `<tr class="${r.planned ? "planned " : ""}reason-row"><td colspan="${span}"><div class="why">↳ ${esc(reason)}</div></td></tr>` : "";
     return `<tr class="${cls}"><td>${mark}${esc(time(r.start))}</td><td>${esc(time(r.end))}</td><td>${fmtDuration(r.duration)}</td>
       <td><span class="chip-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${ACTION_COLORS[r.code]}"></span>${esc(r.run ? r.run.name : this._actionLabel(r.code))}</td>
       <td>${soc}</td><td>${kwh(r.grid)}</td>${this._hist.showPower ? `<td>${kw(chargePower(r))}</td>` : ""}<td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
+  }
+
+  // Why the row is there; a planned hold also says what it costs.
+  _rowText(r, time) {
+    if (r.run) return this._runText(r.run);
+    const reason = this._reason(r.reason, time);
+    return r.loss ? `${reason}. ${fill(this._t.holdLoss, { loss: this._lossText(r.loss) })}` : reason;
   }
 
   // Name (its column may be out of sight on a phone), program, state and energy of a run.
