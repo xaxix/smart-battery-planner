@@ -50,6 +50,8 @@ power, the planner decides when it is best to use it. Brands are mentioned as ex
   see [household appliances](docs/en/appliances.md).
 - **Includes your heat pump and EV charger (wallbox) in the plan** (optional) – see [large
   consumers](docs/en/appliances.md#large-consumers).
+- **Works with several PV systems and inverters** (optional) – for example solar panels on the roof and the garage.
+  Each PV system gets its own forecast, see [setup](docs/en/setup.md#change-it-later).
 - **Keeps planning when the battery loses its connection** – important for devices that only talk to Home
   Assistant through the internet, see [cloud batteries](docs/en/devices.md#cloud-batteries).
 

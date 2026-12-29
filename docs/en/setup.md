@@ -112,8 +112,10 @@ The rules under [Strategy](strategy.md) start with default values and can be adj
 ## What goes where?
 
 The diagram shows a common installation: battery and inverter are connected through smart plugs, a power meter
-measures at the main connection. Each number stands for a device; next to it you see which values it provides and which
-field they belong in. If you do not have all devices, simply enter what you have.
+measures at the main connection. Each number stands for a device. On the right you see which values it provides, which
+field they belong in and, in blue, on which page of the battery planner you find the field after the setup. You open the
+battery planner in the sidebar on the left of Home Assistant. During the setup the fields have the same names. *Advanced*
+means: under “Advanced settings”. If you do not have all devices, simply enter what you have.
 
 <p align="center"><img src="../../assets/setup-en.svg" alt="Typical installation: 1 main meter provides the grid power; 2 smart plug in front of the battery provides grid charging switch, AC charging power and energy charged from the grid; 3 smart plug at the inverter provides the inverter output power; 4 battery provides state of charge, energy counters and charging power; 5 inverter provides PV production, discharge power, mode selection and second state of charge; 6 electricity tariff provides the price source; 7 PV forecast" width="900"></p>
 

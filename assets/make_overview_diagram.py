@@ -39,7 +39,7 @@ TEXT = {
         "file": "overview.svg",
         "label": "Smart Battery Planner: Eingänge, Planung und Ergebnisse",
         "title": "Smart Battery Planner – so funktioniert’s",
-        "subtitle": "Herstellerneutral: nutzt nur Entitäten, die schon in Home Assistant vorhanden sind",
+        "subtitle": "Herstellerneutral: nutzt nur Sensoren und Schalter, die es in Home Assistant schon gibt",
         "heads": [
             "WAS HOME ASSISTANT SCHON WEISS",
             "WAS DER PLANER DARAUS MACHT",
@@ -69,7 +69,7 @@ TEXT = {
         "foot": "neu geplant alle 5 Minuten",
         "outputs": [
             (BLUE, "Automatische Steuerung", "Schalter, Leistung, Modus – jede Batterie"),
-            (INDIGO, "Geräte starten günstig", "Waschen, Trocknen, Spülen per Blueprint"),
+            (INDIGO, "Geräte starten günstig", "Waschen, Trocknen, Spülen mit Vorlage"),
             (GREEN, "Ersparnis in Euro", "getrennt nach günstigem Laden und PV"),
             (PURPLE, "Echter Wirkungsgrad", "automatisch aus den Messwerten"),
             (ORANGE, "Seitenleiste & Karten", "Plan, Verlauf, Diagnose, Energiefluss"),
@@ -81,7 +81,7 @@ TEXT = {
         "file": "overview-en.svg",
         "label": "Smart Battery Planner: inputs, planning and results",
         "title": "Smart Battery Planner – how it works",
-        "subtitle": "Brand neutral: uses only entities that already exist in Home Assistant",
+        "subtitle": "Brand neutral: uses only sensors and switches that already exist in Home Assistant",
         "heads": [
             "WHAT HOME ASSISTANT ALREADY KNOWS",
             "WHAT THE PLANNER DOES WITH IT",

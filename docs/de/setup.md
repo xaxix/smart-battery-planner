@@ -116,8 +116,11 @@ sich später einstellen.
 ## Was gehört wohin?
 
 Das Schaubild zeigt eine verbreitete Installation: Batterie und Wechselrichter hängen an Mess-Steckdosen, am
-Hauptzähler misst ein Leistungsmesser. Jede Nummer steht für ein Gerät; rechts steht, welche Werte es liefert und
-in welches Feld sie gehören. Hast du nicht alle Geräte, trägst du einfach ein, was vorhanden ist.
+Hauptzähler misst ein Leistungsmesser. Jede Nummer steht für ein Gerät. Rechts steht, welche Werte es liefert, in
+welches Feld sie gehören und in Blau, auf welcher Seite des Batterieplaners du das Feld nach der Einrichtung findest. Den
+Batterieplaner öffnest du links in der Seitenleiste von Home Assistant. Bei der Einrichtung heißen die Felder genauso.
+*Erweitert* heißt dabei: unter „Erweiterte Einstellungen“. Hast du nicht alle Geräte, trägst du einfach ein, was
+vorhanden ist.
 
 <p align="center"><img src="../../assets/setup.svg" alt="Typische Installation: 1 Hauptzähler liefert die Netzleistung; 2 Mess-Steckdose vor der Batterie liefert Schalter Netzladen, AC-Ladeleistung und aus dem Netz geladene Energie; 3 Mess-Steckdose am Wechselrichter liefert die Wechselrichter-Ausgangsleistung; 4 Batterie liefert Ladestand, Energiezähler und Ladeleistung; 5 Wechselrichter liefert PV-Erzeugung, Entladeleistung, Modus-Auswahl und zweiten Ladestand; 6 Stromtarif liefert die Preisquelle; 7 PV-Prognose" width="900"></p>
 

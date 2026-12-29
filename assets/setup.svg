@@ -24,16 +24,16 @@
   <rect x="1" y="1" width="1268" height="936" rx="18" fill="#fafcfe" stroke="#e3e8ee"/>
   <text x="635.0" y="44" class="title" text-anchor="middle">Typische Installation – wo trage ich was ein?</text>
   <text x="635.0" y="70" class="subtitle" text-anchor="middle">Beispiel: Balkonkraftwerk mit Batterie und Mess-Steckdosen. Die Nummern zeigen, welches Gerät welche Felder füllt.</text>
-  <text x="905.0" y="112" class="colhead" text-anchor="middle">FELD IN DER INTEGRATION</text>
+  <text x="905.0" y="112" class="colhead" text-anchor="middle">WO DU ES IM BATTERIEPLANER EINTRÄGST</text>
   <rect x="570" y="126" width="670" height="76" rx="12" class="card"/>
   <rect x="570" y="126" width="6" height="76" rx="3" fill="#7e57c2"/>
   <circle cx="600" cy="150" r="13" fill="#7e57c2"/><text x="600" y="155" class="num" text-anchor="middle">1</text>
   <text x="618" y="155" class="dev" text-anchor="start">Hauptzähler</text>
   <text x="1224" y="155" class="ex" text-anchor="end">z. B. Shelly 3EM, Tibber Pulse</text>
-  <text x="618" y="184" class="val" text-anchor="start">Leistung (W)</text>
+  <text x="618" y="184" class="val" text-anchor="start">Messwert (W)</text>
   <text x="746" y="184" class="val" text-anchor="start">→</text>
   <text x="760" y="184" class="field" text-anchor="start">Netzleistung</text>
-  <text x="1224" y="184" class="sec" text-anchor="end">Messung &amp; Prognose</text>
+  <text x="1224" y="184" class="sec" text-anchor="end">Geräte › Stromzähler</text>
   <rect x="570" y="212" width="670" height="120" rx="12" class="card"/>
   <rect x="570" y="212" width="6" height="120" rx="3" fill="#1e88e5"/>
   <circle cx="600" cy="236" r="13" fill="#1e88e5"/><text x="600" y="241" class="num" text-anchor="middle">2</text>
@@ -42,24 +42,24 @@
   <text x="618" y="270" class="val" text-anchor="start">Schalter</text>
   <text x="746" y="270" class="val" text-anchor="start">→</text>
   <text x="760" y="270" class="field" text-anchor="start">Schalter Netzladen</text>
-  <text x="1224" y="270" class="sec" text-anchor="end">Batterie-Steuerung</text>
-  <text x="618" y="292" class="val" text-anchor="start">Leistung (W)</text>
+  <text x="1224" y="270" class="sec" text-anchor="end">Geräte › Batterie</text>
+  <text x="618" y="292" class="val" text-anchor="start">Messwert (W)</text>
   <text x="746" y="292" class="val" text-anchor="start">→</text>
   <text x="760" y="292" class="field" text-anchor="start">AC-Ladeleistung der Batterie</text>
-  <text x="1224" y="292" class="sec" text-anchor="end">Messung &amp; Prognose › Erweitert</text>
+  <text x="1224" y="292" class="sec" text-anchor="end">Geräte › Batterie</text>
   <text x="618" y="314" class="val" text-anchor="start">Energie (kWh)</text>
   <text x="746" y="314" class="val" text-anchor="start">→</text>
   <text x="760" y="314" class="field" text-anchor="start">Aus dem Netz geladene Energie</text>
-  <text x="1224" y="314" class="sec" text-anchor="end">Messung &amp; Prognose › Erweitert</text>
+  <text x="1224" y="314" class="sec" text-anchor="end">Geräte › Batterie › Erweitert</text>
   <rect x="570" y="342" width="670" height="76" rx="12" class="card"/>
   <rect x="570" y="342" width="6" height="76" rx="3" fill="#00897b"/>
   <circle cx="600" cy="366" r="13" fill="#00897b"/><text x="600" y="371" class="num" text-anchor="middle">3</text>
   <text x="618" y="371" class="dev" text-anchor="start">Mess-Steckdose am Wechselrichter</text>
   <text x="1224" y="371" class="ex" text-anchor="end">z. B. Shelly Plug</text>
-  <text x="618" y="400" class="val" text-anchor="start">Leistung (W)</text>
+  <text x="618" y="400" class="val" text-anchor="start">Messwert (W)</text>
   <text x="746" y="400" class="val" text-anchor="start">→</text>
   <text x="760" y="400" class="field" text-anchor="start">Wechselrichter-Ausgangsleistung</text>
-  <text x="1224" y="400" class="sec" text-anchor="end">Messung &amp; Prognose</text>
+  <text x="1224" y="400" class="sec" text-anchor="end">Geräte › Wechselrichter</text>
   <rect x="570" y="428" width="670" height="120" rx="12" class="card"/>
   <rect x="570" y="428" width="6" height="120" rx="3" fill="#43a047"/>
   <circle cx="600" cy="452" r="13" fill="#43a047"/><text x="600" y="457" class="num" text-anchor="middle">4</text>
@@ -68,36 +68,36 @@
   <text x="618" y="486" class="val" text-anchor="start">Ladestand (%)</text>
   <text x="746" y="486" class="val" text-anchor="start">→</text>
   <text x="760" y="486" class="field" text-anchor="start">Batterie-Ladestand</text>
-  <text x="1224" y="486" class="sec" text-anchor="end">Batterie</text>
+  <text x="1224" y="486" class="sec" text-anchor="end">Geräte › Batterie</text>
   <text x="618" y="508" class="val" text-anchor="start">Energiezähler</text>
   <text x="746" y="508" class="val" text-anchor="start">→</text>
   <text x="760" y="508" class="field" text-anchor="start">Batterie geladene / entladene Energie</text>
-  <text x="1224" y="508" class="sec" text-anchor="end">Messung &amp; Prognose</text>
-  <text x="618" y="530" class="val" text-anchor="start">Ladeleistung</text>
+  <text x="1224" y="508" class="sec" text-anchor="end">Geräte › Batterie › Erweitert</text>
+  <text x="618" y="530" class="val" text-anchor="start">Regler Laden (W)</text>
   <text x="746" y="530" class="val" text-anchor="start">→</text>
   <text x="760" y="530" class="field" text-anchor="start">Ladeleistung Netzladen</text>
-  <text x="1224" y="530" class="sec" text-anchor="end">Batterie-Steuerung</text>
+  <text x="1224" y="530" class="sec" text-anchor="end">Geräte › Batterie</text>
   <rect x="570" y="558" width="670" height="142" rx="12" class="card"/>
   <rect x="570" y="558" width="6" height="142" rx="3" fill="#fb8c00"/>
   <circle cx="600" cy="582" r="13" fill="#fb8c00"/><text x="600" y="587" class="num" text-anchor="middle">5</text>
   <text x="618" y="587" class="dev" text-anchor="start">Wechselrichter</text>
   <text x="1224" y="587" class="ex" text-anchor="end">z. B. EcoFlow PowerStream</text>
-  <text x="618" y="616" class="val" text-anchor="start">PV-Leistung (W)</text>
+  <text x="618" y="616" class="val" text-anchor="start">PV-Messwert (W)</text>
   <text x="746" y="616" class="val" text-anchor="start">→</text>
   <text x="760" y="616" class="field" text-anchor="start">PV-Erzeugung</text>
-  <text x="1224" y="616" class="sec" text-anchor="end">Messung &amp; Prognose</text>
-  <text x="618" y="638" class="val" text-anchor="start">Abgabeleistung</text>
+  <text x="1224" y="616" class="sec" text-anchor="end">Geräte › PV-Anlage</text>
+  <text x="618" y="638" class="val" text-anchor="start">Regler Abgabe (W)</text>
   <text x="746" y="638" class="val" text-anchor="start">→</text>
   <text x="760" y="638" class="field" text-anchor="start">Entladeleistung</text>
-  <text x="1224" y="638" class="sec" text-anchor="end">Batterie-Steuerung</text>
+  <text x="1224" y="638" class="sec" text-anchor="end">Geräte › Wechselrichter</text>
   <text x="618" y="660" class="val" text-anchor="start">Betriebsmodus</text>
   <text x="746" y="660" class="val" text-anchor="start">→</text>
   <text x="760" y="660" class="field" text-anchor="start">Modus-Auswahl</text>
-  <text x="1224" y="660" class="sec" text-anchor="end">Batterie-Steuerung</text>
-  <text x="618" y="682" class="val" text-anchor="start">Ladestand (%)</text>
+  <text x="1224" y="660" class="sec" text-anchor="end">Geräte › Wechselrichter</text>
+  <text x="618" y="682" class="val" text-anchor="start">Ladestand, Ersatz</text>
   <text x="746" y="682" class="val" text-anchor="start">→</text>
   <text x="760" y="682" class="field" text-anchor="start">Zweiter Ladestand-Sensor</text>
-  <text x="1224" y="682" class="sec" text-anchor="end">Batterie › Erweitert</text>
+  <text x="1224" y="682" class="sec" text-anchor="end">Geräte › Batterie › Erweitert</text>
   <rect x="570" y="710" width="670" height="76" rx="12" class="card"/>
   <rect x="570" y="710" width="6" height="76" rx="3" fill="#3949ab"/>
   <circle cx="600" cy="734" r="13" fill="#3949ab"/><text x="600" y="739" class="num" text-anchor="middle">6</text>
@@ -106,7 +106,7 @@
   <text x="618" y="768" class="val" text-anchor="start">Preisvorschau</text>
   <text x="746" y="768" class="val" text-anchor="start">→</text>
   <text x="760" y="768" class="field" text-anchor="start">Preisquelle</text>
-  <text x="1224" y="768" class="sec" text-anchor="end">Strompreis</text>
+  <text x="1224" y="768" class="sec" text-anchor="end">Einstellungen › Strompreis</text>
   <rect x="570" y="796" width="670" height="76" rx="12" class="card"/>
   <rect x="570" y="796" width="6" height="76" rx="3" fill="#f9a825"/>
   <circle cx="600" cy="820" r="13" fill="#f9a825"/><text x="600" y="825" class="num" text-anchor="middle">7</text>
@@ -115,7 +115,7 @@
   <text x="618" y="854" class="val" text-anchor="start">Prognose</text>
   <text x="746" y="854" class="val" text-anchor="start">→</text>
   <text x="760" y="854" class="field" text-anchor="start">PV-Prognose</text>
-  <text x="1224" y="854" class="sec" text-anchor="end">Messung &amp; Prognose</text>
+  <text x="1224" y="854" class="sec" text-anchor="end">Geräte › PV-Anlage</text>
   <text x="285" y="112" class="colhead" text-anchor="middle">DEINE INSTALLATION</text>
   <text x="40" y="146" class="lbl" text-anchor="start">aus Integrationen</text>
   <rect x="40" y="156" width="225" height="62" rx="10" class="card"/>

@@ -50,6 +50,8 @@ Solarstrom, plant er, wann sie ihn am besten wieder abgibt. Hersteller werden hi
   siehe [Haushaltsgeräte](docs/de/appliances.md).
 - **Plant Wärmepumpe und Wallbox mit ein** (optional) – siehe
   [Großverbraucher](docs/de/appliances.md#großverbraucher).
+- **Rechnet mit mehreren PV-Anlagen und Wechselrichtern** (optional) – zum Beispiel Solarmodule auf Dach und Garage.
+  Jede PV-Anlage bekommt ihre eigene Vorhersage, siehe [Einrichtung](docs/de/setup.md#später-ändern).
 - **Plant weiter, wenn die Batterie die Verbindung verliert** – wichtig bei Geräten, die nur über das Internet mit
   Home Assistant sprechen, siehe [Cloud-Batterien](docs/de/devices.md#cloud-batterien).
 

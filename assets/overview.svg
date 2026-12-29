@@ -19,7 +19,7 @@
   </defs>
   <rect x="1" y="1" width="1098" height="692" rx="18" fill="#fafcfe" stroke="#e3e8ee"/>
   <text x="550.0" y="44" text-anchor="middle" class="title">Smart Battery Planner – so funktioniert’s</text>
-  <text x="550.0" y="70" text-anchor="middle" class="subtitle">Herstellerneutral: nutzt nur Entitäten, die schon in Home Assistant vorhanden sind</text>
+  <text x="550.0" y="70" text-anchor="middle" class="subtitle">Herstellerneutral: nutzt nur Sensoren und Schalter, die es in Home Assistant schon gibt</text>
   <text x="180" y="100" text-anchor="middle" class="colhead">WAS HOME ASSISTANT SCHON WEISS</text>
   <text x="550" y="100" text-anchor="middle" class="colhead">WAS DER PLANER DARAUS MACHT</text>
   <text x="920" y="100" text-anchor="middle" class="colhead">WAS DU BEKOMMST</text>
@@ -94,7 +94,7 @@
   <rect x="770" y="196" width="300" height="70" rx="12" class="card"/>
   <rect x="770" y="196" width="7" height="70" rx="3" fill="#3949ab"/>
   <text x="792" y="225" class="ctitle">Geräte starten günstig</text>
-  <text x="792" y="248" class="ctext">Waschen, Trocknen, Spülen per Blueprint</text>
+  <text x="792" y="248" class="ctext">Waschen, Trocknen, Spülen mit Vorlage</text>
   <rect x="770" y="280" width="300" height="70" rx="12" class="card"/>
   <rect x="770" y="280" width="7" height="70" rx="3" fill="#43a047"/>
   <text x="792" y="309" class="ctitle">Ersparnis in Euro</text>

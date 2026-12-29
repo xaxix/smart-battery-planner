@@ -19,7 +19,7 @@
   </defs>
   <rect x="1" y="1" width="1098" height="692" rx="18" fill="#fafcfe" stroke="#e3e8ee"/>
   <text x="550.0" y="44" text-anchor="middle" class="title">Smart Battery Planner – how it works</text>
-  <text x="550.0" y="70" text-anchor="middle" class="subtitle">Brand neutral: uses only entities that already exist in Home Assistant</text>
+  <text x="550.0" y="70" text-anchor="middle" class="subtitle">Brand neutral: uses only sensors and switches that already exist in Home Assistant</text>
   <text x="180" y="100" text-anchor="middle" class="colhead">WHAT HOME ASSISTANT ALREADY KNOWS</text>
   <text x="550" y="100" text-anchor="middle" class="colhead">WHAT THE PLANNER DOES WITH IT</text>
   <text x="920" y="100" text-anchor="middle" class="colhead">WHAT YOU GET</text>
