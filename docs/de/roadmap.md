@@ -74,6 +74,14 @@ Eine Vorabversion (Beta) gibt es schon. Wie du sie ausprobierst, steht im
 
   [Details](https://github.com/xaxix/smart-battery-planner/issues/5)
 
+- **Wechselnde Vergütung fürs Einspeisen:** Für Solarstrom, den du nicht verbrauchst und ins Netz abgibst, bekommst du
+  Geld. Bisher trägst du dafür einen festen Betrag je kWh ein. In manchen Verträgen ändert er sich aber im Laufe des
+  Tages. Künftig kannst du stattdessen einen Sensor aus Home Assistant auswählen, der die wechselnden Beträge kennt, zum
+  Beispiel von der Integration deines Stromanbieters. Dann erkennt der Planer, wann sich das Einspeisen lohnt und wann
+  er den Solarstrom besser in der Batterie speichert. Auch die Ersparnis und die Seite [Bilanz](sidebar.md#bilanz)
+  rechnen damit. Bekommst du fürs Einspeisen einen festen Betrag, ändert sich für dich nichts, auch wenn du beim
+  Stromkauf einen dynamischen Tarif hast. [Details](https://github.com/xaxix/smart-battery-planner/issues/8)
+
 ## In Prüfung
 
 Neue Rechenwege für Vorhersage und Planung laufen künftig erst still mit: Der Planer rechnet sie nebenbei aus und vergleicht

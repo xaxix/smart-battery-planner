@@ -71,6 +71,14 @@ explains how to try it.
 
   [Details](https://github.com/xaxix/smart-battery-planner/issues/5)
 
+- **Changing feed-in compensation:** you are paid for solar power that you do not use and feed into the grid. So far you
+  enter a fixed amount per kWh for this. With some contracts it changes during the day. In the future you will be able
+  to select a sensor from Home Assistant that knows the changing amounts instead, for example from the integration of
+  your electricity supplier. The planner then knows when feeding in pays off and when it is better to store the solar
+  power in the battery. The savings and the [Balance](sidebar.md#balance) page will use it, too. If you are paid a fixed
+  amount for feeding in, nothing changes for you, even if you buy electricity at a dynamic price.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/8)
+
 ## Under review
 
 In the future, new ways of forecasting and planning will first run silently: the planner calculates them on the side
