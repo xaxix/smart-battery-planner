@@ -133,7 +133,7 @@ Einstellungen“ Geräte an, nur bei diesen. Geändert wird erst etwas, wenn du 
 
 ## Diagnose
 
-Ganz oben steht die **Version**, die gerade läuft. Nenne sie, wenn du im Forum um Hilfe bittest. Zeigt dein Browser
+Ganz oben steht die **Version**, die gerade läuft. Sie steht auch im [Kurzbericht](#kurzbericht-fürs-forum). Zeigt dein Browser
 oder die App nach einem Update noch Teile der alten Version, zum Beispiel alte Karten auf dem Dashboard, erscheint
 darunter ein Hinweis. Drücke dann **Seite neu laden**. Bleibt der Hinweis stehen, schließe die App oder den Browser
 ganz und öffne sie wieder.
@@ -155,13 +155,24 @@ Dort lassen sich auch Ersparnis, Wirkungsgrad-Messung und PV-Prognose-Abgleich n
 
 <p align="center"><img src="../../assets/panel-diagnose.png" alt="Diagnose: Erklärung zum Laden aus dem Netz sowie Prüfungen zu Ladestand, Preisen, Sensoren, gelerntem Verbrauch, Wirkungsgrad, gespeicherter Energie, Verlauf und PV-Prognose" width="720"></p>
 
+### Kurzbericht fürs Forum
+
+Brauchst du Hilfe, fang hiermit an: *Batterieplaner → Diagnose →* fast ganz unten **Kurzbericht erstellen**, dann
+**Kopieren**. Schreib dann im
+[Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+eine Antwort und füge den Text dort ein. Du siehst ihn vorher und kannst prüfen, was darin steht: Version, Art und Größe
+deiner Anlage, Modus (z. B. Automatisch), was ausgewertet wird, Wirkungsgrad, Warnungen und wie viel du gespart hast.
+Namen von Sensoren, Geräten, Personen und Orten kommen nicht vor. Der Text ist auf Englisch, damit ihn alle verstehen.
+
 ### Diagnose-Datei
 
+Reicht der Kurzbericht nicht, fragt dich im Forum jemand nach dieser ausführlichen Datei:
+
 *Batterieplaner → Diagnose →* ganz unten **Diagnose-Datei herunterladen**. Alternativ: *Einstellungen → Geräte &
-Dienste → Smart Battery Planner →* drei Punkte beim Eintrag *→ Diagnose herunterladen*.
+Dienste → Smart Battery Planner →* drei Punkte beim Eintrag *→ Diagnose herunterladen*. Es ist dieselbe Datei.
 
 Sie enthält deine Einstellungen, den aktuellen Plan, die gelernten Werte, die Bilanz und die gemessene Energie je
-Leistungssensor der letzten 10 Tage. Tibber-Zuhause sowie Anwesenheits- und Rückkehr-Helfer sind geschwärzt. Die
+Leistungssensor der letzten 10 Tage. Dein Zuhause bei Tibber und die Angaben, ob jemand da ist, sind geschwärzt. Die
 Namen deiner Sensoren und dein typischer Verbrauch je Stunde stehen darin.
 
-> **Tipp:** Schick die Datei im Forum als private Nachricht.
+> **Tipp:** Schick die Datei nur als private Nachricht an die Person, die dich danach fragt.

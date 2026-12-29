@@ -129,7 +129,7 @@ these. Nothing changes until you choose **Save** in the menu.
 
 ## Diagnosis
 
-At the very top you see the **version** that is running. Mention it when you ask for help in the forum. If your
+At the very top you see the **version** that is running. It is also part of the [short report](#short-report-for-the-forum). If your
 browser or the app still shows parts of the old version after an update, for example old cards on the dashboard, a
 hint appears below. Press **Reload page** then. If the hint stays, close the app or browser completely and open it
 again.
@@ -151,13 +151,24 @@ You can also reset the savings, the efficiency measurement and the PV forecast c
 
 <p align="center"><img src="../../assets/panel-diagnose-en.png" alt="Diagnosis: explanation about charging from the grid and checks of state of charge, prices, sensors, learned consumption, efficiency, stored energy, history and PV forecast" width="720"></p>
 
+### Short report for the forum
+
+If you need help, start here: *Battery planner → Diagnosis →* near the bottom **Create short report**, then **Copy**. Then write
+a reply in the
+[forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+and paste the text there. You see it first and can check what it says: version, kind and size of your system, mode (e.g.
+Automatic), which data is used, efficiency, warnings and how much you saved. It contains no names of sensors, devices,
+people or places.
+
 ### Diagnostics file
 
+If the short report is not enough, somebody in the forum will ask you for this detailed file:
+
 *Battery planner → Diagnosis →* at the very bottom **Download diagnostics file**. Alternatively: *Settings → Devices &
-services → Smart Battery Planner →* three dots of the entry *→ Download diagnostics*.
+services → Smart Battery Planner →* three dots of the entry *→ Download diagnostics*. It is the same file.
 
 It contains your settings, the current plan, the learned values, the balance and the measured energy per power sensor of
-the last 10 days. The Tibber home and the helpers for presence and return are redacted. The names of your sensors and
+the last 10 days. Your home at Tibber and whether somebody is at home are redacted. The names of your sensors and
 your typical consumption per hour are included.
 
-> **Tip:** Send the file as a private message in the forum.
+> **Tip:** Only send the file as a private message to the person who asks you for it.

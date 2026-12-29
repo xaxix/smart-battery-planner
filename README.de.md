@@ -160,8 +160,8 @@ B. für EcoFlow und Hybrid-Wechselrichter, stehen unter [Empfohlene Einstellunge
 ## Hilfe und Austausch
 
 - [FAQ](FAQ.md) – häufige Fragen und was hilft, wenn etwas nicht passt
-- [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) – Fragen, Erfahrungen und Wünsche. Für die Fehlersuche hilft die
-  [Diagnose-Datei](docs/de/sidebar.md#diagnose).
+- [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) – Fragen, Erfahrungen und Wünsche. Brauchst du Hilfe, füge den
+  [Kurzbericht](docs/de/sidebar.md#kurzbericht-fürs-forum) in deinen Beitrag ein.
 - [CHANGELOG](CHANGELOG.md) – Änderungen je Version
 
 ## Entwicklung

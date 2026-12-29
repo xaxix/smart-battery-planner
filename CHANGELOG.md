@@ -14,6 +14,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   letzten 12 Monate. Jetzt siehst du alle Monate, seit du den Batterieplaner nutzt, und jedes Jahr bekommt eine eigene
   Summe. Frühere Jahre sind zugeklappt: Klicke auf die Jahreszahl, um ihre Monate zu sehen. Ganz unten steht die Summe
   aller Jahre.
+- **Schneller Hilfe im Forum:** Klappt etwas nicht, klicke auf *Batterieplaner → Diagnose → Kurzbericht erstellen* und
+  dann auf *Kopieren*. Den Text fügst du in deinen Beitrag im Forum ein. Darin stehen unter anderem Version, Art deiner
+  Anlage und aktuelle Warnungen, aber keine Namen deiner Sensoren und Geräte. Er ist auf Englisch, damit ihn im Forum
+  alle verstehen.
 
 ### Geändert
 - **Vergangene Jahre bleiben stehen:** Änderst du eine Einstellung, zum Beispiel weil du eine größere Batterie hast,

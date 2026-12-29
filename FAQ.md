@@ -26,6 +26,7 @@ Deine Frage ist nicht dabei? Stell sie im [Forum der Home-Assistant-Community](h
 **[Im Betrieb](#im-betrieb)**
 
 - [Wie prüfe ich, ob alles richtig läuft?](#wie-prüfe-ich-ob-alles-richtig-läuft)
+- [Etwas klappt nicht. Was schreibe ich ins Forum?](#etwas-klappt-nicht-was-schreibe-ich-ins-forum)
 - [Wo finde ich die Diagnose-Datei?](#wo-finde-ich-die-diagnose-datei)
 - [Die Bilanz passt nicht zur angezeigten Ersparnis](#die-bilanz-passt-nicht-zur-angezeigten-ersparnis)
 - [Wann und wie oft wird geplant?](#wann-und-wie-oft-wird-geplant)
@@ -162,12 +163,22 @@ Batterie](docs/de/devices.md#hybrid-wechselrichter-mit-batterie).
 > **Tipp:** Neue Einstellungen zuerst einen Tag im Modus **„Nur empfehlen“** beobachten, dann auf
 > **„Automatisch“** stellen.
 
+### Etwas klappt nicht. Was schreibe ich ins Forum?
+
+Schreib eine Antwort im
+[Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
+Beschreibe kurz, was du erwartet hast und was stattdessen passiert. Füge dann den Kurzbericht ein: *Batterieplaner →
+Diagnose → Kurzbericht erstellen → Kopieren*. Er enthält unter anderem Version, Art deiner Anlage und aktuelle
+Warnungen, aber keine Namen deiner Sensoren und Geräte. Mehr dazu unter
+[Kurzbericht fürs Forum](docs/de/sidebar.md#kurzbericht-fürs-forum).
+
 ### Wo finde ich die Diagnose-Datei?
 
 *Batterieplaner → Diagnose →* ganz unten **Diagnose-Datei herunterladen**. Was darin steht, liest du unter
 [Diagnose-Datei](docs/de/sidebar.md#diagnose-datei).
 
-> **Tipp:** Schick die Datei im Forum als private Nachricht.
+> **Tipp:** Schick die Datei nur als private Nachricht an die Person, die dich danach fragt. Darin stehen die Namen
+> deiner Sensoren und dein typischer Verbrauch.
 
 ### Die Bilanz passt nicht zur angezeigten Ersparnis
 

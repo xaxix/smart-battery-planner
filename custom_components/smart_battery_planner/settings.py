@@ -41,6 +41,7 @@ from .const import (
 from .consumers import evcc_controls_battery
 from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
+from .report import build_report
 from .timeline import Rules, mean_price, plan_blocks
 
 SchemaFn = Callable[[HomeAssistant, dict[str, Any]], vol.Schema]
@@ -132,6 +133,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_save)
     websocket_api.async_register_command(hass, ws_save_device)
     websocket_api.async_register_command(hass, ws_diagnose)
+    websocket_api.async_register_command(hass, ws_report)
     websocket_api.async_register_command(hass, ws_timeline)
     websocket_api.async_register_command(hass, ws_reset)
     websocket_api.async_register_command(hass, ws_balance)
@@ -526,6 +528,25 @@ async def ws_balance(
         connection.send_error(msg["id"], "not_found", "Entry not loaded")
         return
     connection.send_result(msg["id"], result)
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/report", vol.Required("entry_id"): str})
+@require_admin
+@async_response
+async def ws_report(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Short text about the system for a public post, without any names."""
+    entry = _entry(hass, msg["entry_id"])
+    coordinator = getattr(entry, "runtime_data", None) if entry is not None else None
+    if entry is None or coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Entry not loaded")
+        return
+    checks = await async_diagnose(hass, coordinator, field_labels(hass, entry))
+    try:
+        months = await async_entry_balance(hass, entry)
+    except Exception:  # noqa: BLE001 - the recorder may be unavailable
+        months = None
+    version = str((await async_get_integration(hass, DOMAIN)).version or "")
+    connection.send_result(msg["id"], {"text": build_report(hass, entry, version, checks, months)})
 
 
 async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:

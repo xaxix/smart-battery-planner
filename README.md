@@ -161,8 +161,8 @@ EcoFlow and hybrid inverters, are in [recommended settings](docs/en/devices.md).
 
 ## Help and discussion
 
-- [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) – questions, experiences and wishes. The
-  [diagnostics file](docs/en/sidebar.md#diagnosis) helps with troubleshooting.
+- [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) – questions, experiences and wishes. If you
+  need help, paste the [short report](docs/en/sidebar.md#short-report-for-the-forum) into your post.
 - [FAQ](FAQ.md) – frequent questions and what helps if something does not fit, in German
 - [CHANGELOG](CHANGELOG.md) – changes per version, in German
 

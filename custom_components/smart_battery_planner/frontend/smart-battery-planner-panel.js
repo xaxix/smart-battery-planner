@@ -183,6 +183,14 @@ const TEXT = {
     reloadPage: "Seite neu laden",
     diagIntro: "Prüft die Einrichtung und erklärt, warum die Planung (nicht) aus dem Netz lädt. Werte vom Zeitpunkt des Öffnens.",
     refresh: "Neu prüfen",
+    report: "Kurzbericht fürs Forum",
+    reportText: "Klappt etwas nicht? Füge diese kurze Übersicht in deinen Beitrag im Forum ein. Darin stehen zum Beispiel Version, Art deiner Anlage, aktuelle Warnungen und wie viel du gespart hast. Namen von Sensoren, Geräten, Personen und Orten stehen nicht darin. Der Text ist auf Englisch, damit ihn dort alle verstehen.",
+    reportButton: "Kurzbericht erstellen",
+    reportCopy: "Kopieren",
+    reportForum: "Zum Forum",
+    reportCopied: "Kopiert. Füge den Text jetzt in deinen Beitrag ein.",
+    reportSelect: "Kopieren hat nicht geklappt. Der Text ist markiert: Kopiere ihn selbst, zum Beispiel mit Strg+C oder am Handy über langes Drücken.",
+    reportError: "Der Kurzbericht konnte nicht erstellt werden. Versuche es später noch einmal.",
     diagFile: "Diagnose-Datei",
     diagFileText: "Hilft bei der Fehlersuche, zum Beispiel für eine Frage im Forum: Einstellungen, Plan, gelernte Werte und Bilanz. Die Datei enthält auch die Namen deiner Sensoren und deinen typischen Verbrauch je Stunde. Schick sie deshalb am besten als private Nachricht.",
     diagFileButton: "Diagnose-Datei herunterladen",
@@ -475,6 +483,14 @@ const TEXT = {
     reloadPage: "Reload page",
     diagIntro: "Checks the setup and explains why the battery is or is not charging from the grid. The values are from when you opened this tab.",
     refresh: "Check again",
+    report: "Short report for the forum",
+    reportText: "Something does not work? Paste this short overview into your post in the forum. It tells for example the version, the kind of your system, current warnings and how much you saved. It contains no names of sensors, devices, people or places.",
+    reportButton: "Create short report",
+    reportCopy: "Copy",
+    reportForum: "Open the forum",
+    reportCopied: "Copied. Now paste the text into your post.",
+    reportSelect: "Copying did not work. The text is selected: copy it yourself, for example with Ctrl+C or with a long press on a phone.",
+    reportError: "The short report could not be created. Please try again later.",
     diagFile: "Diagnostics file",
     diagFileText: "Helps with troubleshooting, for example for a question in the forum: settings, plan, learned values and balance. The file also contains the names of your sensors and your typical consumption per hour, so it is best sent as a private message.",
     diagFileButton: "Download diagnostics file",
@@ -801,6 +817,7 @@ const kw = (value) => (value === null ? "–" : `${decimals(value, 2)} kW`);
 
 // Per-viewer display choices (browser storage may be unavailable).
 const POWER_FLAG = "smart-battery-planner-history-power";
+const FORUM_URL = "https://community.home-assistant.io/t/1037372";
 const BALANCE_FLAG = "smart-battery-planner-balance-open";
 const loadFlag = (key, fallback) => {
   try {
@@ -808,6 +825,22 @@ const loadFlag = (key, fallback) => {
     return value === null ? fallback : value === "1";
   } catch (err) {
     return fallback;
+  }
+};
+// Without HTTPS there is no clipboard API; the older way works there and in the app.
+const copyText = async (area) => {
+  try {
+    await navigator.clipboard.writeText(area.value);
+    return true;
+  } catch (err) {
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, area.value.length);
+    try {
+      return document.execCommand("copy");
+    } catch (error) {
+      return false;
+    }
   }
 };
 const saveFlag = (key, value) => {
@@ -992,6 +1025,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .bal-row.actual .bar { background: var(--primary-color); opacity: 1; }
         .bal-row .sum { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
         @media (max-width: 480px) { .bal-row { grid-template-columns: 1fr auto; } .bal-row .bar { grid-column: 1 / -1; grid-row: 2; } }
+        .report textarea { display: block; width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 10px; font: 13px/1.45 monospace; resize: vertical;
+          color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; }
+        .report .make { margin: 14px 0; }
+        .report .make .muted { margin-top: 10px; }
+        .report .make .link { margin-right: 10px; }
         tr.year td { font-weight: 600; }
         tr.year button { all: unset; box-sizing: border-box; cursor: pointer; padding: 10px 12px 10px 0; margin: -10px 0; font-weight: 600; }
         tr.year button::before { content: "▸"; color: var(--secondary-text-color); display: inline-block; width: 1.1em; }
@@ -1200,8 +1238,10 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .filter((c) => c.group === g)
         .map((c) => this._checkRow(c, labels))
         .join("")}${this._resetButton(g)}</div>`)
-      .join("")}<div class="section"><h2>${esc(t.diagFile)}</h2><div class="muted">${esc(t.diagFileText)}</div><p><button class="link download">${esc(t.diagFileButton)}</button></p></div>`;
+      .join("")}<div class="section report"><h2>${esc(t.report)}</h2><div class="muted">${esc(t.reportText)}</div><div class="make"><button class="link make-report">${esc(t.reportButton)}</button></div></div>
+      <div class="section"><h2>${esc(t.diagFile)}</h2><div class="muted">${esc(t.diagFileText)}</div><p><button class="link download">${esc(t.diagFileButton)}</button></p></div>`;
     main.querySelector(".reload-page")?.addEventListener("click", () => window.location.reload());
+    main.querySelector(".make-report").addEventListener("click", (ev) => this._makeReport(ev.currentTarget));
     main.querySelector(".download").addEventListener("click", (ev) => this._downloadDiagnostics(ev.currentTarget));
     main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
     main.querySelector(".refresh").addEventListener("click", () => {
@@ -1224,6 +1264,25 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       ? `<div class="old-page"><ha-icon icon="mdi:alert-outline"></ha-icon><span>${esc(t.oldPage.replace("{v}", old))}</span><button class="chip reload-page">${esc(t.reloadPage)}</button></div>`
       : "";
     return `<div class="version">${esc(t.version.replace("{v}", version))}</div>${hint}`;
+  }
+
+  // Shown before it is copied: everybody sees what is going to be public.
+  async _makeReport(button) {
+    const t = this._t;
+    const holder = button.parentElement;
+    button.disabled = true;
+    try {
+      const { text } = await this._hass.callWS({ type: `${DOMAIN}/report`, entry_id: this._entryId });
+      holder.innerHTML = `<textarea readonly rows="${text.split("\n").length + 2}" aria-label="${esc(t.report)}"></textarea><button class="link copy">${esc(t.reportCopy)}</button><a class="link" href="${FORUM_URL}" target="_blank" rel="noopener noreferrer">${esc(t.reportForum)}</a><div class="muted" role="status"></div>`;
+      const area = holder.querySelector("textarea");
+      area.value = text;
+      holder.querySelector(".copy").addEventListener("click", async () => {
+        holder.querySelector(".muted").textContent = (await copyText(area)) ? t.reportCopied : t.reportSelect;
+      });
+    } catch (err) {
+      button.disabled = false;
+      button.closest(".section").querySelector(".muted").textContent = t.reportError;
+    }
   }
 
   // Home Assistant's own diagnostics download, opened with a signed link.
