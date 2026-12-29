@@ -77,7 +77,6 @@ blueprint:
         action:
 
 mode: restart
-max_exceeded: silent
 
 variables:
   appliance: !input appliance

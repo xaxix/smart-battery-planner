@@ -56,7 +56,6 @@ blueprint:
         action:
 
 mode: restart
-max_exceeded: silent
 
 variables:
   status: !input status

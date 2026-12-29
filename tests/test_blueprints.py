@@ -55,6 +55,13 @@ def test_blueprint_is_valid(path: Path) -> None:
     assert all(i.get("name") for i in blueprint.metadata["input"].values())
 
 
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_max_exceeded_only_where_runs_are_refused(path: Path) -> None:
+    """With 'restart' a new run is never refused: the setting would do nothing."""
+    data = yaml_util.load_yaml_dict(path)
+    assert "max_exceeded" not in data or data["mode"] != "restart"
+
+
 # --- running automations --------------------------------------------------------------------
 
 
