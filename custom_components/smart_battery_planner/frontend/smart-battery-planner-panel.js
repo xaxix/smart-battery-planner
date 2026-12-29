@@ -174,7 +174,7 @@ const TEXT = {
     holdLoss: "Während des Haltens verliert die Batterie ungefähr {loss}.",
     holdLearning: "Wie viel Strom die Batterie beim Halten verliert, wird noch gemessen. Wie weit die Messung ist, steht unter „Diagnose“.",
     lessThan: "unter {cost}",
-    balanceMonths: "Monate",
+    balanceAll: "Alle Jahre",
     balanceEmpty: "Noch keine Daten. Die Bilanz füllt sich von selbst, sobald Home Assistant genug Messwerte gesammelt hat.",
     balanceError: "Die Bilanz konnte nicht berechnet werden, weil Home Assistant die gespeicherten Messwerte gerade nicht liefert. Versuche es später noch einmal.",
     balanceCols: { month: "Monat", charged_grid: "Aus Netz geladen", charged_pv: "Aus PV geladen", discharged: "Entladen", export: "Ins Netz eingespeist", savings: "Ersparnis", savings_grid: "davon Netzladen", savings_pv: "davon PV", planning_gain: "Vorteil der Planung", rule_gain: "Vorteil ggü. Zeitschaltung", hold_loss: "Verlust beim Halten (geschätzt; % einer vollen Batterie)" },
@@ -191,7 +191,7 @@ const TEXT = {
       money: ["savings", "Ersparnis zurücksetzen", "Ersparnis gesamt, heute, durch günstiges Laden und durch PV auf 0 setzen? Die gespeicherte Energie und ihre Kosten bleiben."],
       efficiency: ["efficiency", "Wirkungsgrad neu messen", "Alle bisherigen Messungen des Wirkungsgrads verwerfen? Bis zu neuen Messungen plant die Integration mit dem eingestellten Wert."],
       pv: ["pv_learning", "PV-Prognose neu abgleichen", "Den bisherigen Abgleich der PV-Prognose verwerfen? Die automatische Anpassung startet nach 7 Tagen mit Messwerten neu."],
-      balance: ["balance", "Bilanz neu berechnen", "Die gespeicherten Monate der Bilanz verwerfen und alles neu aus der Langzeitstatistik berechnen? Das dauert einmal etwas länger."],
+      balance: ["balance", "Bilanz neu berechnen", "Die ganze Bilanz neu berechnen, auch vergangene Jahre? Sie werden dann so gerechnet, als hättest du schon immer die jetzigen Einstellungen gehabt. Das lässt sich nicht rückgängig machen und kann einen Moment dauern."],
     },
     resetDone: "Erledigt.",
     yes: "an",
@@ -466,7 +466,7 @@ const TEXT = {
     holdLoss: "While holding, the battery loses about {loss}.",
     holdLearning: "How much energy the battery loses while holding is still being measured. “Diagnosis” shows how far the measurement is.",
     lessThan: "less than {cost}",
-    balanceMonths: "Months",
+    balanceAll: "All years",
     balanceEmpty: "No data yet. The balance fills by itself once Home Assistant has collected enough readings.",
     balanceError: "The balance could not be calculated because Home Assistant does not provide the stored readings right now. Please try again later.",
     balanceCols: { month: "Month", charged_grid: "Charged from grid", charged_pv: "Charged from PV", discharged: "Discharged", export: "Fed into the grid", savings: "Savings", savings_grid: "of which grid charging", savings_pv: "of which PV", planning_gain: "Gain from planning", rule_gain: "Gain vs. simple timer", hold_loss: "Loss while holding (estimate; % of a full battery)" },
@@ -483,7 +483,7 @@ const TEXT = {
       money: ["savings", "Reset savings", "Set savings total, today, by cheap charging and by PV to 0? The stored energy and its cost stay."],
       efficiency: ["efficiency", "Measure efficiency anew", "Discard all efficiency measurements so far? Until new ones exist, planning uses the configured value."],
       pv: ["pv_learning", "Compare PV forecast anew", "Discard the PV forecast comparison so far? The automatic adjustment starts again after 7 days with measurements."],
-      balance: ["balance", "Recalculate balance", "Discard the stored months of the balance and calculate everything again from the stored readings? This takes a little longer once."],
+      balance: ["balance", "Recalculate balance", "Recalculate the whole balance, past years included? They are then calculated as if you had always had the current settings. This cannot be undone and can take a moment."],
     },
     resetDone: "Done.",
     yes: "on",
@@ -992,6 +992,12 @@ class SmartBatteryPlannerPanel extends HTMLElement {
         .bal-row.actual .bar { background: var(--primary-color); opacity: 1; }
         .bal-row .sum { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
         @media (max-width: 480px) { .bal-row { grid-template-columns: 1fr auto; } .bal-row .bar { grid-column: 1 / -1; grid-row: 2; } }
+        tr.year td { font-weight: 600; }
+        tr.year button { all: unset; box-sizing: border-box; cursor: pointer; padding: 10px 12px 10px 0; margin: -10px 0; font-weight: 600; }
+        tr.year button::before { content: "▸"; color: var(--secondary-text-color); display: inline-block; width: 1.1em; }
+        tr.year button[aria-expanded="true"]::before { content: "▾"; }
+        tr.year button:focus-visible { outline: 2px solid var(--primary-color); border-radius: 4px; }
+        tr[data-of] td:first-child { padding-left: 28px; }
         details.balance > summary { cursor: pointer; list-style: none; }
         details.balance > summary::-webkit-details-marker { display: none; }
         details.balance > summary h2::before { content: "▸"; color: var(--secondary-text-color); display: inline-block; width: 1.1em; }
@@ -1581,6 +1587,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     main.innerHTML = this._balanceSummary(months, comparable) + `<div class="table-wrap">${this._balanceTable(months)}</div>`
       + `<div class="bal-actions">${this._resetButton("balance")}</div>`;
     main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
+    main.querySelectorAll("tr.year button").forEach((b) => b.addEventListener("click", () => this._toggleYear(b, main)));
     const box = main.querySelector("details.balance");
     if (box) box.addEventListener("toggle", () => box.isConnected && saveFlag(BALANCE_FLAG, box.open));
   }
@@ -1644,12 +1651,36 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       }
       return ["charged_grid", "charged_pv", "discharged", "export"].includes(k) ? kwh(v) : money(v, cur);
     };
-    const row = (m) => `<tr><td>${esc(this._monthName(m.month))}</td>${keys.slice(1).map((k) => `<td>${cell(m, k)}</td>`).join("")}</tr>`;
-    const totals = Object.fromEntries(keys.slice(1).map((k) => [k, months.reduce((a, m) => a + (value(m, k) || 0), 0)]));
-    if (keys.includes("hold_loss")) totals.hold_loss = sumLoss(months);
-    const foot = `<tr><td>${esc(t.totals)}</td>${keys.slice(1).map((k) => `<td>${cell(totals, k)}</td>`).join("")}</tr>`;
+    const cells = (m) => keys.slice(1).map((k) => `<td>${cell(m, k)}</td>`).join("");
+    const totals = (rows) => {
+      const sums = Object.fromEntries(keys.slice(1).map((k) => [k, rows.reduce((a, m) => a + (value(m, k) || 0), 0)]));
+      if (keys.includes("hold_loss")) sums.hold_loss = sumLoss(rows);
+      return cells(sums);
+    };
+    const row = (m, attrs = "") => `<tr ${attrs}><td>${esc(this._monthName(m.month))}</td>${cells(m)}</tr>`;
+    const years = [...new Set(months.map((m) => m.month.slice(0, 4)))];
+    const group = (year) => {
+      const rows = months.filter((m) => m.month.startsWith(year));
+      const open = this._yearOpen(year, years[0]);
+      return `<tr class="year"><td><button aria-expanded="${open}" data-year="${esc(year)}">${esc(year)}</button></td>${totals(rows)}</tr>`
+        + rows.map((m) => row(m, `data-of="${esc(year)}" ${open ? "" : "hidden"}`)).join("");
+    };
+    const several = years.length > 1;
+    const body = several ? years.map(group).join("") : months.map((m) => row(m)).join("");
     return `<table class="bal-table"><thead><tr>${keys.map((k) => `<th>${esc(t.balanceCols[k])}</th>`).join("")}</tr></thead>
-      <tbody>${months.map(row).join("")}</tbody><tfoot>${foot}</tfoot></table>`;
+      <tbody>${body}</tbody><tfoot><tr><td>${esc(several ? t.balanceAll : t.totals)}</td>${totals(months)}</tr></tfoot></table>`;
+  }
+
+  // The newest year shows its months at first, past years only their total.
+  _yearOpen(year, newest) {
+    return this._years?.[year] ?? year === newest;
+  }
+
+  _toggleYear(button, main) {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    this._years = { ...this._years, [button.dataset.year]: open };
+    button.setAttribute("aria-expanded", String(open));
+    main.querySelectorAll(`tr[data-of="${button.dataset.year}"]`).forEach((tr) => { tr.hidden = !open; });
   }
 
   _resetButton(group) {

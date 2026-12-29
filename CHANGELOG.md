@@ -10,11 +10,27 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   verloren geht: in kWh, in Prozent einer vollen Batterie und in Geld. Es steht unter *Batterieplaner → Verlauf & Plan*
   bei jedem geplanten Halten, unter *Bilanz* für jeden Monat und unter *Diagnose* für einen ganzen Tag. Deine Ersparnis
   in der Bilanz ändert sich nicht: Der Verlust war dort schon vorher abgezogen.
+- **Bilanz über mehrere Jahre:** Die Bilanz zeigt, was du mit der Batterie gespart hast, bisher aber höchstens für die
+  letzten 12 Monate. Jetzt siehst du alle Monate, seit du den Batterieplaner nutzt, und jedes Jahr bekommt eine eigene
+  Summe. Frühere Jahre sind zugeklappt: Klicke auf die Jahreszahl, um ihre Monate zu sehen. Ganz unten steht die Summe
+  aller Jahre.
 
 ### Geändert
+- **Vergangene Jahre bleiben stehen:** Änderst du eine Einstellung, zum Beispiel weil du eine größere Batterie hast,
+  rechnet der Batterieplaner in der Bilanz nur noch das laufende Jahr neu, und zwar alle Monate seit Januar. Willst du
+  auch frühere Jahre neu rechnen, klicke in der Seitenleiste auf *Batterieplaner → Bilanz* und dort unten auf *Bilanz
+  neu berechnen*.
 - **Bilanz übersichtlicher:** Der Kasten „Was bringt die Batterie?“ zeigt zuerst nur, wie viel du gespart hast. Klicke
   ihn an, um zu sehen, was dein Strom ohne Batterie oder ohne Planung gekostet hätte. Dein Browser merkt sich, ob er
   auf- oder zugeklappt war.
+
+### Behoben
+- **Sonnenstrom-Vorhersage falsch, wenn du einen Faktor eingetragen hast:** Gilt die Vorhersage für alle deine
+  Solarmodule, es hängt aber nur ein Teil davon an der Batterie, kannst du sie mit dem *Faktor PV-Prognose* verkleinern.
+  Dieser Faktor konnte doppelt zählen. Beispiel: Du hast 0,5 eingetragen, also die Hälfte. Der Batterieplaner merkte
+  beim Vergleich mit der gemessenen Erzeugung selbst, dass nur die Hälfte ankommt, und halbierte noch einmal. Jetzt
+  zählt der Faktor nur einmal, und das bisher Gelernte wird umgerechnet. Du musst nichts tun. Steht der Faktor auf 1,
+  betrifft dich das nicht.
 
 ## [2.0.0] – 2026-12-29
 

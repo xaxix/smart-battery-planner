@@ -96,9 +96,14 @@ abgezogen. Solange noch nicht gemessen ist, wie viel Batterie und Wechselrichter
 Die Messung läuft von selbst. Sie braucht mindestens 12 Stunden, in denen die Batterie weder lädt noch Strom abgibt und
 keine Sonne scheint, meist also einige Tage. Unter [Diagnose](#diagnose) siehst du, wie weit sie ist.
 
-Abgeschlossene Monate rechnet die Integration nur einmal. Änderst du eine Einstellung, die die Bilanz beeinflusst,
-rechnet sie alles neu. Mit dem Knopf **„Bilanz neu berechnen“** stößt du das selbst an, z. B. wenn du alte
-Messwerte in Home Assistant korrigiert hast.
+**Mehrere Jahre:** Alle Monate seit der Einrichtung bleiben erhalten. Sobald es mehr als ein Jahr gibt, hat jedes Jahr
+eine eigene Zeile mit seiner Summe. Beim neuesten Jahr siehst du die Monate sofort, frühere Jahre sind zugeklappt.
+Klicke auf die Jahreszahl, um die Monate zu zeigen oder auszublenden. Ganz unten steht die Summe aller Jahre.
+
+**Einstellungen geändert?** Hast du zum Beispiel eine größere Batterie eingetragen, rechnet der Batterieplaner nur das
+laufende Jahr neu, und zwar alle Monate seit Januar. Vergangene Jahre bleiben, wie sie sind. Mit dem Knopf **„Bilanz neu
+berechnen“** rechnest du alles neu, auch vergangene Jahre. Sie werden dann so gerechnet, als hättest du schon immer die
+jetzigen Einstellungen gehabt. Das lässt sich nicht rückgängig machen.
 
 ## Geräte
 

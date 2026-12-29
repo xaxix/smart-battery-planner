@@ -90,9 +90,14 @@ it has not been measured how much the battery and the inverter use themselves, t
 runs by itself. It needs at least 12 hours in which the battery neither charges nor supplies power and the sun does not
 shine, so it usually takes a few days. [Diagnosis](#diagnosis) shows how far it is.
 
-The integration calculates finished months only once. If you change a setting that affects the balance, it recalculates
-everything. The button **“Recalculate balance”** does this on request, e.g. if you corrected old readings in
-Home Assistant.
+**Several years:** all months since the setup are kept. As soon as there is more than one year, every year has a row of
+its own with its total. The newest year shows its months right away, earlier years are collapsed. Click the year to show
+or hide its months. The total of all years is at the very bottom.
+
+**Changed a setting?** If you entered a larger battery, for example, the planner only recalculates the current year,
+that is all months since January. Past years stay as they are. The button **“Recalculate balance”** recalculates
+everything, past years included. They are then calculated as if you had always had the current settings. This cannot be
+undone.
 
 ## Devices
 

@@ -549,9 +549,13 @@ async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[s
         if (entity_id := _entity_id(hass, entry, "sensor", key))
     }
     result, months = await balance.async_balance(
-        hass, coordinator.battery_params(), src, sums, coordinator.balance_months
+        hass,
+        coordinator.battery_params(),
+        src,
+        sums,
+        coordinator.balance_months,
+        coordinator.tracker.standby.watts,
     )
     coordinator.store_balance_months(months)
-    balance.add_holding(result, coordinator.tracker.standby.watts, coordinator.battery_params())
     coordinator.balance_cache = (dt_util.utcnow(), result)
     return result

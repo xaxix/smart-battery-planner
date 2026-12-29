@@ -48,9 +48,10 @@ The energy and savings sums per month come from the planner's own sensors
 
 Closed months do not change any more: their results are kept (persisted by the
 caller) together with the contents of the simulated batteries at their end, so
-a request only reads and simulates the running month. The cache is dropped when
-a setting it depends on changes (sensors, battery limits, wear, feed-in tariff)
-or with a new ``CACHE_VERSION`` of the calculation.
+a request only reads and simulates the running month. All months are kept. When a
+setting they depend on changes (sensors, battery limits, wear, feed-in tariff), only
+the current year is computed again: past years stay as they were. A new
+``CACHE_VERSION`` or the button of the panel computes everything again, year by year.
 
 Pure Python apart from ``async_balance``.
 """
@@ -83,8 +84,8 @@ from .const import (
 from .planner import RESUME_SOC, BatteryParams
 from .standby import IDLE_W, holding_loss
 
-MONTHS = 12
 CACHE_VERSION = 3  # raise when the calculation changes: cached months are recomputed
+CLOSING = timedelta(hours=2)  # the last statistics of a month arrive a little later
 FIVE_MINUTES = 300.0
 HOUR = 3600.0
 # Planner sensors whose monthly change is shown (key -> sensor key of the planner).
@@ -594,7 +595,7 @@ def add_holding(result: dict[str, Any], watts: float | None, params: BatteryPara
     if watts is None:
         return
     for row in result["months"]:
-        if (hours := row.get("hold_hours")) is not None:
+        if "hold_loss" not in row and (hours := row.get("hold_hours")) is not None:
             row["hold_loss"] = holding_loss(watts, hours, params.capacity_kwh, row["stored_value"])
 
 
@@ -614,8 +615,8 @@ def add_sums(
             target[key] = round(float(change), 3)
 
 
-def first_month(now: datetime, back: int = MONTHS - 1) -> datetime:
-    """Local start of the oldest month shown (or of the month ``back`` months ago)."""
+def first_month(now: datetime, back: int = 0) -> datetime:
+    """Local start of the month ``back`` months ago."""
     index = now.year * 12 + now.month - 1 - back
     return now.replace(
         year=index // 12, month=index % 12 + 1, day=1, hour=0, minute=0, second=0, microsecond=0
@@ -635,7 +636,6 @@ def cache_key(params: BatteryParams, src: Sources) -> str:
     every measurement, and a closed month keeps the values it was computed with.
     """
     parts = [
-        CACHE_VERSION,
         sorted(src.grid),
         sorted(src.output),
         sorted(src.charge),
@@ -656,42 +656,130 @@ def cache_key(params: BatteryParams, src: Sources) -> str:
 
 @dataclass(slots=True)
 class Resume:
-    """Where a request starts: cached closed months and the state after them."""
+    """Where a request starts: cached closed months and the state after them.
+
+    Without ``start`` everything is computed, from the oldest statistics on.
+    """
 
     rows: dict[str, dict[str, Any]]
-    start: datetime
-    contents: tuple[float, float] | None
-    after: str | None
+    start: datetime | None
+    contents: tuple[float, float] | None = None
+    after: str | None = None
+
+
+def _until(
+    months: Mapping[str, Mapping[str, Any]], end: str, last: bool = False
+) -> dict[str, dict[str, Any]]:
+    """Copies of the months before ``end`` (or up to it)."""
+    return {m: dict(row) for m, row in months.items() if m < end or (last and m == end)}
 
 
 def resume_point(cache: Mapping[str, Any] | None, key: str, now: datetime) -> Resume:
-    """Continue after the cached months, or start over when the cache does not fit."""
-    first = first_month(now)
-    oldest, current = first.strftime("%Y-%m"), now.strftime("%Y-%m")
-    state = (cache or {}).get("state") or {}
+    """Continue after the cached months; other settings only change the current year."""
+    closing = now - CLOSING
+    current = closing.strftime("%Y-%m")
+    cache = cache or {}
+    rows = _until(cache.get("months") or {}, current)
+    if cache.get("version") != CACHE_VERSION:
+        # Computed again; a month without statistics by now stays as it was.
+        return Resume(rows, None)
+    state = cache.get("state") or {}
     after = state.get("after")
-    if not cache or cache.get("key") != key or not after or not after < current:
-        return Resume({}, first, None, None)
-    rows = {m: dict(r) for m, r in (cache.get("months") or {}).items() if oldest <= m <= after}
-    contents = (float(state.get("simple", 0.0)), float(state.get("rule", 0.0)))
-    return Resume(rows, max(first, month_after(after, now)), contents, after)
+    if cache.get("key") == key and after and after < current:
+        contents = (state["simple"], state["rule"]) if "simple" in state else None
+        return Resume(_until(rows, after, True), month_after(after, now), contents, after)
+    past = _until(rows, f"{closing.year:04d}-01")
+    return Resume(past, month_after(max(past), now) if past else None)
 
 
 def new_cache(
-    key: str, resume: Resume, months: Mapping[str, Month], results: Mapping[str, Any], now: datetime
+    key: str,
+    resume: Resume,
+    computed: Mapping[str, tuple[float, float] | None],
+    rows: Mapping[str, Mapping[str, Any]],
+    now: datetime,
 ) -> dict[str, Any]:
-    """Closed months (cached and new) and the simulated contents after the last one."""
-    current = now.strftime("%Y-%m")
-    rows = resume.rows | {m: results[m] for m in results if m < current}
+    """Closed months and the simulated contents after the last one.
+
+    ``computed``: the months of this request with the contents at their end.
+    """
+    closing = now - CLOSING
+    current, year = closing.strftime("%Y-%m"), f"{closing.year:04d}-01"
+    after, contents = resume.after, resume.contents
+    for m in sorted(m for m in computed if m < current):
+        after, contents = m, computed[m] or contents
     state: dict[str, Any] = {}
-    if resume.after is not None and resume.contents is not None:
-        state = {"after": resume.after, "simple": resume.contents[0], "rule": resume.contents[1]}
-    for m in sorted(months):
-        if m < current and (end := months[m].sim_end) is not None:
-            state = {"after": m, "simple": end[0], "rule": end[1]}
-    if state:
-        rows = {m: r for m, r in rows.items() if m <= state["after"]}
-    return {"key": key, "months": rows, "state": state}
+    if after is not None:
+        state["after"] = after
+        if contents is not None:
+            state |= {"simple": contents[0], "rule": contents[1]}
+    months = {}
+    for m, row in rows.items():
+        if m < year or (after is not None and m <= after):
+            # The loss of the current year follows the measured standby consumption.
+            months[m] = {k: v for k, v in row.items() if k != "hold_loss" or m < year}
+    return {"version": CACHE_VERSION, "key": key, "months": months, "state": state}
+
+
+def years(start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
+    """Split a period at the turn of the year (local time)."""
+    parts = []
+    while start.year < end.year:
+        turn = first_month(start.replace(year=start.year + 1, month=1, day=1))
+        parts.append((start, turn))
+        start = turn
+    return [*parts, (start, end)]
+
+
+async def _oldest_month(
+    hass: HomeAssistant, src: Sources, sum_ids: Mapping[str, str], now: datetime
+) -> datetime:
+    """Local start of the first month with statistics of the planner."""
+    ids = {src.price, *sum_ids.values()}
+    found = await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        dt_util.utc_from_timestamp(0),
+        dt_util.as_utc(now),
+        ids,
+        "month",
+        None,
+        {"change", "mean"},
+    )
+    starts = [_ts(rows[0]["start"]) for rows in found.values() if rows]
+    if not starts:
+        return first_month(now)
+    return first_month(dt_util.as_local(dt_util.utc_from_timestamp(min(starts) + 6 * HOUR)))
+
+
+async def _simulate_period(
+    hass: HomeAssistant,
+    params: BatteryParams,
+    src: Sources,
+    period: tuple[datetime, datetime],
+    contents: tuple[float, float] | None,
+) -> dict[str, Month]:
+    """Read and simulate a period without blocking Home Assistant."""
+    start, end = (dt_util.as_utc(moment) for moment in period)
+    recorder = get_instance(hass)
+    power = {"power": "kW"}
+    hourly = await recorder.async_add_executor_job(
+        statistics_during_period, hass, start, end, src.ids, "hour", power, STAT_TYPES
+    )
+    fine: dict[str, Any] = {}
+    fine_start = max(start, dt_util.utcnow() - timedelta(days=11))
+    if fine_start < end:
+        fine = await recorder.async_add_executor_job(
+            statistics_during_period, hass, fine_start, end, src.ids, "5minute", power, STAT_TYPES
+        )
+
+    def compute() -> dict[str, Month]:
+        rows = periods(fine, hourly, src)
+        months = simulate(build_steps(rows, src), params, contents)
+        note_recorded(months, rows, src)
+        return months
+
+    return await hass.async_add_executor_job(compute)
 
 
 async def async_balance(
@@ -700,43 +788,34 @@ async def async_balance(
     src: Sources,
     sum_ids: Mapping[str, str],
     cache: Mapping[str, Any] | None = None,
+    watts: float | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Balance of the last 12 months (newest first) and the updated cache."""
+    """Balance of all months (newest first) and the updated cache."""
     now = dt_util.now()
     key = cache_key(params, src)
     resume = resume_point(cache, key, now)
-    start = dt_util.as_utc(resume.start)
-    end = dt_util.utcnow()
-    recorder = get_instance(hass)
-    power = {"power": "kW"}
-    hourly = await recorder.async_add_executor_job(
-        statistics_during_period, hass, start, end, src.ids, "hour", power, STAT_TYPES
-    )
-    fine = await recorder.async_add_executor_job(
+    start = resume.start or await _oldest_month(hass, src, sum_ids, now)
+    contents = resume.contents
+    results: dict[str, dict[str, Any]] = {}
+    computed: dict[str, tuple[float, float] | None] = {}
+    for period in years(start, now):
+        months = await _simulate_period(hass, params, src, period, contents)
+        for m, month in sorted(months.items()):
+            results[m] = month_result(month, params)
+            computed[m] = month.sim_end
+            contents = month.sim_end or contents
+    changes = await get_instance(hass).async_add_executor_job(
         statistics_during_period,
         hass,
-        max(start, end - timedelta(days=11)),
-        end,
-        src.ids,
-        "5minute",
-        power,
-        STAT_TYPES,
-    )
-    changes = await recorder.async_add_executor_job(
-        statistics_during_period,
-        hass,
-        dt_util.as_utc(first_month(now)),
-        end,
+        dt_util.as_utc(start),
+        dt_util.as_utc(now),
         set(sum_ids.values()),
         "month",
         None,
         {"change"},
     )
-    rows_in = periods(fine, hourly, src)
-    months = simulate(build_steps(rows_in, src), params, resume.contents)
-    note_recorded(months, rows_in, src)
-    results = {m: month_result(month, params) for m, month in months.items()}
-    rows = {m: dict(r) for m, r in (resume.rows | results).items()}
+    rows = resume.rows | results
     add_sums(rows, changes, sum_ids)
     result = {"months": [rows[m] for m in sorted(rows, reverse=True)], "comparable": src.comparable}
-    return result, new_cache(key, resume, months, results, now)
+    add_holding(result, watts, params)
+    return result, new_cache(key, resume, computed, rows, now)
