@@ -45,6 +45,7 @@ The middle column is for your own automations: the `*` stands for the name of yo
 | **Action** | `sensor.*_action` | What the battery should do right now. This is also the sensor you select in the cards. |
 | **Charge from grid** | `binary_sensor.*_charge_from_grid` | “on” while the battery should charge from the grid |
 | **Discharge allowed** | `binary_sensor.*_discharge_allowed` | “on” while the battery may supply the house |
+| **Long absence** | `binary_sensor.*_long_absence` | “on” while the planner only uses the base load because of a long absence, i.e. the power your house always needs. Only exists if you have set up [Presence](setup.md#presence-and-vacation). |
 | **Next grid charging** | `sensor.*_next_grid_charging` | When the next planned charging from the grid starts |
 | **State of charge (planning)** | `sensor.*_state_of_charge_planning` | How full the battery is now, as used by the planner. Without a reading it is estimated. |
 | **Target state of charge** | `sensor.*_target_state_of_charge` | How full the battery should be after the next planned charging |

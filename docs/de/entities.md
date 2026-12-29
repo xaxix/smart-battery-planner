@@ -47,6 +47,7 @@ Die mittlere Spalte ist für eigene Automationen: Das `*` steht für den Namen d
 | **Aktion** | `sensor.*_aktion` | Was die Batterie gerade tun soll. Diesen Sensor wählst du auch in den Karten aus. |
 | **Aus Netz laden** | `binary_sensor.*_aus_netz_laden` | „an“, solange aus dem Netz geladen werden soll |
 | **Entladen erlaubt** | `binary_sensor.*_entladen_erlaubt` | „an“, solange die Batterie das Haus versorgen darf |
+| **Lange Abwesenheit** | `binary_sensor.*_lange_abwesenheit` | „an“, solange der Planer wegen langer Abwesenheit nur mit der Grundlast rechnet, also dem Strom, den dein Haus immer braucht. Gibt es nur, wenn du eine [Anwesenheit](setup.md#anwesenheit-und-urlaub) eingestellt hast. |
 | **Nächstes Netzladen** | `sensor.*_nachstes_netzladen` | Wann das nächste geplante Laden aus dem Netz beginnt |
 | **Ladestand (Planung)** | `sensor.*_ladestand_planung` | Wie voll die Batterie jetzt ist, so wie der Planer es verwendet. Fehlt der Messwert, ist er geschätzt. |
 | **Ziel-Ladestand** | `sensor.*_ziel_ladestand` | Wie voll die Batterie nach dem nächsten geplanten Laden sein soll |

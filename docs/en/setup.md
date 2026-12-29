@@ -280,8 +280,14 @@ Suitable entities for **Presence**:
   should apply sooner, set it shorter.
 - **A presence detector** (`binary_sensor` with device class *presence* or *occupancy*): absent when “off”.
 
-During a long absence the *Diagnosis* shows until when the base load is used for planning; the tile *Action* and the
-*Energy flow* card show “long absence”.
+During a long absence *Battery planner → Diagnosis* shows until when the base load is used for planning. The tile
+*Action* under *Battery planner → Overview* and the *Energy flow* card show “long absence”.
+
+To look up later from when to when the planner had switched, open *Settings → Devices & services → Smart Battery
+Planner* and click **Long absence** in the list of entities. The sensor exists as soon as *Presence* is set up. It
+turns on when the planner switches: right away with own states, otherwise only after the *minimum duration*. You can
+also have a message sent to your phone when it turns on: use it as the trigger of an automation (*Settings →
+Automations & scenes*).
 
 ### Create a helper for your return
 

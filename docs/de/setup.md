@@ -288,8 +288,14 @@ Geeignete Entitäten für **Anwesenheit**:
   Schalter schneller gelten, stelle sie kürzer ein.
 - **Ein Präsenzmelder** (`binary_sensor` mit Geräteklasse *Anwesenheit* oder *Belegung*): abwesend bei „aus“.
 
-Während einer langen Abwesenheit steht in der *Diagnose*, bis wann mit der Grundlast geplant wird; die Kachel
-*Aktion* und die Karte *Energiefluss* zeigen „lange Abwesenheit“.
+Während einer langen Abwesenheit steht unter *Batterieplaner → Diagnose*, bis wann mit der Grundlast geplant wird. Die
+Kachel *Aktion* unter *Batterieplaner → Übersicht* und die Karte *Energiefluss* zeigen „lange Abwesenheit“.
+
+Willst du später nachsehen, von wann bis wann der Planer umgestellt hatte, öffne *Einstellungen → Geräte & Dienste →
+Smart Battery Planner* und klicke bei den Entitäten auf **Lange Abwesenheit**. Den Sensor gibt es, sobald eine
+*Anwesenheit* eingestellt ist. Er geht an, wenn der Planer umstellt: bei eigenen Zuständen sofort, sonst erst nach der
+*Mindestdauer*. Du kannst dir auch eine Nachricht aufs Handy schicken lassen, wenn er angeht: Nimm ihn dafür als
+Auslöser in einer Automation (*Einstellungen → Automationen & Szenen*).
 
 ### Rückkehr-Helfer anlegen
 

@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.1.0b2] – unveröffentlicht
+
+### Neu
+- **Sehen, wann der Planer auf Abwesenheit umgestellt hat:** Bist du länger weg (normalerweise ab 24 Stunden), rechnet
+  der Batterieplaner nur noch mit dem Strom, den dein Haus immer braucht, zum Beispiel für Kühlschrank und Router.
+  Dafür muss in der Seitenleiste unter *Batterieplaner → Einstellungen → Hausverbrauch* bei *Anwesenheit* etwas
+  ausgewählt sein, zum Beispiel deine Person. Neu ist der Sensor *Lange Abwesenheit*: Er ist an, solange der Planer so
+  rechnet. Du findest ihn unter *Einstellungen → Geräte & Dienste → Smart Battery Planner* bei den Entitäten. Klicke
+  ihn dort an, um im Verlauf zu sehen, von wann bis wann das war.
+
 ## [2.1.0b1] – 2026-12-29
 
 Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.1.0.

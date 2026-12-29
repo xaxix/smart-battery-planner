@@ -472,6 +472,9 @@
       },
       "discharge_allowed": {
         "name": "Entladen erlaubt"
+      },
+      "long_absence": {
+        "name": "Lange Abwesenheit"
       }
     },
     "select": {

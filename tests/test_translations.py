@@ -148,7 +148,7 @@ def test_entities_and_states_translated(lang: str) -> None:
     ]
     missing += [
         f"binary_sensor.{key}"
-        for key in ("grid_charging", "discharge_allowed")
+        for key in ("grid_charging", "discharge_allowed", "long_absence")
         if not entity["binary_sensor"].get(key, {}).get("name")
     ]
     missing += [

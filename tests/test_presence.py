@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.smart_battery_planner import diagnose, schemas as cf, sources
 from custom_components.smart_battery_planner.const import (
@@ -11,6 +12,7 @@ from custom_components.smart_battery_planner.const import (
     CONF_AWAY_STATES,
     CONF_PRESENCE_ENTITY,
     CONF_RETURN_ENTITY,
+    DOMAIN,
 )
 from custom_components.smart_battery_planner.coordinator import SmartBatteryCoordinator
 from custom_components.smart_battery_planner.presence import (
@@ -26,6 +28,8 @@ from custom_components.smart_battery_planner.presence import (
 from custom_components.smart_battery_planner.sources import LoadProfile
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+
+from .test_init import OPTIONS, _flat_tibber
 
 NOW = datetime(2026, 12, 13, 12, tzinfo=UTC)
 SELECT = PresenceConfig("input_select.presence", frozenset({"lange abwesenheit"}), 24)
@@ -219,3 +223,31 @@ async def test_away_states_offer_the_helper_states(hass: HomeAssistant) -> None:
         CONF_AWAY_STATES: ["lange Abwesenheit", "Urlaub"]
     }
     assert cf.normalize_away_states({CONF_AWAY_STATES: ["x"]}) == {CONF_AWAY_STATES: ["x"]}
+
+
+async def test_long_absence_sensor(hass: HomeAssistant) -> None:
+    """On during a long absence only; it goes away together with the presence setting."""
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
+    hass.states.async_set("input_select.presence", "short")
+    presence = {CONF_PRESENCE_ENTITY: "input_select.presence", CONF_AWAY_STATES: ["long"]}
+    entry = MockConfigEntry(domain=DOMAIN, title="B", options=OPTIONS | presence, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def shown(state: str) -> str:
+        hass.states.async_set("input_select.presence", state)
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        sensor = hass.states.get("binary_sensor.b_long_absence")
+        assert sensor is not None
+        return sensor.state
+
+    assert [await shown(state) for state in ("short", "long", "home")] == ["off", "on", "off"]
+    options = {k: v for k, v in entry.options.items() if k not in presence}
+    hass.config_entries.async_update_entry(entry, options=options)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.b_long_absence") is None
+    assert hass.states.get("binary_sensor.b_discharge_allowed") is not None

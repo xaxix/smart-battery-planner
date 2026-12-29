@@ -6,6 +6,12 @@
       },
       "discharge_allowed": {
         "default": "mdi:home-battery"
+      },
+      "long_absence": {
+        "default": "mdi:home-off-outline",
+        "state": {
+          "on": "mdi:beach"
+        }
       }
     },
     "select": {

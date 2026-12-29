@@ -472,6 +472,9 @@
       },
       "discharge_allowed": {
         "name": "Discharge allowed"
+      },
+      "long_absence": {
+        "name": "Long absence"
       }
     },
     "select": {
