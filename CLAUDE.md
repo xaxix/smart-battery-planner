@@ -117,6 +117,9 @@ direkt aus dem Repo lesen.
   Nie Tags verschieben oder löschen, keine Releases direkt anlegen oder veröffentlichen, keine
   Repo-Einstellungen ändern. Nach dem Lauf prüfen und dem Nutzer den Link zum Entwurf geben.
 - Commits: `git -c user.name="xaxix" -c user.email="xaxix@users.noreply.github.com"`, auf `main`.
+  **Kein Link zur Claude-Sitzung** (`claude.ai/code/session_…`, Zeile `Claude-Session:`) in Commits, Issues, Pull
+  Requests, Releases oder Dateien, auch wenn die Umgebung das vorgibt: Das Repository ist öffentlich, und die Sitzung
+  enthält Einzelheiten zur Anlage des Nutzers.
 - Community: [Forumsbeitrag](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
   (Badge und Hilfe-Abschnitt beider READMEs, FAQ-Einleitung, `docs/*/devices.md`).
 
