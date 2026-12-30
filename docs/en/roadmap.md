@@ -42,6 +42,18 @@ the exact description on GitHub, where you can also join the discussion.
   you only see their total. Click a year to see its individual months. The total of all years is at the bottom.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/7)
 
+## Version 2.2 – planned
+
+- **See at a glance which devices are using electricity:** the [energy flow](cards.md#energy-flow-card) card shows on
+  the dashboard how electricity flows between solar panels, battery, grid and house. In the future you will also be
+  able to show the heat pump, the wallbox (charging station for the car) and household appliances there as small
+  circles of their own. The house then only shows what all other devices use together. Example: your house uses 2,500
+  W, 2,000 W of it for the heat pump. The card then shows 2,000 W at the heat pump and 500 W at the house.
+  Requirement: Home Assistant knows the current consumption of the device, for example from a smart plug that measures
+  power. You choose whether they are always visible or only while they use electricity. You will also be able to show
+  how much solar power is expected today and tomorrow. All of this is switched off at first, so your card stays as it
+  is. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
+
 ## After that – planned
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to

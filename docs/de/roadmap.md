@@ -45,6 +45,18 @@ du auch mitreden.
   willst. Ganz unten steht die Summe aller Jahre.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/7)
 
+## Version 2.2 – geplant
+
+- **Auf einen Blick sehen, welche Geräte gerade Strom ziehen:** Die Karte [Energiefluss](cards.md#karte-energiefluss)
+  zeigt im Dashboard, wie der Strom zwischen Solarmodulen, Batterie, Netz und Haus fließt. Künftig kannst du dort auch
+  Wärmepumpe, Wallbox (Ladestation fürs Auto) und Haushaltsgeräte als eigene kleine Kreise einblenden. Beim Haus steht
+  dann nur noch, was alle anderen Geräte zusammen verbrauchen. Beispiel: Dein Haus verbraucht 2.500 W, davon die
+  Wärmepumpe 2.000 W. Dann zeigt die Karte 2.000 W bei der Wärmepumpe und 500 W beim Haus. Voraussetzung: Home
+  Assistant kennt den aktuellen Verbrauch des Geräts, zum Beispiel über eine Steckdose mit Strommessung. Du wählst, ob
+  sie immer zu sehen sind oder nur, solange sie Strom brauchen. Außerdem kannst du anzeigen lassen, wie viel
+  Solarstrom heute und morgen erwartet wird. Alles davon ist zuerst ausgeschaltet, deine Karte bleibt also, wie sie
+  ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
+
 ## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
