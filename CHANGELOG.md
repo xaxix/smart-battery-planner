@@ -2,7 +2,9 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [2.1.0b2] – unveröffentlicht
+## [2.1.0b2] – 2026-12-30
+
+Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.1.0.
 
 ### Neu
 - **Sehen, wann der Planer auf Abwesenheit umgestellt hat:** Der neue Sensor *Lange Abwesenheit* ist an, solange der
