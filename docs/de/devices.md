@@ -14,8 +14,8 @@ sind bei den [Begriffen](setup.md#begriffe) erklärt.
 
 **Inhalt:** [EcoFlow PowerStream mit Delta/River](#ecoflow-powerstream-mit-deltariver) ·
 [Hybrid-Wechselrichter](#hybrid-wechselrichter-mit-batterie) · [Andere Batterien](#andere-batterien) · [Nur
-Empfehlungen](#nur-empfehlungen-eigene-automationen) · [Cloud-Batterien](#cloud-batterien) · [Dein Gerät
-ergänzen](#dein-gerät-ergänzen)
+Empfehlungen](#nur-empfehlungen-eigene-automationen) · [Cloud-Batterien](#cloud-batterien) · [Solarstrom beim
+Halten](#solarstrom-beim-halten) · [Dein Gerät ergänzen](#dein-gerät-ergänzen)
 
 ## EcoFlow PowerStream mit Delta/River
 
@@ -113,9 +113,10 @@ Schau abends nach, wenn die Batterie das Haus versorgt: Zeigt der Sensor dann ei
 negativ beim Entladen** ein. Weitere Wechselrichter (auch Mikrowechselrichter) legst du als eigenes Gerät an, siehe
 [Später ändern](setup.md#später-ändern).
 
-Trage bei **Entladeleistung** eine Einstellung ein, die nur die Batterie begrenzt, nicht den ganzen Wechselrichter.
-Beim *Halten* (die Batterie gibt nichts ab und spart ihren Strom für später auf) stellt der Planer sie auf 0 W. Der
-Solarstrom fließt trotzdem weiter ins Haus.
+Trage bei **Entladeleistung** am besten eine Einstellung ein, die nur die Batterie begrenzt. Beim *Halten* (die
+Batterie gibt nichts ab und spart ihren Strom für später auf) stellt der Planer sie auf 0 W. Der Solarstrom fließt
+trotzdem weiter ins Haus. Gibt es nur eine Grenze für den ganzen Wechselrichter, beantworte die Frage unter
+[Solarstrom beim Halten](#solarstrom-beim-halten) mit *Ja*.
 
 Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* → Eigenverbrauch. Hast du das
 Feld *Entladeleistung* ausgefüllt, wähle auch bei *Halten* Eigenverbrauch. Ist es leer, wähle dort Backup oder
@@ -134,6 +135,44 @@ Speichern.
 | Batterie geladene / entladene Energie | zwei Zähler in kWh, die nur steigen | empfohlen für die Ersparnis |
 
 Findest du nichts zum Steuern, wähle [nur Empfehlungen](#nur-empfehlungen-eigene-automationen).
+
+## Solarstrom beim Halten
+
+Beim *Halten* gibt die Batterie nichts ab und spart ihren Strom für später auf. Dafür verstellt der Planer die
+*Entladeleistung*. Was er dort einstellen muss, hängt davon ab, ob dein Solarstrom durch denselben Regler läuft.
+Deshalb gibt es bei jeder PV-Anlage die Frage **„Begrenzt die Entladeleistung auch diesen Solarstrom?“**:
+
+| Antwort | Passt, wenn … | Beim Halten |
+|---|---|---|
+| *Ja, auch diesen Solarstrom* | die Module an dem Gerät hängen, das der Planer steuert, und es insgesamt nur so viel abgibt, wie eingestellt ist. Beispiel: Module und Powerstation am EcoFlow PowerStream | lässt der Planer so viel durch, wie die Module gerade erzeugen |
+| *Nein, nur die Batterie* | die Module einen eigenen Wechselrichter haben oder der Regler nur die Batterie begrenzt, wie bei den meisten Hybrid-Wechselrichtern | stellt der Planer 0 W ein, der Solarstrom kommt trotzdem ins Haus |
+| *Weiß ich nicht / automatisch erkennen* | du unsicher bist | erkennt der Planer es selbst, wenn er kann. Sonst rechnet er mit *Ja* |
+
+**Musst du etwas tun?** Meist nicht. In diesen Fällen erkennt der Planer die Antwort selbst:
+
+- Als Bauart ist ein Hybrid-Wechselrichter eingestellt: *Nein*.
+- Als Bauart ist eine Powerstation mit Mikro-Wechselrichter eingestellt, und es gibt nur eine PV-Anlage: *Ja*.
+- Die Sensoren der Module gehören in Home Assistant zum selben Gerät wie die Entladeleistung: *Ja*.
+
+Du findest die Frage dann unter *Batterieplaner → Geräte → PV-Anlage → Erweiterte Einstellungen*. Sonst steht sie
+direkt bei der PV-Anlage, und unter *Batterieplaner → Diagnose* erscheint ein Hinweis, bis du *Ja* oder *Nein* gewählt
+hast.
+
+**Mehrere PV-Anlagen:** Hast du zum Beispiel Module an der Powerstation und dazu welche auf dem Dach, lege sie einzeln
+an und beantworte die Frage für jede. Der Planer lässt beim Halten dann nur den Solarstrom der Anlagen mit *Ja* durch.
+Stehen die Sensoren beider Anlagen bisher in einer gemeinsamen PV-Anlage, entferne dort die Sensoren der Dachmodule.
+Lege dann unter *Batterieplaner → Geräte* eine [zweite PV-Anlage](setup.md#später-ändern) an und trage sie dort ein.
+
+**Ausprobieren, wenn du unsicher bist:** Das lohnt sich nur bei Modulen, die am selben Gerät hängen wie die Batterie.
+Bei eigenem Wechselrichter ist es immer *Nein*. Warte, bis die Sonne scheint, und gehe so vor:
+
+1. Stelle in der *Übersicht* des Batterieplaners den Modus auf *Nur empfehlen*. Dann verstellt er nichts.
+2. Sieh unter *Batterieplaner → Geräte → Wechselrichter* nach, was bei *Entladeleistung* und bei
+   *Wechselrichter-Ausgangsleistung* eingetragen ist. Suche beides unter *Einstellungen → Geräte & Dienste →
+   Entitäten*.
+3. Stelle die Entladeleistung dort auf 0 W und warte ein paar Minuten.
+4. Sinkt die Wechselrichter-Ausgangsleistung fast auf 0 W, wähle *Ja*. Zeigt sie weiter den Solarstrom, wähle *Nein*.
+5. Stelle den Modus wieder auf *Automatisch*.
 
 ## Netzbezug begrenzen
 

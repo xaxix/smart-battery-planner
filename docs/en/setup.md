@@ -221,7 +221,8 @@ meter**. In the sidebar you change everything in two places:
 
 **A second inverter or PV system?** Under *Battery planner → Devices* click *Add battery, inverter, PV system or
 meter* and choose *Add inverter* or *Add PV system* on the page that opens. Every PV system gets a forecast of its
-own, for example roof and garage. The inverter from the setup is controlled, it is at the top of the list. The others
+own, for example roof and garage. Also answer there whether the discharge power limits this solar power, see [solar
+power while holding](devices.md#solar-power-while-holding). The inverter from the setup is controlled, it is at the top of the list. The others
 count towards the household consumption.
 
 **A second battery?** Each planner controls exactly one battery. Add the Smart Battery Planner a second time for it,
@@ -241,7 +242,7 @@ them here. The *max. discharging power* from the step *Battery* is then at the i
 |---|---|---|
 | **Devices → Battery** | How is the battery charged from the grid, battery state of charge, usable capacity, max. grid charging power, grid charging switch, grid charging power, battery AC charging power | minimum and maximum state of charge, round-trip efficiency, use measured efficiency, second state of charge sensor, estimate state of charge during outages, wake up battery after connection loss, wake-up pulse duration, battery charged and discharged energy, grid charged energy |
 | **Devices → Inverter** | How is the inverter controlled, max. discharging power (upper limit in watts), inverter output power, discharge power (the control the planner adjusts), mode selection with the options for each action | battery power (hybrid inverter), battery power is negative when discharging, discharge switch, discharge power mode, fixed discharge power, minimum time between changes |
-| **Devices → PV system** | PV production, PV forecast | PV forecast factor, adjust PV forecast automatically, PV hint from a daily difference of (when Home Assistant reports a bad forecast) |
+| **Devices → PV system** | PV production, PV forecast | [does the discharge power also limit this solar power?](devices.md#solar-power-while-holding), PV forecast factor, adjust PV forecast automatically, PV hint from a daily difference of (when Home Assistant reports a bad forecast) |
 | **Devices → Grid meter** | Grid power, grid export power | highest grid import for the whole home and per phase, see [Limit the grid import](devices.md#limit-the-grid-import) |
 | **Settings → Household consumption** | Presence | base load, share of household consumption, learning period, states of a long absence, minimum duration of the absence, return |
 | **Settings → Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes; feed-in compensation | additional costs and VAT (for pure day-ahead prices) |

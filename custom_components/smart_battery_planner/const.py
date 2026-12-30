@@ -147,6 +147,7 @@ CONF_DISCHARGE_ENERGY: Final = "discharge_energy_entity"
 CONF_GRID_CHARGE_ENERGY: Final = "grid_charge_energy_entity"
 CONF_PV_FORECAST_ENTRY: Final = "pv_forecast_entry"
 CONF_PV_FORECAST_FACTOR: Final = "pv_forecast_factor"
+CONF_PV_PATH: Final = "pv_through_discharge_power"  # does the discharge power limit this PV?
 CONF_PV_HINT_KWH: Final = "pv_forecast_hint_kwh"  # repair hint from this difference per day
 CONF_PV_PRODUCTION: Final = "pv_production_entity"
 CONF_BASE_LOAD_W: Final = "base_load"
@@ -198,7 +199,7 @@ SUBENTRY_METER: Final = "meter"
 CONF_SYSTEM_DEVICE: Final = "system_device"  # question when adding: where to look for entities
 CONF_BATTERY_CHARGING: Final = "battery_charging"
 CONF_INVERTER_CONTROL: Final = "inverter_control"
-CONF_PV_SYSTEMS: Final = "pv_systems"  # derived: forecast and factor of several PV systems
+CONF_PV_SYSTEMS: Final = "pv_systems"  # derived: what differs between several PV systems
 
 
 class BatteryCharging(StrEnum):
@@ -216,6 +217,14 @@ class BatteryPhase(StrEnum):
     L2 = "l2"
     L3 = "l3"
     ALL = "all"  # balanced on three phases
+
+
+class PvPath(StrEnum):
+    """Whether the power of a PV system runs through the discharge power the planner sets."""
+
+    AUTO = "auto"
+    THROUGH = "through"
+    SEPARATE = "separate"
 
 
 class InverterControl(StrEnum):

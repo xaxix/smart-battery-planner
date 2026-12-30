@@ -98,6 +98,7 @@ from .const import (
     CONF_PV_FORECAST_FACTOR,
     CONF_PV_HINT_KWH,
     CONF_PV_LEARN,
+    CONF_PV_PATH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_REGULATION_INTERVAL,
@@ -140,6 +141,7 @@ from .const import (
     GridSignal,
     Layout,
     PriceSource,
+    PvPath,
     SignalMeaning,
 )
 from .detect import IGNORED_PLATFORMS, Installation, async_integration_name
@@ -238,6 +240,7 @@ FIELD_SECTIONS: dict[str, str] = {
     CONF_BATTERY_POWER: ADVANCED,
     CONF_BATTERY_POWER_CHARGE_POSITIVE: ADVANCED,
     CONF_GRID_CHARGE_ENERGY: ADVANCED,
+    CONF_PV_PATH: ADVANCED,
     CONF_PV_FORECAST_FACTOR: ADVANCED,
     CONF_PV_LEARN: ADVANCED,
     CONF_PV_HINT_KWH: ADVANCED,
@@ -652,6 +655,21 @@ async def system_schema(hass: HomeAssistant) -> vol.Schema:
         ),
     }
     return vol.Schema(schema)
+
+
+def pv_path_schema() -> vol.Schema:
+    """Whether the discharge power limits the power of a PV system."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_PV_PATH, default=PvPath.AUTO): SelectSelector(
+                SelectSelectorConfig(
+                    options=[path.value for path in PvPath],
+                    translation_key=CONF_PV_PATH,
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        }
+    )
 
 
 def grid_limit_schema() -> vol.Schema:

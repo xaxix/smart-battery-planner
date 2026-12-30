@@ -463,6 +463,13 @@
         "l3": "L3",
         "all": "Alle drei gleichmäßig"
       }
+    },
+    "pv_through_discharge_power": {
+      "options": {
+        "auto": "Weiß ich nicht / automatisch erkennen",
+        "through": "Ja, auch diesen Solarstrom",
+        "separate": "Nein, nur die Batterie"
+      }
     }
   },
   "entity": {
@@ -969,11 +976,13 @@
           "data": {
             "name": "Name",
             "pv_production_entity": "PV-Erzeugung",
+            "pv_through_discharge_power": "Begrenzt die Entladeleistung auch diesen Solarstrom?",
             "pv_forecast_entry": "PV-Prognose"
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
             "pv_production_entity": "Wie viel Watt deine Solarmodule gerade erzeugen, bevor der Strom in Batterie oder Haus geht. Der Batterieplaner lernt daran, ob die Vorhersage bei dir passt. Mehrere Sensoren werden addiert. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
+            "pv_through_discharge_power": "Haben die Module einen eigenen Wechselrichter, wähle „Nein“. Hängen sie am selben Gerät wie die Batterie, zum Beispiel am EcoFlow PowerStream, wähle „Ja“. Ausnahme Hybrid-Wechselrichter (ein fest eingebautes Gerät für Module und Batterie): Dort passt meist „Nein“, weil sich die Entladeleistung nur auf die Batterie bezieht. Die Antwort entscheidet, was der Batterieplaner bei der Entladeleistung einstellt, wenn die Batterie ihren Strom aufsparen soll.",
             "pv_forecast_entry": "Vorhersage für deinen Solarstrom, z. B. Forecast.Solar oder Solcast. Wähle alle Einträge der Module, die diese Batterie laden. Mehrere werden addiert."
           },
           "sections": {
@@ -981,11 +990,13 @@
               "name": "Erweiterte Einstellungen",
               "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
               "data": {
+                "pv_through_discharge_power": "Begrenzt die Entladeleistung auch diesen Solarstrom?",
                 "pv_forecast_factor": "Faktor PV-Prognose",
                 "pv_forecast_learning": "PV-Prognose automatisch anpassen",
                 "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag"
               },
               "data_description": {
+                "pv_through_discharge_power": "Haben die Module einen eigenen Wechselrichter, wähle „Nein“. Hängen sie am selben Gerät wie die Batterie, zum Beispiel am EcoFlow PowerStream, wähle „Ja“. Ausnahme Hybrid-Wechselrichter (ein fest eingebautes Gerät für Module und Batterie): Dort passt meist „Nein“, weil sich die Entladeleistung nur auf die Batterie bezieht. Die Antwort entscheidet, was der Batterieplaner bei der Entladeleistung einstellt, wenn die Batterie ihren Strom aufsparen soll.",
                 "pv_forecast_factor": "Nur ändern, wenn die Vorhersage auch für Module gilt, die nicht an dieser Batterie hängen. Beispiel: 0,5, wenn nur die Hälfte der Module diese Batterie lädt.",
                 "pv_forecast_learning": "Der Batterieplaner vergleicht die Vorhersage täglich mit der gemessenen Erzeugung und korrigiert sie nach 7 Tagen für jede Stunde des Tages. Braucht die PV-Erzeugung.",
                 "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen."
@@ -999,11 +1010,13 @@
           "data": {
             "name": "Name",
             "pv_production_entity": "PV-Erzeugung",
+            "pv_through_discharge_power": "Begrenzt die Entladeleistung auch diesen Solarstrom?",
             "pv_forecast_entry": "PV-Prognose"
           },
           "data_description": {
             "name": "So heißt das Gerät in der Integration.",
             "pv_production_entity": "Wie viel Watt deine Solarmodule gerade erzeugen, bevor der Strom in Batterie oder Haus geht. Der Batterieplaner lernt daran, ob die Vorhersage bei dir passt. Mehrere Sensoren werden addiert. Einheit: W oder kW. Beispiel: EcoFlow PowerStream „Solar 1 Watts“ + „Solar 2 Watts“.",
+            "pv_through_discharge_power": "Haben die Module einen eigenen Wechselrichter, wähle „Nein“. Hängen sie am selben Gerät wie die Batterie, zum Beispiel am EcoFlow PowerStream, wähle „Ja“. Ausnahme Hybrid-Wechselrichter (ein fest eingebautes Gerät für Module und Batterie): Dort passt meist „Nein“, weil sich die Entladeleistung nur auf die Batterie bezieht. Die Antwort entscheidet, was der Batterieplaner bei der Entladeleistung einstellt, wenn die Batterie ihren Strom aufsparen soll.",
             "pv_forecast_entry": "Vorhersage für deinen Solarstrom, z. B. Forecast.Solar oder Solcast. Wähle alle Einträge der Module, die diese Batterie laden. Mehrere werden addiert."
           },
           "sections": {
@@ -1011,11 +1024,13 @@
               "name": "Erweiterte Einstellungen",
               "description": "Selten benötigte Einstellungen mit sinnvollen Standardwerten.",
               "data": {
+                "pv_through_discharge_power": "Begrenzt die Entladeleistung auch diesen Solarstrom?",
                 "pv_forecast_factor": "Faktor PV-Prognose",
                 "pv_forecast_learning": "PV-Prognose automatisch anpassen",
                 "pv_forecast_hint_kwh": "PV-Hinweis ab Abweichung pro Tag"
               },
               "data_description": {
+                "pv_through_discharge_power": "Haben die Module einen eigenen Wechselrichter, wähle „Nein“. Hängen sie am selben Gerät wie die Batterie, zum Beispiel am EcoFlow PowerStream, wähle „Ja“. Ausnahme Hybrid-Wechselrichter (ein fest eingebautes Gerät für Module und Batterie): Dort passt meist „Nein“, weil sich die Entladeleistung nur auf die Batterie bezieht. Die Antwort entscheidet, was der Batterieplaner bei der Entladeleistung einstellt, wenn die Batterie ihren Strom aufsparen soll.",
                 "pv_forecast_factor": "Nur ändern, wenn die Vorhersage auch für Module gilt, die nicht an dieser Batterie hängen. Beispiel: 0,5, wenn nur die Hälfte der Module diese Batterie lädt.",
                 "pv_forecast_learning": "Der Batterieplaner vergleicht die Vorhersage täglich mit der gemessenen Erzeugung und korrigiert sie nach 7 Tagen für jede Stunde des Tages. Braucht die PV-Erzeugung.",
                 "pv_forecast_hint_kwh": "Weicht die PV-Prognose stark ab, meldet Home Assistant das unter „Reparaturen“ – aber erst, wenn im Schnitt mindestens so viel Energie am Tag fehlt oder zu viel ist. Standard: 0,3 kWh. Bei großen Anlagen kannst du den Wert erhöhen."

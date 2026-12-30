@@ -210,15 +210,22 @@ async def test_devices_translated(hass: HomeAssistant, lang: str, kind: str) -> 
     missing = _missing_fields(texts["step"]["user"], device_schema_system(kind).schema, "user")
     for answer in answers:
         data = {question: answer, "mode_select": "select.mode"}
-        schema = await system_form.form_schema(hass, kind, data, False)
-        for step in ("details", "reconfigure"):
-            for marker, validator in cf.sectioned(schema, system_form.SECTIONS).schema.items():
-                if isinstance(validator, cf.section):
-                    place = texts["step"][step]["sections"][str(marker)]
-                    missing += _missing_fields(place, validator.schema.schema, f"{step}.{marker}")
-                else:
-                    missing += _missing_fields(texts["step"][step], [marker], step)
-                    _check_select_options(validator, tr, missing)
+        entry = MockConfigEntry(options={"discharge_power_number": "number.load"})
+        schema = await system_form.form_schema(hass, entry, kind, data, False)
+        opened = system_form.sections(hass, entry, kind, data)  # not recognized: question is open
+        shown = [
+            (step, item)
+            for step in ("details", "reconfigure")
+            for sections in (system_form.SECTIONS, opened)
+            for item in cf.sectioned(schema, sections).schema.items()
+        ]
+        for step, (marker, validator) in shown:
+            if isinstance(validator, cf.section):
+                place = texts["step"][step]["sections"][str(marker)]
+                missing += _missing_fields(place, validator.schema.schema, f"{step}.{marker}")
+            else:
+                missing += _missing_fields(texts["step"][step], [marker], step)
+                _check_select_options(validator, tr, missing)
     messages = {"fields_changed"} if question else set()
     missing += [code for code in messages if not texts["error"].get(code)]
     if kind in system_form.SINGLE_TYPES and not texts["abort"].get("single_device"):

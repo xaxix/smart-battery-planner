@@ -40,6 +40,7 @@ from .const import (
     CONF_MODE_SELECT,
     CONF_PHASE_POWER,
     CONF_PV_FORECAST_ENTRY,
+    CONF_PV_PATH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_PV_SYSTEMS,
@@ -51,8 +52,10 @@ from .const import (
     SUBENTRY_PV,
     BatteryCharging,
     InverterControl,
+    PvPath,
 )
 from .devices import ALL_KEYS, DEVICE_KEYS, FURTHER_KEYS, OWN_CHARGING, as_list, flatten, of_type
+from .pv_path import recognized
 
 # Fields in the collapsed section, as in the settings - apart from sensors that belong
 # to every plug (open) and counters that are only needed for the balance (collapsed).
@@ -167,8 +170,29 @@ def with_shape(kind: str, data: dict[str, Any], value: str) -> dict[str, Any]:
     return data
 
 
+def sections(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    kind: str,
+    data: Mapping[str, Any],
+    own_id: str | None = None,
+) -> dict[str, str]:
+    """The collapsed fields: the path of a PV system is open if it is not recognized."""
+    if kind != SUBENTRY_PV:
+        return SECTIONS
+    sensors = as_list(data.get(CONF_PV_PRODUCTION))
+    others = [sub for sub in of_type(entry, kind) if sub.subentry_id != own_id]
+    if recognized(hass, entry.options, sensors, not others) != PvPath.AUTO:
+        return SECTIONS
+    return {key: name for key, name in SECTIONS.items() if key != CONF_PV_PATH}
+
+
 async def form_schema(
-    hass: HomeAssistant, kind: str, data: Mapping[str, Any], further: bool
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    kind: str,
+    data: Mapping[str, Any],
+    further: bool,
 ) -> vol.Schema:
     """Flat schema: name, question, then the fields that fit."""
     state = hass.states.get(data.get(CONF_MODE_SELECT) or "")
@@ -181,6 +205,7 @@ async def form_schema(
             schemas.control_select_schema(modes),
             await schemas.system_schema(hass),
             schemas.grid_limit_schema(),
+            schemas.pv_path_schema(),
         )
         for marker, validator in schema.schema.items()
     }
@@ -190,6 +215,8 @@ async def form_schema(
     for key in field_keys(kind, data, further):
         if key not in known:
             continue  # no forecast integration installed
+        if key == CONF_PV_PATH and not entry.options.get(CONF_DISCHARGE_POWER_NUMBER):
+            continue  # nothing to be limited by
         marker, validator = known[key]
         if key in _REQUIRED or (further and key == CONF_PV_POWER):
             marker = vol.Required(key)

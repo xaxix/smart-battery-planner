@@ -463,6 +463,13 @@
         "l3": "L3",
         "all": "All three evenly"
       }
+    },
+    "pv_through_discharge_power": {
+      "options": {
+        "auto": "I don't know / detect automatically",
+        "through": "Yes, this solar power too",
+        "separate": "No, only the battery"
+      }
     }
   },
   "entity": {
@@ -969,11 +976,13 @@
           "data": {
             "name": "Name",
             "pv_production_entity": "PV production",
+            "pv_through_discharge_power": "Does the discharge power also limit this solar power?",
             "pv_forecast_entry": "PV forecast"
           },
           "data_description": {
             "name": "What the device is called in the integration.",
             "pv_production_entity": "How many watts your solar panels produce right now, before the power goes to the battery or the house. The battery planner uses it to learn whether the forecast fits your place. Several sensors are added up. Unit: W or kW. Example: EcoFlow PowerStream “Solar 1 Watts” + “Solar 2 Watts”.",
+            "pv_through_discharge_power": "If the panels have an inverter of their own, choose “No”. If they are connected to the same device as the battery, for example an EcoFlow PowerStream, choose “Yes”. Exception hybrid inverter (one permanently installed device for panels and battery): there “No” usually fits, because the discharge power only applies to the battery. The answer decides what the battery planner sets as discharge power when the battery should save its energy.",
             "pv_forecast_entry": "Forecast for your solar power, e.g. Forecast.Solar or Solcast. Select all entries of the panels that charge this battery. Several are added up."
           },
           "sections": {
@@ -981,11 +990,13 @@
               "name": "Advanced settings",
               "description": "Rarely needed settings with sensible defaults.",
               "data": {
+                "pv_through_discharge_power": "Does the discharge power also limit this solar power?",
                 "pv_forecast_factor": "PV forecast factor",
                 "pv_forecast_learning": "Adjust PV forecast automatically",
                 "pv_forecast_hint_kwh": "PV hint from a daily difference of"
               },
               "data_description": {
+                "pv_through_discharge_power": "If the panels have an inverter of their own, choose “No”. If they are connected to the same device as the battery, for example an EcoFlow PowerStream, choose “Yes”. Exception hybrid inverter (one permanently installed device for panels and battery): there “No” usually fits, because the discharge power only applies to the battery. The answer decides what the battery planner sets as discharge power when the battery should save its energy.",
                 "pv_forecast_factor": "Only change this if the forecast also covers panels that are not connected to this battery. Example: 0.5 if only half of the panels charge this battery.",
                 "pv_forecast_learning": "The battery planner compares the forecast with the measured production every day and after 7 days corrects it for every hour of the day. Needs the PV production.",
                 "pv_forecast_hint_kwh": "If the PV forecast is far off, Home Assistant reports it under “Repairs” – but only if on average at least this much energy per day is missing or too much. Default: 0.3 kWh. For large systems you can raise the value."
@@ -999,11 +1010,13 @@
           "data": {
             "name": "Name",
             "pv_production_entity": "PV production",
+            "pv_through_discharge_power": "Does the discharge power also limit this solar power?",
             "pv_forecast_entry": "PV forecast"
           },
           "data_description": {
             "name": "What the device is called in the integration.",
             "pv_production_entity": "How many watts your solar panels produce right now, before the power goes to the battery or the house. The battery planner uses it to learn whether the forecast fits your place. Several sensors are added up. Unit: W or kW. Example: EcoFlow PowerStream “Solar 1 Watts” + “Solar 2 Watts”.",
+            "pv_through_discharge_power": "If the panels have an inverter of their own, choose “No”. If they are connected to the same device as the battery, for example an EcoFlow PowerStream, choose “Yes”. Exception hybrid inverter (one permanently installed device for panels and battery): there “No” usually fits, because the discharge power only applies to the battery. The answer decides what the battery planner sets as discharge power when the battery should save its energy.",
             "pv_forecast_entry": "Forecast for your solar power, e.g. Forecast.Solar or Solcast. Select all entries of the panels that charge this battery. Several are added up."
           },
           "sections": {
@@ -1011,11 +1024,13 @@
               "name": "Advanced settings",
               "description": "Rarely needed settings with sensible defaults.",
               "data": {
+                "pv_through_discharge_power": "Does the discharge power also limit this solar power?",
                 "pv_forecast_factor": "PV forecast factor",
                 "pv_forecast_learning": "Adjust PV forecast automatically",
                 "pv_forecast_hint_kwh": "PV hint from a daily difference of"
               },
               "data_description": {
+                "pv_through_discharge_power": "If the panels have an inverter of their own, choose “No”. If they are connected to the same device as the battery, for example an EcoFlow PowerStream, choose “Yes”. Exception hybrid inverter (one permanently installed device for panels and battery): there “No” usually fits, because the discharge power only applies to the battery. The answer decides what the battery planner sets as discharge power when the battery should save its energy.",
                 "pv_forecast_factor": "Only change this if the forecast also covers panels that are not connected to this battery. Example: 0.5 if only half of the panels charge this battery.",
                 "pv_forecast_learning": "The battery planner compares the forecast with the measured production every day and after 7 days corrects it for every hour of the day. Needs the PV production.",
                 "pv_forecast_hint_kwh": "If the PV forecast is far off, Home Assistant reports it under “Repairs” – but only if on average at least this much energy per day is missing or too much. Default: 0.3 kWh. For large systems you can raise the value."

@@ -14,7 +14,7 @@ mode of your battery, not the mode of the planner. Words such as *hold* or *zero
 **Contents:** [EcoFlow PowerStream with Delta/River](#ecoflow-powerstream-with-deltariver) ·
 [Hybrid inverter](#hybrid-inverter-with-battery) · [Other batteries](#other-batteries) ·
 [Recommendations only](#recommendations-only-your-own-automations) · [Cloud batteries](#cloud-batteries) ·
-[Add your device](#add-your-device)
+[Solar power while holding](#solar-power-while-holding) · [Add your device](#add-your-device)
 
 ## EcoFlow PowerStream with Delta/River
 
@@ -111,9 +111,10 @@ Look at the battery power sensor in the evening while the battery supplies the h
 **Battery power is negative when discharging**. Add further inverters (micro inverters too) as devices of their own,
 see [Change it later](setup.md#change-it-later).
 
-For **Discharge power**, enter a setting that limits only the battery, not the whole inverter. While *holding* (the
-battery supplies nothing and saves its energy for later) the planner sets it to 0 W. Solar power still goes to the
-house.
+For **Discharge power**, a setting that limits only the battery is best. While *holding* (the battery supplies nothing
+and saves its energy for later) the planner sets it to 0 W. Solar power still goes to the house. If there is only a
+limit for the whole inverter, answer the question under [Solar power while holding](#solar-power-while-holding) with
+*Yes*.
 
 Mode options: *Charge from grid* → force charge or grid charge, *Discharge* → self use. If you have filled in
 *Discharge power*, choose self use for *Hold* too. If it is empty, choose backup or storage there.
@@ -131,6 +132,42 @@ Mode options: *Charge from grid* → force charge or grid charge, *Discharge* �
 | Battery charged / discharged energy | two counters in kWh that only increase | recommended for the savings |
 
 If you do not find anything for control, choose [recommendations only](#recommendations-only-your-own-automations).
+
+## Solar power while holding
+
+While *holding*, the battery supplies nothing and saves its energy for later. For that the planner adjusts the
+*discharge power*. What it has to set there depends on whether your solar power runs through the same control. That is
+why every PV system has the question **“Does the discharge power also limit this solar power?”**:
+
+| Answer | Fits if … | While holding |
+|---|---|---|
+| *Yes, this solar power too* | the panels are connected to the device the planner controls, and in total it supplies only as much as is set. Example: panels and power station on an EcoFlow PowerStream | the planner lets through as much as the panels produce right now |
+| *No, only the battery* | the panels have an inverter of their own, or the control only limits the battery, as with most hybrid inverters | the planner sets 0 W, solar power reaches the house anyway |
+| *I don't know / detect automatically* | you are not sure | the planner detects it if it can. Otherwise it assumes *Yes* |
+
+**Do you have to do anything?** Usually not. In these cases the planner detects the answer itself:
+
+- The installation is set to a hybrid inverter: *No*.
+- The installation is set to a power station with a micro inverter, and there is only one PV system: *Yes*.
+- In Home Assistant the sensors of the panels belong to the same device as the discharge power: *Yes*.
+
+You then find the question under *Battery planner → Devices → PV system → Advanced settings*. Otherwise it is shown
+directly at the PV system, and a note appears under *Battery planner → Diagnosis* until you have chosen *Yes* or *No*.
+
+**Several PV systems:** If you have, for example, panels at the power station and others on the roof, add them one by
+one and answer the question for each. While holding, the planner then only lets through the solar power of the systems
+with *Yes*. If the sensors of both are in one common PV system so far, remove the sensors of the roof panels there.
+Then add a [second PV system](setup.md#change-it-later) under *Battery planner → Devices* and enter them there.
+
+**Try it if you are not sure:** This is only useful for panels that are connected to the same device as the battery.
+With an inverter of their own it is always *No*. Wait until the sun is shining, then:
+
+1. In the *Overview* of the battery planner set the mode to *Recommend only*. It then does not change anything.
+2. Under *Battery planner → Devices → Inverter* look up what is entered at *Discharge power* and at *Inverter output
+   power*. Search for both under *Settings → Devices & services → Entities*.
+3. Set the discharge power there to 0 W and wait a few minutes.
+4. If the inverter output power drops to almost 0 W, choose *Yes*. If it still shows the solar power, choose *No*.
+5. Set the mode back to *Automatic*.
 
 ## Limit the grid import
 

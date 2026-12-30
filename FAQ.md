@@ -335,7 +335,7 @@ es wieder passt:
 | Hinweis | Bedeutung und was hilft |
 |---|---|
 | **Laden geplant, aber es fließt kein Strom** | Seit 10 Minuten soll aus dem Netz geladen werden, die Steckdose vor dem Ladegerät misst aber kaum Strom. Steckdose von Hand ausgeschaltet? Ladegerät aus? Batterie offline? |
-| **Batterie soll halten, gibt aber Strom ab** | Der Wechselrichter gibt mehr ab, als die PV erzeugt – meist hängt die Entladeleistung noch auf einem alten Wert, weil das Gerät offline war. |
+| **Batterie soll halten, gibt aber Strom ab** | Der Wechselrichter gibt mehr ab, als die PV erzeugt – meist hängt die Entladeleistung noch auf einem alten Wert, weil das Gerät offline war. Passiert es nur bei Sonne, siehe [Die Batterie entlädt, obwohl der Plan „Halten“ zeigt](#die-batterie-entlädt-obwohl-der-plan-halten-zeigt). |
 | **Geräte-Integration nicht geladen** | Die Integration deiner Batterie oder deines Wechselrichters ist nach einem Neustart nicht hochgekommen (z. B. EcoFlow Cloud). *Beheben* lädt sie neu. |
 | **PV-Prognose weicht stark ab** | Seit Wochen kommt viel mehr oder weniger Solarstrom als vorhergesagt, siehe [Wie genau ist meine PV-Prognose?](#wie-genau-ist-meine-pv-prognose) |
 | **Steuerung schlägt fehl** | Eine Entität lässt sich seit 20 Minuten nicht steuern; der Hinweis nennt sie. |
@@ -428,13 +428,13 @@ Schwankt der Verbrauch stark, weil eine Wärmepumpe oder ein Elektroauto dazugeh
 
 ### Die Batterie entlädt, obwohl der Plan „Halten“ zeigt
 
-Beim Halten gibt die Batterie nichts ab. Kommen Solarmodule und Batterie über denselben Mikro-Wechselrichter ins Haus,
-liefert er dann höchstens so viel, wie die PV gerade erzeugt – nachts nichts. Bei einem Hybrid-Wechselrichter stellt der
-Planer die Entladeleistung der Batterie auf 0 W. Entlädt sie trotzdem, prüfe diese Punkte:
+Beim Halten gibt die Batterie nichts ab, nur Solarstrom geht weiter ins Haus. Entlädt sie trotzdem, prüfe diese
+Punkte:
 
-- **Hybrid-Wechselrichter:** Unter *Batterieplaner → Geräte → Wechselrichter* muss bei *Entladeleistung* die
-  Einstellung stehen, wie viel die Batterie höchstens abgeben darf (z. B. bei Huawei „Maximale Entladeleistung“),
-  nicht die Grenze für den ganzen Wechselrichter.
+- **Passiert es nur bei Sonne?** Prüfe unter *Batterieplaner → Geräte → PV-Anlage* die Antwort auf „Begrenzt die
+  Entladeleistung auch diesen Solarstrom?“, eventuell unter *Erweiterte Einstellungen*. Haben die Module einen eigenen
+  Wechselrichter, muss dort *Nein* stehen. Bei *Ja* oder *Weiß ich nicht* kann die Batterie so viel abgeben, wie die
+  Module erzeugen. Mehr dazu unter [Solarstrom beim Halten](docs/de/devices.md#solarstrom-beim-halten).
 - **Hersteller-App:** Eine Nulleinspeisung oder ein verknüpfter Smartmeter in der App des Herstellers
   (z. B. EcoFlow) stellt die Abgabe selbst ein. Verknüpfung bzw. Regelung dort ausschalten.
 - **Eigene Automationen** für die Nulleinspeisung, die dieselbe Entität setzen, abschalten.

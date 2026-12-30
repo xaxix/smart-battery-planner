@@ -54,6 +54,7 @@ from .const import (
     CONF_PV_FORECAST_FACTOR,
     CONF_PV_HINT_KWH,
     CONF_PV_LEARN,
+    CONF_PV_PATH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
     CONF_PV_SYSTEMS,
@@ -76,6 +77,7 @@ from .const import (
     BatteryCharging,
     InverterControl,
     Layout,
+    PvPath,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,6 +121,7 @@ DEVICE_KEYS: Final[dict[str, tuple[str, ...]]] = {
     ),
     SUBENTRY_PV: (
         CONF_PV_PRODUCTION,
+        CONF_PV_PATH,
         CONF_PV_FORECAST_ENTRY,
         CONF_PV_FORECAST_FACTOR,
         CONF_PV_LEARN,
@@ -137,7 +140,12 @@ ALL_KEYS: Final = frozenset(key for keys in DEVICE_KEYS.values() for key in keys
 # What a further device of a type adds; everything else is taken from the first one.
 FURTHER_KEYS: Final[dict[str, tuple[str, ...]]] = {
     SUBENTRY_INVERTER: (CONF_PV_POWER,),
-    SUBENTRY_PV: (CONF_PV_PRODUCTION, CONF_PV_FORECAST_ENTRY, CONF_PV_FORECAST_FACTOR),
+    SUBENTRY_PV: (
+        CONF_PV_PRODUCTION,
+        CONF_PV_PATH,
+        CONF_PV_FORECAST_ENTRY,
+        CONF_PV_FORECAST_FACTOR,
+    ),
 }
 # Lists that are joined over all devices of the type.
 JOINED_KEYS: Final = frozenset({CONF_PV_POWER, CONF_PV_PRODUCTION, CONF_PV_FORECAST_ENTRY})
@@ -230,9 +238,11 @@ def flatten(devices: Iterable[tuple[str, Mapping[str, Any]]]) -> dict[str, Any]:
             if joined := list(dict.fromkeys(v for data in group for v in as_list(data.get(key)))):
                 flat[key] = joined
     if len(systems := grouped.get(SUBENTRY_PV, [])) > 1:
-        # Every PV system has its own factor, which the flat options cannot express.
+        # Every PV system has its own factor and path, which the flat options cannot express.
         flat[CONF_PV_SYSTEMS] = [
             {
+                CONF_PV_PRODUCTION: as_list(data.get(CONF_PV_PRODUCTION)),
+                CONF_PV_PATH: data.get(CONF_PV_PATH, PvPath.AUTO.value),
                 CONF_PV_FORECAST_ENTRY: as_list(data.get(CONF_PV_FORECAST_ENTRY)),
                 CONF_PV_FORECAST_FACTOR: data.get(
                     CONF_PV_FORECAST_FACTOR, DEFAULT_PV_FORECAST_FACTOR

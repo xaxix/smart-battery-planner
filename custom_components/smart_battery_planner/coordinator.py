@@ -101,6 +101,7 @@ from .const import (
 )
 from .consumers import CarCharging, ConsumerManager
 from .controller import BatteryController
+from .devices import as_list
 from .grid_limit import GridLimiter, Reading, allowed_w, limits_from
 from .health import (
     DEVICE_GRACE,
@@ -133,6 +134,7 @@ from .planner import (
 )
 from .presence import PresenceConfig, is_away, long_away, presence_config, return_time
 from .pv_forecast import FULL_MARGIN, PvForecastCorrector
+from .pv_path import limits_battery_only, pv_route
 from .silent_test import SilentTestRunner
 from .soc_estimator import SocEstimator
 from .sources import (
@@ -245,6 +247,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         )
         self.options: dict[str, Any] = dict(entry.options)
         self.controller = BatteryController(hass, self.options)
+        self.pv_route = pv_route(hass, self.options)
         limits = limits_from(self.options)
         self.limiter = GridLimiter(limits) if limits.active else None
         self._commands: list[tuple[datetime, float]] = []  # last charging powers, for the limiter
@@ -501,17 +504,14 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     def _register_feed_in_listener(self) -> None:
         # PV production steers the output while feeding in and while holding.
-        if not (self.options.get(CONF_PV_PRODUCTION) and self.controller.discharge_number):
+        if not (entities := self.pv_route.through):
             return
-        entities = self.options[CONF_PV_PRODUCTION]
-        if isinstance(entities, str):
-            entities = [entities]
         self._unsubs.append(async_track_state_change_event(self.hass, entities, self._async_on_pv))
 
     async def _async_on_pv(self, event: Event[EventStateChangedData]) -> None:
         if self.mode is Mode.RECOMMEND:
             return
-        power = self._pv_production()
+        power = self._pv_through()
         if power is not None:
             await self.controller.async_regulate_feed_in(power)
 
@@ -742,7 +742,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if not back and event.data["entity_id"] == self.controller.discharge_number:
             return  # the regulated output changes all the time; only after an outage
         await self.controller.async_apply(
-            action, self._grid_power(), self._pv_production(), force=back
+            action, self._grid_power(), self._pv_through(), force=back
         )
 
     async def _async_on_grid(self, event: Event[EventStateChangedData]) -> None:
@@ -761,7 +761,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return
         self.data.action = action
         await self.controller.async_apply(
-            action, self._grid_power(), self._pv_production(), force=True
+            action, self._grid_power(), self._pv_through(), force=True
         )
         self.async_update_listeners()
 
@@ -1375,7 +1375,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             await self.controller.async_apply(
                 data.action,
                 self._grid_power(),
-                self._pv_production(),
+                self._pv_through(),
                 limited=self.consumers.shielded_w(self.profile.beyond) > 0,
             )
             await self._async_wake_if_needed(data, now)
@@ -1486,14 +1486,23 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             None if data.soc_source == "assumed" else data.soc,
             params.max_soc,
         )
-        draining = holding_but_discharging(
-            action is Action.HOLD, output_w, self._pv_production() if output_w is not None else None
-        )
+        draining = holding_but_discharging(action is Action.HOLD, *self._held_output(output_w))
         found: dict[str, dict[str, Any]] = {}
         for key, active in (("charge_no_power", no_power), ("hold_discharging", draining)):
             if self.watchdog.lasting(key, active, now, MISMATCH_AFTER):
                 found[key] = {"minutes": self.watchdog.minutes(key, now)}
         return found
+
+    def _held_output(self, output_w: float | None) -> tuple[float | None, float | None]:
+        """What may come from the battery while it holds, and the PV power contained in it."""
+        if (battery := self.battery_power_w()) is not None:
+            return max(0.0, battery), None  # measured at the battery itself
+        if output_w is None:
+            return None, None
+        outputs = as_list(self.options.get(CONF_PV_POWER))
+        if len(outputs) == 1 and not limits_battery_only(self.options):
+            return output_w, self._pv_through()
+        return output_w, self._pv_production()  # inverters of other PV systems are included
 
     def _failing_controls(self, now: datetime) -> dict[str, Any] | None:
         failing = [
@@ -1640,6 +1649,12 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     def _pv_production(self) -> float | None:
         return self._sum_states(self.options.get(CONF_PV_PRODUCTION))
+
+    def _pv_through(self) -> float | None:
+        """PV power that runs through the discharge power; None without a measurement."""
+        if not self.pv_route.through:
+            return None
+        return self._sum_states(list(self.pv_route.through))
 
     def _decide(self, data: PlannerData) -> tuple[Action, str]:
         """Pick the action for now based on mode and plan (with safety fallbacks)."""

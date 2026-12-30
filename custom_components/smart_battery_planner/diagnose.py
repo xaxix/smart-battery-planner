@@ -698,6 +698,13 @@ def presence_check(coordinator: SmartBatteryCoordinator) -> Check | None:
     return _check("load", "presence_away_until", "info", **params, base=base, until=until)
 
 
+def pv_path_check(coordinator: SmartBatteryCoordinator) -> Check | None:
+    """The battery could discharge while holding: it is not known how the PV power flows."""
+    if not coordinator.pv_route.unsure:
+        return None
+    return _check("pv", "pv_path_unsure", "warn")
+
+
 def consumer_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     """Large consumers: told apart from the house, forecast, and who controls the battery."""
     manager = coordinator.consumers
@@ -757,5 +764,7 @@ async def async_diagnose(
         checks += await _flow_checks(hass, options)
     except Exception:  # noqa: BLE001 - recorder may be unavailable
         checks.append(_check("history", "history_unavailable", "warn"))
+    if (path := pv_path_check(coordinator)) is not None:
+        checks.append(path)
     checks += _pv_checks(coordinator)
     return checks

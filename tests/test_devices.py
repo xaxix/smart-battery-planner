@@ -131,7 +131,7 @@ async def test_existing_installation_moves_by_itself(
 
 def test_every_key_belongs_to_one_device() -> None:
     keys = [key for keys in devices.DEVICE_KEYS.values() for key in keys]
-    assert len(keys) == len(set(keys)) == 42
+    assert len(keys) == len(set(keys)) == 43
 
 
 async def test_devices_are_named_like_the_real_ones(hass: HomeAssistant) -> None:
@@ -370,6 +370,7 @@ async def test_add_a_second_inverter_and_pv_system(hass: HomeAssistant) -> None:
     assert set(shown) == {
         "name",
         "pv_production_entity",
+        "pv_through_discharge_power",
         "pv_forecast_entry",
         "pv_forecast_factor",
     }

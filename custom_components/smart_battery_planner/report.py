@@ -94,6 +94,7 @@ WARNINGS: Final[dict[str, str]] = {
     "load_low": "learned consumption looks too low",
     "prices_missing": "no electricity prices",
     "pv_mismatch": "inverter output and PV production do not fit together",
+    "pv_path_unsure": "not known whether the discharge power limits a PV system",
     "pv_ready": "PV forecast is far off",
     "savings_grid_negative": "savings from grid charging are negative",
     "sensor_missing": "a sensor does not exist",

@@ -71,6 +71,7 @@ def _coordinator(
         "wake_log": [],
         "last_wake": None,
         "soc_missing": lambda _d: False,
+        "pv_route": SimpleNamespace(unsure=False),
         "pv_correction": SimpleNamespace(accuracy=PvAccuracy(), active=False),
         "full_charge_next": None,
         "presence_config": None,

@@ -98,7 +98,9 @@ class SystemFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             before = form.shape(self.kind, self._data)
-            schema = await form.form_schema(self.hass, self.kind, self._data, self._further)
+            schema = await form.form_schema(
+                self.hass, self._get_entry(), self.kind, self._data, self._further
+            )
             self._data = form.take(schema, self._data, user_input)
             if form.shape(self.kind, self._data) != before:
                 # Other fields fit now: show them before anything is saved.
@@ -111,13 +113,16 @@ class SystemFlow(ConfigSubentryFlow):
                 )
                 if not errors:
                     return self._save(data)
-        schema = await form.form_schema(self.hass, self.kind, self._data, self._further)
+        schema = await form.form_schema(
+            self.hass, self._get_entry(), self.kind, self._data, self._further
+        )
         suggested = schemas.schema_defaults(schema) | self._data
-        suggested[schemas.ADVANCED] = {k: v for k, v in suggested.items() if k in form.SECTIONS}
+        sections = form.sections(self.hass, self._get_entry(), self.kind, self._data, self._own_id)
+        suggested[schemas.ADVANCED] = {k: v for k, v in suggested.items() if k in sections}
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
-                schemas.sectioned(schema, form.SECTIONS), suggested
+                schemas.sectioned(schema, sections), suggested
             ),
             errors=errors,
         )

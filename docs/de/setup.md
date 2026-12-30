@@ -228,6 +228,8 @@ Nach der Einrichtung legt der Planer aus deinen Angaben einzelne Geräte an: **B
 **Zweiter Wechselrichter oder zweite PV-Anlage?** Klicke unter *Batterieplaner → Geräte* auf *Batterie,
 Wechselrichter, PV-Anlage oder Zähler hinzufügen* und wähle auf der Seite, die sich öffnet, *Wechselrichter
 hinzufügen* oder *PV-Anlage hinzufügen*. Jede PV-Anlage bekommt ihre eigene Vorhersage, zum Beispiel Dach und Garage.
+Beantworte dort auch die Frage, ob die Entladeleistung diesen Solarstrom begrenzt, siehe [Solarstrom beim
+Halten](devices.md#solarstrom-beim-halten).
 Gesteuert wird der Wechselrichter aus der Einrichtung, er steht in der Liste oben. Die anderen zählen beim
 Hausverbrauch mit.
 
@@ -248,7 +250,7 @@ sie hier. Die *max. Entladeleistung* aus dem Schritt *Batterie* steht dann beim 
 |---|---|---|
 | **Geräte → Batterie** | Wie wird die Batterie aus dem Netz geladen, Batterie-Ladestand, nutzbare Kapazität, max. Ladeleistung aus dem Netz, Schalter Netzladen, Ladeleistung Netzladen, AC-Ladeleistung der Batterie | minimaler und maximaler Ladestand, Gesamtwirkungsgrad, gemessenen Wirkungsgrad verwenden, zweiter Ladestand-Sensor, Ladestand bei Ausfällen schätzen, Batterie bei Verbindungsverlust aufwecken, Dauer des Weck-Impulses, Batterie geladene und entladene Energie, aus dem Netz geladene Energie |
 | **Geräte → Wechselrichter** | Wie wird der Wechselrichter gesteuert, max. Entladeleistung (Obergrenze in Watt), Wechselrichter-Ausgangsleistung, Entladeleistung (der Regler, den der Planer verstellt), Modus-Auswahl mit den Optionen je Aktion | Batterieleistung (Hybrid-Wechselrichter), Batterieleistung negativ beim Entladen, Schalter Entladen, Art der Entladeleistung, feste Entladeleistung, Mindestabstand zwischen Änderungen |
-| **Geräte → PV-Anlage** | PV-Erzeugung, PV-Prognose | Faktor PV-Prognose, PV-Prognose automatisch anpassen, PV-Hinweis ab Abweichung pro Tag (ab wann Home Assistant eine schlechte Vorhersage meldet) |
+| **Geräte → PV-Anlage** | PV-Erzeugung, PV-Prognose | [Begrenzt die Entladeleistung auch diesen Solarstrom?](devices.md#solarstrom-beim-halten), Faktor PV-Prognose, PV-Prognose automatisch anpassen, PV-Hinweis ab Abweichung pro Tag (ab wann Home Assistant eine schlechte Vorhersage meldet) |
 | **Geräte → Stromzähler** | Netzleistung, Einspeiseleistung | höchster Netzbezug für das ganze Haus und je Phase, siehe [Netzbezug begrenzen](devices.md#netzbezug-begrenzen) |
 | **Einstellungen → Hausverbrauch** | Anwesenheit | Grundlast, Anteil am Hausverbrauch, Lernzeitraum, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
 | **Einstellungen → Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen; Einspeisevergütung | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise) |

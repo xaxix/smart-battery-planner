@@ -217,10 +217,11 @@ async def _device_form(
     """Form of a battery, inverter, PV system or meter."""
     kind = sub.subentry_type
     schema = await system_form.form_schema(
-        hass, kind, values, system_form.is_further(entry, kind, sub.subentry_id)
+        hass, entry, kind, values, system_form.is_further(entry, kind, sub.subentry_id)
     )
     base = f"config_subentries.{kind}.step.reconfigure"
-    return _form(sub.subentry_id, base, schema, values, system_form.SECTIONS) | {
+    sections = system_form.sections(hass, entry, kind, values, sub.subentry_id)
+    return _form(sub.subentry_id, base, schema, values, sections) | {
         "kind": kind,
         "title": sub.title,
         "shape": system_form.shape(kind, values),
@@ -329,9 +330,10 @@ async def ws_save_device(
     further = system_form.is_further(entry, kind, sub.subentry_id)
     # The form as it was shown: its shape may already differ from the stored device.
     shown = system_form.with_shape(kind, dict(sub.data), msg["shape"])
-    schema = await system_form.form_schema(hass, kind, shown, further)
+    schema = await system_form.form_schema(hass, entry, kind, shown, further)
+    sections = system_form.sections(hass, entry, kind, shown, sub.subentry_id)
     try:
-        values = _parse(schema, system_form.SECTIONS, msg["data"])
+        values = _parse(schema, sections, msg["data"])
     except vol.Invalid as err:
         connection.send_result(msg["id"], _invalid(err))
         return
