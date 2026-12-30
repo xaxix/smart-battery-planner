@@ -93,9 +93,9 @@ With a hybrid inverter, solar panels and battery are connected to the same, perm
 
 | Field | Typical entity |
 |---|---|
-| Battery state of charge | battery SoC of the inverter |
+| Battery state of charge | state of charge of the battery in percent (often “SoC”) |
 | Grid charging switch or power | “Grid charge” switch or a number for the charging power |
-| Discharge power | discharge or export limit |
+| Discharge power | how much the battery may supply at most (e.g. Huawei “Maximum discharging power”) |
 | Mode selection | operating mode (e.g. “Self use”, “Force charge”, “Backup”) |
 | Battery power (hybrid inverter) *(Devices → Inverter → Advanced settings)* | charging/discharging power of the battery (e.g. Sungrow “Battery power”) |
 | Inverter output power | only the PV power of the inverters, without the battery |
@@ -111,8 +111,12 @@ Look at the battery power sensor in the evening while the battery supplies the h
 **Battery power is negative when discharging**. Add further inverters (micro inverters too) as devices of their own,
 see [Change it later](setup.md#change-it-later).
 
-Mode options: *Charge from grid* → force charge or grid charge, *Discharge* → self use, *Hold* → backup/storage – or
-self use if a discharge power is controlled.
+For **Discharge power**, enter a setting that limits only the battery, not the whole inverter. While *holding* (the
+battery supplies nothing and saves its energy for later) the planner sets it to 0 W. Solar power still goes to the
+house.
+
+Mode options: *Charge from grid* → force charge or grid charge, *Discharge* → self use. If you have filled in
+*Discharge power*, choose self use for *Hold* too. If it is empty, choose backup or storage there.
 
 ## Other batteries
 

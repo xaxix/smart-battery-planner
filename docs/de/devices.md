@@ -95,9 +95,9 @@ Bei einem Hybrid-Wechselrichter hängen Solarmodule und Batterie am selben, fest
 
 | Feld | typische Entität |
 |---|---|
-| Ladestand | Batterie-SoC des Wechselrichters |
+| Ladestand | Ladestand der Batterie in Prozent (oft „SoC“) |
 | Schalter Netzladen bzw. Ladeleistung | „Grid charge“-Schalter bzw. Ladeleistungs-Zahl |
-| Entladeleistung | Entlade- oder Einspeiselimit |
+| Entladeleistung | wie viel die Batterie höchstens abgeben darf (z. B. Huawei „Maximale Entladeleistung“) |
 | Modus-Auswahl | Betriebsmodus (z. B. „Self use“, „Force charge“, „Backup“) |
 | Batterieleistung (Hybrid-Wechselrichter) *(Geräte → Wechselrichter → Erweiterte Einstellungen)* | Lade-/Entladeleistung der Batterie (z. B. Sungrow „Battery power“) |
 | Wechselrichter-Ausgangsleistung | nur die PV-Leistung der Wechselrichter, ohne Batterie |
@@ -113,8 +113,13 @@ Schau abends nach, wenn die Batterie das Haus versorgt: Zeigt der Sensor dann ei
 negativ beim Entladen** ein. Weitere Wechselrichter (auch Mikrowechselrichter) legst du als eigenes Gerät an, siehe
 [Später ändern](setup.md#später-ändern).
 
-Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* → Eigenverbrauch, *Halten*
-→ Backup/Speichern – oder Eigenverbrauch, wenn eine Entladeleistung gesteuert wird.
+Trage bei **Entladeleistung** eine Einstellung ein, die nur die Batterie begrenzt, nicht den ganzen Wechselrichter.
+Beim *Halten* (die Batterie gibt nichts ab und spart ihren Strom für später auf) stellt der Planer sie auf 0 W. Der
+Solarstrom fließt trotzdem weiter ins Haus.
+
+Zuordnung der Modus-Optionen: *Aus Netz laden* → Zwangsladen bzw. Netzladen, *Entladen* → Eigenverbrauch. Hast du das
+Feld *Entladeleistung* ausgefüllt, wähle auch bei *Halten* Eigenverbrauch. Ist es leer, wähle dort Backup oder
+Speichern.
 
 ## Andere Batterien
 

@@ -19,12 +19,14 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_BATTERY_POWER,
     CONF_CHARGE_POWER_NUMBER,
     CONF_CHARGE_SWITCH,
     CONF_DISCHARGE_FIXED_W,
     CONF_DISCHARGE_MODE,
     CONF_DISCHARGE_POWER_NUMBER,
     CONF_DISCHARGE_SWITCH,
+    CONF_LAYOUT,
     CONF_MAX_CHARGE_W,
     CONF_MAX_DISCHARGE_W,
     CONF_MODE_SELECT,
@@ -37,6 +39,7 @@ from .const import (
     DEFAULT_REGULATION_INTERVAL,
     Action,
     DischargeMode,
+    Layout,
 )
 from .grid_limit import Wanted
 
@@ -51,6 +54,19 @@ MAX_RESPECTED_STEP = 10  # coarser number steps are treated as UI hints (see _as
 UNKNOWN_RETRY_S = 300
 
 
+def limits_battery_only(options: dict[str, Any]) -> bool:
+    """The discharge power of a hybrid inverter limits the battery, PV reaches the house anyway.
+
+    Elsewhere (e.g. a micro inverter behind a power station) it limits everything the
+    inverter supplies, PV included. Settings from before 2.0 often do not name the
+    installation; the battery power is only entered for hybrid inverters.
+    """
+    layout = options.get(CONF_LAYOUT) or Layout.OTHER
+    if layout == Layout.HYBRID:
+        return True
+    return layout == Layout.OTHER and bool(options.get(CONF_BATTERY_POWER))
+
+
 class BatteryController:
     """Translate an action into entity states."""
 
@@ -62,6 +78,7 @@ class BatteryController:
         self.discharge_switch: str | None = options.get(CONF_DISCHARGE_SWITCH)
         self.discharge_number: str | None = options.get(CONF_DISCHARGE_POWER_NUMBER)
         self.discharge_mode = options.get(CONF_DISCHARGE_MODE, DischargeMode.FIXED)
+        self.battery_only = limits_battery_only(options)
         self.fixed_w = float(options.get(CONF_DISCHARGE_FIXED_W, DEFAULT_DISCHARGE_FIXED_W))
         self.max_charge_w = float(options.get(CONF_MAX_CHARGE_W, 0))
         self.max_discharge_w = float(options.get(CONF_MAX_DISCHARGE_W, 0))
@@ -216,9 +233,10 @@ class BatteryController:
     def _hold_target(self, grid_power_w: float | None) -> float:
         """While holding, pass PV through to the house - never more than PV produces.
 
-        Without a PV production sensor the output is 0 (battery fully held).
+        Without a PV production sensor the output is 0 (battery fully held), and also if
+        the setting limits the battery only: the battery would supply that power on top.
         """
-        if self._last_pv is None:
+        if self.battery_only or self._last_pv is None:
             return 0.0
         demand = self._regulated_target(grid_power_w) if self.follows_grid else self.fixed_w
         return max(0.0, min(self._last_pv, demand))
@@ -232,7 +250,7 @@ class BatteryController:
 
     def _feed_in_target(self, pv_production_w: float | None) -> float:
         """Output = PV production (capped), so PV passes through and the battery is not drained."""
-        if pv_production_w is None:
+        if self.battery_only or pv_production_w is None:
             return 0.0
         target = max(0.0, pv_production_w)
         return min(self.max_discharge_w, target) if self.max_discharge_w else target

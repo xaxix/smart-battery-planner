@@ -33,7 +33,8 @@ so viele, wie sich nach Verlusten lohnen.
 dafür die günstigsten Abschnitte.
 
 **Halten:** Mit PV-Erzeugungssensor reicht die Integration PV-Strom bis zum aktuellen Bedarf ins Haus durch; der
-Überschuss lädt die Batterie.
+Überschuss lädt die Batterie. Bei Hybrid-Wechselrichtern fließt der PV-Strom von selbst ins Haus, die Entladeleistung
+der Batterie steht dann auf 0 W.
 
 **Kleinstmengen:** Laden oder Entladen beginnt erst ab 2 % der Kapazität. So schaltet eine volle Batterie nicht
 wegen ihres Standby-Verlusts und eine leere nicht wegen des letzten Prozents hin und her.

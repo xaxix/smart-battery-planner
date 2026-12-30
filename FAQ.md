@@ -428,9 +428,13 @@ Schwankt der Verbrauch stark, weil eine Wärmepumpe oder ein Elektroauto dazugeh
 
 ### Die Batterie entlädt, obwohl der Plan „Halten“ zeigt
 
-Beim Halten gibt die Batterie höchstens so viel ab, wie die PV gerade erzeugt – nachts nichts. Entlädt
-sie trotzdem, regelt meist noch etwas anderes dieselbe Leistung:
+Beim Halten gibt die Batterie nichts ab. Kommen Solarmodule und Batterie über denselben Mikro-Wechselrichter ins Haus,
+liefert er dann höchstens so viel, wie die PV gerade erzeugt – nachts nichts. Bei einem Hybrid-Wechselrichter stellt der
+Planer die Entladeleistung der Batterie auf 0 W. Entlädt sie trotzdem, prüfe diese Punkte:
 
+- **Hybrid-Wechselrichter:** Unter *Batterieplaner → Geräte → Wechselrichter* muss bei *Entladeleistung* die
+  Einstellung stehen, wie viel die Batterie höchstens abgeben darf (z. B. bei Huawei „Maximale Entladeleistung“),
+  nicht die Grenze für den ganzen Wechselrichter.
 - **Hersteller-App:** Eine Nulleinspeisung oder ein verknüpfter Smartmeter in der App des Herstellers
   (z. B. EcoFlow) stellt die Abgabe selbst ein. Verknüpfung bzw. Regelung dort ausschalten.
 - **Eigene Automationen** für die Nulleinspeisung, die dieselbe Entität setzen, abschalten.

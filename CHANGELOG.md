@@ -19,6 +19,15 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   vergangenem. Ein Beispiel: „Während des Haltens verlor die Batterie ungefähr 0,12 kWh (3,0 % einer vollen Batterie),
   0,03 €.“ Der Wert ist geschätzt, der angezeigte Ladestand kann etwas mehr oder weniger gefallen sein.
 
+### Behoben
+- **Batterie am Hybrid-Wechselrichter entlud beim Halten:** Schien die Sonne, gab die Batterie beim Halten trotzdem
+  Strom ab, zum Beispiel an einem Wechselrichter von Huawei. Oft kam nach 15 Minuten auch der Hinweis „Batterie soll
+  halten, gibt aber Strom ab“. Jetzt gibt sie beim Halten nichts mehr ab, und dein Solarstrom geht weiter ins Haus.
+  Prüfe bitte, was unter *Batterieplaner → Geräte → Wechselrichter* bei *Entladeleistung* eingetragen ist: Es muss die
+  Einstellung sein, wie viel die Batterie höchstens abgeben darf, bei Huawei zum Beispiel „Maximale Entladeleistung“.
+  Steht dort eine Grenze für den ganzen Wechselrichter, wähle die für die Batterie aus. Sonst kommt beim Halten auch
+  kein Solarstrom mehr ins Haus. Bei anderen Wechselrichtern ändert sich nichts.
+
 ## [2.1.0b1] – 2026-12-29
 
 Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.1.0.

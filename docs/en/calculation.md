@@ -34,7 +34,8 @@ losses.
 cheapest periods for that.
 
 **Holding:** with a PV production sensor the integration passes PV power through to the house up to its current demand; the
-surplus charges the battery.
+surplus charges the battery. With hybrid inverters PV power reaches the house by itself, and the discharge power of the
+battery is set to 0 W.
 
 **Very small amounts:** charging or discharging only starts from 2 % of the capacity. A full battery then does not switch
 back and forth because of its standby loss, and an empty one not because of its last percent.
