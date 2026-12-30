@@ -35,8 +35,13 @@ start, end, state of charge, charged and discharged energy, average price and sa
 - **The past** comes from the history of Home Assistant (default: 10 days).
 - **The plan** is below the line *Now*, with the **reason** – e.g. “Charge cheaply for the expensive hours from 18:00”.
 - **Loss while holding:** while holding, the battery supplies nothing and saves its energy for later. The battery and
-  the inverter use a few watts themselves during that time. Every planned hold shows roughly what this costs: in kWh, in
-  percent of a full battery and in money. The plan already takes it into account.
+  the inverter use a few watts themselves during that time. Below the rows with *Hold* you see roughly what this costs
+  or has cost: in kWh, in percent of a full battery and in money. With an empty battery or less than 0.01 kWh nothing
+  is shown. The planner includes this loss in its decisions, you do not have to do anything.
+  The value is an estimate, for past rows too: measured own consumption times duration. The state of charge in the
+  same row may therefore have dropped a little more or less. If the value is missing everywhere, the planner is still
+  measuring how much the battery and the inverter use themselves. This runs by itself and usually takes a few days.
+  [Diagnosis](#diagnosis) shows how far the measurement is.
 - **Household appliances** have rows of their own with start time, program and energy, and so does current and planned
   charging of the car. If an appliance only starts after midnight, choose *Next 2 days*.
 - **Filter** by period, *Past* / *Plan* and action, **sort** with a click on any column.

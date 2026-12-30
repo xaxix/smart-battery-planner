@@ -10,7 +10,12 @@ from custom_components.smart_battery_planner.diagnostics import (
 )
 from custom_components.smart_battery_planner.planner import ApplianceRun, BatteryParams, PlannedSlot
 from custom_components.smart_battery_planner.standby import StandbyMeter
-from custom_components.smart_battery_planner.timeline import Rules, mean_price, plan_blocks
+from custom_components.smart_battery_planner.timeline import (
+    Rules,
+    holding_basis,
+    mean_price,
+    plan_blocks,
+)
 from custom_components.smart_battery_planner.tracker import SavingsTracker
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -91,6 +96,11 @@ async def test_timeline_websocket(hass: HomeAssistant, hass_ws_client) -> None:
     result = (await client.receive_json())["result"]
     assert result["wakes"][0]["ok"] is True
     assert all("reason" in row for row in result["planned"])
+    assert result["standby_measured"] is False and result["holding"] is None
+    entry.runtime_data.tracker.standby = StandbyMeter(hours=20.0, drop_kwh=0.4, capacity_kwh=4.0)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/timeline", "entry_id": entry.entry_id})
+    result = (await client.receive_json())["result"]
+    assert result["standby_measured"] is True and result["holding"]["watts"] == 20.0
 
 
 async def test_timeline_shows_appliances(hass: HomeAssistant, hass_ws_client, freezer) -> None:
@@ -153,3 +163,16 @@ def test_planned_hold_shows_its_loss() -> None:
     nearly_empty = [_slot(h, Action.HOLD, 0.30, (0.125, 0.125)) for h in range(10)]
     (row,) = plan_blocks(nearly_empty, PARAMS, tracker, Rules())
     assert row["loss"]["kwh"] == 0.1  # 200 Wh would be more than the battery holds
+
+
+def test_past_hold_uses_the_same_basis() -> None:
+    """Past rows are built in the panel: it gets the numbers behind the planned losses."""
+    basis = holding_basis(SLOTS, PARAMS, 20.0)
+    assert basis is not None
+    tracker = SavingsTracker(standby=StandbyMeter(hours=20.0, drop_kwh=0.4, capacity_kwh=4.0))
+    hold = plan_blocks(SLOTS, PARAMS, tracker, Rules())[2]
+    assert round(basis["watts"] / 1000 * basis["value"], 4) == hold["loss"]["cost"]
+    assert basis["capacity_kwh"] == PARAMS.capacity_kwh
+    assert basis["min_soc"] == PARAMS.min_soc * 100 < basis["empty_soc"]
+    assert holding_basis(SLOTS, PARAMS, None) is None  # not measured yet
+    assert holding_basis([], PARAMS, 20.0) is None

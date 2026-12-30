@@ -5,12 +5,19 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ## [2.1.0b2] – unveröffentlicht
 
 ### Neu
-- **Sehen, wann der Planer auf Abwesenheit umgestellt hat:** Bist du länger weg (normalerweise ab 24 Stunden), rechnet
-  der Batterieplaner nur noch mit dem Strom, den dein Haus immer braucht, zum Beispiel für Kühlschrank und Router.
-  Dafür muss in der Seitenleiste unter *Batterieplaner → Einstellungen → Hausverbrauch* bei *Anwesenheit* etwas
-  ausgewählt sein, zum Beispiel deine Person. Neu ist der Sensor *Lange Abwesenheit*: Er ist an, solange der Planer so
-  rechnet. Du findest ihn unter *Einstellungen → Geräte & Dienste → Smart Battery Planner* bei den Entitäten. Klicke
-  ihn dort an, um im Verlauf zu sehen, von wann bis wann das war.
+- **Sehen, wann der Planer auf Abwesenheit umgestellt hat:** Der neue Sensor *Lange Abwesenheit* ist an, solange der
+  Batterieplaner nur mit dem Strom rechnet, den dein Haus immer braucht, zum Beispiel für Kühlschrank und Router. Das
+  macht er, wenn du länger weg bist: Der Sensor geht erst an, wenn die *Mindestdauer der Abwesenheit* vorbei ist (24
+  Stunden, wenn du nichts geändert hast). Hast du eigene Zustände wie „lange Abwesenheit“ ausgewählt, geht er sofort
+  an. Er geht wieder aus, wenn du zurück bist. Du findest ihn unter *Einstellungen → Geräte & Dienste → Smart Battery
+  Planner* in der Liste der Entitäten, also der Sensoren und Schalter. Klicke ihn dort an, um zu sehen, von wann bis
+  wann er an war. Es gibt ihn nur, wenn in der Seitenleiste unter *Batterieplaner → Einstellungen → Hausverbrauch* bei
+  *Anwesenheit* etwas ausgewählt ist, zum Beispiel deine Person.
+- **Auch im Rückblick sehen, was das Halten gekostet hat:** Beim Halten gibt die Batterie nichts ab und spart ihren
+  Strom für später auf. Batterie und Wechselrichter verbrauchen dabei selbst ein paar Watt. Wie viel dadurch ungefähr
+  verloren geht, stand unter *Batterieplaner → Verlauf & Plan* bisher nur bei geplantem Halten, jetzt auch bei
+  vergangenem. Ein Beispiel: „Während des Haltens verlor die Batterie ungefähr 0,12 kWh (3,0 % einer vollen Batterie),
+  0,03 €.“ Der Wert ist geschätzt, der angezeigte Ladestand kann etwas mehr oder weniger gefallen sein.
 
 ## [2.1.0b1] – 2026-12-29
 

@@ -172,6 +172,7 @@ const TEXT = {
     balanceHoldingLearning: "Verlust beim Halten: wird noch gemessen. Wie weit die Messung ist, steht unter „Diagnose“.",
     lossText: "{kwh} ({percent} % einer vollen Batterie), {cost}",
     holdLoss: "Während des Haltens verliert die Batterie ungefähr {loss}.",
+    holdLossPast: "Während des Haltens verlor die Batterie ungefähr {loss}.",
     holdLearning: "Wie viel Strom die Batterie beim Halten verliert, wird noch gemessen. Wie weit die Messung ist, steht unter „Diagnose“.",
     lessThan: "unter {cost}",
     balanceAll: "Alle Jahre",
@@ -476,6 +477,7 @@ const TEXT = {
     balanceHoldingLearning: "Loss while holding: still being measured. “Diagnosis” shows how far the measurement is.",
     lossText: "{kwh} ({percent} % of a full battery), {cost}",
     holdLoss: "While holding, the battery loses about {loss}.",
+    holdLossPast: "While holding, the battery lost about {loss}.",
     holdLearning: "How much energy the battery loses while holding is still being measured. “Diagnosis” shows how far the measurement is.",
     lessThan: "less than {cost}",
     balanceAll: "All years",
@@ -798,6 +800,16 @@ const buildRows = function buildRows(actions, end, s) {
     savings: valueAt(s.savings, p.end) !== null && valueAt(s.savings, p.start) !== null
       ? valueAt(s.savings, p.end) - valueAt(s.savings, p.start) : 0,
   })), s.price);
+};
+
+// Loss of a past hold, computed like the planned ones: from the standby consumption measured up
+// to now. Nothing for an empty battery or an unknown state of charge.
+const MIN_LOSS_KWH = 0.005; // would be shown as 0.00 kWh
+const pastLoss = function pastLoss(row, basis) {
+  if (!basis || row.code !== "h" || row.socStart === null || row.socStart <= basis.empty_soc) return null;
+  const left = ((row.socStart - basis.min_soc) / 100) * basis.capacity_kwh;
+  const lost = Math.min((basis.watts / 1000) * (row.duration / 3600000), left);
+  return { kwh: lost, percent: (lost / basis.capacity_kwh) * 100, cost: lost * basis.value };
 };
 
 const SORT_KEYS = {
@@ -1905,7 +1917,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       h.rowsFor = rowsFor;
       if (h.rows.some((r) => OPTIONAL_ACTIONS.includes(r.code))) return this._renderHistory(main);
     }
-    if (h.lossOpen && h.rows.some((r) => r.planned && r.code === "h")) {
+    if (h.lossOpen && h.rows.some((r) => r.code === "h")) {
       main.lastElementChild.textContent = `${t.historyHint} ${t.holdLearning}`;
     }
     this._renderHistoryTable(main.querySelector(".table-wrap"));
@@ -1927,7 +1939,8 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     }
     const past = start < now ? await this._loadHistory(start, Math.min(end, now)) : { rows: [], price: [] };
     const planned = end > now ? plannedRows(timeline.planned, Math.max(start, now), end) : [];
-    return [...past.rows, ...wakeRows(timeline.wakes, start, Math.min(end, now)), ...planned, ...applianceRows(timeline.appliances, start, end, past.price)];
+    const rows = past.rows.map((r) => ({ ...r, loss: pastLoss(r, timeline.holding) }));
+    return [...rows, ...wakeRows(timeline.wakes, start, Math.min(end, now)), ...planned, ...applianceRows(timeline.appliances, start, end, past.price)];
   }
 
   async _loadHistory(start, end) {
@@ -2021,11 +2034,13 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       <td>${soc}</td><td>${kwh(r.grid)}</td>${this._hist.showPower ? `<td>${kw(chargePower(r))}</td>` : ""}<td>${kwh(r.pv)}</td><td>${kwh(r.out)}</td><td>${price}</td><td>${money(r.savings, this._currency())}</td></tr>${why}`;
   }
 
-  // Why the row is there; a planned hold also says what it costs.
+  // Why the row is there; a hold also says what it costs.
   _rowText(r, time) {
     if (r.run) return this._runText(r.run);
     const reason = this._reason(r.reason, time);
-    return r.loss ? `${reason}. ${fill(this._t.holdLoss, { loss: this._lossText(r.loss) })}` : reason;
+    if (!r.loss || r.loss.kwh < MIN_LOSS_KWH) return reason;
+    const loss = fill(r.planned ? this._t.holdLoss : this._t.holdLossPast, { loss: this._lossText(r.loss) });
+    return reason ? `${reason}. ${loss}` : loss;
   }
 
   // Name (its column may be out of sight on a phone), program, state and energy of a run.

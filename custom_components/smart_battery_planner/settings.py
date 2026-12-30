@@ -42,7 +42,7 @@ from .consumers import evcc_controls_battery
 from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
 from .report import build_report
-from .timeline import Rules, mean_price, plan_blocks
+from .timeline import Rules, holding_basis, mean_price, plan_blocks
 
 SchemaFn = Callable[[HomeAssistant, dict[str, Any]], vol.Schema]
 ValidateFn = Callable[[HomeAssistant, dict[str, Any]], dict[str, str]]
@@ -394,7 +394,9 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
         return
     slots = coordinator.data.plan.slots if coordinator.data else []
     rules = plan_rules(coordinator.options, coordinator.mode is Mode.CHARGE_ONCE)
-    planned = plan_blocks(slots, coordinator.battery_params(), coordinator.tracker, rules)
+    params = coordinator.battery_params()
+    planned = plan_blocks(slots, params, coordinator.tracker, rules)
+    watts = coordinator.tracker.standby.watts
     appliances = coordinator.appliances.timeline(dt_util.utcnow())
     appliances += coordinator.consumers.timeline()
     for row in appliances:
@@ -407,7 +409,8 @@ def ws_timeline(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
             "planned": planned,
             "wakes": coordinator.wake_log,
             "appliances": appliances,
-            "standby_measured": coordinator.tracker.standby.watts is not None,
+            "standby_measured": watts is not None,
+            "holding": holding_basis(slots, params, watts),
         },
     )
 

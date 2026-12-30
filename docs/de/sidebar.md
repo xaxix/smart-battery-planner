@@ -37,8 +37,13 @@ Strompreis und Ersparnis.
 - **Geplantes** steht unter der Linie *Jetzt*, mit dem **Grund** – z. B. „Günstig laden für die teuren Stunden ab
   18:00“.
 - **Verlust beim Halten:** Beim Halten gibt die Batterie nichts ab und spart ihren Strom für später auf. Batterie und
-  Wechselrichter verbrauchen dabei selbst ein paar Watt. Bei jedem geplanten Halten steht, wie viel das ungefähr kostet:
-  in kWh, in Prozent einer vollen Batterie und in Geld. Der Plan berücksichtigt das bereits.
+  Wechselrichter verbrauchen dabei selbst ein paar Watt. Unter den Zeilen mit *Halten* steht, wie viel das ungefähr
+  kostet oder gekostet hat: in kWh, in Prozent einer vollen Batterie und in Geld. Bei leerer Batterie oder weniger als
+  0,01 kWh steht dort nichts. Der Planer rechnet diesen Verlust in seine Entscheidungen ein, du musst nichts tun.
+  Der Wert ist geschätzt, auch im Rückblick: gemessener Eigenverbrauch mal Dauer. Der Ladestand in derselben Zeile
+  kann deshalb etwas mehr oder weniger gefallen sein. Fehlt die Angabe überall, misst der Planer noch, wie viel
+  Batterie und Wechselrichter selbst verbrauchen. Das läuft von selbst und dauert meist einige Tage. Unter
+  [Diagnose](#diagnose) siehst du, wie weit die Messung ist.
 - **Haushaltsgeräte** haben eigene Zeilen mit Startzeit, Programm und Verbrauch, ebenso laufendes und geplantes
   Laden des Autos. Startet ein Gerät erst nach Mitternacht, wähle *Nächste 2 Tage*.
 - **Filtern** kannst du nach Zeitraum, *Vergangenheit* / *Planung* und Aktion, **sortieren** per Klick auf jede

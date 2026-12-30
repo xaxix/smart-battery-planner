@@ -130,6 +130,26 @@ def _hold_loss(
     return holding_loss(watts, hours, params.capacity_kwh, price * params.eta)
 
 
+def holding_basis(
+    slots: list[PlannedSlot], params: BatteryParams, watts: float | None
+) -> dict[str, float] | None:
+    """What the panel needs to tell the loss of a past hold; None: not measured or no prices.
+
+    The energy is worth the same as in the planned rows: the mean price of the plan, less losses.
+    """
+    if watts is None or not slots or params.capacity_kwh <= 0:
+        return None
+    if (price := mean_price(slots, slots[0].start, slots[-1].end)) is None:
+        return None
+    return {
+        "watts": round(watts, 2),
+        "capacity_kwh": params.capacity_kwh,
+        "empty_soc": round((params.min_soc + EMPTY) * 100, 1),
+        "min_soc": round(params.min_soc * 100, 1),
+        "value": round(max(0.0, price * params.eta), 5),
+    }
+
+
 def plan_blocks(
     slots: list[PlannedSlot], params: BatteryParams, tracker: SavingsTracker, rules: Rules
 ) -> list[dict[str, Any]]:
