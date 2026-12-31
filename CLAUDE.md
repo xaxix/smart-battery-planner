@@ -130,6 +130,10 @@ direkt aus dem Repo lesen.
   (`gh api repos/xaxix/smart-battery-planner/issues`). Entscheidungen, die den Umfang ändern, im Issue nachtragen.
 - Zusagen im Forum oder in Issues sofort als Issue und in der Roadmap (beide Sprachen) festhalten. Neue öffentliche
   Issues vorher mit dem Nutzer abstimmen.
+- Status jedes Issues sofort nachziehen, immer höchstens ein Status-Label: ohne Label = geplant; `in progress`, sobald die
+  Arbeit daran beginnt (auch solange ein stiller Test Daten sammelt); `in review`, sobald es in einer veröffentlichten
+  Vorabversion steckt und Rückmeldung von Testern aussteht (melden sie ein Problem: zurück auf `in progress`). *Done* =
+  Issue als erledigt schließen, sobald die fertige Version veröffentlicht ist, und das Status-Label entfernen.
 - Vor jedem Entwurf dem Nutzer nennen, welche Punkte der Version nach „Done when“ fertig sind und welche fehlen; er
   entscheidet: noch umsetzen oder in eine spätere Version verschieben.
 - Mit dem Versionscommit den Abschnitt der Version aus der Roadmap nehmen (Fertiges steht im CHANGELOG), sonst bricht der
