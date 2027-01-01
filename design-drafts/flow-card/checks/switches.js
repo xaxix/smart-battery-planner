@@ -1,0 +1,7 @@
+const{chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:800}});const er=[];p.on('pageerror',e=>er.push(e.message));await p.goto('file://'+__dirname+'/../draft.html');let n=0;const K={house:['car','wb','hp','bat'],flat:['bat']};
+for(const g of['house','flat']){await p.click(`[data-k=building][data-v=${g}]`);for(const t of['day','dawn','night'])for(const ti of['0','2'])for(let m=0;m<2**K[g].length;m++){await p.click(`[data-k=time][data-v=${t}]`);await p.click(`[data-k=n][data-v="${ti}"]`);
+for(let i=0;i<K[g].length;i++){const q=`[data-k=${K[g][i]}]`,on=!!(m>>i&1);if((await p.getAttribute(q,'aria-pressed')==='true')!==on)await p.click(q);}
+const r=await p.evaluate(()=>({d:[...document.querySelectorAll('#card [data-dev]')].map(e=>e.dataset.dev),t:document.querySelector('#card').textContent}));const want=K[g].filter((k,i)=>m>>i&1);
+if([...r.d].sort().join()!==[...want].sort().join()||/NaN|undefined/.test(r.t)||/Batterie/.test(r.t)!==want.includes('bat')||(g==='house'&&(/Wallbox/.test(r.t)!==want.includes('wb')||/Wärmepumpe/.test(r.t)!==want.includes('hp'))))er.push([g,t,ti,want,r.d].join('|'));n++}
+for(const k of K[g])if(await p.getAttribute(`[data-k=${k}]`,'aria-pressed')!=='true')await p.click(`[data-k=${k}]`)}
+await p.click('[data-k=building][data-v=house]');console.log('Schalter',n,er,await p.evaluate(()=>document.documentElement.scrollWidth));await b.close()})()

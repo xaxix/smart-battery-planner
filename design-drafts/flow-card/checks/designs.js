@@ -1,0 +1,3 @@
+const{chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:800}});const er=[];p.on('pageerror',e=>er.push(e.message));await p.goto('file://'+__dirname+'/../draft.html');let n=0;
+for(const d of['standard','haus'])for(const g of['house','flat'])for(const w of['sun','clouds','rain','storm','fog','snow'])for(const t of['dawn','day','dusk','night']){for(const[k,v]of[['design',d],['building',g],['weather',w],['time',t]])await p.click(`[data-k=${k}][data-v=${v}]`);n++;if(/NaN|undefined/.test((await p.innerHTML('#card')).replace(/data:image[^"]*/g,'')))er.push([d,g,w,t].join())}
+console.log(n,er,await p.evaluate(()=>document.documentElement.scrollWidth));await b.close()})()
