@@ -57,6 +57,17 @@ du auch mitreden.
   Solarstrom heute und morgen erwartet wird. Alles davon ist zuerst ausgeschaltet, deine Karte bleibt also, wie sie
   ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
+- **Aussehen der Karte „Energiefluss“ wählen:** Künftig wirst du in den Einstellungen der Karte zwischen fünf Designs
+  wählen können: die Karte wie heute, große Zahlen mit wenig Text für ein Tablet an der Wand, eine dunkle Ansicht mit
+  leuchtenden Linien, einfache Kacheln und eine gezeichnete *Hausansicht*. Dort wählst du, ob ein Haus oder eine Wohnung
+  mit Balkon zu sehen ist, und der Strom fließt im Bild zwischen Solarmodulen, Batterie und Netz. Die Umgebung passt zu
+  Jahreszeit, Tag und Nacht und auf Wunsch zum Wetter. Das Wetter kommt aus dem Wetterdienst, den du in Home Assistant
+  eingerichtet hast. Alle Designs zeigen dieselben Werte. Wenn du nichts umstellst, bleibt die Karte, wie sie ist.
+
+  Hast du eine Idee für ein eigenes Design? Du wirst es auf GitHub, der Projektseite im Internet, einreichen können. Dafür
+  füllst du eine Vorlage aus, zum Beispiel mit Farben und Anordnung, und musst nicht programmieren. Die Anleitung folgt,
+  wenn es so weit ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
+
 ## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung

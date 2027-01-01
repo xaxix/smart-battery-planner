@@ -54,6 +54,17 @@ the exact description on GitHub, where you can also join the discussion.
   how much solar power is expected today and tomorrow. All of this is switched off at first, so your card stays as it
   is. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
+- **Choose the look of the energy flow card:** in the future you will be able to choose between five designs in the
+  settings of the card: the card as it is today, large numbers with little text for a tablet on the wall, a dark view
+  with glowing lines, simple tiles and a drawn *House view*. There you choose whether you see a house or a flat with a
+  balcony, and electricity flows in the picture between solar panels, battery and grid. The surroundings match the
+  season, day and night and, if you like, the weather. The weather comes from the weather service you have set up in Home
+  Assistant. All designs show the same values. If you do not change anything, your card stays as it is.
+
+  Do you have an idea for a design of your own? You will be able to submit it on GitHub, the project page on the
+  internet. You fill in a template, for example with colors and layout, and do not need any programming. The instructions
+  will follow when it is ready. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
+
 ## After that – planned
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to
