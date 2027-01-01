@@ -21,8 +21,32 @@ Vorabversion zum Testen. Sie enthält auch alles aus 2.1.0b1 und 2.1.0b2.
 - **Erwarteten Solarstrom anzeigen:** Auf Wunsch steht in der Karte, wie viel Solarstrom für heute und morgen
   vorhergesagt ist. Dafür muss bei deiner PV-Anlage das Feld *PV-Prognose* ausgefüllt sein (Seitenleiste:
   *Batterieplaner → Geräte → PV-Anlage*).
+- **Mehr verdienen, wenn sich deine Einspeisevergütung im Laufe des Tages ändert:** Bisher konntest du für eingespeisten
+  Solarstrom nur einen festen Betrag eintragen. Jetzt kannst du stattdessen einen Sensor mit den wechselnden Beträgen
+  auswählen. Stelle dazu in der Seitenleiste unter *Batterieplaner → Einstellungen → Strompreis* die
+  *Einspeisevergütung* um und speichere, dann erscheint das Feld für den Sensor. Ist die Vergütung gerade
+  hoch und scheint später noch genug Sonne, geht der Solarstrom zuerst ins Netz, und die Batterie lädt danach. Ersparnis
+  und Bilanz rechnen mit den wechselnden Beträgen. Bekommst du einen festen Betrag, ändert sich nichts.
+- **Sehen, ob sich die Planung lohnt:** Die *Bilanz* in der Seitenleiste zeigt jetzt auch, was der Strom gekostet hätte,
+  wenn deine Batterie einfach jede Nacht auf 70 % oder auf 100 % geladen worden wäre.
+- **Erst ansehen, dann steuern lassen:** Gibt der Planer bei dir nur Empfehlungen (Modus *Nur empfehlen*), zeigt die
+  *Bilanz* jetzt, was du ungefähr gespart hättest, wenn die Batterie ihnen gefolgt wäre. Gezählt wird ab diesem Update.
+- **Auto laden, ohne den Hausanschluss zu überlasten:** Hast du einen *Höchsten Netzbezug*
+  eingetragen (Seitenleiste: *Batterieplaner → Geräte → Stromzähler → Erweiterte Einstellungen*), zeigt der neue
+  Sensor *Freie Leistung für das Auto*, wie viel Watt dein Auto gerade zusätzlich laden darf. Damit kann
+  eine eigene Automation die Ladestation (Wallbox) steuern. Ein Beispiel zum Kopieren steht in der
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/entities.md#auto-mit-der-freien-leistung-laden).
+- **Weitere Sprachen möglich:** Jeder kann jetzt eine Übersetzung beisteuern, ganz ohne Programmieren. Was noch nicht
+  übersetzt ist, erscheint auf Englisch. So geht es:
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/translating.md).
+
+### Geändert
+- Die Bilanz wird nach dem Update einmal neu berechnet, damit die neuen Vergleiche auch für vergangene Monate da sind. Das
+  passiert von selbst, sobald du sie öffnest, und kann einen Moment dauern. Hast du in vergangenen Jahren andere
+  Einstellungen gehabt, können sich die Zahlen für diese Jahre leicht ändern.
 
 ### Bitte testen
+- Öffne die *Bilanz*: Sind die Vergleiche verständlich, und passen die Zahlen zu dem, was du erwartest?
 - Passt die Karte auf deinem Handy und Tablet, und stimmen die Werte? Welches Design nutzt du, und was fehlt dir?
 
 ## [2.1.0b2] – 2026-12-30

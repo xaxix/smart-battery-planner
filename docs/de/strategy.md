@@ -38,6 +38,27 @@ Der Plan lädt genau so viel, wie sich nach Verlusten lohnt. Mehr Reserve bekomm
 - **Nur einmal:** Modus *Einmal günstig voll laden*, z. B. vor einem Tag, an dem du viel Strom brauchst. Danach
   geht es von selbst zurück auf *Automatisch*.
 
+## Wechselnde Einspeisevergütung
+
+Für Solarstrom, den du ins Netz abgibst, bekommst du Geld, die *Einspeisevergütung*. Die meisten bekommen einen festen
+Betrag. In manchen Verträgen ändert er sich aber im Laufe des Tages. Dann stellst du in der Seitenleiste unter
+*Batterieplaner → Einstellungen → Strompreis* bei **Einspeisevergütung** auf *Betrag ändert sich im Laufe des Tages
+(Sensor)* um und speicherst. Danach erscheint das Feld für den Sensor deines Stromanbieters. Dein fester Betrag bleibt
+gemerkt.
+
+- **Einspeisen oder speichern:** Ist die Vergütung gerade hoch und scheint später noch genug Sonne, gibt der Planer den
+  Solarstrom jetzt ins Netz und lädt die Batterie danach. Das macht er nur, wenn es mindestens 1 ct je kWh mehr bringt.
+  Strom aus der Batterie verkauft er nicht.
+- **Voraussetzung dafür:** Der Planer muss Solarstrom an der Batterie vorbeileiten können. Das geht, wenn er
+  einstellen kann, wie viel Strom die Batterie ans Haus abgibt, und deine Solarmodule am selben Gerät hängen wie die
+  Batterie. Ob das bei dir so ist,
+  steht unter *Batterieplaner → Diagnose*. Geht es nicht, lädt Solarstrom wie bisher zuerst die Batterie.
+- **Ersparnis und Bilanz** rechnen immer mit dem Betrag, der zu der jeweiligen Zeit galt. In der
+  [Bilanz](sidebar.md#bilanz) gilt das ab dem Tag, an dem du den Sensor auswählst.
+- **Fehlen Beträge:** Kennt der Sensor die nächsten Stunden noch nicht, nimmt der Planer den Betrag vom Vortag zur selben
+  Uhrzeit. Kennt er auch den nicht, nimmt er den Durchschnitt der bekannten Beträge. Zeigt der Sensor nur den aktuellen Betrag, gilt dieser für alle
+  Stunden. Liefert er gar nichts, zählt dein fester Betrag. Auch das steht unter *Diagnose*.
+
 ## Netzdienliches PV-Laden
 
 „Netzdienlich“ heißt: Es hilft dem Stromnetz. **Geld sparst du damit in der Regel nicht.** Lass die Option aus, wenn dir

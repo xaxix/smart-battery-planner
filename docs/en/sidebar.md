@@ -57,7 +57,8 @@ start, end, state of charge, charged and discharged energy, average price and sa
 ## Balance
 
 The balance shows how much the planning really brings. The box *What does the battery save you?* shows how much money
-you saved. Click it to expand it. Then you also see the loss while holding and your electricity costs in four variants:
+you saved. Click it to expand it. Then you also see the loss while holding (the battery supplies nothing but
+uses a little power itself) and your electricity costs in six variants:
 
 - **Without battery:** the house takes all power directly from grid and PV.
 - **Battery without planning:** it only stores surplus solar power and supplies the house as soon as it can. Most
@@ -65,22 +66,41 @@ you saved. Click it to expand it. Then you also see the loss while holding and y
 - **Simple timer:** a simple automation as you might build it yourself. Every day it charges in the roughly two and a half
   cheapest hours (10 % of the day) and supplies nothing in the roughly seven cheapest hours (30 %). For a fair comparison
   it knows the solar power of the next 24 hours exactly.
+- **Charged to 70 % every night** and **charged to 100 % every night:** the battery charges to this level in the cheapest
+  hours of every night between 10 pm and 6 am, at most to your maximum state of charge. It keeps it until 6 am and then
+  supplies the house. Whether sun is forecast does not matter.
 - **With planning:** what really happened, measured at the grid meter.
+
+Above the bars you read in words how the planning compares, also if a simpler variant would have been cheaper.
+Of the two variants with a fixed level, the cheaper one is mentioned there.
 
 The difference to the battery without planning is the **gain from planning**. In winter it comes almost only from
 cheap charging from the grid, in summer also from saving solar power for the expensive evening hours.
 
-<p align="center"><img src="../../assets/panel-balance-en.png" alt="Balance: electricity costs without battery, with a battery without planning, with a simple timer and with planning as bars, below them the table per month" width="720"></p>
+<p align="center"><img src="../../assets/panel-balance-en.png" alt="Balance: electricity costs without battery, with a battery without planning, with a simple timer, charged to 70 % or 100 % every night and with planning as bars, below them the table per month" width="720"></p>
 
 ### What is compared?
 
-- **Recalculated:** the first three variants never happened. The planner computes them from your measured consumption,
+- **Recalculated:** all variants except *With planning* never happened. The planner computes them from your measured consumption,
   the PV production and the same prices. For that the integration needs the *Inverter output power* and the *Battery
   AC charging power*, or with a hybrid inverter the *Battery power* instead.
-- **Wear:** in all variants each kWh a battery supplies costs the *Minimum price advantage*. It
-  stands for the wear. This way a variant that charges and discharges much more often gets no false advantage.
+- **Wear:** in all variants with a battery each kWh a battery supplies costs the *Minimum price advantage*. It
+  stands for the wear. This way a variant that charges and discharges much more often gets no false advantage. The
+  amounts are therefore a little higher than what you pay for the electricity.
 - **Hours left out:** if a reading stood still for an hour or longer or the battery was not reachable, this time is left
   out. The number of compared hours is shown below the result.
+
+### What would the recommendations have saved?
+
+In the mode *Recommend only* the planner does not control your battery. *With planning* then only shows what happened
+without its help, and these hours count in the box above. That is why this time has a box of its own. It shows what the electricity cost and roughly what it would
+have cost if the battery had followed the recommendations. This way you see whether it pays off to let the planner take
+control.
+
+The planner writes every recommendation down the moment it gives it. Nothing is improved afterwards. There are no written
+recommendations for the time before version 2.2, so the box starts from zero. The value is not exact: if the
+battery had followed the recommendations, it would sometimes have been fuller or emptier, and the planner might have
+recommended something else afterwards.
 
 ### The table per month
 

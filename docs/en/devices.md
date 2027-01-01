@@ -214,6 +214,22 @@ of its own for each phase in Home Assistant:
 
 The limit for the whole home and the limit per phase apply at the same time. You can also use only one of the two.
 
+### Free power for the car
+
+If you have entered a limit as described above, the sensor **Free power for the car** shows how many additional watts the car may draw from
+the grid right now without exceeding the limit. Example: the limit is 7 kW and your home currently draws 5 kW. The sensor
+then shows 2,000 W. Better do not use all of it, a small distance never hurts. If the number is negative, your home already draws
+too much and the car should charge more slowly. With a limit per phase the sensor also exists for L1, L2 and L3. You find
+it under *Settings → Devices & services → Smart Battery Planner*.
+
+- **The car comes first:** if the battery is charging from the grid, its charging power counts as free. If the car takes
+  it, the battery charges more slowly by itself.
+- **The battery comes first:** if the car should wait until the battery is done, use the value *If the battery comes
+  first* instead. You see it when you click the sensor.
+
+The planner does not control the car itself. The sensor is meant for your own automation or for the software of your
+wallbox. An example to copy is under [charge the car with the free power](entities.md#charge-the-car-with-the-free-power).
+
 ## Recommendations only, your own automations
 
 During the setup choose *Recommendations only, no control* and leave the fields for control empty. Then choose the

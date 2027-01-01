@@ -29,7 +29,7 @@ The plan sets an **action** for every quarter of an hour:
 | **Charge from grid** | The battery charges from the grid because electricity is cheap now. |
 | **Hold** | The battery supplies nothing and saves its energy for more expensive hours. Solar power still goes to the house, the surplus charges the battery. |
 | **Discharge** | The battery supplies the house. |
-| **Feed in PV** | Only with [grid friendly PV charging](strategy.md#grid-friendly-pv-charging): solar power goes to the grid first, the battery charges later. |
+| **Feed in PV** | Solar power goes to the grid first, the battery charges later. Only with [grid friendly PV charging](strategy.md#grid-friendly-pv-charging) or if your [feed-in compensation changes during the day](strategy.md#changing-feed-in-compensation). |
 
 ## Entities
 
@@ -51,6 +51,8 @@ The middle column is for your own automations: the `*` stands for the name of yo
 | **Target state of charge** | `sensor.*_target_state_of_charge` | How full the battery should be after the next planned charging |
 | **Break-even charging price** ○ | `sensor.*_break_even_charging_price` | Up to this price charging currently pays off |
 | **Current price** | `sensor.*_current_price` | Electricity price now |
+| **Current feed-in compensation** | `sensor.*_current_feed_in_compensation` | What you are paid right now for a kWh of solar power that you feed into the grid. Only exists if the amount [changes during the day](strategy.md#changing-feed-in-compensation). |
+| **Free power for the car** | `sensor.*_free_power_for_the_car`, `*_l1`, `*_l2`, `*_l3` | How many additional watts the car may draw right now. Only exists with a [limit for the grid import](devices.md#free-power-for-the-car). |
 | **Cost of stored energy** | `sensor.*_cost_of_stored_energy` | What a kWh costs that you take out of the battery now |
 | **Savings total** | `sensor.*_savings_total` | Savings since the setup or the last reset |
 | **Savings today** | `sensor.*_savings_today` | Savings since midnight |
@@ -132,6 +134,47 @@ actions:
       switch.turn_{{ 'on' if is_state('binary_sensor.smart_battery_planner_charge_from_grid', 'on') else 'off' }}
     target:
       entity_id: switch.charger
+```
+
+### Charge the car with the free power
+
+Adjusts the charging current of the wallbox to the [free power](devices.md#free-power-for-the-car) every 30 seconds: up in
+steps of 1 ampere, down in one step as far as necessary. If the reading is missing, the car charges with the smallest
+current (6 amperes). The technology does not allow less.
+
+**Important:** this automation does not stop charging. If your home uses a lot of power, the limit can be exceeded even
+with 6 amperes. The sensor then permanently shows a negative number.
+
+Adjust before pasting: `number.wallbox_charging_current` is the setting for the charging current of your wallbox in
+amperes, `phases` is 1 or 3, depending on how many phases your car charges with, and `highest` is the largest allowed
+current. If your car charges with one phase and you have entered a limit per phase, use the sensor of that phase, e.g.
+with `_l1` at the end. If the battery should come first, replace `states(sensor)` in the line `more:` with
+`state_attr(sensor, 'battery_first')`.
+
+```yaml
+alias: Charge the car with the free power
+triggers:
+  - trigger: time_pattern
+    seconds: "/30"
+variables:
+  sensor: sensor.smart_battery_planner_free_power_for_the_car
+  current_setting: number.wallbox_charging_current
+  phases: 1
+  highest: 16
+  now_a: "{{ states(current_setting) | float(6) }}"
+  more: "{{ (states(sensor) | float(0) / 230 / phases) | round(0, 'floor') }}"
+  new: >-
+    {{ [6, [highest, now_a + [1, more] | min] | min] | max | int
+       if has_value(sensor) else 6 }}
+conditions:
+  - condition: template
+    value_template: "{{ has_value(current_setting) and new != now_a }}"
+actions:
+  - action: number.set_value
+    target:
+      entity_id: "{{ current_setting }}"
+    data:
+      value: "{{ new }}"
 ```
 
 ### Message when the battery no longer reports its state of charge

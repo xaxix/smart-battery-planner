@@ -19,7 +19,10 @@ direkt aus dem Repo lesen.
 - Lint/Format: `ruff check custom_components tests` und `ruff format custom_components tests`.
 - Typen: `mypy` (strict, Konfiguration in `pyproject.toml`) ohne Befund – CI-Job *Typing* in `tests.yml`.
 - Übersetzungen: `translations/de.json` und `en.json` vollständig halten; `strings.json` == `en.json`
-  (wird von `tests/test_translations.py` geprüft).
+  (wird von `tests/test_translations.py` geprüft). Texte der Seitenleiste und Karten stehen in
+  `frontend/texts/<sprache>.json` (geladen von `smart-battery-planner-texts.js`), nie im Code der Karten. Andere Sprachen
+  dürfen unvollständig sein, Fehlendes erscheint auf Englisch; `tests/test_languages.py` prüft jede Sprachdatei. Texte
+  immer mit `esc()` ausgeben. Anleitung für Übersetzer: `docs/*/translating.md`.
 - Keine zusätzlichen Python-Abhängigkeiten (`requirements: []`), Ressourcen schonen (Raspberry Pi).
   Nur Standardbibliothek, `homeassistant` und `voluptuous` importieren – andere Pakete, die HA nur
   nebenbei mitbringt (z. B. `voluptuous_serialize`), können wegfallen (`tests/test_imports.py`).
@@ -82,7 +85,7 @@ direkt aus dem Repo lesen.
 - Aufbau: README = kurzer Einstieg (Nutzen, Voraussetzungen, Einrichtung in fünf Schritten, Verweise). Einzelheiten je
   Thema auf genau einer Seite in `docs/`: `setup`, `devices` (Einstellungen je Gerät, von anderen erweiterbar),
   `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`,
-  `roadmap` (siehe *Roadmap*). `FAQ.md` = Fragen und Probleme, sonst nur kurze Verweise auf `docs/de/`.
+  `translating`, `roadmap` (siehe *Roadmap*). `FAQ.md` = Fragen und Probleme, sonst nur kurze Verweise auf `docs/de/`.
 - Anker erhalten: Forum, CHANGELOG und Oberfläche verlinken FAQ- und README-Abschnitte. Zieht ein Abschnitt um, bleibt
   die alte Überschrift mit einem Verweis stehen.
 - READMEs werden in HACS angezeigt: Bilder dort nur als Markdown (ohne Link darum, ohne runde

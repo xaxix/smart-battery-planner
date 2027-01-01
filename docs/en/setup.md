@@ -64,6 +64,10 @@ sensor. It has to know the prices of the coming hours: you see the price list wh
 levies), **without VAT**, and below it the VAT rate. Both are in your contract or on your bill; in Germany they are
 usually 15 to 20 ct/kWh and 19 %.
 
+At **Feed-in compensation** enter what you are paid per kWh of solar power that you feed into the grid. If you get
+nothing, leave 0. If the amount changes during the day, see
+[changing feed-in compensation](strategy.md#changing-feed-in-compensation).
+
 ### Measuring & control
 
 Here you see what the assistant found. Check it and add what you have. Everything is optional.
@@ -245,7 +249,7 @@ them here. The *max. discharging power* from the step *Battery* is then at the i
 | **Devices → PV system** | PV production, PV forecast | [does the discharge power also limit this solar power?](devices.md#solar-power-while-holding), PV forecast factor, adjust PV forecast automatically, PV hint from a daily difference of (when Home Assistant reports a bad forecast) |
 | **Devices → Grid meter** | Grid power, grid export power | highest grid import for the whole home and per phase, see [Limit the grid import](devices.md#limit-the-grid-import) |
 | **Settings → Household consumption** | Presence | base load, share of household consumption, learning period, states of a long absence, minimum duration of the absence, return |
-| **Settings → Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes; feed-in compensation | additional costs and VAT (for pure day-ahead prices) |
+| **Settings → Electricity price** | Price source: Tibber, Nord Pool or sensor with price forecast attributes; feed-in compensation as a fixed amount or sensor | additional costs and VAT (for pure day-ahead prices) |
 | **Settings → Strategy** | Always charge below, charge fully at negative prices, fill up when cheap, consumption margin, grid friendly PV charging, regular full charge | minimum price advantage |
 
 **Is a field missing?** The questions *How is the battery charged from the grid?* and *How is the inverter

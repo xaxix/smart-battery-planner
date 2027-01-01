@@ -66,6 +66,10 @@ Einstellungen“ ein, was dein Anbieter auf den Börsenpreis aufschlägt (Netzen
 und darunter den Satz der Mehrwertsteuer. Beides steht im Vertrag oder auf der Rechnung; in Deutschland sind es meist
 15 bis 20 ct/kWh und 19 %.
 
+Bei **Einspeisevergütung** trägst du ein, was du für eine kWh Solarstrom bekommst, die du ins Netz abgibst. Bekommst du
+nichts, lass 0 stehen. Ändert sich der Betrag im Laufe des Tages, siehe
+[Wechselnde Einspeisevergütung](strategy.md#wechselnde-einspeisevergütung).
+
 ### Messung & Steuerung
 
 Hier siehst du, was der Assistent gefunden hat. Prüfe es und ergänze, was du hast. Alles ist freiwillig.
@@ -253,7 +257,7 @@ sie hier. Die *max. Entladeleistung* aus dem Schritt *Batterie* steht dann beim 
 | **Geräte → PV-Anlage** | PV-Erzeugung, PV-Prognose | [Begrenzt die Entladeleistung auch diesen Solarstrom?](devices.md#solarstrom-beim-halten), Faktor PV-Prognose, PV-Prognose automatisch anpassen, PV-Hinweis ab Abweichung pro Tag (ab wann Home Assistant eine schlechte Vorhersage meldet) |
 | **Geräte → Stromzähler** | Netzleistung, Einspeiseleistung | höchster Netzbezug für das ganze Haus und je Phase, siehe [Netzbezug begrenzen](devices.md#netzbezug-begrenzen) |
 | **Einstellungen → Hausverbrauch** | Anwesenheit | Grundlast, Anteil am Hausverbrauch, Lernzeitraum, Zustände für lange Abwesenheit, Mindestdauer der Abwesenheit, Rückkehr |
-| **Einstellungen → Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen; Einspeisevergütung | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise) |
+| **Einstellungen → Strompreis** | Preisquelle: Tibber, Nord Pool oder Sensor mit Preisprognose-Attributen; Einspeisevergütung als fester Betrag oder Sensor | Zusatzkosten und Mehrwertsteuer (für reine Börsenpreise) |
 | **Einstellungen → Strategie** | Immer laden unter, Bei negativen Preisen voll laden, Voll laden, wenn günstig, Zuschlag auf den Verbrauch, Netzdienliches PV-Laden, Regelmäßig voll laden | Mindest-Preisvorteil |
 
 **Dir fehlt ein Feld?** Die Fragen *Wie wird die Batterie aus dem Netz geladen?* und *Wie wird der Wechselrichter

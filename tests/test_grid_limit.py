@@ -5,9 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+import re
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
+import yaml
 
 from custom_components.smart_battery_planner import DOMAIN, diagnose, grid_limit, system_form
 from custom_components.smart_battery_planner.const import BatteryPhase, Mode
@@ -24,6 +26,7 @@ from custom_components.smart_battery_planner.grid_limit import (
 )
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
 from .test_init import OPTIONS, _flat_tibber
@@ -416,3 +419,29 @@ def test_form_checks(hass: HomeAssistant) -> None:
         known = texts["config_subentries"]["meter"]["error"]
         assert {*codes.values(), "unit_power"} <= set(known)
         assert set(texts["selector"]["battery_phase"]["options"]) == set(BatteryPhase)
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+async def test_example_automation_charges_the_car(hass: HomeAssistant, language: str) -> None:
+    """The example of the guide: slowly up, at once down, 6 A without a reading."""
+    guide = (Path(__file__).parent.parent / "docs" / language / "entities.md").read_text("utf-8")
+    (example,) = [b for b in re.findall(r"```yaml\n(.*?)```", guide, re.S) if "230" in b]
+    config = yaml.safe_load(example)
+    sensor, current = list(config["variables"].values())[:2]
+    calls = async_mock_service(hass, "number", "set_value")
+    assert await async_setup_component(hass, "automation", {"automation": config})
+    for free, now, expected in (
+        ("2000", "8", 9),  # much room: one ampere more
+        ("100", "8", None),  # less than one ampere: stays
+        ("-500", "12", 9),
+        ("-5000", "12", 6),
+        ("3000", "16", None),
+        ("unavailable", "12", 6),
+    ):
+        calls.clear()
+        hass.states.async_set(sensor, free)
+        hass.states.async_set(current, now)
+        target = {"entity_id": "all", "skip_condition": False}
+        await hass.services.async_call("automation", "trigger", target, blocking=True)
+        await hass.async_block_till_done()
+        assert [c.data["value"] for c in calls] == ([] if expected is None else [expected])

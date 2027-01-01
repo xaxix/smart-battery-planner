@@ -46,7 +46,7 @@ back and forth because of its standby loss, and an empty one not because of its 
 ## Savings
 
 Each charged kWh remembers what it cost: grid power the price while charging, PV power the feed-in compensation (default
-0 ct). Only the surplus that you would otherwise have fed in counts as PV power: if the house draws power from the grid
+0 ct, with a changing compensation the amount at that moment). Only the surplus that you would otherwise have fed in counts as PV power: if the house draws power from the grid
 while charging, that part costs the current electricity price. With an energy counter for grid charging its value counts
 instead. When the battery supplies energy, the house does not have to buy it at the current price. The savings are the
 difference – storage losses included. They are shown separately for *cheap charging* and *PV*.

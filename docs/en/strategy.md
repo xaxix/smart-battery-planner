@@ -38,6 +38,25 @@ The plan charges exactly as much as pays off after losses. This is how you get m
 - **Just once:** mode *Charge full once when cheapest*, e.g. before a day with high consumption. It then returns to
   *Automatic* by itself.
 
+## Changing feed-in compensation
+
+You are paid for solar power that you feed into the grid, the *feed-in compensation*. Most people get a fixed amount, but
+in some contracts it changes during the day. In that case open *Battery planner → Settings → Electricity price* in the
+sidebar, switch **Feed-in compensation** to *Amount changes during the day (sensor)* and save. The field for the sensor of
+your electricity supplier then appears. Your fixed amount is remembered.
+
+- **Feed in or store:** if the compensation is high right now and there will be enough sun later, the planner sends the
+  solar power to the grid now and charges the battery afterwards. It only does this if it earns at least 1 ct per kWh
+  more. It does not sell energy from the battery.
+- **What this needs:** the planner has to be able to send solar power past the battery. This works if it can set
+  how much power the battery supplies to the house and your solar panels are connected to the same device as the battery. *Battery planner → Diagnosis* shows
+  whether this is the case for you. If not, solar power charges the battery first, as before.
+- **Savings and balance** always use the amount that applied at that time. In the [balance](sidebar.md#balance) this
+  counts from the day you select the sensor.
+- **Missing amounts:** if the sensor does not know the coming hours yet, the planner uses the amount of the same time the
+  day before. If it does not know that either, it uses the average of the known amounts. If the sensor only shows the current amount, it counts for all
+  hours. If it shows nothing at all, your fixed amount counts. *Diagnosis* shows this as well.
+
 ## Grid friendly PV charging
 
 “Grid friendly” means: it helps the power grid. **It usually does not save you money.** Leave the option off if this is not

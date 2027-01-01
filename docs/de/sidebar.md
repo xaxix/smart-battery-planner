@@ -60,8 +60,9 @@ Strompreis und Ersparnis.
 ## Bilanz
 
 Die Bilanz zeigt, wie viel die Planung wirklich bringt. Der Kasten *Was bringt die Batterie?* zeigt, wie viel Geld du
-gespart hast. Klicke ihn an, um ihn aufzuklappen. Dann siehst du auch den Verlust beim Halten und deine Stromkosten in
-vier Varianten:
+gespart hast. Klicke ihn an, um ihn aufzuklappen. Dann siehst du auch den Verlust beim Halten (die Batterie
+gibt nichts ab, verbraucht aber selbst etwas Strom) und deine Stromkosten in
+sechs Varianten:
 
 - **Ohne Batterie:** Das Haus nimmt allen Strom direkt aus Netz und PV.
 - **Batterie ohne Planung:** Sie speichert nur überschüssigen Sonnenstrom und versorgt das Haus, sobald sie kann.
@@ -69,24 +70,43 @@ vier Varianten:
 - **Einfache Zeitschaltung:** eine einfache Automation, wie man sie selbst bauen würde. Sie lädt jeden Tag in den rund
   zweieinhalb billigsten Stunden (10 % des Tages) und gibt in den rund sieben billigsten Stunden (30 %) nichts ab. Zum
   fairen Vergleich kennt sie den Sonnenstrom der nächsten 24 Stunden genau.
+- **Jede Nacht auf 70 % geladen** und **jede Nacht auf 100 % geladen:** Die Batterie lädt jede Nacht zwischen 22 und 6 Uhr
+  in den billigsten Stunden bis zu diesem Ladestand, höchstens bis zu deinem maximalen Ladestand. Bis 6 Uhr behält sie
+  ihn, danach versorgt sie das Haus. Ob Sonne vorhergesagt ist, spielt dabei keine Rolle.
 - **Mit Planung:** was tatsächlich passiert ist, gemessen am Stromzähler.
+
+Über den Balken steht in Worten, wie die Planung im Vergleich abschneidet, auch dann, wenn eine einfachere Variante
+günstiger gewesen wäre. Von den beiden Varianten mit festem Ladestand wird dort die günstigere genannt.
 
 Der Unterschied zur Batterie ohne Planung ist der **Vorteil der Planung**. Im Winter kommt er fast nur vom
 günstigen Laden aus dem Netz, im Sommer auch davon, dass Sonnenstrom für die
 teuren Abendstunden in der Batterie bleibt.
 
-<p align="center"><img src="../../assets/panel-balance.png" alt="Bilanz: Stromkosten ohne Batterie, mit Batterie ohne Planung, mit einfacher Zeitschaltung und mit Planung als Balken, darunter die Tabelle je Monat" width="720"></p>
+<p align="center"><img src="../../assets/panel-balance.png" alt="Bilanz: Stromkosten ohne Batterie, mit Batterie ohne Planung, mit einfacher Zeitschaltung, jede Nacht auf 70 % oder 100 % geladen und mit Planung als Balken, darunter die Tabelle je Monat" width="720"></p>
 
 ### Was wird verglichen?
 
-- **Nachgerechnet:** Die ersten drei Varianten hat es nie gegeben. Der Planer berechnet sie aus deinem gemessenen
+- **Nachgerechnet:** Alle Varianten außer *Mit Planung* hat es nie gegeben. Der Planer berechnet sie aus deinem gemessenen
   Verbrauch, der PV-Erzeugung und denselben Preisen. Dafür braucht die Integration die
   *Wechselrichter-Ausgangsleistung* und die *AC-Ladeleistung der Batterie*, bei einem Hybrid-Wechselrichter
   stattdessen die *Batterieleistung*.
-- **Verschleiß:** Jede kWh, die eine Batterie abgibt, kostet in allen Varianten den *Mindest-Preisvorteil*. Er steht
-  für die Abnutzung. So hat eine Variante, die viel öfter lädt und entlädt, keinen falschen Vorteil.
+- **Verschleiß:** Jede kWh, die eine Batterie abgibt, kostet in allen Varianten mit Batterie den *Mindest-Preisvorteil*. Er steht
+  für die Abnutzung. So hat eine Variante, die viel öfter lädt und entlädt, keinen falschen Vorteil. Die Beträge
+  liegen deshalb etwas über dem, was du für den Strom bezahlst.
 - **Ausgelassene Stunden:** Stand ein Messwert eine Stunde oder länger still oder war die Batterie nicht
   erreichbar, bleibt diese Zeit außen vor. Unter dem Ergebnis steht, wie viele Stunden verglichen wurden.
+
+### Was hätten die Empfehlungen gebracht?
+
+Im Modus *Nur empfehlen* steuert der Planer deine Batterie nicht. *Mit Planung* zeigt dann nur, was ohne sein Zutun
+passiert ist, und diese Stunden zählen im Kasten oben mit. Deshalb gibt es für diese Zeit einen eigenen Kasten. Er zeigt, was der Strom gekostet hat und was er
+ungefähr gekostet hätte, wenn die Batterie den Empfehlungen gefolgt wäre. So siehst du, ob es sich lohnt, dem Planer die
+Steuerung zu überlassen.
+
+Der Planer schreibt jede Empfehlung in dem Moment auf, in dem er sie gibt. Im Nachhinein wird nichts verbessert. Für
+Zeiten vor Version 2.2 gibt es keine aufgeschriebenen Empfehlungen, der Kasten beginnt also bei null. Ganz genau ist
+der Wert nicht: Wäre die Batterie den Empfehlungen gefolgt, wäre sie manchmal voller oder leerer gewesen, und der Planer
+hätte danach vielleicht etwas anderes empfohlen.
 
 ### Die Tabelle je Monat
 

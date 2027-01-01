@@ -31,7 +31,7 @@ Der Plan legt für jede Viertelstunde eine **Aktion** fest:
 | **Aus Netz laden** | Die Batterie lädt aus dem Netz, weil der Strom jetzt günstig ist. |
 | **Halten** | Die Batterie gibt nichts ab und spart ihren Strom für teurere Stunden auf. Solarstrom geht weiter ins Haus, der Überschuss lädt die Batterie. |
 | **Entladen** | Die Batterie versorgt das Haus. |
-| **PV einspeisen** | Nur mit [netzdienlichem PV-Laden](strategy.md#netzdienliches-pv-laden): Solarstrom geht zuerst ins Netz, die Batterie lädt später. |
+| **PV einspeisen** | Solarstrom geht zuerst ins Netz, die Batterie lädt später. Gibt es nur mit [netzdienlichem PV-Laden](strategy.md#netzdienliches-pv-laden) oder wenn sich deine [Einspeisevergütung im Laufe des Tages ändert](strategy.md#wechselnde-einspeisevergütung). |
 
 ## Entitäten
 
@@ -53,6 +53,8 @@ Die mittlere Spalte ist für eigene Automationen: Das `*` steht für den Namen d
 | **Ziel-Ladestand** | `sensor.*_ziel_ladestand` | Wie voll die Batterie nach dem nächsten geplanten Laden sein soll |
 | **Lade-Schwellenpreis** ○ | `sensor.*_lade_schwellenpreis` | Bis zu diesem Preis lohnt sich Laden gerade, siehe [FAQ](../../FAQ.md#was-bedeutet-der-lade-schwellenpreis) |
 | **Aktueller Preis** | `sensor.*_aktueller_preis` | Strompreis jetzt |
+| **Aktuelle Einspeisevergütung** | `sensor.*_aktuelle_einspeisevergutung` | Was du gerade für eine kWh Solarstrom bekommst, die du ins Netz abgibst. Gibt es nur, wenn sich der Betrag [im Laufe des Tages ändert](strategy.md#wechselnde-einspeisevergütung). |
+| **Freie Leistung für das Auto** | `sensor.*_freie_leistung_fur_das_auto`, `*_l1`, `*_l2`, `*_l3` | Wie viel Watt das Auto gerade zusätzlich laden darf. Gibt es nur mit einer [Grenze für den Netzbezug](devices.md#freie-leistung-für-das-auto). |
 | **Kosten gespeicherte Energie** | `sensor.*_kosten_gespeicherte_energie` | Was eine kWh kostet, die du jetzt aus der Batterie nimmst |
 | **Ersparnis gesamt** | `sensor.*_ersparnis_gesamt` | Ersparnis seit der Einrichtung oder dem letzten Zurücksetzen |
 | **Ersparnis heute** | `sensor.*_ersparnis_heute` | Ersparnis seit Mitternacht |
@@ -133,6 +135,47 @@ actions:
       switch.turn_{{ 'on' if is_state('binary_sensor.smart_battery_planner_aus_netz_laden', 'on') else 'off' }}
     target:
       entity_id: switch.ladegeraet
+```
+
+### Auto mit der freien Leistung laden
+
+Passt den Ladestrom der Wallbox alle 30 Sekunden an die [freie Leistung](devices.md#freie-leistung-für-das-auto) an: nach
+oben in Schritten von 1 Ampere, nach unten in einem Schritt so weit wie nötig. Fehlt der Messwert, lädt das Auto mit dem
+kleinsten Strom (6 Ampere). Weniger lässt die Technik nicht zu.
+
+**Wichtig:** Diese Automation stoppt das Laden nicht. Verbraucht dein Haus sehr viel, kann die Grenze auch mit 6 Ampere
+überschritten werden. Der Sensor zeigt dann dauerhaft eine negative Zahl.
+
+Vor dem Einfügen anpassen: `number.wallbox_ladestrom` ist die Einstellung für den Ladestrom deiner Wallbox in Ampere,
+`phasen` ist 1 oder 3, je nachdem, über wie viele Phasen dein Auto lädt, und `hoechstens` der größte erlaubte Strom. Lädt
+dein Auto über eine Phase und hast du eine Grenze je Phase eingetragen, nimm den Sensor dieser Phase, z. B. mit `_l1` am
+Ende. Soll die Batterie Vorrang haben, ersetze in der Zeile `mehr:` den Teil `states(sensor)` durch
+`state_attr(sensor, 'battery_first')`.
+
+```yaml
+alias: Auto mit der freien Leistung laden
+triggers:
+  - trigger: time_pattern
+    seconds: "/30"
+variables:
+  sensor: sensor.smart_battery_planner_freie_leistung_fur_das_auto
+  ladestrom: number.wallbox_ladestrom
+  phasen: 1
+  hoechstens: 16
+  jetzt: "{{ states(ladestrom) | float(6) }}"
+  mehr: "{{ (states(sensor) | float(0) / 230 / phasen) | round(0, 'floor') }}"
+  neu: >-
+    {{ [6, [hoechstens, jetzt + [1, mehr] | min] | min] | max | int
+       if has_value(sensor) else 6 }}
+conditions:
+  - condition: template
+    value_template: "{{ has_value(ladestrom) and neu != jetzt }}"
+actions:
+  - action: number.set_value
+    target:
+      entity_id: "{{ ladestrom }}"
+    data:
+      value: "{{ neu }}"
 ```
 
 ### Nachricht, wenn die Batterie keinen Ladestand mehr liefert

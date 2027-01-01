@@ -86,9 +86,9 @@
           "price_source": "If you are a Tibber customer, choose Tibber. For other dynamic tariffs use Nord Pool or a sensor that also knows the prices of the coming hours, e.g. from EPEX Spot. Either one must already be set up as an integration of its own. If the sensor only shows the day-ahead price, also enter the additional costs and the VAT under “Advanced settings”.",
           "nordpool_entry": "Only needed if you have set up Nord Pool more than once. Otherwise leave it empty.",
           "price_entity": "Sensor that also knows the prices of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a long list of times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh. Example: price sensor of Nord Pool (HACS) or EPEX Spot.",
-          "feed_in_source": "What you are paid per kWh of solar power you feed into the grid. Most people get a fixed amount. If it changes during the day, choose the sensor of your electricity supplier.",
+          "feed_in_source": "What you are paid per kWh of solar power you feed into the grid. Most people get a fixed amount. If it changes during the day, choose the second option and save. The field for the sensor then appears.",
           "feed_in_price": "What you are paid per kWh of solar power that you feed into the grid. It tells the planner whether storing or feeding in pays off more, and makes the savings correct. You find the amount on the statement for your feed-in. Example: 8 ct/kWh. If you are not paid anything, as with most balcony systems, leave it at 0.",
-          "feed_in_entity": "Sensor in Home Assistant that shows the current amount and ideally also knows the amounts of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a list with times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh."
+          "feed_in_entity": "Sensor in Home Assistant that shows the current amount. Ideally it also knows the amounts of the coming hours. You see this when you search for it under Developer tools → States: there is a list with times and amounts on the right. Without a list the planner uses the current amount for all hours. Unit: EUR/kWh, ct/kWh or EUR/MWh."
         },
         "sections": {
           "advanced": {
@@ -309,9 +309,9 @@
           "price_source": "If you are a Tibber customer, choose Tibber. For other dynamic tariffs use Nord Pool or a sensor that also knows the prices of the coming hours, e.g. from EPEX Spot. Either one must already be set up as an integration of its own. If the sensor only shows the day-ahead price, also enter the additional costs and the VAT under “Advanced settings”.",
           "nordpool_entry": "Only needed if you have set up Nord Pool more than once. Otherwise leave it empty.",
           "price_entity": "Sensor that also knows the prices of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a long list of times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh. Example: price sensor of Nord Pool (HACS) or EPEX Spot.",
-          "feed_in_source": "What you are paid per kWh of solar power you feed into the grid. Most people get a fixed amount. If it changes during the day, choose the sensor of your electricity supplier.",
+          "feed_in_source": "What you are paid per kWh of solar power you feed into the grid. Most people get a fixed amount. If it changes during the day, choose the second option and save. The field for the sensor then appears.",
           "feed_in_price": "What you are paid per kWh of solar power that you feed into the grid. It tells the planner whether storing or feeding in pays off more, and makes the savings correct. You find the amount on the statement for your feed-in. Example: 8 ct/kWh. If you are not paid anything, as with most balcony systems, leave it at 0.",
-          "feed_in_entity": "Sensor in Home Assistant that shows the current amount and ideally also knows the amounts of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a list with times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh."
+          "feed_in_entity": "Sensor in Home Assistant that shows the current amount. Ideally it also knows the amounts of the coming hours. You see this when you search for it under Developer tools → States: there is a list with times and amounts on the right. Without a list the planner uses the current amount for all hours. Unit: EUR/kWh, ct/kWh or EUR/MWh."
         },
         "sections": {
           "advanced": {

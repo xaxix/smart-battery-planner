@@ -218,6 +218,23 @@ in Home Assistant für jede Phase einen eigenen Wert liefert:
 
 Die Grenze für das ganze Haus und die Grenze je Phase gelten gleichzeitig. Du kannst auch nur eine von beiden nutzen.
 
+### Freie Leistung für das Auto
+
+Hast du wie oben beschrieben eine Grenze eingetragen, zeigt der Sensor **Freie Leistung für das Auto**, wie viel Watt das Auto gerade
+zusätzlich aus dem Netz laden darf, ohne dass die Grenze überschritten wird. Beispiel: Die Grenze ist 7 kW, dein Haus
+zieht gerade 5 kW. Dann zeigt der Sensor 2.000 W. Nutze besser nicht alles davon, ein kleiner Abstand schadet nie. Ist
+die Zahl negativ, zieht dein Haus schon zu viel, und das Auto sollte langsamer laden. Mit einer Grenze je Phase gibt es den Sensor
+zusätzlich für L1, L2 und L3. Du findest ihn unter *Einstellungen → Geräte & Dienste → Smart Battery Planner*.
+
+- **Das Auto hat Vorrang:** Lädt die Batterie gerade aus dem Netz, zählt ihre Ladeleistung als frei. Nimmt das Auto sie
+  sich, lädt die Batterie von selbst langsamer.
+- **Die Batterie hat Vorrang:** Soll das Auto warten, bis die Batterie fertig ist, nimm stattdessen den Wert *Wenn die
+  Batterie Vorrang hat*. Du siehst ihn, wenn du den Sensor anklickst.
+
+Der Planer steuert das Auto nicht selbst. Der Sensor ist für deine eigene Automation oder für das Programm deiner Wallbox
+gedacht. Ein Beispiel zum Kopieren steht unter
+[Auto mit der freien Leistung laden](entities.md#auto-mit-der-freien-leistung-laden).
+
 ## Nur Empfehlungen, eigene Automationen
 
 Bei der Einrichtung *Nur Empfehlungen, keine Steuerung* wählen und die Felder zum Steuern leer lassen, dann Modus
