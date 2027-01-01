@@ -229,7 +229,9 @@ Heizstab) und Haushaltsgeräte zeigt. Sie müssen dafür in der Seitenleiste unt
 
 Zeigt die Karte Wärmepumpe, Wallbox und weitere Großverbraucher einzeln, zieht sie deren Leistung vom Haus ab. Braucht
 das Haus zum Beispiel 3 kW und die Wallbox davon 2 kW, steht am Haus 1 kW. Bei Haushaltsgeräten wie der Spülmaschine
-steht nur, bis wann sie laufen. Ihr Verbrauch bleibt beim Haus.
+steht nur, bis wann sie laufen. Ihr Verbrauch bleibt beim Haus. Waschmaschine, Trockner und Spülmaschine haben eigene
+Symbole: Trommel mit Wasser, warme Luft, Glas mit Teller. Die Karte erkennt sie am Namen, zum Beispiel „Trockner Keller“,
+oder an den Angaben des Geräts. Siehst du nur eine leere Trommel, ergänze das Wort über *Gerät ändern* im Feld *Name*.
 
 Bei mehr als vier Geräten zeigt die Karte die drei mit dem höchsten Verbrauch und fasst die übrigen zusammen.
 

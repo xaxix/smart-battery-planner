@@ -29,12 +29,19 @@ from homeassistant.core import (
     State,
     callback,
 )
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from .appliance_profiles import OFFLINE_STATES, PROFILES, RUNNING_STATES, ApplianceProfile
+from .appliance_profiles import (
+    OFFLINE_STATES,
+    PROFILES,
+    RUNNING_STATES,
+    ApplianceProfile,
+    appliance_type,
+)
 from .const import (
+    CONF_APPLIANCE_DEVICE,
     CONF_APPLIANCE_ENERGY,
     CONF_APPLIANCE_FOLLOW_UP,
     CONF_APPLIANCE_KWH,
@@ -217,8 +224,16 @@ class Appliance:
             self.integration or "", ApplianceProfile(status=(), running=RUNNING_STATES)
         )
         self._device_id = registered.device_id if registered else None
+        self.type = self._type()
         self._start_entities = self._siblings(self._profile.start)
         self._finish_entities = self._siblings(self._profile.finish)
+
+    def _type(self) -> str | None:
+        """Washer, dryer or dishwasher: by its name here, else by its device."""
+        device_id = self.config.get(CONF_APPLIANCE_DEVICE) or self._device_id
+        device = dr.async_get(self.hass).async_get(device_id) if device_id else None
+        known = (device.name_by_user, device.name, device.model) if device else ()
+        return appliance_type((self.name, *known))
 
     def _siblings(self, translation_keys: tuple[str, ...]) -> list[str]:
         """Entities of the same device and integration, in the order of the translation keys."""

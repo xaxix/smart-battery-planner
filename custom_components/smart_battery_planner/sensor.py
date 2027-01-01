@@ -262,7 +262,14 @@ def _live_devices(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
     for appliance in c.appliances.appliances.values():
         run = appliance.run(now) if appliance.current is not None else None
         end = run.end.timestamp() if run is not None else None  # None: not running
-        rows.append({"kind": SUBENTRY_APPLIANCE, "name": appliance.name, "end": end})
+        rows.append(
+            {
+                "kind": SUBENTRY_APPLIANCE,
+                "type": appliance.type,
+                "name": appliance.name,
+                "end": end,
+            }
+        )
     return rows
 
 

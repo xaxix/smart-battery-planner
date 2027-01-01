@@ -17,6 +17,9 @@ Vorabversion zum Testen. Sie enthält auch alles aus 2.2.0b1, 2.1.0b1 und 2.1.0b
   ab einer späteren Version für alle dazu.
 
 ### Geändert
+- **Waschmaschine, Trockner und Spülmaschine unterscheiden:** In der Karte „Energiefluss“ hatten alle drei dasselbe
+  Symbol. Jetzt hat jedes Gerät ein eigenes: Trommel mit Wasser, warme Luft, Glas mit Teller. Die Karte erkennt sie am
+  Namen, zum Beispiel „Trockner“. Alle Geräte erscheinen außerdem in Orange statt in Pink.
 - **Klarer, was die Schriftgröße in der Karte „Energiefluss“ ändert:** Sie gilt nur für die Texte über und unter dem
   Bild, und so heißt das Feld jetzt auch. Die Zahlen im Bild werden größer, wenn die Karte breiter ist. Besonders große
   Zahlen zeigt das Design *Tablet*.

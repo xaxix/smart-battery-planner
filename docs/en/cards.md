@@ -218,7 +218,10 @@ rod) and household appliances. They have to be set up in the sidebar under *Batt
 
 If the card shows heat pump, wallbox and other large consumers separately, it subtracts their power from the house. If,
 for example, the house needs 3 kW and the wallbox uses 2 kW of that, the house shows 1 kW. For household appliances such
-as the dishwasher it only shows until when they run. Their consumption stays with the house.
+as the dishwasher it only shows until when they run. Their consumption stays with the house. Washing machine, dryer and dishwasher have
+symbols of their own: drum with water, warm air, glass with plate. The card recognizes them by the name, for example
+“Dryer basement”, or by the details of the device. If you only see an empty drum, add the word with *Change appliance* in
+the field *Name*.
 
 With more than four devices, the card shows the three that use the most and adds up the others.
 

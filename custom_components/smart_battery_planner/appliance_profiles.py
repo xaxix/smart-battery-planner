@@ -13,7 +13,9 @@ Unknown integrations work too: the entities are then selected by hand.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+import re
 
 
 @dataclass(slots=True, frozen=True)
@@ -59,3 +61,24 @@ PROFILES: dict[str, ApplianceProfile] = {
 RUNNING_STATES = frozenset({"on", "run", "running", "in_use", "active", "pause", "paused"})
 # Status values of an appliance that lost its connection: nothing is known then.
 OFFLINE_STATES = frozenset({"not_connected"})
+
+# What kind of appliance it is, by words of its name or model; the first match wins.
+# Only for the symbol in the energy flow card, so nobody is asked for it.
+APPLIANCE_TYPES: dict[str, re.Pattern[str]] = {
+    key: re.compile(words, re.IGNORECASE)
+    for key, words in {
+        "dishwasher": r"dish|sp(ü|ue)l|geschirr|vaatwas|afwas|lave.?vaisselle|lavavajillas|lavastoviglie|oppvask|diskmaskin",
+        "washer": r"wasch.?trockner|wash(er|ing machine)?.{0,3}dry|was.?droog|lavante.?s(é|e)chante|lavasciuga",
+        "dryer": r"trockner|dryer|droger|droogkast|s(è|e)che.?linge|secadora|asciugatrice|t(ø|o)rketrommel|torktumlare",
+        "washing_machine": r"wasch|wash|wasmachine|lave.?linge|lavadora|lavatrice|vaskemaskin|tv(ä|a)ttmaskin",
+    }.items()
+}
+
+
+def appliance_type(names: Iterable[str | None]) -> str | None:
+    """Return "dishwasher", "dryer", "washer" or None; the first telling name counts."""
+    for name in names:
+        for key, words in APPLIANCE_TYPES.items():
+            if name and words.search(name):
+                return "washer" if key == "washing_machine" else key
+    return None

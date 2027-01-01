@@ -38,7 +38,7 @@ const EDGES = [
 ];
 const COLORS = { pv: "#f4b400", grid: "#5c7cfa", battery: "#2fb36b" };
 const DARK_COLORS = { pv: "#ffd23f", grid: "#5da8ff", battery: "#2dffa8" };
-const DEVICE_COLORS = { standard: "#e0709a", dark: "#ff6fb5" };
+const DEVICE_COLORS = { standard: "#ee7440", dark: "#ff8f52" };
 const DEVICE_ROW = { y: 272, r: 26, x: { 1: [180], 2: [120, 240], 3: [80, 180, 280], 4: [48, 136, 224, 312] } };
 // States of a weather entity as the house view draws them; anything else counts as clear.
 const WEATHER = {
@@ -513,7 +513,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
         short: f.hasBattery ? `${this._batteryWord(f, t)}${Math.abs(f.battery) >= IDLE_KW ? ` ${power}` : ""}` : "",
       },
       house: { text: this._kw(rest), name: home },
-      devices: devices.map((d) => ({ kind: d.kind, name: d.name, text: this._deviceText(d, t) })),
+      devices: devices.map((d) => ({ kind: d.type || d.kind, name: d.name, text: this._deviceText(d, t) })),
       scene: {
         building,
         season: seasonOf(new Date(), this._hass.config && this._hass.config.latitude),
@@ -544,7 +544,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const devices = (live.devices || []).filter((d) => !["pv", "inverter"].includes(d.kind)).map((d) => {
       if (d.kind === "appliance") {
         const on = Number(d.end) * 1000 > Date.now();
-        return { kind: d.kind, name: d.name, kw: null, on, until: on ? Number(d.end) : null };
+        return { kind: d.kind, type: d.type, name: d.name, kw: null, on, until: on ? Number(d.end) : null };
       }
       const kw = sumKw(this._hass, d.power);
       return { kind: d.kind, name: d.name, kw: kw === null ? null : Math.max(0, kw), on: kw !== null && kw >= IDLE_KW, until: null };
@@ -612,7 +612,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
       const path = `M${point(NODES.house, NODES.house.r + 9)} L${point({ x, y }, -(r + 2))}`;
       return this._track(path, color, d.kw || 0.1);
     }).join("");
-    const nodes = devices.map((d, i) => `<g class="node-g"><circle class="node" cx="${xs[i]}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}" style="color:${color}"/>${this._deviceIcon(d.kind, xs[i], y - 7)}
+    const nodes = devices.map((d, i) => `<g class="node-g"><circle class="node" cx="${xs[i]}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}" style="color:${color}"/>${this._deviceIcon(d.type || d.kind, xs[i], y - 7)}
       <text class="device${this._deviceText(d, t).length > 7 ? " long" : ""}" x="${xs[i]}" y="${y + 15}" text-anchor="middle">${esc(this._deviceText(d, t))}</text>
       <text class="name" x="${xs[i]}" y="${y + r + 13}" text-anchor="middle">${esc(d.name.length > 16 ? `${d.name.slice(0, 15).trim()}…` : d.name)}</text></g>`).join("");
     return { lines, nodes };
@@ -749,6 +749,10 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
       heat_pump: `<rect x="-10" y="-8" width="20" height="16" rx="2"/><circle cx="-2" cy="0" r="5"/><path d="M-2 -5v10M-7 0h10M6 -4v8"/>`,
       wallbox: `<path d="M-10 5v-5l3 -1l3 -5h7l4 5l3 1v5zM-6 -1h10"/><circle cx="-5" cy="5" r="2"/><circle cx="5" cy="5" r="2"/>`,
       appliance: `<rect x="-8" y="-9" width="16" height="18" rx="2"/><circle cx="0" cy="2" r="4.6"/><path d="M-5 -6h3"/>`,
+      // Own drawings: a drum with water, warm air, a glass and a plate.
+      washer: `<rect x="-9" y="-10" width="18" height="20" rx="2.5"/><circle cx="0" cy="1.5" r="5.6"/><path d="M-5 2.2q1.7 -1.9 3.4 0t3.4 0t3.2 0M-5.5 -7h2"/>`,
+      dryer: `<rect x="-9" y="-10" width="18" height="20" rx="2.5"/><path d="M-4.5 6q-2 -2.3 0 -4.6t0 -4.6M0 6q-2 -2.3 0 -4.6t0 -4.6M4.5 6q-2 -2.3 0 -4.6t0 -4.6M-5.5 -7h2"/>`,
+      dishwasher: `<path d="M-9 -9h8v5a4 4 0 0 1 -8 0zM-5 0v8M-8 8.5h6"/><circle cx="5" cy="3.5" r="5.5"/><circle cx="5" cy="3.5" r="2"/>`,
       more: `<circle cx="-7" cy="0" r="1.5"/><circle cx="0" cy="0" r="1.5"/><circle cx="7" cy="0" r="1.5"/>`,
     };
     const plug = `<path d="M-4 -9v5M4 -9v5M-7 -4h14v3a7 7 0 0 1 -14 0zM0 6v4"/>`;

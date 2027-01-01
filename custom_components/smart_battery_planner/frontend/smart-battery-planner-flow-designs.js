@@ -11,7 +11,7 @@
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = (s, n) => (String(s).length > n ? `${String(s).slice(0, n - 1).trim()}…` : String(s));
 const IDLE_KW = 0.02;
-const DEVICE_COLOR = "#e0709a";
+const DEVICE_COLOR = "#ee7440";
 
 const VERSION = new URL(import.meta.url).search; // browsers load new pictures after an update
 const picture = (name) => new URL(`./house-view/${name}.webp${VERSION}`, import.meta.url).href;
@@ -206,7 +206,7 @@ const VIEWS = {
   },
 };
 const RATIO = 0.68; // height / width of the pictures
-const HOUSE_COLORS = { pv: "#ffb300", battery: "#1fd17c", grid: "#4f8cff", home: "#ff9f43", device: "#ff5c9e" };
+const HOUSE_COLORS = { pv: "#ffb300", battery: "#1fd17c", grid: "#4f8cff", home: "#ff9f43", device: "#f4712f" };
 const CLEAR_SKY = { spring: ["#a9d8fa", "#f3faff"], summer: ["#8cc8f5", "#f2f9ff"], autumn: ["#b5d3ea", "#fff4e6"], winter: ["#bcd8ee", "#f8fbfe"] };
 // Sky by weather: night, twilight, day.
 const SKIES = {

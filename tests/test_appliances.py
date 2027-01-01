@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.smart_battery_planner.appliance_profiles import appliance_type
 from custom_components.smart_battery_planner.appliances import CurrentRun, Learned
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.devices import of_type
@@ -293,7 +294,7 @@ async def test_flow_card_knows_idle_and_running_appliances(hass: HomeAssistant, 
     _set(hass, "off")
     entry = await _setup(hass, {**WASHER})
     idle = _live_devices(entry.runtime_data)
-    assert [(d["kind"], d["end"]) for d in idle] == [("appliance", None)]
+    assert [(d["kind"], d["type"], d["end"]) for d in idle] == [("appliance", "washer", None)]
     _set(hass, "in_use", 0, 60)
     await hass.async_block_till_done()
     (running,) = _live_devices(entry.runtime_data)
@@ -894,3 +895,27 @@ async def test_choose_what_runs_next_in_the_panel(hass: HomeAssistant, hass_ws_c
     assert (await send("follow_up", appliance=washer, follow_up=None))["success"]
     await hass.async_block_till_done()
     assert dict(entry.subentries[washer].data) == WASHER
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        (("Geschirrspüler",), "dishwasher"),
+        (("Spuelmaschine Küche",), "dishwasher"),
+        (("Dishwasher",), "dishwasher"),
+        (("Lave-vaisselle",), "dishwasher"),
+        (("Waschmaschine",), "washer"),
+        (("Washing machine",), "washer"),
+        (("Waschtrockner",), "washer"),  # washes as well
+        (("Washer-dryer",), "washer"),
+        (("Wäschetrockner TW 1",), "dryer"),
+        (("Tumble dryer",), "dryer"),
+        (("Sèche-linge",), "dryer"),
+        (("Keller", None, "Trockner"), "dryer"),  # named freely: its device tells
+        (("Backofen", None, ""), None),
+        ((), None),
+    ],
+)
+def test_type_by_name(names: tuple[str | None, ...], expected: str | None) -> None:
+    """The energy flow card shows washer, dryer and dishwasher with their own symbols."""
+    assert appliance_type(names) == expected

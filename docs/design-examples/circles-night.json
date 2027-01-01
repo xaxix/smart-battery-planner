@@ -4,7 +4,7 @@
   "width": 360,
   "height": 236,
   "background": "#0b1020",
-  "colors": {"text": "#eef2ff", "pv": "#ffd23f", "grid": "#5da8ff", "battery": "#2dffa8", "device": "#ff6fb5"},
+  "colors": {"text": "#eef2ff", "pv": "#ffd23f", "grid": "#5da8ff", "battery": "#2dffa8", "device": "#ff8f52"},
   "devices": {"x": 12, "y": 238, "width": 336},
   "elements": [
     {"type": "line", "flow": "pvHouse", "points": [[180, 78], [180, 92]], "width": 3},
