@@ -1,0 +1,29 @@
+{
+  "name": {"en": "List", "de": "Liste"},
+  "author": "xaxix",
+  "width": 360,
+  "height": 210,
+  "background": "#1f2937",
+  "colors": {"text": "#ffffff"},
+  "devices": {"x": 12, "y": 214, "width": 336},
+  "elements": [
+    {"type": "icon", "icon": "pv", "x": 36, "y": 30, "color": "pv", "scale": 1.3},
+    {"type": "text", "text": {"en": "Sun", "de": "Sonne"}, "x": 64, "y": 36, "size": 16, "align": "left", "show": "pv"},
+    {"type": "value", "value": "pv.power", "x": 340, "y": 36, "size": 18, "align": "right", "weight": "bold"},
+
+    {"type": "icon", "icon": "battery", "x": 36, "y": 80, "color": "battery", "scale": 1.3},
+    {"type": "value", "value": "battery.short", "x": 64, "y": 86, "size": 16, "align": "left"},
+    {"type": "value", "value": "battery.soc", "x": 340, "y": 86, "size": 18, "align": "right", "weight": "bold"},
+
+    {"type": "icon", "icon": "grid", "x": 36, "y": 130, "color": "grid", "scale": 1.3},
+    {"type": "value", "value": "grid.name", "x": 64, "y": 136, "size": 16, "align": "left"},
+    {"type": "value", "value": "grid.state", "x": 120, "y": 136, "size": 12, "align": "left", "opacity": 0.7},
+    {"type": "value", "value": "grid.power", "x": 340, "y": 136, "size": 18, "align": "right", "weight": "bold"},
+
+    {"type": "line", "points": [[20, 156], [340, 156]], "width": 1, "opacity": 0.3},
+
+    {"type": "icon", "icon": "house", "x": 36, "y": 182, "scale": 1.3},
+    {"type": "value", "value": "house.name", "x": 64, "y": 188, "size": 16, "align": "left"},
+    {"type": "value", "value": "house.power", "x": 340, "y": 188, "size": 18, "align": "right", "weight": "bold"}
+  ]
+}

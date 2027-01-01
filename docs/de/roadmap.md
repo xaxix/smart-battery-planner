@@ -58,9 +58,9 @@ du auch mitreden.
   ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
 - **Aussehen der Karte „Energiefluss“ wählen:** Die Karte zeigt, woher dein Strom gerade kommt und wohin er fließt.
-  Künftig wirst du in den Einstellungen der Karte zwischen fünf Designs wählen können: die Karte wie heute, große Zahlen
-  mit wenig Text für ein Tablet an der Wand, eine dunkle Ansicht mit leuchtenden Linien, einfache Kacheln und eine
-  fotorealistische *Hausansicht*. Die Werte sind in allen Designs gleich, nur die Darstellung ändert sich. Wenn du
+  Künftig wirst du in den Einstellungen der Karte zwischen sechs Designs wählen können: die Karte wie heute, große Zahlen
+  mit wenig Text für ein Tablet an der Wand, eine dunkle Ansicht mit leuchtenden Linien, einfache Kacheln, eine Liste
+  und eine fotorealistische *Hausansicht*. Die Werte sind in allen Designs gleich, nur die Darstellung ändert sich. Wenn du
   nichts umstellst, bleibt die Karte, wie sie ist.
 
   Für die *Hausansicht* wählst du ein Haus oder eine Wohnung mit Balkon. Im Bild stehen die aktuellen Werte von Netz,

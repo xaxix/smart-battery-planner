@@ -181,7 +181,7 @@ Instead of separate displays for state of charge, grid power and price, this car
 If you already have the card, open its editor: in the dashboard select the pencil at the top right, then *Edit* on the
 card. Under **Design** you choose what it looks like. The values are the same in every design.
 
-![The five designs of the energy flow card: house view as a house and as a flat in the rain, dark, standard, tablet and simple](../../assets/flow-designs-en.png)
+![The six designs of the energy flow card: house view as a house and as a flat in the rain, dark, standard, tablet, simple and list](../../assets/flow-designs-en.png)
 
 The text below the pictures (origin of the electricity, price, next step) is left out here.
 
@@ -190,6 +190,7 @@ The text below the pictures (origin of the electricity, price, next step) is lef
   step and cheapest time window are left out. Devices and the expected solar power can still be shown.
 - **Dark:** glowing lines on a dark background.
 - **Simple:** plain tiles without motion.
+- **List:** solar power, battery, grid and house below each other, on a dark background and without motion.
 - **House view:** a photorealistic picture that changes by itself with the season and the time of day.
 
 The **house view** has two more fields:
@@ -200,7 +201,8 @@ The **house view** has two more fields:
 - **Weather service for the house view:** choose your weather service from Home Assistant, and the picture shows the
   current weather. Without one the sky is always clear. The winter picture always has snow, whatever the real weather.
 
-With *Black and white* the card always shows the *Standard* design.
+If you switched on *Black and white (for e-ink displays)* when editing the card, you always see the *Standard* design,
+whatever you choose under *Design*.
 
 You can also [create your own design](designs.md) without any programming.
 
@@ -244,7 +246,7 @@ Everything can be set in the card editor. You only need the following lines if y
 type: custom:smart-battery-planner-flow-card
 entity: sensor.smart_battery_planner_action   # Action sensor of your instance
 title: Power now            # optional
-design: standard            # standard, tablet, dark, simple, house (house view) or the file name of your own design without .json
+design: standard            # standard, tablet, dark, simple, list, house (house view) or the file name of your own design without .json
 building: house             # house view: house or flat
 weather: weather.home       # house view: your weather service, optional
 show_devices: active        # active (while they use electricity), always or list

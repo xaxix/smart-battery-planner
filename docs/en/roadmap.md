@@ -55,9 +55,9 @@ the exact description on GitHub, where you can also join the discussion.
   is. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
 - **Choose the look of the energy flow card:** the card shows where your electricity is coming from and where it is
-  going right now. In the future you will be able to choose between five designs in the settings of the card: the card
-  as it is today, large numbers with little text for a tablet on the wall, a dark view with glowing lines, simple tiles
-  and a photorealistic *House view*. The values are the same in every design, only the presentation changes. If you do
+  going right now. In the future you will be able to choose between six designs in the settings of the card: the card
+  as it is today, large numbers with little text for a tablet on the wall, a dark view with glowing lines, simple tiles,
+  a list and a photorealistic *House view*. The values are the same in every design, only the presentation changes. If you do
   not change anything, your card stays as it is.
 
   For the *House view* you choose a house or a flat with a balcony. The picture shows the current values of grid, solar

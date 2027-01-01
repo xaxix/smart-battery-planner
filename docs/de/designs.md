@@ -15,8 +15,9 @@ beim Ausprobieren hilft. Die Werte rechnet immer die Karte aus, du bestimmst nur
 1. Kopiere das [Beispiel unten](#ein-ganzes-beispiel): Fahre mit der Maus darüber und klicke rechts auf das Symbol mit den
    zwei Blättern.
 2. Öffne in Home Assistant einen Editor für Dateien, zum Beispiel *File editor*. Fehlt er dir, gehe auf *Einstellungen →
-   Apps* (früher *Add-ons*), suche im Store nach *File editor*, installiere und starte ihn. Gibt es den Menüpunkt bei dir
-   nicht, lege die Datei so ab, wie du auch sonst an die Dateien von Home Assistant kommst.
+   Apps* (früher *Add-ons*), suche im Store nach *File editor*, installiere und starte ihn. Fehlt dir der Menüpunkt,
+   brauchst du Zugriff auf den Ordner, in dem Home Assistant seine Dateien speichert. Frag die Person, die es eingerichtet
+   hat, oder im [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
 3. Klicke im *File editor* oben links auf das Ordnersymbol und dann nacheinander auf `custom_components`,
    `smart_battery_planner`, `frontend` und `designs`. Lege dort eine neue Datei an, zum Beispiel `meine-liste.json`. Der
    Name besteht aus kleinen Buchstaben ohne Umlaute, Ziffern und Bindestrichen und endet auf `.json`. Füge das Beispiel
@@ -24,7 +25,8 @@ beim Ausprobieren hilft. Die Werte rechnet immer die Karte aus, du bestimmst nur
 4. Lade dein Dashboard im Browser neu. Klicke oben rechts auf den Stift, dann an der Karte „Energiefluss“ auf
    *Bearbeiten*. Unter **Design** steht jetzt *Meine Liste*.
 5. Ändere etwas. Ersetze zum Beispiel in der Zeile `background` den Wert `#1f2937` durch `#14532d`, speichere und lade das
-   Dashboard neu: Der Hintergrund ist jetzt dunkelgrün. So tastest du dich heran.
+   Dashboard neu: Der Hintergrund ist jetzt dunkelgrün. Solche Farbcodes findest du im Internet unter
+   „Color Picker“: Farbe anklicken und den Code mit dem `#` kopieren.
 
 > **Bewahre eine Kopie deiner Datei auf**, zum Beispiel auf deinem Computer. Bei jedem Update des Batterieplaners wird der
 > Ordner ersetzt, und deine Datei ist dort weg. Die Karte zeigt dann das Design *Standard*, bis du die Datei mit Schritt 3
@@ -45,7 +47,8 @@ Die häufigsten Meldungen:
 
 ## Ein ganzes Beispiel
 
-So entsteht das Bild von oben:
+So entsteht das Bild von oben. Als *Liste* gehört dieses Design auch schon zur Karte. Die Zeile `author` brauchst du
+nur, wenn du dein Design beisteuerst, sonst lösche sie:
 
 ```json
 {
@@ -94,9 +97,10 @@ Du musst nicht bei null anfangen. Die fertigen Designs der Karte gibt es auch al
 | [my-house.json](../design-examples/my-house.json) | *Hausansicht* als Haus | unser Hausbild als Hintergrund, mit eigener Beschriftung |
 
 Öffne eine Vorlage und klicke rechts über dem Text auf das Symbol mit den zwei Blättern (*Copy raw file*). Dann geht es
-weiter wie [oben ab Schritt 2](#so-probierst-du-es-aus). Gib der Datei einen eigenen Namen. Diese sind
-schon vergeben: `tablet.json`, `standard.json`, `dark.json`, `simple.json` und `house.json`. Ändere in der Datei auch `name`,
-denn so heißt dein Design in der Auswahl. Die Zeile `author` kannst du löschen.
+weiter wie [oben ab Schritt 2](#so-probierst-du-es-aus), nur fügst du statt des Beispiels die Vorlage ein. Gib der Datei einen eigenen Namen. Diese sind
+schon vergeben: `tablet.json`, `standard.json`, `dark.json`, `simple.json`, `list.json` und
+`house.json`. Ändere in der Zeile `name` auch den Text hinter `"de"`, zum Beispiel in `"Mein Design"`.
+So heißt es dann in der Auswahl.
 
 ## So ist die Datei aufgebaut
 

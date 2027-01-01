@@ -15,8 +15,9 @@ things out helps. The card always calculates the values, you only decide what it
 1. Copy the [example below](#a-complete-example): move the mouse over it and click the symbol with the two sheets on the
    right.
 2. Open an editor for files in Home Assistant, for example *File editor*. If you do not have it, go to *Settings → Apps*
-   (formerly *Add-ons*), search the store for *File editor*, install and start it. If you do not have this menu item, put
-   the file there the way you usually get to the files of Home Assistant.
+   (formerly *Add-ons*), search the store for *File editor*, install and start it. If you do not have this menu item, you
+   need access to the folder in which Home Assistant keeps its files. Ask the person who set it up, or ask in the
+   [forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
 3. In the *File editor*, click the folder symbol at the top left and then, one after the other, `custom_components`,
    `smart_battery_planner`, `frontend` and `designs`. Create a new file there, for example `my-list.json`. The name
    consists of lower case letters, digits and hyphens and ends with `.json`. Paste the example and save it with the disk
@@ -24,7 +25,8 @@ things out helps. The card always calculates the values, you only decide what it
 4. Reload your dashboard in the browser. Select the pencil at the top right, then *Edit* on the energy flow card. Under
    **Design** you now find *My list*.
 5. Change something. For example, replace the value `#1f2937` in the line `background` with `#14532d`, save and reload the
-   dashboard: the background is now dark green. That way you get there step by step.
+   dashboard: the background is now dark green. You find such color codes on the internet under “color picker”: click a
+   color and copy the code including the `#`.
 
 > **Keep a copy of your file**, for example on your computer. Every update of the battery planner replaces the folder, and
 > your file is gone from there. The card then shows the *Standard* design until you create the file again with step 3 and
@@ -45,7 +47,8 @@ most common messages:
 
 ## A complete example
 
-This is how the picture above is made:
+This is how the picture above is made. The card already includes this design as *List*. You only need
+the line `author` if you contribute your design, otherwise delete it:
 
 ```json
 {
@@ -94,9 +97,10 @@ You do not have to start from scratch. The ready-made designs of the card are al
 | [my-house.json](../design-examples/my-house.json) | *House view* as a house | our picture of the house as the background, with its own labels |
 
 Open a template and click the symbol with the two sheets at the top right of the text (*Copy raw file*). Then continue
-[above from step 2](#how-to-try-it-out). Give the file a name of its own. These are already
-taken: `tablet.json`, `standard.json`, `dark.json`, `simple.json` and `house.json`. Also change `name` in the file, because
-that is what your design is called in the list. You can delete the line `author`.
+[above from step 2](#how-to-try-it-out), but paste the template instead of the example. Give the file a name of its own. These are already
+taken: `tablet.json`, `standard.json`, `dark.json`, `simple.json`, `list.json` and
+`house.json`. Also change the text after `"en"` in the line `name`, for example to `"My design"`. That is
+what it is called in the list.
 
 ## What the file looks like
 

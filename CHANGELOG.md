@@ -5,12 +5,14 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 ## [2.2.0b2] – unveröffentlicht
 
 ### Neu
+- **Neues Design „Liste“ für die Karte „Energiefluss“:** Solarstrom, Batterie, Netz und Haus stehen untereinander auf
+  dunklem Grund, links das Symbol, rechts die Zahl. Du wählst es beim Bearbeiten der Karte unter *Design*.
 - **Die Karte „Energiefluss“ selbst gestalten:** Gefällt dir keines der fertigen Designs, kannst du ein eigenes
   entwerfen. Du legst in einer Textdatei fest, was wo zu sehen ist und in welcher Farbe, und wählst dein Design dann in der
-  Karte aus. Programmieren musst du nicht. Magst du, kannst du es für alle beisteuern. Bewahre eine Kopie
-  deiner Datei auf, denn ein Update entfernt sie. Die Schritte und unsere
-  eigenen Designs als Vorlage zum Abwandeln stehen in der
-  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/designs.md).
+  Karte aus. Programmieren musst du nicht. Die Schritte und unsere eigenen Designs als Vorlage stehen in der
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/designs.md). Wichtig: Jedes Update des
+  Batterieplaners löscht deine Datei, bewahre also eine Kopie auf. Du kannst uns dein Design auch schicken, dann gehört es
+  ab einer späteren Version für alle dazu.
 
 ### Geändert
 - **Klarer, was die Schriftgröße in der Karte „Energiefluss“ ändert:** Sie gilt nur für die Texte über und unter dem

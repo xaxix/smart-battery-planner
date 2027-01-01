@@ -192,7 +192,7 @@ passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und
 Hast du die Karte schon, öffne ihren Editor: im Dashboard oben rechts auf den Stift, dann an der Karte auf *Bearbeiten*.
 Unter **Design** wählst du, wie sie aussieht. Die Werte sind in jedem Design gleich.
 
-![Die fünf Designs der Karte Energiefluss: Hausansicht als Haus und als Wohnung im Regen, Dunkel, Standard, Tablet und Schlicht](../../assets/flow-designs.png)
+![Die sechs Designs der Karte Energiefluss: Hausansicht als Haus und als Wohnung im Regen, Dunkel, Standard, Tablet, Schlicht und Liste](../../assets/flow-designs.png)
 
 Der Text unter den Bildern (Herkunft des Stroms, Preis, nächster Schritt) ist hier weggelassen.
 
@@ -201,6 +201,7 @@ Der Text unter den Bildern (Herkunft des Stroms, Preis, nächster Schritt) ist h
   Schritt und günstigstes Zeitfenster entfallen. Geräte und erwarteter Solarstrom lassen sich trotzdem anzeigen.
 - **Dunkel:** leuchtende Linien auf dunklem Grund.
 - **Schlicht:** einfache Kacheln ohne Bewegung.
+- **Liste:** Solarstrom, Batterie, Netz und Haus untereinander, auf dunklem Grund und ohne Bewegung.
 - **Hausansicht:** ein fotorealistisches Bild, das mit Jahreszeit und Tageszeit von selbst wechselt.
 
 Für die **Hausansicht** gibt es zwei weitere Felder:
@@ -211,7 +212,8 @@ Für die **Hausansicht** gibt es zwei weitere Felder:
 - **Wetterdienst für die Hausansicht:** Wähle deinen Wetterdienst aus Home Assistant, dann zeigt das Bild das aktuelle
   Wetter. Ohne Auswahl ist der Himmel immer klar. Auf dem Winterbild liegt immer Schnee, unabhängig vom echten Wetter.
 
-Mit *Schwarz-Weiß* zeigt die Karte immer das Design *Standard*.
+Hast du beim Bearbeiten der Karte *Schwarz-Weiß (für E-Ink-Displays)* eingeschaltet, siehst du immer das Design
+*Standard*, egal was du unter *Design* wählst.
 
 Du kannst auch ein [eigenes Design entwerfen](designs.md), ohne zu programmieren.
 
@@ -256,7 +258,7 @@ Alles lässt sich im Karteneditor einstellen. Die folgenden Zeilen brauchst du n
 type: custom:smart-battery-planner-flow-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deines Batterieplaners
 title: Strom jetzt          # optional
-design: standard            # standard, tablet, dark, simple, house (Hausansicht) oder Dateiname deines eigenen Designs ohne .json
+design: standard            # standard, tablet, dark, simple, list, house (Hausansicht) oder Dateiname deines eigenen Designs ohne .json
 building: house             # Hausansicht: house oder flat (Wohnung)
 weather: weather.home       # Hausansicht: dein Wetterdienst, optional
 show_devices: active        # active (solange sie Strom brauchen), always (immer) oder list (Textzeile)
