@@ -78,13 +78,17 @@
           "price_source": "Price source",
           "nordpool_entry": "Nord Pool entry (optional)",
           "price_entity": "Price sensor",
-          "feed_in_price": "Feed-in compensation"
+          "feed_in_source": "Feed-in compensation",
+          "feed_in_price": "Fixed amount",
+          "feed_in_entity": "Sensor for the compensation"
         },
         "data_description": {
           "price_source": "If you are a Tibber customer, choose Tibber. For other dynamic tariffs use Nord Pool or a sensor that also knows the prices of the coming hours, e.g. from EPEX Spot. Either one must already be set up as an integration of its own. If the sensor only shows the day-ahead price, also enter the additional costs and the VAT under “Advanced settings”.",
           "nordpool_entry": "Only needed if you have set up Nord Pool more than once. Otherwise leave it empty.",
           "price_entity": "Sensor that also knows the prices of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a long list of times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh. Example: price sensor of Nord Pool (HACS) or EPEX Spot.",
-          "feed_in_price": "What you are paid per kWh of solar power that you feed into the grid. It tells the planner whether storing or feeding in pays off more, and makes the savings correct. You find the amount on the statement for your feed-in. Example: 8 ct/kWh. If you are not paid anything, as with most balcony systems, leave it at 0."
+          "feed_in_source": "What you are paid per kWh of solar power you feed into the grid. Most people get a fixed amount. If it changes during the day, choose the sensor of your electricity supplier.",
+          "feed_in_price": "What you are paid per kWh of solar power that you feed into the grid. It tells the planner whether storing or feeding in pays off more, and makes the savings correct. You find the amount on the statement for your feed-in. Example: 8 ct/kWh. If you are not paid anything, as with most balcony systems, leave it at 0.",
+          "feed_in_entity": "Sensor in Home Assistant that shows the current amount and ideally also knows the amounts of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a list with times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh."
         },
         "sections": {
           "advanced": {
@@ -182,7 +186,7 @@
           "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
           "select_option_hold": "Hold means: the battery supplies nothing and saves its energy for later. Example: “Standby” or “Backup”. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
           "select_option_discharge": "Set while the battery may supply the house. Example: “Prioritize power supply”.",
-          "select_option_feed_in": "Only relevant with grid friendly PV charging: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
+          "select_option_feed_in": "Only relevant with grid friendly PV charging or a changing feed-in compensation: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
         }
       }
     },
@@ -205,7 +209,8 @@
       "unit_watt": "Expected unit: W.",
       "unit_price": "Expected unit: price per kWh or MWh (e.g. EUR/kWh, ct/kWh).",
       "wake_needs_switch": "Waking up needs a grid charging switch (e.g. a smart plug in front of the battery).",
-      "fields_changed": "The fields have changed to match your choice. Please check and save them."
+      "fields_changed": "The fields have changed to match your choice. Please check and save them.",
+      "feed_in_entity_required": "Please select the sensor for the compensation."
     },
     "abort": {
       "already_configured": "This battery is already configured."
@@ -296,13 +301,17 @@
           "price_source": "Price source",
           "nordpool_entry": "Nord Pool entry (optional)",
           "price_entity": "Price sensor",
-          "feed_in_price": "Feed-in compensation"
+          "feed_in_source": "Feed-in compensation",
+          "feed_in_price": "Fixed amount",
+          "feed_in_entity": "Sensor for the compensation"
         },
         "data_description": {
           "price_source": "If you are a Tibber customer, choose Tibber. For other dynamic tariffs use Nord Pool or a sensor that also knows the prices of the coming hours, e.g. from EPEX Spot. Either one must already be set up as an integration of its own. If the sensor only shows the day-ahead price, also enter the additional costs and the VAT under “Advanced settings”.",
           "nordpool_entry": "Only needed if you have set up Nord Pool more than once. Otherwise leave it empty.",
           "price_entity": "Sensor that also knows the prices of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a long list of times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh. Example: price sensor of Nord Pool (HACS) or EPEX Spot.",
-          "feed_in_price": "What you are paid per kWh of solar power that you feed into the grid. It tells the planner whether storing or feeding in pays off more, and makes the savings correct. You find the amount on the statement for your feed-in. Example: 8 ct/kWh. If you are not paid anything, as with most balcony systems, leave it at 0."
+          "feed_in_source": "What you are paid per kWh of solar power you feed into the grid. Most people get a fixed amount. If it changes during the day, choose the sensor of your electricity supplier.",
+          "feed_in_price": "What you are paid per kWh of solar power that you feed into the grid. It tells the planner whether storing or feeding in pays off more, and makes the savings correct. You find the amount on the statement for your feed-in. Example: 8 ct/kWh. If you are not paid anything, as with most balcony systems, leave it at 0.",
+          "feed_in_entity": "Sensor in Home Assistant that shows the current amount and ideally also knows the amounts of the coming hours. How to check: search for the sensor under Developer tools → States. On the right there must be a list with times and prices. Unit: EUR/kWh, ct/kWh or EUR/MWh."
         },
         "sections": {
           "advanced": {
@@ -388,7 +397,8 @@
       "price_entity_required": "Please select a price sensor.",
       "signal_entity_required": "Please select the signal sensor.",
       "unit_price": "Expected unit: price per kWh or MWh (e.g. EUR/kWh, ct/kWh).",
-      "fields_changed": "The fields have changed to match your choice. Please check and save them."
+      "fields_changed": "The fields have changed to match your choice. Please check and save them.",
+      "feed_in_entity_required": "Please select the sensor for the compensation."
     }
   },
   "selector": {
@@ -470,6 +480,12 @@
         "through": "Yes, this solar power too",
         "separate": "No, only the battery"
       }
+    },
+    "feed_in_source": {
+      "options": {
+        "fixed": "Fixed amount or no compensation",
+        "sensor": "Amount changes during the day (sensor)"
+      }
     }
   },
   "entity": {
@@ -504,7 +520,7 @@
           "charge": "Charge from grid",
           "hold": "Hold",
           "discharge": "Discharge",
-          "feed_in": "Feed in PV (grid friendly)"
+          "feed_in": "Feed in PV"
         }
       },
       "soc": {
@@ -606,6 +622,41 @@
             "name": "Programs"
           }
         }
+      },
+      "free_power": {
+        "name": "Free power for the car",
+        "state_attributes": {
+          "battery_first": {
+            "name": "If the battery comes first (W)"
+          }
+        }
+      },
+      "free_power_l1": {
+        "name": "Free power for the car L1",
+        "state_attributes": {
+          "battery_first": {
+            "name": "If the battery comes first (W)"
+          }
+        }
+      },
+      "free_power_l2": {
+        "name": "Free power for the car L2",
+        "state_attributes": {
+          "battery_first": {
+            "name": "If the battery comes first (W)"
+          }
+        }
+      },
+      "free_power_l3": {
+        "name": "Free power for the car L3",
+        "state_attributes": {
+          "battery_first": {
+            "name": "If the battery comes first (W)"
+          }
+        }
+      },
+      "current_feed_in": {
+        "name": "Current feed-in compensation"
       }
     },
     "button": {
@@ -863,7 +914,7 @@
             "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
             "select_option_hold": "Hold means: the battery supplies nothing and saves its energy for later. Example: “Standby” or “Backup”. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
             "select_option_discharge": "Set while the battery may supply the house. Example: “Prioritize power supply”.",
-            "select_option_feed_in": "Only relevant with grid friendly PV charging: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
+            "select_option_feed_in": "Only relevant with grid friendly PV charging or a changing feed-in compensation: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
           },
           "sections": {
             "advanced": {
@@ -913,7 +964,7 @@
             "select_option_charge": "Set while charging from the grid. Leave empty if grid charging is controlled elsewhere.",
             "select_option_hold": "Hold means: the battery supplies nothing and saves its energy for later. Example: “Standby” or “Backup”. Do not use an option that forces charging from the grid. If nothing fits, leave the field empty.",
             "select_option_discharge": "Set while the battery may supply the house. Example: “Prioritize power supply”.",
-            "select_option_feed_in": "Only relevant with grid friendly PV charging: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
+            "select_option_feed_in": "Only relevant with grid friendly PV charging or a changing feed-in compensation: solar power goes to the grid first, the battery charges later. Empty = same as discharge."
           },
           "sections": {
             "advanced": {

@@ -78,13 +78,17 @@
           "price_source": "Preisquelle",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
           "price_entity": "Preis-Sensor",
-          "feed_in_price": "Einspeisevergütung"
+          "feed_in_source": "Einspeisevergütung",
+          "feed_in_price": "Fester Betrag",
+          "feed_in_entity": "Sensor für die Vergütung"
         },
         "data_description": {
           "price_source": "Bist du bei Tibber, wähle Tibber. Bei anderen dynamischen Tarifen nimm Nord Pool oder einen Sensor, der auch die Preise der nächsten Stunden kennt, z. B. von EPEX Spot. Beides muss schon als eigene Integration eingerichtet sein. Zeigt der Sensor nur den Börsenpreis, trage unter „Erweiterte Einstellungen“ auch die Zusatzkosten und die Mehrwertsteuer ein.",
           "nordpool_entry": "Nur nötig, wenn du Nord Pool mehrfach eingerichtet hast. Sonst leer lassen.",
           "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine lange Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
-          "feed_in_price": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Damit erkennt der Planer, ob sich Speichern oder Einspeisen mehr lohnt, und rechnet die Ersparnis richtig aus. Der Betrag steht in der Abrechnung für deine Einspeisung. Beispiel: 8 ct/kWh. Bekommst du nichts, wie bei den meisten Balkonkraftwerken, lass 0 stehen."
+          "feed_in_source": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Die meisten bekommen einen festen Betrag. Ändert er sich im Laufe des Tages, wähle den Sensor deines Stromanbieters.",
+          "feed_in_price": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Damit erkennt der Planer, ob sich Speichern oder Einspeisen mehr lohnt, und rechnet die Ersparnis richtig aus. Der Betrag steht in der Abrechnung für deine Einspeisung. Beispiel: 8 ct/kWh. Bekommst du nichts, wie bei den meisten Balkonkraftwerken, lass 0 stehen.",
+          "feed_in_entity": "Sensor aus Home Assistant, der den aktuellen Betrag zeigt und am besten auch die Beträge der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh."
         },
         "sections": {
           "advanced": {
@@ -182,7 +186,7 @@
           "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
           "select_option_hold": "Halten heißt: Die Batterie gibt nichts ab und spart ihren Strom für später auf. Beispiel: „Standby“ oder „Backup“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
           "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
-          "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
+          "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden oder wechselnder Einspeisevergütung: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
         }
       }
     },
@@ -205,7 +209,8 @@
       "unit_watt": "Erwartete Einheit: W.",
       "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh).",
       "wake_needs_switch": "Zum Aufwecken braucht es einen Schalter Netzladen (z. B. eine smarte Steckdose vor der Batterie).",
-      "fields_changed": "Die Felder haben sich passend zu deiner Auswahl geändert. Bitte prüfe sie und speichere."
+      "fields_changed": "Die Felder haben sich passend zu deiner Auswahl geändert. Bitte prüfe sie und speichere.",
+      "feed_in_entity_required": "Bitte den Sensor für die Vergütung auswählen."
     },
     "abort": {
       "already_configured": "Diese Batterie ist bereits eingerichtet."
@@ -296,13 +301,17 @@
           "price_source": "Preisquelle",
           "nordpool_entry": "Nord-Pool-Eintrag (optional)",
           "price_entity": "Preis-Sensor",
-          "feed_in_price": "Einspeisevergütung"
+          "feed_in_source": "Einspeisevergütung",
+          "feed_in_price": "Fester Betrag",
+          "feed_in_entity": "Sensor für die Vergütung"
         },
         "data_description": {
           "price_source": "Bist du bei Tibber, wähle Tibber. Bei anderen dynamischen Tarifen nimm Nord Pool oder einen Sensor, der auch die Preise der nächsten Stunden kennt, z. B. von EPEX Spot. Beides muss schon als eigene Integration eingerichtet sein. Zeigt der Sensor nur den Börsenpreis, trage unter „Erweiterte Einstellungen“ auch die Zusatzkosten und die Mehrwertsteuer ein.",
           "nordpool_entry": "Nur nötig, wenn du Nord Pool mehrfach eingerichtet hast. Sonst leer lassen.",
           "price_entity": "Sensor, der auch die Preise der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine lange Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh. Beispiel: Preis-Sensor von Nord Pool (HACS) oder EPEX Spot.",
-          "feed_in_price": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Damit erkennt der Planer, ob sich Speichern oder Einspeisen mehr lohnt, und rechnet die Ersparnis richtig aus. Der Betrag steht in der Abrechnung für deine Einspeisung. Beispiel: 8 ct/kWh. Bekommst du nichts, wie bei den meisten Balkonkraftwerken, lass 0 stehen."
+          "feed_in_source": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Die meisten bekommen einen festen Betrag. Ändert er sich im Laufe des Tages, wähle den Sensor deines Stromanbieters.",
+          "feed_in_price": "Was du je kWh Solarstrom bekommst, den du ins Netz abgibst. Damit erkennt der Planer, ob sich Speichern oder Einspeisen mehr lohnt, und rechnet die Ersparnis richtig aus. Der Betrag steht in der Abrechnung für deine Einspeisung. Beispiel: 8 ct/kWh. Bekommst du nichts, wie bei den meisten Balkonkraftwerken, lass 0 stehen.",
+          "feed_in_entity": "Sensor aus Home Assistant, der den aktuellen Betrag zeigt und am besten auch die Beträge der nächsten Stunden kennt. So prüfst du es: unter Entwicklerwerkzeuge → Zustände nach dem Sensor suchen. Rechts muss eine Liste mit Uhrzeiten und Preisen stehen. Einheit: EUR/kWh, ct/kWh oder EUR/MWh."
         },
         "sections": {
           "advanced": {
@@ -388,7 +397,8 @@
       "price_entity_required": "Bitte einen Preis-Sensor auswählen.",
       "signal_entity_required": "Bitte den Signal-Sensor auswählen.",
       "unit_price": "Erwartete Einheit: Preis pro kWh oder MWh (z. B. EUR/kWh, ct/kWh).",
-      "fields_changed": "Die Felder haben sich passend zu deiner Auswahl geändert. Bitte prüfe sie und speichere."
+      "fields_changed": "Die Felder haben sich passend zu deiner Auswahl geändert. Bitte prüfe sie und speichere.",
+      "feed_in_entity_required": "Bitte den Sensor für die Vergütung auswählen."
     }
   },
   "selector": {
@@ -470,6 +480,12 @@
         "through": "Ja, auch diesen Solarstrom",
         "separate": "Nein, nur die Batterie"
       }
+    },
+    "feed_in_source": {
+      "options": {
+        "fixed": "Fester Betrag oder keine Vergütung",
+        "sensor": "Betrag ändert sich im Laufe des Tages (Sensor)"
+      }
     }
   },
   "entity": {
@@ -504,7 +520,7 @@
           "charge": "Aus Netz laden",
           "hold": "Halten",
           "discharge": "Entladen",
-          "feed_in": "PV einspeisen (netzdienlich)"
+          "feed_in": "PV einspeisen"
         }
       },
       "soc": {
@@ -606,6 +622,41 @@
             "name": "Programme"
           }
         }
+      },
+      "free_power": {
+        "name": "Freie Leistung für das Auto",
+        "state_attributes": {
+          "battery_first": {
+            "name": "Wenn die Batterie Vorrang hat (W)"
+          }
+        }
+      },
+      "free_power_l1": {
+        "name": "Freie Leistung für das Auto L1",
+        "state_attributes": {
+          "battery_first": {
+            "name": "Wenn die Batterie Vorrang hat (W)"
+          }
+        }
+      },
+      "free_power_l2": {
+        "name": "Freie Leistung für das Auto L2",
+        "state_attributes": {
+          "battery_first": {
+            "name": "Wenn die Batterie Vorrang hat (W)"
+          }
+        }
+      },
+      "free_power_l3": {
+        "name": "Freie Leistung für das Auto L3",
+        "state_attributes": {
+          "battery_first": {
+            "name": "Wenn die Batterie Vorrang hat (W)"
+          }
+        }
+      },
+      "current_feed_in": {
+        "name": "Aktuelle Einspeisevergütung"
       }
     },
     "button": {
@@ -863,7 +914,7 @@
             "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
             "select_option_hold": "Halten heißt: Die Batterie gibt nichts ab und spart ihren Strom für später auf. Beispiel: „Standby“ oder „Backup“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
             "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
-            "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
+            "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden oder wechselnder Einspeisevergütung: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
           },
           "sections": {
             "advanced": {
@@ -913,7 +964,7 @@
             "select_option_charge": "Wird beim Laden aus dem Netz gesetzt. Leer lassen, wenn das Netzladen anders gesteuert wird.",
             "select_option_hold": "Halten heißt: Die Batterie gibt nichts ab und spart ihren Strom für später auf. Beispiel: „Standby“ oder „Backup“. Nimm keine Option, die das Laden aus dem Netz erzwingt. Gibt es nichts Passendes, lass das Feld leer.",
             "select_option_discharge": "Wird gesetzt, solange die Batterie das Haus versorgen darf. Beispiel: „Prioritize power supply“.",
-            "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
+            "select_option_feed_in": "Nur wichtig mit netzdienlichem PV-Laden oder wechselnder Einspeisevergütung: Solarstrom geht zuerst ins Netz, die Batterie lädt später. Leer = wie Entladen."
           },
           "sections": {
             "advanced": {

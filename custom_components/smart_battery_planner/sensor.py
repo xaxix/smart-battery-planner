@@ -8,15 +8,17 @@ from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy
-from homeassistant.core import HomeAssistant
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy, UnitOfPower
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -42,11 +44,18 @@ from .const import (
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 from .devices import of_type
 from .entity import ApplianceEntity, SmartBatteryEntity
+from .feed_in import uses_sensor
 from .planner import ApplianceRun, PlannedSlot
 from .pv_learning import MIN_DAYS
 from .tracker import SAMPLES_NEEDED, SAMPLES_WINDOW, project_stored_cost, usable_cost
 
 PARALLEL_UPDATES = 0
+FREE_POWER: dict[str, int | None] = {
+    "free_power": None,
+    "free_power_l1": 0,
+    "free_power_l2": 1,
+    "free_power_l3": 2,
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -156,13 +165,21 @@ def _forecast(c: SmartBatteryCoordinator) -> dict[str, Any] | None:
         # PV surplus going to the grid (kW) and its price: what extra consumption
         # costs while the battery cannot take the sun anyway ("cheap times" card).
         "ex": [round(s.grid_export_kwh / max(_slot_hours(s), 1e-6), 3) for s in slots],
-        "fi": round(float(c.options.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100, 4),
+        "fi": _feed_in(c, slots),
         "sc": _stored_cost(c, slots),
         "cur": c.hass.config.currency,
         "live": _live_entities(c),
         "runs": _planned_runs(c),
         "devices": _plannable_devices(c),
     }
+
+
+def _feed_in(c: SmartBatteryCoordinator, slots: list[PlannedSlot]) -> float | list[float]:
+    """The fixed compensation, or the one of each slot."""
+    fixed = float(c.options.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100
+    if all(slot.feed_in is None for slot in slots):
+        return round(fixed, 4)
+    return [round(fixed if slot.feed_in is None else slot.feed_in, 4) for slot in slots]
 
 
 def _planned_runs(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
@@ -459,6 +476,16 @@ SENSORS: tuple[SmartBatterySensorDescription, ...] = (
 )
 
 
+# Only with a changing compensation; its history prices the balance.
+FEED_IN_SENSOR = SmartBatterySensorDescription(
+    key="current_feed_in",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=3,
+    unit_fn=_price_unit,
+    value_fn=lambda c: _money(c.feed_in_price(dt_util.utcnow())),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SmartBatteryConfigEntry,
@@ -467,6 +494,11 @@ async def async_setup_entry(
     """Set up sensors."""
     coordinator = entry.runtime_data
     async_add_entities(SmartBatterySensor(coordinator, d) for d in SENSORS)
+    if uses_sensor(coordinator.options):
+        async_add_entities([SmartBatterySensor(coordinator, FEED_IN_SENSOR)])
+    else:
+        _remove_sensor(hass, entry, FEED_IN_SENSOR.key)
+    _add_free_power(hass, entry, async_add_entities)
     for appliance in coordinator.appliances.appliances.values():
         async_add_entities(
             [
@@ -475,6 +507,74 @@ async def async_setup_entry(
             ],
             config_subentry_id=appliance.id,
         )
+
+
+def _remove_sensor(hass: HomeAssistant, entry: SmartBatteryConfigEntry, key: str) -> None:
+    """A sensor the settings no longer need."""
+    registry = er.async_get(hass)
+    unique_id = f"{entry.entry_id}_{key}"
+    if entity_id := registry.async_get_entity_id(SENSOR_DOMAIN, DOMAIN, unique_id):
+        registry.async_remove(entity_id)
+
+
+def _add_free_power(
+    hass: HomeAssistant,
+    entry: SmartBatteryConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """One sensor per limit of the grid import; without a limit there is nothing to show."""
+    coordinator = entry.runtime_data
+    limits = coordinator.limiter.limits if coordinator.limiter is not None else None
+    for key, phase in FREE_POWER.items():
+        limit = limits and (limits.total_w if phase is None else limits.phase_w)
+        if limit:
+            async_add_entities([FreePowerSensor(coordinator, key, phase)])
+        else:
+            _remove_sensor(hass, entry, key)
+
+
+class FreePowerSensor(SmartBatteryEntity, SensorEntity):
+    """What a car may still draw from the grid; follows the meter, not the plan."""
+
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, coordinator: SmartBatteryCoordinator, key: str, phase: int | None) -> None:
+        """Initialize."""
+        super().__init__(coordinator, key)
+        self._phase = phase
+
+    async def async_added_to_hass(self) -> None:
+        """Update with every reading of the meter and of the battery."""
+        await super().async_added_to_hass()
+        options = self.coordinator.options
+        battery = _entity_list(options.get(CONF_BATTERY_AC_CHARGE_POWER)) + _entity_list(
+            options.get(CONF_BATTERY_POWER)
+        )
+        self.async_on_remove(
+            async_track_state_change_event(
+                self.hass, [*self.coordinator.limit_meters, *battery], self._async_on_reading
+            )
+        )
+
+    @callback
+    def _async_on_reading(self, _event: Event[EventStateChangedData]) -> None:
+        self.async_write_ha_state()
+
+    def _free(self, battery_yields: bool) -> int | None:
+        value = self.coordinator.free_power(self._phase, battery_yields=battery_yields)
+        return None if value is None else round(value / 10) * 10
+
+    @property
+    def native_value(self) -> int | None:
+        """The car comes first: what the battery charges counts as free."""
+        return self._free(True)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The same while the battery goes on charging."""
+        return {"battery_first": self._free(False)}
 
 
 class SmartBatterySensor(SmartBatteryEntity, SensorEntity):

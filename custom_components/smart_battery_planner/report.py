@@ -93,6 +93,7 @@ WARNINGS: Final[dict[str, str]] = {
     "limit_no_value": "grid meter has no value, charging pauses because of the import limit",
     "load_low": "learned consumption looks too low",
     "prices_missing": "no electricity prices",
+    "feed_in_missing": "no amount from the sensor for the feed-in compensation",
     "pv_mismatch": "inverter output and PV production do not fit together",
     "pv_path_unsure": "not known whether the discharge power limits a PV system",
     "pv_ready": "PV forecast is far off",

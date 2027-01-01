@@ -127,14 +127,14 @@ const parseDurations = function parseDurations(value) {
 
 // Plan slots -> segments with the effective price for an appliance of powerKw.
 const segments = function segments(fc, powerKw) {
-  const feedIn = Number(fc.fi) || 0;
+  const feedIn = (i) => Number(Array.isArray(fc.fi) ? fc.fi[i] : fc.fi) || 0;
   return fc.t.map((t, i) => {
     const sun = Math.min(1, Math.max(0, Number((fc.ex || [])[i]) || 0) / powerKw);
     return {
       s: t * 1000,
       e: (i + 1 < fc.t.length ? fc.t[i + 1] : fc.end) * 1000,
       price: fc.p[i],
-      eff: sun * feedIn + (1 - sun) * fc.p[i],
+      eff: sun * feedIn(i) + (1 - sun) * fc.p[i],
       sun,
       charge: (fc.a || "")[i] === "c",
     };

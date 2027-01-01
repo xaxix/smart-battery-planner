@@ -96,7 +96,8 @@ def block_reason(
     if action is Action.HOLD:
         return _hold_reason(block, use, params.min_soc)
     if action is Action.FEED_IN:
-        return {"id": "feed_in"}
+        paid = params.steers_pv and block[0].feed_in is not None
+        return {"id": "feed_in_pays" if paid else "feed_in"}
     if block[0].soc_start <= params.min_soc + EMPTY and not any(s.battery_out_kwh for s in block):
         return {"id": "discharge_empty"}
     return {"id": "discharge", "params": {"cost": stored_cost}}

@@ -439,7 +439,22 @@ def _state_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
         checks.append(_check("state", "prices_missing", "error"))
     else:
         checks.append(_check("state", "prices_ok", "ok", until=_local(data.prices_until)))
+    if check := feed_in_check(coordinator):
+        checks.append(check)
     return checks
+
+
+def feed_in_check(coordinator: SmartBatteryCoordinator) -> Check | None:
+    """What is known about a changing feed-in compensation."""
+    if (feed_in := coordinator.feed_in) is None:
+        return None
+    if feed_in.until is not None:
+        steers = coordinator.battery_params().steers_pv
+        check_id = "feed_in_ok" if steers else "feed_in_stored_first"
+        return _check("state", check_id, "ok", until=_local(feed_in.until))
+    if feed_in.state is not None:
+        return _check("state", "feed_in_now_only", "info")
+    return _check("state", "feed_in_missing", "warn")
 
 
 def _first(value: Any) -> str | None:

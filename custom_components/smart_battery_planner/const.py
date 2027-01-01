@@ -29,6 +29,15 @@ CONF_TIBBER_HOME: Final = "tibber_home"
 CONF_PRICE_MARKUP: Final = "price_markup"
 CONF_PRICE_VAT: Final = "price_vat"
 CONF_FEED_IN_PRICE: Final = "feed_in_price"
+CONF_FEED_IN_SOURCE: Final = "feed_in_source"
+CONF_FEED_IN_ENTITY: Final = "feed_in_entity"
+
+
+class FeedInSource(StrEnum):
+    """Where the feed-in compensation comes from."""
+
+    FIXED = "fixed"
+    SENSOR = "sensor"
 
 
 class PriceSource(StrEnum):

@@ -26,7 +26,13 @@ START_TOLERANCE = 0.005  # appliance starts costing the same within half a cent:
 MIN_CHARGING_KWH = 0.01  # less car charging than this does not affect a slot
 RESUME_SOC = 0.02  # charging or discharging only starts for at least this much of the capacity
 FILL_PENALTY = 10.0  # currency per kWh missing at a 'must be full' boundary
-_TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
+_TIE_ORDER = (Action.HOLD, Action.DISCHARGE, Action.FEED_IN, Action.CHARGE)
+# Feeding in now and storing later relies on the sun of later hours: it has to pay off.
+FEED_IN_MARGIN = 0.01  # currency/kWh
+
+
+# Feeding solar power in instead of storing it is added where the system can do it.
+ALLOWED = (Action.HOLD, Action.DISCHARGE, Action.CHARGE)
 
 
 @dataclass(slots=True, frozen=True)
@@ -40,6 +46,7 @@ class Slot:
     pv_kwh: float  # PV energy available in this slot
     shielded_kwh: float = 0.0  # further consumption the battery must not supply (car)
     held: bool = False  # the battery can only be held while the car charges
+    feed_in: float | None = None  # compensation in this slot; None: the fixed one
 
     @property
     def hours(self) -> float:
@@ -61,6 +68,7 @@ class BatteryParams:
     feed_in_price: float = 0.0  # currency / kWh exported
     standby_kw: float = 0.0  # the battery's own consumption, drawn around the clock
     max_import_kw: float | None = None  # charging keeps the grid import below this
+    steers_pv: bool = False  # solar power can be sent past the battery
 
     @property
     def eta(self) -> float:
@@ -86,6 +94,7 @@ class PlannedSlot:
     load_kwh: float = 0.0  # including the shielded part
     pv_kwh: float = 0.0
     shielded_kwh: float = 0.0
+    feed_in: float | None = None
 
 
 @dataclass(slots=True)
@@ -153,6 +162,11 @@ class _Step:
     batt_out: float
 
 
+def feed_in_price(slot: Slot, params: BatteryParams) -> float:
+    """Compensation in a slot."""
+    return params.feed_in_price if slot.feed_in is None else slot.feed_in
+
+
 def _simulate(
     action: Action,
     stored: float,
@@ -181,8 +195,11 @@ def _simulate(
     grid_import = deficit
     grid_export = surplus
 
-    # PV surplus always charges the battery first (all actions).
+    # PV surplus charges the battery first, unless it is to be fed in. What the
+    # inverter cannot take still reaches the battery.
     pv_in = min(surplus, room)  # DC PV charging is not limited by AC charger
+    if action is Action.FEED_IN:
+        pv_in = min(pv_in, max(0.0, pv - max_out)) if max_out else 0.0
     batt_in += pv_in
     grid_export -= pv_in
     room -= pv_in
@@ -200,9 +217,8 @@ def _simulate(
     standby = params.standby_kw * hours if stored > e_min else 0.0
     soc_next = stored + batt_in * eta - batt_out / eta - standby
     soc_next = min(e_max, max(min(e_min, stored), soc_next))
-    cost = (
-        grid_import * slot.price - grid_export * params.feed_in_price + batt_out * params.cycle_cost
-    )
+    earned = grid_export * feed_in_price(slot, params)
+    cost = grid_import * slot.price - earned + batt_out * params.cycle_cost
     return _Step(soc_next, cost, grid_import, grid_export, batt_in, batt_out)
 
 
@@ -242,7 +258,19 @@ class _Ctx:
 
     def actions(self, t: int) -> tuple[Action, ...]:
         """Actions allowed in slot ``t``."""
-        return (Action.CHARGE,) if self.forced[t] else self.allowed
+        if self.forced[t]:
+            return (Action.CHARGE,)
+        if not self.params.steers_pv or Action.HOLD not in self.allowed:
+            return self.allowed
+        slot = self.slots[t]
+        surplus = slot.pv_kwh - slot.load_kwh - slot.shielded_kwh
+        pays = surplus > 0 and feed_in_price(slot, self.params) > FEED_IN_MARGIN
+        return (*self.allowed, Action.FEED_IN) if pays else self.allowed
+
+    def total(self, action: Action, sim: _Step, nxt: list[float]) -> float:
+        """Cost of a step and of everything after it, to compare the actions."""
+        margin = FEED_IN_MARGIN * sim.grid_export if action is Action.FEED_IN else 0.0
+        return sim.cost + margin + _interp(nxt, sim.soc_next / self.step)
 
     def worthwhile(self, t: int, stored: float, previous: Action | None) -> list[Action]:
         """The allowed actions without starts that would move next to nothing.
@@ -282,8 +310,8 @@ def _backward_row(ctx: _Ctx, t: int, nxt: list[float]) -> list[float]:
     """Minimal cost from slot t on per SoC level, given the row of the next slot."""
     row = [
         min(
-            sim.cost + _interp(nxt, sim.soc_next / ctx.step)
-            for sim in (ctx.simulate(a, i * ctx.step, t) for a in ctx.actions(t))
+            ctx.total(action, ctx.simulate(action, i * ctx.step, t), nxt)
+            for action in ctx.actions(t)
         )
         for i in range(SOC_STEPS + 1)
     ]
@@ -303,12 +331,12 @@ def _backward_pass(ctx: _Ctx, terminal_value: list[float]) -> list[list[float]]:
 def _choose(
     ctx: _Ctx, t: int, stored: float, nxt: list[float], previous: Action | None
 ) -> tuple[Action, _Step]:
-    """Best action for the exact state; on ties HOLD beats DISCHARGE beats CHARGE."""
+    """Best action for the exact state; on ties the order of ``_TIE_ORDER`` counts."""
     best: tuple[Action, _Step] | None = None
     best_total = math.inf
     for action in ctx.worthwhile(t, stored, previous):
         sim = ctx.simulate(action, stored, t)
-        total = sim.cost + _interp(nxt, sim.soc_next / ctx.step)
+        total = ctx.total(action, sim, nxt)
         if total < best_total - 1e-9:
             best_total, best = total, (action, sim)
     if best is None:
@@ -332,6 +360,7 @@ def _planned_slot(slot: Slot, action: Action, sim: _Step, stored: float, cap: fl
         load_kwh=slot.load_kwh + slot.shielded_kwh,
         pv_kwh=slot.pv_kwh,
         shielded_kwh=slot.shielded_kwh,
+        feed_in=slot.feed_in,
     )
 
 
@@ -353,7 +382,7 @@ def _terminal_value(ctx: _Ctx, terminal_price: float, tail: list[Slot] | None) -
     ]
     if not tail:
         return linear
-    tail = [Slot(s.start, s.end, s.price - TAIL_MARGIN, s.load_kwh, s.pv_kwh) for s in tail]
+    tail = [replace(s, price=s.price - TAIL_MARGIN) for s in tail]
     tail_ctx = _Ctx(
         slots=tail,
         params=ctx.params,
@@ -401,7 +430,7 @@ def optimize(
     params: BatteryParams,
     soc_now: float,
     now: datetime,
-    allowed_actions: tuple[Action, ...] = (Action.CHARGE, Action.HOLD, Action.DISCHARGE),
+    allowed_actions: tuple[Action, ...] = ALLOWED,
     force_charge: list[bool] | None = None,
     fill_by: set[int] | None = None,
     tail: list[Slot] | None = None,
@@ -485,7 +514,7 @@ class Outlook:
         self._parts: list[tuple[_Ctx, list[float]]] = []
         for scenario in scenarios:
             slots = scenario.slots
-            ctx = _context(slots, params, now, _TIE_ORDER, None, fill_by)
+            ctx = _context(slots, params, now, ALLOWED, None, fill_by)
             lowest = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
             row = ctx.with_target(len(slots), _terminal_value(ctx, lowest, scenario.tail))
             for t in range(len(slots) - 1, 0, -1):
@@ -696,8 +725,7 @@ def best_start(
             [first, ApplianceRun(done, done + follow_up[0], follow_up[1])] if follow_up else [first]
         )
 
-    allowed = (Action.CHARGE, Action.HOLD, Action.DISCHARGE)
-    ctx = _context(slots, params, now, allowed, None, fill_by)
+    ctx = _context(slots, params, now, ALLOWED, None, fill_by)
     price = _quantile([s.price for s in slots], TERMINAL_QUANTILE)
     idle = _backward_pass(ctx, _terminal_value(ctx, price, tail))
     started = [_started_row(ctx, idle, t, runs(starts[t]), now) for t in range(count)]

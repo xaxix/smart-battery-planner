@@ -585,6 +585,7 @@ class _PlanSlot(Protocol):
     battery_out_kwh: float
     load_kwh: float
     pv_kwh: float
+    feed_in: float | None
 
 
 def _average(kwh: float, cost: float) -> float | None:
@@ -625,7 +626,8 @@ def project_stored_cost(
         pv_part = min(slot.battery_in_kwh, max(0.0, slot.pv_kwh - slot.load_kwh))
         grid_part = slot.battery_in_kwh - pv_part
         kwh += slot.battery_in_kwh
-        cost += grid_part * slot.price + pv_part * feed_in_price
+        rate = feed_in_price if slot.feed_in is None else slot.feed_in
+        cost += grid_part * slot.price + pv_part * rate
         if slot.soc_end <= min_soc + 0.01:
             kwh = cost = 0.0  # empty battery: the rest were losses
         elif slot.battery_out_kwh > 0 and kwh > 1e-9:

@@ -85,6 +85,21 @@
       },
       "run_energy": {
         "default": "mdi:lightning-bolt-circle"
+      },
+      "free_power": {
+        "default": "mdi:car-electric-outline"
+      },
+      "free_power_l1": {
+        "default": "mdi:car-electric-outline"
+      },
+      "free_power_l2": {
+        "default": "mdi:car-electric-outline"
+      },
+      "free_power_l3": {
+        "default": "mdi:car-electric-outline"
+      },
+      "current_feed_in": {
+        "default": "mdi:transmission-tower-export"
       }
     },
     "button": {

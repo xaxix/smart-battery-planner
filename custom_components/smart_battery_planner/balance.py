@@ -111,6 +111,7 @@ class Step:
     discharged: float = 0.0  # kW the real battery supplied (for its wear)
     offline: bool = False  # the real battery was not reachable
     idle: bool = False  # the real battery neither charged nor supplied
+    feed_in: float | None = None  # compensation at that time; None: the fixed one
 
 
 @dataclass(slots=True)
@@ -298,7 +299,8 @@ def _compare(
 ) -> None:
     """Price one step in all scenarios, wear included."""
     simple, rule = batteries
-    h, p, feed_in, wear = step.hours, step.price, params.feed_in_price, params.cycle_cost
+    h, p, wear = step.hours, step.price, params.cycle_cost
+    feed_in = params.feed_in_price if step.feed_in is None else step.feed_in
     real = _content(step.soc, params)
     month.note_content(real, False, simple=simple.content, rule=rule.content)
     supplied = (simple.supplied_kwh, rule.supplied_kwh)
@@ -384,6 +386,7 @@ class Sources:
     share: float = 1.0
     battery: list[tuple[str, float]] = field(default_factory=list)  # (id, sign), hybrid systems
     reach: list[str] = field(default_factory=list)  # battery SoC sensors: reachable?
+    feed_in: str | None = None  # the planner's own sensor of a changing compensation
     paired: bool = False  # output sensors that are PV production as well were left out
 
     @property
@@ -394,12 +397,14 @@ class Sources:
         ids.add(self.price)
         if self.soc:
             ids.add(self.soc)
+        if self.feed_in:
+            ids.add(self.feed_in)
         return ids
 
     @property
     def powers(self) -> set[str]:
         """Power sensors that can get stuck (price and state of charge may stand still)."""
-        return self.ids - {self.price, self.soc} - set(self.reach)
+        return self.ids - {self.price, self.soc, self.feed_in} - set(self.reach)
 
     @property
     def comparable(self) -> bool:
@@ -519,6 +524,7 @@ def make_step(start: float, hours: float, values: Mapping[str, float], src: Sour
     grid = sum(values[e] * sign for e, sign in src.grid) * src.share
     soc = values.get(src.soc) if src.soc else None
     step = Step(start, hours, grid, None, values[src.price], None if soc is None else soc / 100)
+    step.feed_in = values.get(src.feed_in) if src.feed_in else None
     if not src.comparable:
         return step
     if not _reachable(values, src):
@@ -650,6 +656,7 @@ def cache_key(params: BatteryParams, src: Sources) -> str:
         params.max_discharge_kw,
         params.cycle_cost,
         params.feed_in_price,
+        *([src.feed_in] if src.feed_in else []),  # a cache without it stays valid
     ]
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
 

@@ -78,6 +78,7 @@ def _slot(price, soc_end, battery_in=0.0, battery_out=0.0, load=0.1, pv=0.0):
         battery_out_kwh=battery_out,
         load_kwh=load,
         pv_kwh=pv,
+        feed_in=None,
     )
 
 

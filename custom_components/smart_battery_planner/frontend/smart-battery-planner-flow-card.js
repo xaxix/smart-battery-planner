@@ -292,11 +292,11 @@ const supplyShares = function supplyShares(sources) {
 // Plan slots with the price an appliance really pays: PV surplus that would go to
 // the grid costs the feed-in tariff (as in the "cheap times" card, 1 kW appliance).
 const segments = function segments(fc) {
-  const feedIn = Number(fc.fi) || 0;
+  const feedIn = (i) => Number(Array.isArray(fc.fi) ? fc.fi[i] : fc.fi) || 0;
   return fc.t.map((t, i) => {
     const sun = Math.min(1, Math.max(0, Number((fc.ex || [])[i]) || 0));
     const end = (i + 1 < fc.t.length ? fc.t[i + 1] : fc.end) * 1000;
-    return { s: t * 1000, e: end, eff: sun * feedIn + (1 - sun) * fc.p[i], sun };
+    return { s: t * 1000, e: end, eff: sun * feedIn(i) + (1 - sun) * fc.p[i], sun };
   });
 };
 

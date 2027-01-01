@@ -135,6 +135,21 @@ async def test_price_source_shows_its_fields_first(hass: HomeAssistant, hass_ws_
     await hass.async_block_till_done()
     assert entry.options["price_source"] == "tibber"
 
+    # A changing feed-in compensation: first its sensor, then it is saved; the fixed amount stays.
+    result = await save("tibber", {"price_source": "tibber", "feed_in_source": "sensor"})
+    assert result["saved"] is False and result["form"]["shape"] == "tibber+feed_in"
+    names = [f["name"] for f in result["form"]["schema"]]
+    assert "feed_in_entity" in names and "feed_in_price" not in names
+    data = {"price_source": "tibber", "feed_in_source": "sensor"}
+    result = await save("tibber+feed_in", data)
+    assert result == {"errors": {"feed_in_entity": "feed_in_entity_required"}}
+    result = await save("tibber+feed_in", {**data, "feed_in_entity": "sensor.battery_soc"})
+    assert result == {"errors": {"feed_in_entity": "unit_price"}}
+    result = await save("tibber+feed_in", {**data, "feed_in_entity": "sensor.price"})
+    assert result["saved"] is True
+    await hass.async_block_till_done()
+    assert entry.options["feed_in_entity"] == "sensor.price"
+
 
 async def test_save_settings(hass: HomeAssistant, hass_ws_client) -> None:
     """A group of settings is stored and leaves the devices alone."""

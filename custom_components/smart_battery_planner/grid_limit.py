@@ -106,6 +106,34 @@ def allowed_w(limits: Limits, reading: Reading) -> float | None:
     return min(allowed, *(limits.phase_w - reading.without_battery(value) for value in values))
 
 
+def free_w(
+    limits: Limits, reading: Reading, yielding: float = 0.0
+) -> tuple[float | None, tuple[float | None, ...]]:
+    """Power other devices may still draw below the limit: whole home, each phase.
+
+    ``yielding`` is what the battery charges with and gives up for them. On a phase it
+    only counts if the battery is known to charge there. Negative: too much by that
+    amount; None: no limit, or a reading is missing.
+    """
+
+    def free(limit: float | None, value: float | None, share: float) -> float | None:
+        if limit is None or value is None:
+            return None
+        return limit - value + yielding * share
+
+    return free(limits.total_w, reading.grid, 1.0), tuple(
+        free(limits.phase_w, value, _share_on(limits.phase, phase))
+        for phase, value in zip(SINGLE_PHASES, reading.phases, strict=False)
+    )
+
+
+def _share_on(battery: BatteryPhase, phase: BatteryPhase) -> float:
+    """Part of the charging power that is certainly on this phase."""
+    if battery is BatteryPhase.ALL:
+        return 1 / 3
+    return 1.0 if battery is phase else 0.0
+
+
 def _phases(limits: Limits, reading: Reading) -> list[float] | None:
     """The phases the battery may load; None when one of them has no value."""
     values = list(reading.phases)

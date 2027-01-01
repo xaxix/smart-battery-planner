@@ -24,6 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from . import feed_in as compensation
 from .ac_meter import AcMeter, ChargeOrigin
 from .appliances import Appliance, ApplianceManager
 from .const import (
@@ -103,7 +104,7 @@ from .const import (
 from .consumers import CarCharging, ConsumerManager
 from .controller import BatteryController
 from .devices import as_list
-from .grid_limit import GridLimiter, Reading, allowed_w, limits_from
+from .grid_limit import GridLimiter, Reading, allowed_w, free_w, limits_from
 from .health import (
     DEVICE_GRACE,
     FAILING_AFTER,
@@ -260,6 +261,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._prices: PriceSeries = []
+        self.feed_in: compensation.FeedIn | None = None  # None: a fixed amount
         self._unavailable: set[str] = set()
         self._prices_fetched: datetime | None = None
         self._prices_ok_since: datetime = dt_util.utcnow()
@@ -378,13 +380,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
                 )
             )
         if self.limiter is not None:
-            meters = {
-                entity_id
-                for key in (CONF_GRID_POWER, CONF_GRID_EXPORT_POWER, CONF_PHASE_POWER)
-                for entity_id in _as_list(self.options.get(key))
-            }
             self._unsubs.append(
-                async_track_state_change_event(self.hass, list(meters), self._async_on_limit)
+                async_track_state_change_event(self.hass, self.limit_meters, self._async_on_limit)
             )
         self._register_feed_in_listener()
         # Watch every controlled entity: set it again as soon as the device is back
@@ -751,6 +748,27 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         if self.mode is not Mode.RECOMMEND:
             await self._async_regulate()
 
+    @property
+    def limit_meters(self) -> list[str]:
+        """Sensors of the grid meter the limit of the grid import depends on."""
+        keys = (CONF_GRID_POWER, CONF_GRID_EXPORT_POWER, CONF_PHASE_POWER)
+        return list({e for key in keys for e in _as_list(self.options.get(key))})
+
+    def free_power(self, phase: int | None, *, battery_yields: bool) -> float | None:
+        """Power (W) below the limit for other devices: whole home, or a phase (0 to 2).
+
+        The battery only gives up what it charges on behalf of the plan.
+        """
+        if self.limiter is None:
+            return None
+        reading = self.grid_reading(dt_util.utcnow())
+        controls = self.mode is not Mode.RECOMMEND and self.controller.has_controls
+        charging = reading.charging if controls and self.limiter.power else 0.0
+        total, phases = free_w(self.limiter.limits, reading, charging * battery_yields)
+        if phase is None:
+            return total
+        return phases[phase] if phase < len(phases) else None
+
     async def _async_on_limit(self, _event: Event[EventStateChangedData]) -> None:
         """The grid import changed: slow charging down at once if it is too much."""
         if self.limiter is None or self.data is None or not self.data.charge_wanted:
@@ -977,7 +995,24 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             feed_in_price=float(opts.get(CONF_FEED_IN_PRICE, DEFAULT_FEED_IN_PRICE)) / 100,
             standby_kw=self.standby_kw,
             max_import_kw=self._max_import_kw,
+            steers_pv=self.feed_in is not None and self._steers_pv,
         )
+
+    @property
+    def _steers_pv(self) -> bool:
+        """The discharge power lets solar power through, so it can pass the battery."""
+        return bool(self.controller.discharge_number and self.pv_route.through)
+
+    def feed_in_price(self, now: datetime) -> float:
+        """Compensation right now (currency/kWh); the fixed amount if the sensor knows none."""
+        value = self.feed_in.now(now) if self.feed_in is not None else None
+        return self.battery_params().feed_in_price if value is None else value
+
+    def _with_feed_in(self, slots: list[Slot]) -> list[Slot]:
+        """The slots with the compensation of their time."""
+        if (feed_in := self.feed_in) is None:
+            return slots
+        return [replace(slot, feed_in=feed_in.at(slot.start)) for slot in slots]
 
     @property
     def _max_import_kw(self) -> float | None:
@@ -1150,10 +1185,11 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return self._load_kwh_per_hour(when) * margin
 
         base = self._add_cars(build_slots(self._prices, now, load, self._pv), now)
+        base = self._with_feed_in(base)
         if not base:
             return
         slots = add_runs(base, self.appliances.runs(now), now)
-        tail = build_tail(self._prices, slots[-1].end, load, self._pv)
+        tail = self._with_feed_in(build_tail(self._prices, slots[-1].end, load, self._pv))
         running = self.data.action if self.data else None
         flags = self._fill_flags(slots)
         if self.mode is Mode.CHARGE_ONCE:
@@ -1342,7 +1378,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             grid_charged_total=self._float_state(self.options.get(CONF_GRID_CHARGE_ENERGY)),
             grid_charging_active=self.controller.last_action is Action.CHARGE,
             price=data.price,
-            feed_in_price=params.feed_in_price,
+            feed_in_price=self.feed_in_price(now),
             efficiency=params.round_trip_efficiency,
             soc=None if data.soc_source == "assumed" else data.soc,
             capacity_kwh=params.capacity_kwh,
@@ -1359,6 +1395,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         now = dt_util.utcnow()
         await self._async_refresh_sources(now)
         self._observe_charge_rate()
+        self.feed_in = compensation.read(self.hass, self.options, self.feed_in, now)
         params = self.battery_params()
         data = PlannerData(efficiency=params.round_trip_efficiency)
         self._sample_powers(now)

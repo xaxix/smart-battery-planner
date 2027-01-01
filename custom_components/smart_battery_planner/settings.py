@@ -31,16 +31,19 @@ from homeassistant.util import dt as dt_util
 from . import balance, schemas as cf, system_form
 from .const import (
     CONF_APPLIANCE_FOLLOW_UP,
+    CONF_FEED_IN_SOURCE,
     CONF_PRESENCE_ENTITY,
     CONF_PRICE_SOURCE,
     DOMAIN,
     SUBENTRY_APPLIANCE,
+    FeedInSource,
     Mode,
     PriceSource,
 )
 from .consumers import evcc_controls_battery
 from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
+from .feed_in import uses_sensor
 from .report import build_report
 from .timeline import Rules, holding_basis, mean_price, plan_blocks
 
@@ -49,6 +52,7 @@ ValidateFn = Callable[[HomeAssistant, dict[str, Any]], dict[str, str]]
 
 
 # Section name (= options flow step id, also used for translations) -> schema, validation.
+FEED_IN_SHAPE = "+feed_in"  # the compensation comes from a sensor
 SECTIONS: dict[str, tuple[SchemaFn, ValidateFn]] = {
     "consumption": (
         lambda h, o: cf.consumption_schema(h, o.get(CONF_PRESENCE_ENTITY)),
@@ -191,12 +195,22 @@ def _form(
     }
 
 
+def _prices_shape(options: dict[str, Any]) -> str:
+    """Sources the fields of the prices depend on."""
+    price = options.get(CONF_PRICE_SOURCE, PriceSource.TIBBER)
+    return f"{price}{FEED_IN_SHAPE}" if _feed_in_sensor(options) else str(price)
+
+
+def _feed_in_sensor(options: dict[str, Any]) -> bool:
+    return options.get(CONF_FEED_IN_SOURCE) == FeedInSource.SENSOR
+
+
 def _group_form(hass: HomeAssistant, name: str, options: dict[str, Any]) -> dict[str, Any]:
     """Form of a group of settings; the prices depend on their source (``shape``)."""
     schema = SECTIONS[name][0](hass, options)
     form = _form(name, f"options.step.{name}", schema, options, GROUP_SECTIONS)
     if name == "prices":
-        form["shape"] = str(options.get(CONF_PRICE_SOURCE, PriceSource.TIBBER))
+        form["shape"] = _prices_shape(options)
     return form
 
 
@@ -262,7 +276,9 @@ def _invalid(err: vol.Invalid) -> dict[str, dict[str, str]]:
         vol.Required("type"): f"{DOMAIN}/save",
         vol.Required("entry_id"): str,
         vol.Required("section"): vol.In(list(SECTIONS)),
-        vol.Optional("shape"): vol.In([source.value for source in PriceSource]),
+        vol.Optional("shape"): vol.In(
+            [f"{source.value}{end}" for source in PriceSource for end in ("", FEED_IN_SHAPE)]
+        ),
         vol.Required("data"): dict,
     }
 )
@@ -280,7 +296,9 @@ def ws_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, An
     schema_fn, validate = SECTIONS[msg["section"]]
     shown = dict(entry.options)
     if "shape" in msg:
-        shown[CONF_PRICE_SOURCE] = msg["shape"]
+        shown[CONF_PRICE_SOURCE] = msg["shape"].removesuffix(FEED_IN_SHAPE)
+        sensor = msg["shape"].endswith(FEED_IN_SHAPE)
+        shown[CONF_FEED_IN_SOURCE] = FeedInSource.SENSOR if sensor else FeedInSource.FIXED
     schema = schema_fn(hass, shown)
     try:
         values = _parse(schema, GROUP_SECTIONS, msg["data"])
@@ -569,6 +587,8 @@ async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[s
         _entity_id(hass, entry, "sensor", "soc"),
         coordinator.load_share,
     )
+    if uses_sensor(coordinator.options):
+        src.feed_in = _entity_id(hass, entry, "sensor", "current_feed_in")
     sums = {
         key: entity_id
         for key in balance.SUM_KEYS

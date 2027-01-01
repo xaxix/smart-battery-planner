@@ -19,9 +19,11 @@ from custom_components.smart_battery_planner.grid_limit import (
     Reading,
     Wanted,
     allowed_w,
+    free_w,
     limits_from,
 )
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .test_init import OPTIONS, _flat_tibber
@@ -308,6 +310,61 @@ async def test_without_a_limit_nothing_changes(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert _state(hass, "switch.ac_charging") == "on"
     assert float(_state(hass, "number.charge_power")) == 2000
+
+
+def test_free_power_below_the_limit() -> None:
+    """What a car may still draw, with and without the charging power of the battery."""
+    limits = Limits(7000, 4000, BatteryPhase.ALL)
+    reading = Reading(6000, (3500, 1500, 1000), 1800)
+    assert free_w(limits, reading) == (1000, (500, 2500, 3000))
+    assert free_w(limits, reading, 1800) == (2800, (1100, 3100, 3600))
+    one = Limits(None, 4000, BatteryPhase.L2)
+    assert free_w(one, reading, 1800) == (None, (500, 4300, 3000))
+    unknown = Limits(None, 4000, BatteryPhase.UNKNOWN)  # do not promise power on a wrong phase
+    assert free_w(unknown, reading, 1800) == (None, (500, 2500, 3000))
+    assert free_w(limits, Reading(8000, (None, 4500, 0))) == (-1000, (None, -500, 4000))
+    assert free_w(limits, Reading(None)) == (None, ())
+
+
+async def test_free_power_sensor(hass: HomeAssistant) -> None:
+    """Follows the meter at once; the battery makes room only for its own charging."""
+    phases = ["sensor.l1", "sensor.l2", "sensor.l3"]
+    for name in ("l1", "l2", "l3"):
+        _power(hass, name, 500)
+    options = LIMITED | {"phase_power_entities": phases, "max_phase_import": 4.6}
+    entry, _calls = await _charging(hass, options | {"battery_phase": "l1"})
+
+    def free(key: str = "free_power") -> tuple[str, int | None]:
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{entry.entry_id}_{key}"
+        )
+        state = hass.states.get(entity_id)
+        return state.state, state.attributes["battery_first"]
+
+    _power(hass, "plug", 2000)
+    _power(hass, "grid", 5000)
+    _power(hass, "l1", 3000)
+    await hass.async_block_till_done()
+    assert free() == ("4000", 2000)
+    assert free("free_power_l1") == ("3600", 1600)
+    assert free("free_power_l2") == ("4100", 4100)
+    _power(hass, "grid", "unavailable")
+    await hass.async_block_till_done()
+    assert free() == ("unknown", None)
+
+    # Solar power the battery stores by itself is not given up, nor anything without control.
+    _power(hass, "grid", 5000)
+    await entry.runtime_data.async_set_mode(Mode.SELF_CONSUMPTION)
+    await hass.async_block_till_done()
+    assert free() == ("2000", 2000)
+
+    # Without the limit per phase its sensors disappear.
+    hass.config_entries.async_update_entry(entry, options=LIMITED)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert free()[1] == 2000
+    registry = er.async_get(hass)
+    assert not registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_free_power_l1")
 
 
 async def test_battery_that_supplies_and_no_plug(hass: HomeAssistant, freezer) -> None:

@@ -61,7 +61,9 @@ from .const import (
     CONF_DISCHARGE_POWER_NUMBER,
     CONF_DISCHARGE_SWITCH,
     CONF_EFFICIENCY,
+    CONF_FEED_IN_ENTITY,
     CONF_FEED_IN_PRICE,
+    CONF_FEED_IN_SOURCE,
     CONF_FULL_CHARGE_DAYS,
     CONF_GRID_CHARGE_ENERGY,
     CONF_GRID_EXPORT_POWER,
@@ -138,6 +140,7 @@ from .const import (
     BatteryPhase,
     CheapFill,
     DischargeMode,
+    FeedInSource,
     GridSignal,
     Layout,
     PriceSource,
@@ -459,14 +462,28 @@ def prices_schema(hass: HomeAssistant, data: Mapping[str, Any]) -> vol.Schema:
         fields[vol.Required(CONF_PRICE_VAT, default=DEFAULT_PRICE_VAT)] = _number(
             0, 50, 0.1, PERCENTAGE
         )
-    fields[vol.Required(CONF_FEED_IN_PRICE, default=DEFAULT_FEED_IN_PRICE)] = _number(
-        0, 100, 0.01, "ct/kWh"
+    fields[vol.Required(CONF_FEED_IN_SOURCE, default=FeedInSource.FIXED)] = SelectSelector(
+        SelectSelectorConfig(
+            options=[s.value for s in FeedInSource],
+            translation_key="feed_in_source",
+            mode=SelectSelectorMode.LIST,
+        )
     )
+    if data.get(CONF_FEED_IN_SOURCE) == FeedInSource.SENSOR:
+        fields[vol.Optional(CONF_FEED_IN_ENTITY)] = _entity(["sensor"])
+    else:
+        fields[vol.Required(CONF_FEED_IN_PRICE, default=DEFAULT_FEED_IN_PRICE)] = _number(
+            0, 100, 0.01, "ct/kWh"
+        )
     return vol.Schema(fields)
 
 
 def prices_changed(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
-    """Another price source with fields that have not been shown yet."""
+    """Another source of prices or compensation with fields that have not been shown yet."""
+    if after.get(CONF_FEED_IN_SOURCE, FeedInSource.FIXED) != before.get(
+        CONF_FEED_IN_SOURCE, FeedInSource.FIXED
+    ):
+        return True
     source = after.get(CONF_PRICE_SOURCE)
     return source != before.get(CONF_PRICE_SOURCE, PriceSource.TIBBER) and (
         source != PriceSource.TIBBER
@@ -897,14 +914,23 @@ def validate_prices(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]
         return {CONF_PRICE_SOURCE: "tibber_missing"}
     if source == PriceSource.NORDPOOL and not hass.config_entries.async_entries("nordpool"):
         return {CONF_PRICE_SOURCE: "nordpool_missing"}
+    errors: dict[str, str] = {}
     if source == PriceSource.SENSOR:
-        entity_id = data.get(CONF_PRICE_ENTITY)
-        if not entity_id:
-            return {CONF_PRICE_ENTITY: "price_entity_required"}
-        state = hass.states.get(entity_id)
-        unit = str(state.attributes.get("unit_of_measurement", "")) if state else ""
-        if state is not None and unit and "/kwh" not in unit.lower() and "/mwh" not in unit.lower():
-            return {CONF_PRICE_ENTITY: "unit_price"}
+        errors |= _price_sensor(hass, data, CONF_PRICE_ENTITY)
+    if data.get(CONF_FEED_IN_SOURCE) == FeedInSource.SENSOR:
+        errors |= _price_sensor(hass, data, CONF_FEED_IN_ENTITY)
+    return errors
+
+
+def _price_sensor(hass: HomeAssistant, data: Mapping[str, Any], key: str) -> dict[str, str]:
+    """A sensor is chosen and shows a price per kWh or MWh."""
+    if not (entity_id := data.get(key)):
+        missing = "feed_in_entity_required" if key == CONF_FEED_IN_ENTITY else key + "_required"
+        return {key: missing}
+    state = hass.states.get(entity_id)
+    unit = str(state.attributes.get("unit_of_measurement", "")).lower() if state else ""
+    if unit and "/kwh" not in unit and "/mwh" not in unit:
+        return {key: "unit_price"}
     return {}
 
 

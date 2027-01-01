@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_CONSUMER_WEATHER,
+    CONF_FEED_IN_ENTITY,
     CONF_GRID_SIGNAL_ENTITY,
     CONF_PRESENCE_ENTITY,
     CONF_PRICE_ENTITY,
@@ -29,6 +30,7 @@ from .settings import async_entry_balance
 
 TO_REDACT = {
     CONF_TIBBER_HOME,
+    CONF_FEED_IN_ENTITY,
     CONF_PRICE_ENTITY,
     CONF_GRID_SIGNAL_ENTITY,
     CONF_PRESENCE_ENTITY,
