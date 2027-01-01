@@ -4,7 +4,18 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 
 ## [2.2.0b2] – unveröffentlicht
 
+### Neu
+- **Die Karte „Energiefluss“ selbst gestalten:** Gefällt dir keines der fertigen Designs, kannst du ein eigenes
+  entwerfen. Du legst in einer Textdatei fest, was wo zu sehen ist und in welcher Farbe, und wählst dein Design dann in der
+  Karte aus. Programmieren musst du nicht. Magst du, kannst du es für alle beisteuern. Bewahre eine Kopie
+  deiner Datei auf, denn ein Update entfernt sie. Die Schritte und unsere
+  eigenen Designs als Vorlage zum Abwandeln stehen in der
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/designs.md).
+
 ### Geändert
+- **Klarer, was die Schriftgröße in der Karte „Energiefluss“ ändert:** Sie gilt nur für die Texte über und unter dem
+  Bild, und so heißt das Feld jetzt auch. Die Zahlen im Bild werden größer, wenn die Karte breiter ist. Besonders große
+  Zahlen zeigt das Design *Tablet*.
 - **Sehen, dass das Kopieren geklappt hat:** Kopierst du den Kurzbericht fürs Forum (Seitenleiste: *Batterieplaner →
   Diagnose → Kurzbericht erstellen → Kopieren*), erscheint jetzt am unteren Bildschirmrand kurz die Meldung „In
   Zwischenablage kopiert“. Bisher stand das nur klein unter dem Text und war am Handy leicht zu übersehen.
@@ -13,8 +24,10 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
 - **Neue Karten zeigen sofort deinen Batterieplaner:** Hast du im Dashboard eine Karte des Batterieplaners hinzugefügt,
   war manchmal der falsche Sensor ausgewählt, zum Beispiel einer für die Solarvorhersage. Die Karte blieb dann leer oder
   zeigte „0.0“. Jetzt ist gleich der richtige Sensor ausgewählt. Hast du so eine leere Karte schon im Dashboard,
-  klicke oben rechts auf den Stift und dann an der Karte auf *Bearbeiten*. Wähle ganz oben den Sensor *Aktion*, bei dem
-  dein Batterieplaner steht.
+  klicke oben rechts auf den Stift und dann an der Karte auf *Bearbeiten*. Wähle ganz oben den Sensor *Aktion* mit dem
+  Namen deines Batterieplaners.
+- **Texte laufen bei großer Schrift nicht mehr ineinander:** Hattest du in der Karte „Energiefluss“ eine große Schrift
+  eingestellt, überdeckten sich unten *Preis*, *Ladestand* und *Ersparnis*. Jetzt stehen sie dann untereinander.
 - **Keine falsche Warnung mehr, wenn die Batterie fast voll ist:** In der *Diagnose* stand manchmal „Laden könnte sich
   lohnen, ist aber nicht geplant“, obwohl in die Batterie kaum noch Strom passte. Jetzt steht dort, dass Laden nicht
   nötig ist, weil die Batterie fast voll ist. Geladen und entladen wird wie bisher.

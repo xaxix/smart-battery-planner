@@ -213,6 +213,8 @@ Für die **Hausansicht** gibt es zwei weitere Felder:
 
 Mit *Schwarz-Weiß* zeigt die Karte immer das Design *Standard*.
 
+Du kannst auch ein [eigenes Design entwerfen](designs.md), ohne zu programmieren.
+
 ### Geräte einzeln anzeigen
 
 Unter **Geräte** legst du fest, ob die Karte deine Wärmepumpe, Wallbox, weitere Großverbraucher (zum Beispiel einen
@@ -241,7 +243,11 @@ PV-Anlage* im Feld *PV-Prognose* ein. Ohne sie bleibt die Zeile weg.
 Die Karte liest die Leistungssensoren aus den Einstellungen der Integration (Netzleistung,
 Wechselrichter-Ausgangsleistung, AC-Ladeleistung der Batterie, PV-Erzeugung) live – ohne eigene Einrichtung. Fehlt
 ein Sensor, lässt sie den passenden Teil weg. Auch hier gibt es *Schwarz-Weiß* für E-Ink-Displays (Pfeile statt
-Farben, ohne Bewegung und Hintergrund) und eine *Schriftgröße*.
+Farben, ohne Bewegung und Hintergrund).
+
+Das Feld *Schriftgröße der Texte über und unter dem Bild* ändert nur diese Texte. Die Zahlen und Texte im Bild gehören zur Grafik: Sie
+werden größer, wenn die Karte breiter ist. Die Breite stellst du beim Bearbeiten der Karte im Reiter *Layout* ein. Brauchst
+du große Zahlen, zum Beispiel an der Wand, wähle das Design *Tablet*.
 
 Alles lässt sich im Karteneditor einstellen. Die folgenden Zeilen brauchst du nur, wenn du die Karte lieber als Text
 (YAML) einrichtest:
@@ -250,13 +256,13 @@ Alles lässt sich im Karteneditor einstellen. Die folgenden Zeilen brauchst du n
 type: custom:smart-battery-planner-flow-card
 entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deines Batterieplaners
 title: Strom jetzt          # optional
-design: standard            # standard, tablet, dark, simple oder house (Hausansicht)
+design: standard            # standard, tablet, dark, simple, house (Hausansicht) oder Dateiname deines eigenen Designs ohne .json
 building: house             # Hausansicht: house oder flat (Wohnung)
 weather: weather.home       # Hausansicht: dein Wetterdienst, optional
 show_devices: active        # active (solange sie Strom brauchen), always (immer) oder list (Textzeile)
 show_pv_forecast: true      # erwarteten Solarstrom anzeigen
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays
-font_size: 100              # Schriftgröße in %
+font_size: 100              # Schriftgröße der Texte über und unter dem Bild in %
 hide_background: false      # Himmel im Hintergrund ausblenden
 hide_share: false           # Anteile „Haus versorgt aus“ ausblenden
 window_hours: 2             # Laufzeit für das günstigste Zeitfenster in Stunden

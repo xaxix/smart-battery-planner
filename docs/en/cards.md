@@ -202,6 +202,8 @@ The **house view** has two more fields:
 
 With *Black and white* the card always shows the *Standard* design.
 
+You can also [create your own design](designs.md) without any programming.
+
 ### Show devices separately
 
 Under **Devices** you choose whether the card shows your heat pump, wallbox, other large consumers (for example a heating
@@ -229,7 +231,11 @@ example from Forecast.Solar. You enter it in the sidebar under *Battery planner 
 
 The card reads the power sensors live from the settings of the integration (grid power, inverter output power, battery
 AC charging power, PV production) – without any setup of its own. If a sensor is missing, it leaves out that part. Here
-too there is *Black and white* for e-ink displays (arrows instead of colors, no motion or background) and a *Font size*.
+too there is *Black and white* for e-ink displays (arrows instead of colors, no motion or background).
+
+The field *Font size of the texts above and below the picture* only changes these texts. The numbers and texts in the picture are part of the
+graphic: they get larger when the card is wider. You set the width in the *Layout* tab when editing the card. If you need
+large numbers, for example on the wall, choose the *Tablet* design.
 
 Everything can be set in the card editor. You only need the following lines if you prefer to set up the card as text
 (YAML):
@@ -238,13 +244,13 @@ Everything can be set in the card editor. You only need the following lines if y
 type: custom:smart-battery-planner-flow-card
 entity: sensor.smart_battery_planner_action   # Action sensor of your instance
 title: Power now            # optional
-design: standard            # standard, tablet, dark, simple or house (house view)
+design: standard            # standard, tablet, dark, simple, house (house view) or the file name of your own design without .json
 building: house             # house view: house or flat
 weather: weather.home       # house view: your weather service, optional
 show_devices: active        # active (while they use electricity), always or list
 show_pv_forecast: true      # show the expected solar power
 monochrome: false           # black and white for e-ink displays
-font_size: 100              # font size in %
+font_size: 100              # font size of the texts above and below the picture in %
 hide_background: false      # hide the sky in the background
 hide_share: false           # hide the "House supplied by" shares
 window_hours: 2             # run time for the cheapest time window in hours

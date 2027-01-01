@@ -60,9 +60,13 @@ direkt aus dem Repo lesen.
   Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
 - Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede
   Änderung per Render-Vergleich prüfen – mit Standardkonfiguration pixelgleich zum vorherigen Stand.
-- Designs der Karte „Energiefluss“: *Standard* und *Dunkel* zeichnet die Karte selbst, alle anderen stehen in
-  `frontend/smart-battery-planner-flow-designs.js` (wird erst bei Bedarf geladen) und bekommen fertige Werte – dort nichts
-  berechnen. Bilder der *Hausansicht* in `frontend/house-view/`, erzeugt aus den Blender-Modellen auf dem Branch
+- Designs der Karte „Energiefluss“: *Standard* und *Dunkel* zeichnet die Karte selbst, *Schlicht* und *Hausansicht* stehen
+  in `frontend/smart-battery-planner-flow-designs.js` (wird erst bei Bedarf geladen) und bekommen fertige Werte – dort
+  nichts berechnen. *Tablet* und alle beigesteuerten Designs sind JSON-Dateien in `frontend/designs/`, beschrieben in
+  `docs/*/designs.md` und geprüft von `designs.py` (für die Karte und in `tests/test_designs.py`): kein Programmcode, keine
+  Links. Neue Angaben in `designs.py`, der Zeichenroutine `drawFile` und der Anleitung ergänzen. Nachbauten der übrigen
+  Designs zum Abwandeln: `docs/design-examples/` (Bild `assets/design-examples.png`).
+  Bilder der *Hausansicht* in `frontend/house-view/`, erzeugt aus den Blender-Modellen auf dem Branch
   `feature/flow-designs` (`design-drafts/flow-card/`); Blender-Dateien gehören nicht in `main`.
 - Seitenleiste (`frontend/smart-battery-planner-panel.js`, Websocket-API in `settings.py`): nutzt die
   Schemas, Prüfungen und Übersetzungen der Optionen – neue Felder dort erscheinen automatisch;
@@ -84,7 +88,7 @@ direkt aus dem Repo lesen.
   „Standby-Verbrauch“ für das, was das Gerät selbst verbraucht.
 - Aufbau: README = kurzer Einstieg (Nutzen, Voraussetzungen, Einrichtung in fünf Schritten, Verweise). Einzelheiten je
   Thema auf genau einer Seite in `docs/`: `setup`, `devices` (Einstellungen je Gerät, von anderen erweiterbar),
-  `sidebar`, `cards`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`,
+  `sidebar`, `cards`, `designs`, `strategy`, `appliances`, `multiple-batteries`, `entities`, `calculation`,
   `translating`, `roadmap` (siehe *Roadmap*). `FAQ.md` = Fragen und Probleme, sonst nur kurze Verweise auf `docs/de/`.
 - Anker erhalten: Forum, CHANGELOG und Oberfläche verlinken FAQ- und README-Abschnitte. Zieht ein Abschnitt um, bleibt
   die alte Überschrift mit einem Verweis stehen.

@@ -1,6 +1,7 @@
 /*
  * Designs of the Smart Battery Planner "energy flow" card besides "Standard" and
- * "Dark". The card loads this file only when one of them is chosen and hands over
+ * "Dark": "Simple", the house view and everything described in a file of the folder
+ * designs (e.g. "Tablet"). The card loads this file only when one of them is chosen and hands over
  * finished values ("v"); nothing is calculated here, so every design shows the same.
  *
  * House view: own 3D renders (folder house-view). One picture per building, season
@@ -17,7 +18,6 @@ const picture = (name) => new URL(`./house-view/${name}.webp${VERSION}`, import.
 
 const text = (x, y, s, size, weight = 400, extra = "") =>
   `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" text-anchor="middle"${extra}>${esc(s)}</text>`;
-const faint = ' opacity=".75"';
 
 export const STYLE = `
   .stage { display: grid; margin: 8px 0 4px; }
@@ -51,54 +51,119 @@ export const STYLE = `
   }
 `;
 
-// ---- Tablet: big numbers, few words
+// ---- Designs from a file (folder designs): the server has checked them, see designs.py
 
-const TABLET_LINES = {
-  pvHouse: "M180 97V116",
-  pvBattery: "M238 54H300V116",
-  pvGrid: "M122 54H60V116",
-  gridHouse: "M104 150H138",
-  batteryHouse: "M256 150H222",
-  gridBattery: "M60 217V225H300V217",
-};
+const number = (value, fallback) => (Number.isFinite(Number(value ?? NaN)) ? Number(value) : fallback);
 
 // A wide line with travelling dots; backwards when the power flows the other way.
-const line = function line(d, color, kw, still) {
-  const dots = d.length > 12 ? [0, 1, 2] : [0, 1.5]; // fewer on the short lines
-  const path = `<path class="line${still ? " still" : ""}" d="${d}" stroke="${color}"/>`;
+const line = function line(d, length, color, width, kw, still) {
+  const path = `<path class="line${still ? " still" : ""}" d="${d}" stroke="${color}" style="stroke-width:${width}"/>`;
   if (still) return path;
+  const dots = length > 40 ? [0, 1, 2] : [0, 1.5]; // fewer on the short lines
   const dur = Math.max(0.9, Math.min(5, 2.6 / Math.sqrt(Math.abs(kw) + 0.05)));
   const back = kw < 0 ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : "";
-  return path + dots.map((k) => `<circle r="5" fill="${color}"><animateMotion dur="${dur.toFixed(2)}s" begin="-${((k * dur) / 3).toFixed(2)}s"
+  return path + dots.map((k) => `<circle r="${(2.5 + (width * 2.5) / 7).toFixed(1)}" fill="${color}"><animateMotion dur="${dur.toFixed(2)}s" begin="-${((k * dur) / 3).toFixed(2)}s"
     repeatCount="indefinite"${back} path="${d}"/></circle>`).join("");
 };
 
-const big = (x, y, icon, value, state, color) => `<g transform="translate(${x} ${y - 16}) scale(1.7)" style="color:${color}">${icon}</g>
-  ${text(x, y + 28, value, 22, 700)}${state ? text(x, y + 44, state, 11, 400, faint) : ""}`;
+const FLOW_COLORS = { pvHouse: "pv", pvBattery: "pv", pvGrid: "pv", gridHouse: "grid", batteryHouse: "battery" };
+const WEIGHTS = { normal: 400, bold: 700 };
+const ANCHORS = { left: "start", center: "middle", right: "end" };
 
-const tabletDevices = function tabletDevices(v, y) {
+// The finished values under the names used in the files.
+const fileValues = (v) => ({
+  "pv.power": v.pv.text, "pv.name": v.pv.name,
+  "grid.power": v.grid.text, "grid.name": v.grid.name, "grid.state": v.grid.state,
+  "battery.power": v.battery.text, "battery.soc": v.battery.soc || v.battery.text, "battery.name": v.battery.name,
+  "battery.state": v.battery.state, "battery.short": v.battery.short,
+  "house.power": v.house.text, "house.name": v.house.name,
+  ...Object.fromEntries(Object.entries(v.flows).map(([key, words]) => [`flow.${key}`, words])),
+});
+
+const look = (element) => (element.opacity === undefined ? "" : ` opacity="${number(element.opacity, 1)}"`);
+
+const letters = (element, words, paint) => (words
+  ? `<text x="${number(element.x, 0)}" y="${number(element.y, 0)}" font-size="${number(element.size, 12)}" font-weight="${WEIGHTS[element.weight] || 400}"
+    text-anchor="${ANCHORS[element.align] || "middle"}" style="fill:${paint(element.color, "text")}${paint.halo || ""}"${look(element)}>${esc(words)}</text>` : "");
+
+const border = (element, paint) => (element.border ? ` stroke="${paint(element.border, "text")}" stroke-width="${number(element.border_width, 1)}"` : "");
+
+const flowLine = function flowLine(element, v, paint) {
+  const signs = element.curved && element.points.length === 3 ? ["M", "Q", " "] : ["M"];
+  const d = element.points.map(([x, y], i) => `${signs[i] || "L"}${number(x, 0)} ${number(y, 0)}`).join("");
+  const length = element.points.reduce((sum, [x, y], i, all) => (i ? sum + Math.hypot(x - all[i - 1][0], y - all[i - 1][1]) : 0), 0);
+  const width = number(element.width, element.flow ? 7 : 2);
+  if (!element.flow) return `<path d="${d}" fill="none" stroke="${paint(element.color, "text")}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${look(element)}/>`;
+  const kw = number(v.edges[element.flow], 0);
+  if (Math.abs(kw) < IDLE_KW) return "";
+  const source = FLOW_COLORS[element.flow] || (kw > 0 ? "grid" : "battery");
+  return `<g${look(element)}>${line(d, length, paint(element.color, source), width, kw, v.still)}</g>`;
+};
+
+// A ring whose colors show where the house gets its power from.
+const supplyRing = function supplyRing(element, v, paint) {
+  const [x, y, r] = [number(element.x, 0), number(element.y, 0), number(element.radius, 0)];
+  const around = 2 * Math.PI * r;
+  const circle = (more) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke-width="${number(element.width, 6)}"${more}/>`;
+  let offset = 0;
+  const parts = ["pv", "battery", "grid"].filter((key) => v.shares && v.shares[key] > 0.005).map((key) => {
+    const length = v.shares[key] * around;
+    offset += length;
+    return circle(` stroke="${paint(key)}" stroke-dasharray="${length.toFixed(1)} ${around.toFixed(1)}" stroke-dashoffset="${(length - offset).toFixed(1)}" transform="rotate(-90 ${x} ${y})"`);
+  });
+  return circle(` stroke="${paint("text")}" stroke-opacity=".15"`) + parts.join("");
+};
+
+const DRAW = {
+  value: (element, v, paint) => letters(element, fileValues(v)[element.value], paint),
+  text: (element, v, paint) => letters(element, v.translate(element.text), paint),
+  icon: (element, v, paint) => `<g transform="translate(${number(element.x, 0)} ${number(element.y, 0)}) scale(${number(element.scale, 1)})"
+    style="color:${paint(element.color, "text")}"${look(element)}>${v.icon(element.icon, 0, 0)}</g>`,
+  rect: (element, v, paint) => `<rect x="${number(element.x, 0)}" y="${number(element.y, 0)}" width="${number(element.width, 0)}" height="${number(element.height, 0)}"
+    rx="${number(element.radius, 0)}" fill="${paint(element.color, "card")}"${border(element, paint)}${look(element)}/>`,
+  circle: (element, v, paint) => `<circle cx="${number(element.x, 0)}" cy="${number(element.y, 0)}" r="${number(element.radius, 0)}"
+    fill="${paint(element.color, "card")}"${border(element, paint)}${look(element)}/>`,
+  line: flowLine,
+  ring: supplyRing,
+};
+
+// Large consumers and appliances side by side.
+const DEVICE_HEIGHT = 58;
+const fileDevices = function fileDevices(v, place, paint) {
   const n = v.devices.length;
-  const width = (336 - (n - 1) * 8) / Math.max(1, n);
+  const gap = number(place.gap, 8);
+  const y = number(place.y, 0);
+  const width = (number(place.width, 336) - (n - 1) * gap) / Math.max(1, n);
+  const color = paint("device");
   return v.devices.map((d, i) => {
-    const x = 12 + i * (width + 8);
+    const x = number(place.x, 0) + i * (width + gap);
     const mid = x + width / 2;
-    const box = `<rect x="${x.toFixed(1)}" y="${y}" width="${width.toFixed(1)}" height="58" rx="16" fill="${DEVICE_COLOR}" fill-opacity=".16"/>`;
-    const [ix, iy, tx, ty, size] = n > 2 ? [mid, y + 19, mid, y + 48, 14] : [x + 30, y + 29, mid + 20, y + 36, 18];
-    return `${box}<g transform="translate(${ix.toFixed(1)} ${iy}) scale(1.3)" style="color:${DEVICE_COLOR}">${v.icon(d.kind, 0, 0)}</g>
+    const box = `<rect x="${x.toFixed(1)}" y="${y}" width="${width.toFixed(1)}" height="${DEVICE_HEIGHT}" rx="${number(place.radius, 16)}" fill="${color}" fill-opacity=".16"/>`;
+    const fit = Math.min(14, (width - 6) / (0.6 * Math.max(1, d.text.length))).toFixed(1); // e.g. "until 01:30 PM"
+    const [ix, iy, tx, ty, size] = n > 2 ? [mid, y + 19, mid, y + 48, Number(fit)] : [x + 30, y + 29, mid + 20, y + 36, 18];
+    return `${box}<g transform="translate(${ix.toFixed(1)} ${iy}) scale(1.3)" style="color:${color}">${v.icon(d.kind, 0, 0)}</g>
       ${text(tx.toFixed(1), ty, d.text, size, 700)}`;
   }).join("");
 };
 
-const tablet = function tablet(v) {
-  const height = v.devices.length ? 300 : 234;
-  const color = { pvHouse: v.colors.pv, pvBattery: v.colors.pv, pvGrid: v.colors.pv, gridHouse: v.colors.grid, batteryHouse: v.colors.battery };
-  const lines = Object.entries(TABLET_LINES).filter(([key]) => Math.abs(v.edges[key]) >= IDLE_KW)
-    .map(([key, d]) => line(d, color[key] || (v.edges[key] > 0 ? v.colors.grid : v.colors.battery), v.edges[key], v.still)).join("");
-  return `<svg class="design" viewBox="0 0 360 ${height}" role="img" aria-label="${esc(v.label)}">${lines}
-    ${v.pv.show ? big(180, 55, v.icon("pv", 0, 0), v.pv.text, "", v.colors.pv) : ""}
-    ${big(60, 162, v.icon("grid", 0, 0), v.grid.text, v.grid.state, v.colors.grid)}
-    ${v.battery.show ? big(300, 162, v.icon("battery", 0, 0), v.battery.soc || v.battery.text, v.battery.short, v.colors.battery) : ""}
-    ${big(180, 162, v.icon("house", 0, 0), v.house.text, "", "currentColor")}${tabletDevices(v, 237)}</svg>`;
+// What belongs to a part that is not set up is left out.
+const belongsTo = (element) => element.show || String(element.value || element.icon || "").split(".")[0];
+
+export const drawFile = function drawFile(design, v) {
+  const own = { device: DEVICE_COLOR, text: "currentColor", card: "var(--card-background-color, #fff)", ...v.colors, ...design.colors };
+  const hex = (color) => (/^#[0-9a-f]{6}$/i.test(color) ? color : null);
+  const paint = (color, fallback) => hex(color) || own[color] || own[fallback];
+  const width = number(design.width, 360);
+  const height = Math.max(number(design.height, 234), v.devices.length ? number(design.devices.y, 0) + DEVICE_HEIGHT + 5 : 0);
+  const visible = design.elements.filter((element) => !v[belongsTo(element)] || v[belongsTo(element)].show !== false);
+  const scene = VIEWS[design.background] ? { ...v.scene, building: design.background } : null; // our house view
+  const [ink, halo] = scene ? inkOf(scene) : [hex(own.text), null];
+  if (scene && !hex(own.text)) own.text = ink;
+  paint.halo = scene ? `;paint-order:stroke;stroke:${halo};stroke-width:${(width / 120).toFixed(1)}px;stroke-linejoin:round;stroke-opacity:.45` : "";
+  const back = hex(design.background) ? `<rect width="${width}" height="${height}" rx="14" fill="${hex(design.background)}"/>` : "";
+  const color = hex(own.text) ? ` style="color:${hex(own.text)}"` : "";
+  return [...(scene ? [houseScene({ ...v, scene }, (height * 360) / width)] : []), `<svg class="design"${color} viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(v.label)}">${back}
+    ${visible.map((element) => (DRAW[element.type] ? DRAW[element.type](element, v, paint) : "")).join("")}${fileDevices(v, design.devices, paint)}</svg>`];
 };
 
 // ---- Simple: plain tiles
@@ -249,10 +314,10 @@ const heights = function heights(v) {
 };
 
 // Everything that only changes with time, weather and the devices (not with the values).
-const houseScene = function houseScene(v) {
+const houseScene = function houseScene(v, fixed) {
   const s = v.scene;
   const view = VIEWS[s.building];
-  const [, height] = heights(v);
+  const height = fixed || heights(v)[1];
   const [from, to] = skyColors(s);
   const [shadowY, rx, ry] = view.shadow;
   const night = s.phase === "night";
@@ -267,14 +332,16 @@ const houseScene = function houseScene(v) {
     ${pictures(s, view)}${WEATHER[s.weather] ? WEATHER[s.weather](s) : ""}</g></svg>`;
 };
 
+// Colors of the letters and their outline in front of this sky.
+const inkOf = (s) => (isDark(s) || (s.weather === "sun" && s.phase === "dusk") ? ["#ffffff", "#0b1220"] : ["#1e293b", "#ffffff"]);
+
 // A value with a thin line to its place in the picture.
 const mark = function mark(v, view, spot) {
   const [px, py] = view[spot.key];
   const [vx, vy, width] = view.at;
   const x = (vx + px * width).toFixed(1);
   const y = (vy + py * width * RATIO).toFixed(1);
-  const lit = isDark(v.scene) || (v.scene.weather === "sun" && v.scene.phase === "dusk");
-  const [ink, halo] = lit ? ["#fff", "#0b1220"] : ["#1e293b", "#fff"];
+  const [ink, halo] = inkOf(v.scene);
   const left = spot.below && x > 210; // no room to the right of the line
   const tx = Number(x) + (left ? -7 : 7);
   const anchor = left ? ' text-anchor="end"' : "";
@@ -311,7 +378,6 @@ const houseValues = function houseValues(v) {
 
 // Every design returns its layers, the lowest first; a layer is only redrawn when it changed.
 export const DESIGNS = {
-  tablet: (v) => [tablet(v)],
   simple: (v) => [simple(v)],
   house: (v) => [houseScene(v), houseValues(v)],
 };

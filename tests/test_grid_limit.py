@@ -429,6 +429,7 @@ async def test_example_automation_charges_the_car(hass: HomeAssistant, language:
     config = yaml.safe_load(example)
     sensor, current = list(config["variables"].values())[:2]
     calls = async_mock_service(hass, "number", "set_value")
+    config["triggers"] = []  # started below; its own clock would now and then add a run
     assert await async_setup_component(hass, "automation", {"automation": config})
     for free, now, expected in (
         ("2000", "8", 9),  # much room: one ampere more

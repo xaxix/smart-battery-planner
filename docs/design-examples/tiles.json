@@ -1,0 +1,31 @@
+{
+  "name": {"en": "Plain tiles", "de": "Einfache Kacheln"},
+  "author": "xaxix",
+  "width": 360,
+  "height": 148,
+  "devices": {"x": 4, "y": 152, "width": 352},
+  "elements": [
+    {"type": "rect", "x": 4, "y": 4, "width": 172, "height": 66, "radius": 12, "color": "text", "opacity": 0.06, "show": "pv"},
+    {"type": "rect", "x": 4, "y": 18, "width": 3, "height": 38, "radius": 1.5, "color": "pv", "show": "pv"},
+    {"type": "icon", "icon": "pv", "x": 28, "y": 37, "color": "pv"},
+    {"type": "value", "value": "pv.name", "x": 50, "y": 24, "size": 10, "align": "left", "opacity": 0.75},
+    {"type": "value", "value": "pv.power", "x": 50, "y": 46, "size": 16, "weight": "bold", "align": "left"},
+    {"type": "rect", "x": 184, "y": 4, "width": 172, "height": 66, "radius": 12, "color": "text", "opacity": 0.06},
+    {"type": "rect", "x": 184, "y": 18, "width": 3, "height": 38, "radius": 1.5, "color": "grid"},
+    {"type": "icon", "icon": "grid", "x": 208, "y": 37, "color": "grid"},
+    {"type": "value", "value": "grid.name", "x": 230, "y": 24, "size": 10, "align": "left", "opacity": 0.75},
+    {"type": "value", "value": "grid.power", "x": 230, "y": 42, "size": 16, "weight": "bold", "align": "left"},
+    {"type": "value", "value": "grid.state", "x": 230, "y": 58, "size": 9.5, "align": "left", "opacity": 0.75},
+    {"type": "rect", "x": 4, "y": 78, "width": 172, "height": 66, "radius": 12, "color": "text", "opacity": 0.06, "show": "battery"},
+    {"type": "rect", "x": 4, "y": 92, "width": 3, "height": 38, "radius": 1.5, "color": "battery", "show": "battery"},
+    {"type": "icon", "icon": "battery", "x": 28, "y": 111, "color": "battery"},
+    {"type": "value", "value": "battery.name", "x": 50, "y": 98, "size": 10, "align": "left", "opacity": 0.75},
+    {"type": "value", "value": "battery.power", "x": 50, "y": 116, "size": 16, "weight": "bold", "align": "left"},
+    {"type": "value", "value": "battery.state", "x": 50, "y": 132, "size": 9.5, "align": "left", "opacity": 0.75},
+    {"type": "rect", "x": 184, "y": 78, "width": 172, "height": 66, "radius": 12, "color": "text", "opacity": 0.06},
+    {"type": "rect", "x": 184, "y": 92, "width": 3, "height": 38, "radius": 1.5, "color": "text"},
+    {"type": "icon", "icon": "house", "x": 208, "y": 111, "color": "text"},
+    {"type": "value", "value": "house.name", "x": 230, "y": 98, "size": 10, "align": "left", "opacity": 0.75},
+    {"type": "value", "value": "house.power", "x": 230, "y": 120, "size": 16, "weight": "bold", "align": "left"}
+  ]
+}

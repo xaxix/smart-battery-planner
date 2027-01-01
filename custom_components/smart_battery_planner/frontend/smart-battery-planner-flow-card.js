@@ -13,10 +13,11 @@ const CARD_TYPE = "smart-battery-planner-flow-card";
 const IDLE_KW = 0.02; // below this a line counts as idle (20 W)
 const DEFAULTS = { monochrome: false, font_size: 100, hide_background: false, hide_share: false, hide_details: false, show_devices: false, window_hours: 2,
   design: "standard", building: "house", weather: "", show_pv_forecast: false };
-const DESIGN_KEYS = ["standard", "tablet", "dark", "simple", "house"];
+const DESIGN_KEYS = ["standard", "dark", "simple", "house"]; // all others are described in a file (folder designs)
 const DRAWN_HERE = ["standard", "dark"]; // the others live in a file of their own, loaded on demand
 const MAX_DEVICES = 4; // more of them are added up in the last one
 const HOUR_MS = 3600000;
+const RETRY_MS = 30000;
 const WAIT_COST = 0.001; // per hour of waiting, ranking only: of two equal windows the earlier wins
 // Layout: the house in the middle, PV above, grid left, battery right; the direct
 // connections between the outer nodes curve around the house (control point c).
@@ -242,6 +243,27 @@ const loadDesigns = function loadDesigns() {
   return designsLoading;
 };
 
+// Designs described in a file, checked by the server: { designs, errors }, asked for
+// once per page. Without an answer (Home Assistant is starting) again after a while.
+let designFiles = null;
+let filesLoading = null;
+let filesRetry = 0;
+const loadDesignFiles = function loadDesignFiles(hass) {
+  if (!filesLoading && Date.now() >= filesRetry) {
+    filesRetry = Date.now() + RETRY_MS;
+    filesLoading = hass.callWS({ type: "smart_battery_planner/designs" })
+      .then((answer) => { designFiles = answer; }, () => { filesLoading = null; });
+  }
+  return filesLoading || Promise.resolve();
+};
+
+// A text of a design file: the same for everyone, or one per language.
+const translated = function translated(hass, words) {
+  if (!words || typeof words !== "object") return String(words ?? "");
+  const code = String(lang(hass));
+  return String(words[code] || words[code.split("-")[0]] || words.en || "");
+};
+
 // Season of the date, the other way round south of the equator.
 const seasonOf = function seasonOf(date, latitude) {
   const index = Math.floor(((date.getMonth() + 1) % 12) / 3);
@@ -309,9 +331,10 @@ const STYLE = `
   .devices { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .85em; margin-top: 6px; }
   .devices .cap { color: var(--secondary-text-color); }
   .devices strong { font-weight: 500; }
-  .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
-  .details div { font-size: .85em; color: var(--secondary-text-color); }
+  .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(110px * var(--s, 1))), 1fr)); gap: 8px; margin-top: 12px; }
+  .details div { font-size: .85em; overflow-wrap: anywhere; color: var(--secondary-text-color); }
   .details.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .large .details.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(110px * var(--s, 1))), 1fr)); }
   .details strong { display: block; font-size: 1.15em; font-weight: 500; color: var(--primary-text-color); }
   .empty { color: var(--secondary-text-color); }
   /* Black and white for e-ink: no color, no gray, no motion. */
@@ -375,11 +398,12 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   // The card around the parts; layers of a picture lie on top of each other.
   _frame(parts) {
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
-    const mono = this._mono() ? ' class="mono"' : "";
+    const names = [this._mono() && "mono", Number(this._config.font_size) >= 140 && "large"].filter(Boolean).join(" ");
+    const classes = names ? ` class="${names}"` : "";
     const slot = (layer) => parts.filter((p) => p.layer === layer).map(() => '<div class="part"></div>').join("");
     const layers = slot("stage");
     const style = designs ? STYLE + designs.STYLE : STYLE;
-    return `<style>${style}</style><ha-card${mono}${this._sizeStyle()}>${title}${slot("top")}${layers ? `<div class="stage">${layers}</div>` : ""}${slot("bottom")}</ha-card>`;
+    return `<style>${style}</style><ha-card${classes}${this._sizeStyle()}>${title}${slot("top")}${layers ? `<div class="stage">${layers}</div>` : ""}${slot("bottom")}</ha-card>`;
   }
 
   // The parts from top to bottom: "top", "stage" (layers) and "bottom".
@@ -401,7 +425,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
 
   // The lines below the picture, each only if wanted.
   _below(flows, fc, live, soc, t) {
-    const wordy = this._design() !== "tablet"; // the tablet design gets by with less text
+    const wordy = !this._file() || this._file().details !== false; // e.g. the tablet design gets by with less text
     return [
       flows && wordy && this._config.hide_share !== true ? this._share(flows, t) : "",
       this._config.show_pv_forecast === true ? this._expected(live, t) : "",
@@ -413,7 +437,25 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   // Black and white always uses the standard drawing.
   _design() {
     const design = this._config.design;
-    return this._mono() || !DESIGN_KEYS.includes(design) || this._failed ? "standard" : design;
+    if (this._mono() || this._failed) return "standard";
+    if (DESIGN_KEYS.includes(design)) return design;
+    if (!designFiles) return filesLoading || Date.now() >= filesRetry ? design : "standard";
+    return Object.hasOwn(designFiles.designs, design) ? design : "standard";
+  }
+
+  // The description of the chosen design, if it comes from a file.
+  _file() {
+    const design = this._design();
+    if (DESIGN_KEYS.includes(design)) return null;
+    return designFiles ? designFiles.designs[design] : { details: false };
+  }
+
+  // Why a chosen design file is not shown.
+  _designNote(t) {
+    const design = String(this._config.design);
+    const errors = (designFiles && designFiles.errors) || {};
+    if (DESIGN_KEYS.includes(design) || this._mono() || !Object.hasOwn(errors, design)) return "";
+    return `<div class="empty">${esc(fill(t.designError, { name: design }))} ${esc(errors[design])}</div>`;
   }
 
   // The drawing of the chosen design: added to "top", or returned as layers.
@@ -422,16 +464,21 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const devices = this._pictureDevices(live, t);
     const used = devices.reduce((sum, d) => sum + (d.kw || 0), 0);
     const rest = Math.max(0, flows.house - used);
+    const note = this._designNote(t);
+    if (note) top.push(note);
     if (DRAWN_HERE.includes(design)) {
       top.push(this._diagram(flows, soc, t, devices, rest));
       return [];
     }
-    if (!designs) {
-      loadDesigns().catch(() => { this._failed = true; }).then(() => this._render());
+    const own = !DESIGN_KEYS.includes(design);
+    if (!designs || (own && !designFiles)) {
+      const code = loadDesigns().catch(() => { this._failed = true; });
+      Promise.all([code, own ? loadDesignFiles(this._hass) : null]).then(() => this._render());
       top.push('<div class="loading"></div>');
       return [];
     }
-    const layers = designs.DESIGNS[design](this._view(flows, live, soc, t, devices, rest));
+    const view = this._view(flows, live, soc, t, devices, rest);
+    const layers = own ? designs.drawFile(designFiles.designs[design], view) : designs.DESIGNS[design](view);
     if (layers.length > 1) return layers;
     top.push(layers[0]);
     return [];
@@ -449,7 +496,10 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
       label: t.share,
       colors: COLORS,
       edges: f.edges,
+      flows: Object.fromEntries(Object.entries(f.edges).map(([key, kw]) => [key, Math.abs(kw) >= IDLE_KW ? this._kw(Math.abs(kw)) : ""])),
+      shares: supplyShares(f.sources),
       still: this._still(),
+      translate: (words) => translated(this._hass, words),
       icon: (kind, x, y) => (icons[kind] ? icons[kind]() : this._deviceIcon(kind, x, y)),
       pv: { show: f.hasPv, on: f.pv >= IDLE_KW, text: this._kw(f.pv), name: t.pv, long: t.modules },
       grid: { on: gridOn, text: this._kw(Math.abs(f.net)), name: t.grid, state: gridOn ? this._gridState(f.net, t) : "", long: gridOn ? t.gridLong[f.net > 0 ? "in" : "out"] : t.grid },
@@ -818,7 +868,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   // Font size in percent; nothing is added at 100 %.
   _sizeStyle() {
     const s = Math.min(400, Math.max(50, Number(this._config.font_size) || 100));
-    return s === 100 ? "" : ` style="font-size:${s}%"`;
+    return s === 100 ? "" : ` style="font-size:${s}%;--s:${s / 100}"`;
   }
 
   _mono() {
@@ -852,6 +902,7 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
     const t = texts(this._hass);
     if (!this._form) {
       this._form = document.createElement("ha-form");
+      loadDesignFiles(this._hass).then(() => this._render());
       this._form.computeLabel = (s) => t[s.name] || s.name;
       this._form.addEventListener("value-changed", (ev) => {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: compactConfig(ev.detail.value) }, bubbles: true, composed: true }));
@@ -862,22 +913,31 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
     const data = { ...DEFAULTS, ...this._config };
     this._form.data = { ...data, show_devices: { true: "list", false: "off" }[String(data.show_devices)] || data.show_devices };
     const design = data.monochrome === true ? "standard" : data.design;
+    const file = designFiles && Object.hasOwn(designFiles.designs, design) ? designFiles.designs[design] : null;
     const choice = (name, labels) => ({ name, selector: { select: { mode: "dropdown", options: Object.entries(labels).map(([value, label]) => ({ value, label })) } } });
     const house = [choice("building", t.buildings), { name: "weather", selector: { entity: { filter: { domain: "weather" } } } }];
     const wordy = [{ name: "hide_share", selector: { boolean: {} } }, { name: "hide_details", selector: { boolean: {} } }];
     this._form.schema = [
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
       { name: "title", selector: { text: {} } },
-      choice("design", t.designs),
+      choice("design", this._designs(t)),
       ...(design === "house" ? house : []),
+      ...(file && ["house", "flat"].includes(file.background) ? house.slice(1) : []),
       choice("show_devices", t.deviceModes),
       { name: "show_pv_forecast", selector: { boolean: {} } },
       { name: "monochrome", selector: { boolean: {} } },
       { name: "font_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
       { name: "window_hours", selector: { number: { min: 0.25, max: 12, step: 0.25, mode: "box", unit_of_measurement: "h" } } },
       ...(design === "standard" ? [{ name: "hide_background", selector: { boolean: {} } }] : []),
-      ...(design === "tablet" ? [] : wordy),
+      ...(file && file.details === false ? [] : wordy),
     ];
+  }
+
+  // The designs to choose from: with the card, from files, and files with a mistake.
+  _designs(t) {
+    const { designs: files, errors } = designFiles || { designs: {}, errors: {} };
+    const own = Object.entries(files).filter(([id]) => !t.designs[id]).map(([id, file]) => [id, translated(this._hass, file.name)]);
+    return { ...t.designs, ...Object.fromEntries([...own, ...Object.keys(errors).map((id) => [id, `⚠ ${id}`])]) };
   }
 }
 

@@ -69,8 +69,8 @@ du auch mitreden.
   Karte die Wettervorhersage aus Home Assistant. Ohne sie richtet sich das Bild nur nach Jahreszeit und Tageszeit.
 
   Hast du eine Idee für ein eigenes Design? Du wirst es auf GitHub, der Projektseite im Internet, einreichen können. Dafür
-  füllst du eine Vorlage aus, zum Beispiel mit Farben und Anordnung, und musst nicht programmieren. Die Anleitung folgt,
-  wenn es so weit ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
+  passt du eine Vorlage an, zum Beispiel Farben und Anordnung, und musst nicht programmieren. Hier steht die
+  [Anleitung](designs.md). [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
   beisteuern können, zum Beispiel für Niederländisch oder Französisch. Dafür wirst du nur die englischen Texte

@@ -163,6 +163,7 @@ B. für EcoFlow und Hybrid-Wechselrichter, stehen unter [Empfohlene Einstellunge
 | [Mehrere Batterien](docs/de/multiple-batteries.md) | Mehrere Batterien an einem Stromzähler |
 | [Modi, Entitäten und Automationen](docs/de/entities.md) | Was jeder Modus und jeder Sensor bedeutet, fertige Automationen |
 | [So wird gerechnet](docs/de/calculation.md) | Für Neugierige: Planung, Ersparnis, Lernen, Sicherheit |
+| [Eigene Designs](docs/de/designs.md) | Die Karte „Energiefluss“ selbst gestalten, ohne Programmieren |
 | [Übersetzen](docs/de/translating.md) | Die Oberfläche in deine Sprache übersetzen, ohne Programmieren |
 | [Roadmap](docs/de/roadmap.md) | Was als Nächstes kommt |
 

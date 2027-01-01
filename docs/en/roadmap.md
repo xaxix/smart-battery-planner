@@ -66,8 +66,8 @@ the exact description on GitHub, where you can also join the discussion.
   weather forecast from Home Assistant. Without it, the picture only follows the season and time of day.
 
   Do you have an idea for a design of your own? You will be able to submit it on GitHub, the project page on the
-  internet. You fill in a template, for example with colors and layout, and do not need any programming. The instructions
-  will follow when it is ready. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
+  internet. You adapt a template, for example its colors and layout, and do not need any programming. Here are the
+  [instructions](designs.md). [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to
   contribute a translation, for example Dutch or French. You will only have to translate the English texts and submit

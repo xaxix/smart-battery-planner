@@ -1,0 +1,26 @@
+{
+  "name": {"en": "My house", "de": "Mein Haus"},
+  "author": "xaxix",
+  "width": 360,
+  "height": 362,
+  "background": "house",
+  "devices": {"x": 12, "y": 366, "width": 336},
+  "elements": [
+    {"type": "line", "points": [[45.3, 206.4], [45.3, 14]], "width": 1, "opacity": 0.75},
+    {"type": "circle", "x": 45.3, "y": 206.4, "radius": 3, "color": "grid", "border": "#ffffff"},
+    {"type": "value", "value": "grid.power", "x": 52.3, "y": 26, "size": 16, "weight": "bold", "align": "left"},
+    {"type": "value", "value": "grid.state", "x": 52.3, "y": 39, "size": 9.6, "align": "left"},
+    {"type": "line", "points": [[157.5, 94.4], [157.5, 14]], "width": 1, "opacity": 0.75, "show": "pv"},
+    {"type": "circle", "x": 157.5, "y": 94.4, "radius": 3, "color": "pv", "border": "#ffffff", "show": "pv"},
+    {"type": "value", "value": "pv.power", "x": 164.5, "y": 26, "size": 16, "weight": "bold", "align": "left"},
+    {"type": "value", "value": "pv.name", "x": 164.5, "y": 39, "size": 9.6, "align": "left"},
+    {"type": "line", "points": [[268.7, 160.0], [268.7, 14]], "width": 1, "opacity": 0.75},
+    {"type": "circle", "x": 268.7, "y": 160.0, "radius": 3, "color": "text", "border": "#ffffff"},
+    {"type": "value", "value": "house.power", "x": 275.7, "y": 26, "size": 16, "weight": "bold", "align": "left"},
+    {"type": "value", "value": "house.name", "x": 275.7, "y": 39, "size": 9.6, "align": "left"},
+    {"type": "line", "points": [[241.1, 236.6], [241.1, 356]], "width": 1, "opacity": 0.75, "show": "battery"},
+    {"type": "circle", "x": 241.1, "y": 236.6, "radius": 3, "color": "battery", "border": "#ffffff", "show": "battery"},
+    {"type": "value", "value": "battery.soc", "x": 234.1, "y": 342, "size": 16, "weight": "bold", "align": "right"},
+    {"type": "value", "value": "battery.short", "x": 234.1, "y": 355, "size": 9.6, "align": "right"}
+  ]
+}

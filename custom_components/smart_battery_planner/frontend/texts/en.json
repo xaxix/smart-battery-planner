@@ -596,7 +596,7 @@
     "entity": "Battery planner (“Action” sensor)",
     "title": "Title",
     "monochrome": "Black and white (for e-ink displays)",
-    "font_size": "Font size (%)",
+    "font_size": "Font size of the texts above and below the picture (%)",
     "hide_background": "Hide the sky background",
     "hide_share": "Hide the \"House supplied by\" shares",
     "hide_details": "Hide price, state of charge, next step and time window",
@@ -611,6 +611,7 @@
     "pvToday": "Solar power today (forecast)",
     "pvTomorrow": "Solar power tomorrow (forecast)",
     "design": "Design",
+    "designError": "The design “{name}” contains a mistake, so you see the Standard design:",
     "designs": {
       "standard": "Standard",
       "tablet": "Tablet (large numbers, little text)",

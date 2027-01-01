@@ -596,7 +596,7 @@
     "entity": "Batterieplaner (Sensor „Aktion“)",
     "title": "Titel",
     "monochrome": "Schwarz-Weiß (für E-Ink-Displays)",
-    "font_size": "Schriftgröße (%)",
+    "font_size": "Schriftgröße der Texte über und unter dem Bild (%)",
     "hide_background": "Himmel im Hintergrund ausblenden",
     "hide_share": "Anteile „Haus versorgt aus“ ausblenden",
     "hide_details": "Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden",
@@ -611,6 +611,7 @@
     "pvToday": "Solarstrom heute (Prognose)",
     "pvTomorrow": "Solarstrom morgen (Prognose)",
     "design": "Design",
+    "designError": "Das Design „{name}“ enthält einen Fehler, deshalb siehst du das Design Standard:",
     "designs": {
       "standard": "Standard",
       "tablet": "Tablet (große Zahlen, wenig Text)",

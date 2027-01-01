@@ -41,6 +41,7 @@ from .const import (
     PriceSource,
 )
 from .consumers import evcc_controls_battery
+from .designs import read_designs
 from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
 from .feed_in import uses_sensor
@@ -143,6 +144,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_balance)
     websocket_api.async_register_command(hass, ws_appliances)
     websocket_api.async_register_command(hass, ws_follow_up)
+    websocket_api.async_register_command(hass, ws_designs)
 
 
 @websocket_command({vol.Required("type"): f"{DOMAIN}/entries"})
@@ -607,3 +609,12 @@ async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[s
     coordinator.store_balance_months(months)
     coordinator.balance_cache = (dt_util.utcnow(), result)
     return result
+
+
+@websocket_command({vol.Required("type"): f"{DOMAIN}/designs"})
+@async_response
+async def ws_designs(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Designs of the energy flow card; also for users who are not administrators."""
+    connection.send_result(msg["id"], await hass.async_add_executor_job(read_designs))
