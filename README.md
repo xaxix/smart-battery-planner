@@ -2,6 +2,12 @@
 
 **English** · [Deutsch](README.de.md)
 
+[Setup](docs/en/setup.md) · [Recommended settings](docs/en/devices.md) · [Sidebar](docs/en/sidebar.md) ·
+[Cards](docs/en/cards.md) · [Strategy](docs/en/strategy.md) ·
+[Household appliances and large consumers](docs/en/appliances.md) ·
+[Several batteries](docs/en/multiple-batteries.md) · [Modes, entities and automations](docs/en/entities.md) ·
+[How it is calculated](docs/en/calculation.md) · [Roadmap](docs/en/roadmap.md)
+
 [![hassfest](https://github.com/xaxix/smart-battery-planner/actions/workflows/hassfest.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/hassfest.yml)
 [![HACS](https://github.com/xaxix/smart-battery-planner/actions/workflows/hacs.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/hacs.yml)
 [![Tests](https://github.com/xaxix/smart-battery-planner/actions/workflows/tests.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/tests.yml)
