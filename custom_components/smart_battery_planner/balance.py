@@ -7,7 +7,7 @@ where the recorder still keeps them, hourly means before). For every step:
                                       + battery power of a hybrid system (discharging positive)
     real grid exchange            G = grid (measured, import positive)
 
-Four scenarios are priced with the same prices (import x price, export x
+Several scenarios are priced with the same prices (import x price, export x
 feed-in tariff, credited):
 
     no battery      N
@@ -18,7 +18,14 @@ feed-in tariff, credited):
                     day charge from the grid up to the room the PV surplus of
                     the next 24 hours will not fill, in the cheapest 30 % keep
                     the charge, otherwise store PV surplus and supply the house
+    fixed target    every night (22 to 6 o'clock) charged to a fixed level in the cheapest
+                    hours, which is then kept until the morning; otherwise like the simple
+                    battery
     planned         G, what really happened
+
+In the mode "Recommend only" the planner does not control the battery. There the
+recommendations are replayed as they were made (see ``advice``), compared with the same
+hours of the other scenarios only.
 
 A power sensor whose value stands still (not zero) for an hour or more is
 stuck - typically Home Assistant kept the last value of a device that had gone
@@ -70,6 +77,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
+from .advice import Advice, AdviceLog
+from .batteries import AdviceBattery, Night, RuleBattery, SimpleBattery, TargetBattery
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_BATTERY_POWER,
@@ -84,7 +93,7 @@ from .const import (
 from .planner import RESUME_SOC, BatteryParams
 from .standby import IDLE_W, holding_loss
 
-CACHE_VERSION = 3  # raise when the calculation changes: cached months are recomputed
+CACHE_VERSION = 4  # raise when the calculation changes: cached months are recomputed
 CLOSING = timedelta(hours=2)  # the last statistics of a month arrive a little later
 FIVE_MINUTES = 300.0
 HOUR = 3600.0
@@ -92,8 +101,8 @@ HOUR = 3600.0
 SUM_KEYS = ("charged_grid", "charged_pv", "discharged", "savings_grid", "savings_pv")
 EMPTY = RESUME_SOC  # this close to the minimum state of charge a battery counts as empty
 FROZEN_AFTER = HOUR  # a non-zero power value that stays exactly the same this long is stuck
-RULE_CHARGE = 0.10  # fixed rule: charge from the grid in the cheapest 10 % of each day
-RULE_HOLD = 0.30  # fixed rule: do not discharge in the cheapest 30 %
+FIXED_TARGETS = (0.7, 1.0)  # fixed target: states of charge every night
+NIGHT = (22, 6)  # local hours
 PV_LOOKAHEAD = 24 * HOUR  # fixed rule: PV surplus expected within this time
 STAT_TYPES: set[Literal["max", "mean", "min"]] = {"mean", "min", "max"}
 
@@ -124,15 +133,15 @@ class Month:
     export_kwh: float = 0.0
     cost_actual: float = 0.0
     cost_none: float = 0.0
-    cost_simple: float = 0.0
-    cost_rule: float = 0.0
+    costs: dict[str, float] = field(default_factory=dict)  # per simulated battery
     wear: float = 0.0  # part of cost_actual
     price_sum: float = 0.0
     recorded_hours: float = 0.0  # the planner was running (its price was recorded)
     compared_hours: float = 0.0
     hold_hours: float = 0.0  # real battery held its charge
     offline_hours: float = 0.0  # real battery unreachable: not compared
-    sim_end: tuple[float, float] | None = None  # simulated contents after the last step
+    sim_end: dict[str, float] | None = None  # simulated contents after the last step
+    advice: dict[str, float] = field(default_factory=dict)  # sums while only recommending
     content: dict[str, float] = field(default_factory=dict)  # first/last content per scenario
     sums: dict[str, float] = field(default_factory=dict)
 
@@ -152,60 +161,6 @@ class Month:
         return (c.get(f"{name}_end", 0.0) - c.get(f"{name}_start", 0.0)) * value
 
 
-class SimpleBattery:
-    """A battery without planning: stores PV surplus, covers the house when it can."""
-
-    def __init__(self, params: BatteryParams, content: float) -> None:
-        """Start with ``content`` kWh above the minimum state of charge."""
-        self.eta = params.eta
-        self.max_content = max(0.0, (params.max_soc - params.min_soc) * params.capacity_kwh)
-        self.max_charge = params.max_charge_kw or float("inf")
-        self.max_discharge = params.max_discharge_kw or float("inf")
-        self.standby_kw = params.standby_kw
-        self.content = min(self.max_content, max(0.0, content))
-        self.supplied_kwh = 0.0  # for the wear
-
-    def drain(self, hours: float) -> None:
-        """The battery's own consumption, as measured for the real one."""
-        self.content = max(0.0, self.content - self.standby_kw * hours)
-
-    def step(self, net_kw: float, hours: float) -> float:
-        """Grid exchange (kW) for a net demand ``net_kw`` over ``hours``."""
-        if hours <= 0:
-            return net_kw
-        self.drain(hours)
-        if net_kw < 0:  # surplus: store what fits
-            room = (self.max_content - self.content) / self.eta / hours
-            charge = min(-net_kw, self.max_charge, max(0.0, room))
-            self.content += charge * hours * self.eta
-            return net_kw + charge
-        supply = min(net_kw, self.max_discharge, max(0.0, self.content * self.eta / hours))
-        self.content -= supply * hours / self.eta
-        self.supplied_kwh += supply * hours
-        return net_kw - supply
-
-
-class RuleBattery(SimpleBattery):
-    """Fixed rule: the simple battery plus grid charging and holding in cheap periods."""
-
-    def rule_step(self, net_kw: float, hours: float, rank: float, pv_kwh: float) -> float:
-        """Grid exchange for a step whose price ranks ``rank`` (0 = cheapest) in its day."""
-        if rank >= RULE_HOLD or hours <= 0:
-            return self.step(net_kw, hours)
-        self.drain(hours)
-        target = self.max_content - pv_kwh * self.eta
-        charge = 0.0
-        if rank < RULE_CHARGE and self.content < target:
-            charge = min(self.max_charge, (target - self.content) / self.eta / hours)
-        if net_kw < 0:  # surplus PV is stored as usual, grid charging tops it up
-            charge = max(charge, min(-net_kw, self.max_charge, self._room(hours)))
-        self.content += charge * hours * self.eta
-        return net_kw + charge  # no discharge: the house runs on the grid
-
-    def _room(self, hours: float) -> float:
-        return max(0.0, (self.max_content - self.content) / self.eta / hours)
-
-
 def _local_day(ts: float) -> str:
     return dt_util.as_local(dt_util.utc_from_timestamp(ts)).strftime("%Y-%m-%d")
 
@@ -222,6 +177,24 @@ def price_ranks(steps: Sequence[Step]) -> dict[float, float]:
         cheaper = 0.0
         for step in sorted(day, key=lambda s: s.price):
             ranks[step.start] = cheaper / total if total else 1.0
+            cheaper += step.hours
+    return ranks
+
+
+def night_ranks(steps: Sequence[Step]) -> dict[float, Night]:
+    """The night of each step and how many of its hours are cheaper (none by day)."""
+    nights: dict[str, list[Step]] = {}
+    evening, morning = NIGHT
+    for step in steps:
+        local = dt_util.as_local(dt_util.utc_from_timestamp(step.start))
+        if step.net is not None and not morning <= local.hour < evening:
+            day = local + timedelta(days=1) if local.hour >= evening else local
+            nights.setdefault(day.strftime("%Y-%m-%d"), []).append(step)
+    ranks: dict[float, Night] = {}
+    for name, night in nights.items():
+        cheaper = 0.0
+        for step in sorted(night, key=lambda s: s.price):
+            ranks[step.start] = (name, cheaper)
             cheaper += step.hours
     return ranks
 
@@ -259,62 +232,130 @@ def _count_energy(month: Month, step: Step) -> None:
     month.export_kwh += max(0.0, -energy)
 
 
+def target_key(soc: float) -> str:
+    """Name of the scenario that charges to a fixed level."""
+    return f"fixed_{soc * 100:.0f}"
+
+
+class Scenarios:
+    """The simulated batteries; all of them have the limits, losses and wear of the real one."""
+
+    def __init__(self, params: BatteryParams, contents: Mapping[str, float], real: float) -> None:
+        """Continue with ``contents`` (kWh); a battery without one starts like the real one."""
+        self.params = params
+        self.simple = SimpleBattery(params, contents.get("simple", real))
+        self.rule = RuleBattery(params, contents.get("rule", real))
+        self.fixed = {
+            target_key(soc): TargetBattery(params, contents.get(target_key(soc), real), soc)
+            for soc in FIXED_TARGETS
+        }
+        self.batteries: dict[str, SimpleBattery] = {
+            "simple": self.simple,
+            "rule": self.rule,
+            **self.fixed,
+        }
+        self.advice: AdviceBattery | None = None  # only while the planner just recommends
+        if "advice" in contents:
+            self.advice = AdviceBattery(params, contents["advice"])
+        self.real_before: float | None = None  # content of the real battery one step ago
+
+    def contents(self) -> dict[str, float]:
+        """Contents to continue from."""
+        found = {name: battery.content for name, battery in self.batteries.items()}
+        return found | ({"advice": self.advice.content} if self.advice else {})
+
+    def compare(
+        self, month: Month, step: Step, rule: tuple[float, float], night: Night | None
+    ) -> None:
+        """Price one step in all scenarios, wear included."""
+        h, wear = step.hours, self.params.cycle_cost
+        net = step.net or 0.0
+        real = _content(step.soc, self.params)
+        month.note_content(real, False, **self._stored())
+        month.compared_hours += h
+        if step.idle and step.soc is not None and step.soc > self.params.min_soc + EMPTY:
+            month.hold_hours += h
+        month.cost_actual += self._price(step, step.grid) + step.discharged * h * wear
+        month.wear += step.discharged * h * wear
+        month.cost_none += self._price(step, net)
+        supplied = {name: battery.supplied_kwh for name, battery in self.batteries.items()}
+        grids = {
+            "simple": self.simple.step(net, h),
+            "rule": self.rule.rule_step(net, h, *rule),
+            **{name: battery.night_step(net, h, night) for name, battery in self.fixed.items()},
+        }
+        for name, grid in grids.items():
+            worn = (self.batteries[name].supplied_kwh - supplied[name]) * wear
+            month.costs[name] = month.costs.get(name, 0.0) + self._price(step, grid) + worn
+        month.note_content(real, True, **self._stored())
+
+    def recommend(self, month: Month, step: Step, spans: Sequence[Advice] | None) -> None:
+        """Price a step with the recommendations given for it, next to what happened."""
+        if spans is None:
+            self.advice = self.real_before = None
+            return
+        real = _content(step.soc, self.params)
+        if step.net is None:
+            self.real_before = None  # neither battery counts here
+            return
+        if self.advice is None:
+            self.advice = AdviceBattery(self.params, real or 0.0)
+        before, supplied = self.advice.content, self.advice.supplied_kwh
+        cost = sum(self._price(step, self.advice.follow(step.net, a), a.hours) for a in spans)
+        wear = self.params.cycle_cost
+        for key, value in {
+            "hours": step.hours,
+            "none": self._price(step, step.net),
+            "actual": self._price(step, step.grid) + step.discharged * step.hours * wear,
+            "cost": cost + (self.advice.supplied_kwh - supplied) * wear,
+            "kept": self.advice.content - before,
+            "kept_real": 0.0
+            if real is None or self.real_before is None
+            else real - self.real_before,
+        }.items():
+            month.advice[key] = month.advice.get(key, 0.0) + value
+        self.real_before = real
+
+    def _stored(self) -> dict[str, float]:
+        return {name: battery.content for name, battery in self.batteries.items()}
+
+    def _price(self, step: Step, grid_kw: float, hours: float | None = None) -> float:
+        feed_in = self.params.feed_in_price if step.feed_in is None else step.feed_in
+        return _cost(grid_kw, step.hours if hours is None else hours, step.price, feed_in)
+
+
 def simulate(
     steps: Sequence[Step],
     params: BatteryParams,
-    start: tuple[float, float] | None = None,
+    start: Mapping[str, float] | None = None,
+    log: AdviceLog | None = None,
 ) -> dict[str, Month]:
-    """Price the four scenarios per month (steps sorted by time).
+    """Price the scenarios per month (steps sorted by time).
 
-    ``start``: contents of the simple and the rule battery to continue from (the
-    end of the last cached month); without it they start like the real battery.
+    ``start``: contents of the simulated batteries to continue from (the end of the last
+    cached month); without them they start like the real battery.
     """
     months: dict[str, Month] = {}
     ranks = price_ranks(steps)
+    nights = night_ranks(steps)
     pv_ahead = coming_pv(steps)
-    batteries: tuple[SimpleBattery, RuleBattery] | None = None
-    if start is not None:
-        batteries = (SimpleBattery(params, start[0]), RuleBattery(params, start[1]))
+    scenarios: Scenarios | None = None
     for step, pv_kwh in zip(steps, pv_ahead, strict=True):
         month = months.setdefault(month_key(step.start), Month(month_key(step.start)))
         _count_energy(month, step)
         if step.offline:
             month.offline_hours += step.hours
-        if step.net is None:
+        if scenarios is None and (step.net is not None or start is not None):
+            scenarios = Scenarios(params, start or {}, _content(step.soc, params) or 0.0)
+        if scenarios is None:
             continue
-        if batteries is None:
-            real = _content(step.soc, params) or 0.0
-            batteries = (SimpleBattery(params, real), RuleBattery(params, real))
-        _compare(month, step, batteries, params, (ranks.get(step.start, 1.0), pv_kwh))
-        month.sim_end = (batteries[0].content, batteries[1].content)
+        if log is not None:
+            scenarios.recommend(month, step, log.spans(step.start, step.hours))
+        if step.net is not None:
+            rule = (ranks.get(step.start, 1.0), pv_kwh)
+            scenarios.compare(month, step, rule, nights.get(step.start))
+            month.sim_end = scenarios.contents()
     return months
-
-
-def _compare(
-    month: Month,
-    step: Step,
-    batteries: tuple[SimpleBattery, RuleBattery],
-    params: BatteryParams,
-    rule_inputs: tuple[float, float],
-) -> None:
-    """Price one step in all scenarios, wear included."""
-    simple, rule = batteries
-    h, p, wear = step.hours, step.price, params.cycle_cost
-    feed_in = params.feed_in_price if step.feed_in is None else step.feed_in
-    real = _content(step.soc, params)
-    month.note_content(real, False, simple=simple.content, rule=rule.content)
-    supplied = (simple.supplied_kwh, rule.supplied_kwh)
-    month.compared_hours += h
-    if step.idle and step.soc is not None and step.soc > params.min_soc + EMPTY:
-        month.hold_hours += h
-    month.cost_actual += _cost(step.grid, h, p, feed_in) + step.discharged * h * wear
-    month.wear += step.discharged * h * wear
-    month.cost_none += _cost(step.net or 0.0, h, p, feed_in)
-    month.cost_simple += _cost(simple.step(step.net or 0.0, h), h, p, feed_in)
-    month.cost_rule += _cost(rule.rule_step(step.net or 0.0, h, *rule_inputs), h, p, feed_in)
-    month.cost_simple += (simple.supplied_kwh - supplied[0]) * wear
-    month.cost_rule += (rule.supplied_kwh - supplied[1]) * wear
-    month.note_content(real, True, simple=simple.content, rule=rule.content)
 
 
 def _content(soc: float | None, params: BatteryParams) -> float | None:
@@ -336,14 +377,13 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
     # Energy left in a battery is worth what it saves later: the month's mean price.
     value = month.price_sum / month.hours * params.eta if month.hours else 0.0
     actual = month.cost_actual - month.stored_gain("real", value)
-    simple = month.cost_simple - month.stored_gain("simple", value)
-    rule = month.cost_rule - month.stored_gain("rule", value)
+    costs = {name: cost - month.stored_gain(name, value) for name, cost in month.costs.items()}
+    simple, rule = costs["simple"], costs["rule"]
     result |= {
         "hours": round(month.compared_hours, 1),
         "total_hours": round(max(month.recorded_hours, month.hours), 1),
         "cost_none": round(month.cost_none, 2),
-        "cost_simple": round(simple, 2),
-        "cost_rule": round(rule, 2),
+        **{f"cost_{name}": round(cost, 2) for name, cost in costs.items()},
         "cost_actual": round(actual, 2),
         "saved_battery": round(month.cost_none - actual, 2),
         "saved_simple": round(month.cost_none - simple, 2),
@@ -357,6 +397,13 @@ def month_result(month: Month, params: BatteryParams) -> dict[str, Any]:
         "wear": round(month.wear, 2),
         "stored_gain": round(month.stored_gain("real", value), 2),
     }
+    if (advice := month.advice).get("hours", 0.0) >= 1:
+        result["advice"] = {
+            "hours": round(advice["hours"], 1),
+            "none": round(advice["none"], 2),
+            "actual": round(advice["actual"] - advice["kept_real"] * value, 2),
+            "cost": round(advice["cost"] - advice["kept"] * value, 2),
+        }
     return result
 
 
@@ -670,7 +717,7 @@ class Resume:
 
     rows: dict[str, dict[str, Any]]
     start: datetime | None
-    contents: tuple[float, float] | None = None
+    contents: dict[str, float] | None = None
     after: str | None = None
 
 
@@ -693,7 +740,7 @@ def resume_point(cache: Mapping[str, Any] | None, key: str, now: datetime) -> Re
     state = cache.get("state") or {}
     after = state.get("after")
     if cache.get("key") == key and after and after < current:
-        contents = (state["simple"], state["rule"]) if "simple" in state else None
+        contents = {k: v for k, v in state.items() if k != "after"} or None
         return Resume(_until(rows, after, True), month_after(after, now), contents, after)
     past = _until(rows, f"{closing.year:04d}-01")
     return Resume(past, month_after(max(past), now) if past else None)
@@ -702,7 +749,7 @@ def resume_point(cache: Mapping[str, Any] | None, key: str, now: datetime) -> Re
 def new_cache(
     key: str,
     resume: Resume,
-    computed: Mapping[str, tuple[float, float] | None],
+    computed: Mapping[str, dict[str, float] | None],
     rows: Mapping[str, Mapping[str, Any]],
     now: datetime,
 ) -> dict[str, Any]:
@@ -719,7 +766,7 @@ def new_cache(
     if after is not None:
         state["after"] = after
         if contents is not None:
-            state |= {"simple": contents[0], "rule": contents[1]}
+            state |= contents
     months = {}
     for m, row in rows.items():
         if m < year or (after is not None and m <= after):
@@ -764,7 +811,8 @@ async def _simulate_period(
     params: BatteryParams,
     src: Sources,
     period: tuple[datetime, datetime],
-    contents: tuple[float, float] | None,
+    contents: Mapping[str, float] | None,
+    log: AdviceLog | None,
 ) -> dict[str, Month]:
     """Read and simulate a period without blocking Home Assistant."""
     start, end = (dt_util.as_utc(moment) for moment in period)
@@ -782,7 +830,7 @@ async def _simulate_period(
 
     def compute() -> dict[str, Month]:
         rows = periods(fine, hourly, src)
-        months = simulate(build_steps(rows, src), params, contents)
+        months = simulate(build_steps(rows, src), params, contents, log)
         note_recorded(months, rows, src)
         return months
 
@@ -796,6 +844,7 @@ async def async_balance(
     sum_ids: Mapping[str, str],
     cache: Mapping[str, Any] | None = None,
     watts: float | None = None,
+    log: AdviceLog | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Balance of all months (newest first) and the updated cache."""
     now = dt_util.now()
@@ -804,9 +853,9 @@ async def async_balance(
     start = resume.start or await _oldest_month(hass, src, sum_ids, now)
     contents = resume.contents
     results: dict[str, dict[str, Any]] = {}
-    computed: dict[str, tuple[float, float] | None] = {}
+    computed: dict[str, dict[str, float] | None] = {}
     for period in years(start, now):
-        months = await _simulate_period(hass, params, src, period, contents)
+        months = await _simulate_period(hass, params, src, period, contents, log)
         for m, month in sorted(months.items()):
             results[m] = month_result(month, params)
             computed[m] = month.sim_end
@@ -823,6 +872,9 @@ async def async_balance(
     )
     rows = resume.rows | results
     add_sums(rows, changes, sum_ids)
-    result = {"months": [rows[m] for m in sorted(rows, reverse=True)], "comparable": src.comparable}
+    listed = [rows[m] for m in sorted(rows, reverse=True)]
+    result = {"months": listed, "comparable": src.comparable}
     add_holding(result, watts, params)
+    if log is not None:
+        log.merge(listed)
     return result, new_cache(key, resume, computed, rows, now)

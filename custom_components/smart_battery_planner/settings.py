@@ -601,7 +601,9 @@ async def async_entry_balance(hass: HomeAssistant, entry: ConfigEntry) -> dict[s
         sums,
         coordinator.balance_months,
         coordinator.tracker.standby.watts,
+        coordinator.advice,
     )
+    result["recommending"] = coordinator.mode is Mode.RECOMMEND
     coordinator.store_balance_months(months)
     coordinator.balance_cache = (dt_util.utcnow(), result)
     return result

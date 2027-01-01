@@ -431,7 +431,7 @@ def test_cache_resumes_after_closed_months() -> None:
     cache = _cache(key, ["2024-03", "2026-10", "2026-11"])
     resume = balance.resume_point(cache, key, now)
     assert set(resume.rows) == {"2024-03", "2026-10", "2026-11"}  # not only the last 12 months
-    assert resume.contents == (0.5, 1.5)
+    assert resume.contents == {"simple": 0.5, "rule": 1.5}
     assert resume.start == datetime(2026, 12, 1, tzinfo=zone)
     # The running month is never cached; right after its end its statistics are not complete.
     assert balance.resume_point(_cache(key, ["2026-12"]), key, now).rows == {}
@@ -442,7 +442,7 @@ def test_cache_resumes_after_closed_months() -> None:
 
     # The month that just closed joins the cache, the running one does not.
     january = datetime(2027, 1, 3, tzinfo=zone)
-    computed = {"2026-12": (0.1, 0.2), "2027-01": (0.3, 0.4)}
+    computed = {"2026-12": {"simple": 0.1, "rule": 0.2}, "2027-01": {"simple": 0.3, "rule": 0.4}}
     updated = balance.new_cache(key, resume, computed, rows, january)
     assert set(updated["months"]) == {"2024-03", "2026-10", "2026-11", "2026-12"}
     assert updated["state"] == {"after": "2026-12", "simple": 0.1, "rule": 0.2}

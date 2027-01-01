@@ -26,6 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from . import feed_in as compensation
 from .ac_meter import AcMeter, ChargeOrigin
+from .advice import AdviceLog
 from .appliances import Appliance, ApplianceManager
 from .const import (
     CONF_ALWAYS_CHARGE_PRICE,
@@ -279,6 +280,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._soc_seen = False  # a real reading arrived since the start
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
+        self.advice = AdviceLog()  # recommendations of the mode "Recommend only"
         self.balance_months: dict[str, Any] = {}  # closed months of the balance (persisted)
         self.last_full: datetime | None = None  # last time the battery was full (calibration)
         # Charge power the battery really takes while its power setting cannot be changed
@@ -350,6 +352,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.silent_test.test.load(stored.get("silent_test"))
         self.appliances.restore(stored.get("appliances"))
         self.consumers.restore(stored.get("consumers"))
+        self.advice.load(stored.get("advice"))
         balance_months = stored.get("balance_months")
         self.balance_months = dict(balance_months) if isinstance(balance_months, dict) else {}
         try:
@@ -535,6 +538,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         }
         if self.last_full is not None:
             data["last_full"] = self.last_full.isoformat()
+        if (advice := self.advice.as_dict()) is not None:
+            data["advice"] = advice
         if self.balance_months:
             data["balance_months"] = self.balance_months
         if (silent := self.silent_test.test.as_dict()) is not None:
@@ -1418,6 +1423,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         data.charge_wanted = data.action is Action.CHARGE
         if self.mode is not Mode.RECOMMEND and self.controller.has_controls:
             data.action = self._within_limit(data.action, now)
+        self._note_advice(data, now)
         self._update_tracker(data, params)
         self._note_full(data, params)
         self._check_health(data, params, now)
@@ -1430,6 +1436,17 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             )
             await self._async_wake_if_needed(data, now)
         return data
+
+    def _note_advice(self, data: PlannerData, now: datetime) -> None:
+        """Write the recommendation down while the planner does not control the battery."""
+        target = 1.0
+        for slot in data.plan.slots if data.plan else []:
+            if slot.action is not Action.CHARGE:
+                break
+            target = slot.soc_end
+        advised = data.action if self.mode is Mode.RECOMMEND else None
+        if self.advice.note(now.timestamp(), advised, target):
+            self._schedule_save()
 
     def _observe_consumers(self, now: datetime) -> None:
         """Follow the large consumers and see which runs are known."""

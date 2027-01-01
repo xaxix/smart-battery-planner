@@ -159,12 +159,24 @@ const TEXT = {
     balanceNone: "Ohne Batterie",
     balanceSimple: "Batterie ohne Planung (speichert nur Sonnenstrom)",
     balanceRule: "Einfache Zeitschaltung (lädt immer in den 2,5 billigsten Stunden des Tages)",
+    balanceFixed: "Jede Nacht auf {level} % geladen",
+    balanceFixedAhead: "Gegenüber festem Laden jede Nacht (auf {level} %) war die Planung {gain} günstiger.",
+    balanceFixedBehind: "Jede Nacht fest auf {level} % zu laden, wäre {gain} günstiger gewesen als die Planung.",
+    adviceTitle: "Was hätten die Empfehlungen gebracht?",
+    adviceText: "Im Modus „Nur empfehlen“ steuert der Planer die Batterie nicht. Hier siehst du, was der Strom in dieser Zeit gekostet hat und was er ungefähr gekostet hätte, wenn die Batterie den Empfehlungen gefolgt wäre. Gerechnet wird mit den Empfehlungen, wie sie damals angezeigt wurden.",
+    adviceNone: "Ohne Batterie",
+    adviceActual: "Tatsächlich",
+    adviceCost: "Mit den Empfehlungen",
+    adviceAhead: "Mit den Empfehlungen wären es ungefähr {gain} weniger gewesen.",
+    adviceBehind: "Mit den Empfehlungen wären es ungefähr {gain} mehr gewesen.",
+    adviceHours: "Gerechnet mit {hours} Stunden im Modus „Nur empfehlen“.",
+    adviceWaiting: "Der Planer schreibt seine Empfehlungen ab jetzt mit. Das Ergebnis erscheint, sobald genug Messwerte da sind, meist nach ein bis zwei Stunden.",
     balanceRuleAhead: "Gegenüber der einfachen Zeitschaltung war die Planung {gain} günstiger.",
     balanceRuleBehind: "Die einfache Zeitschaltung wäre {gain} günstiger gewesen als die Planung.",
     balanceActual: "Mit Planung (tatsächlich)",
     balanceResult: "Die Batterie hat {saved} gespart, davon {gain} durch die Planung.",
     balanceBehind: "Die Batterie hat {saved} gespart. Ohne Planung hätte sie bisher {gain} mehr gespart. Das kann vorkommen, solange Verbrauch und Wirkungsgrad noch gelernt werden; Hinweise findest du unter „Diagnose“.",
-    balanceNote: "Nur „Mit Planung“ ist wirklich passiert. Die anderen Varianten sind mit deinem gemessenen Verbrauch, deinem Solarstrom und denselben Preisen nachgerechnet. Die einfache Zeitschaltung lädt in den rund zweieinhalb billigsten Stunden jedes Tages aus dem Netz, soweit die Sonne die Batterie nicht füllt, und gibt in den rund sieben billigsten Stunden nichts ab. Für die Abnutzung der Batterie wird in allen Varianten je kWh ein kleiner Betrag abgezogen (Einstellung „Mindest-Preisvorteil“). Was am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats. Zeiten ohne Messwerte bleiben außen vor.",
+    balanceNote: "Nur „Mit Planung“ ist wirklich passiert. Die anderen Varianten sind mit deinem gemessenen Verbrauch, deinem Solarstrom und denselben Preisen nachgerechnet. Die einfache Zeitschaltung lädt in den rund zweieinhalb billigsten Stunden jedes Tages aus dem Netz, soweit die Sonne die Batterie nicht füllt, und gibt in den rund sieben billigsten Stunden nichts ab. Beim festen Laden lädt die Batterie jede Nacht zwischen 22 und 6 Uhr in den billigsten Stunden bis zum angegebenen Ladestand und hält ihn bis 6 Uhr. Für die Abnutzung der Batterie wird in allen Varianten je kWh ein kleiner Betrag abgezogen (Einstellung „Mindest-Preisvorteil“). Was am Monatsende noch in der Batterie ist, zählt zum Durchschnittspreis des Monats. Zeiten ohne Messwerte bleiben außen vor.",
     balanceHours: "Verglichen: {hours} von {total} Stunden.",
     balanceOffline: "{hours} Stunden fehlen, weil deine Batterie nicht erreichbar war.",
     balanceGaps: "{hours} Stunden fehlen, weil ein Messwert fehlte oder stillstand.",
@@ -470,12 +482,24 @@ const TEXT = {
     balanceNone: "Without battery",
     balanceSimple: "Battery without planning (stores solar power only)",
     balanceRule: "Simple timer (always charges in the 2.5 cheapest hours of the day)",
+    balanceFixed: "Charged to {level} % every night",
+    balanceFixedAhead: "Compared with fixed charging every night (to {level} %) the planning was {gain} cheaper.",
+    balanceFixedBehind: "Always charging to {level} % every night would have been {gain} cheaper than the planning.",
+    adviceTitle: "What would the recommendations have saved?",
+    adviceText: "In the mode “Recommend only” the planner does not control the battery. Here you see what the electricity cost during that time and roughly what it would have cost if the battery had followed the recommendations. It is calculated with the recommendations as they were shown back then.",
+    adviceNone: "Without battery",
+    adviceActual: "Actual",
+    adviceCost: "With the recommendations",
+    adviceAhead: "With the recommendations it would have been about {gain} less.",
+    adviceBehind: "With the recommendations it would have been about {gain} more.",
+    adviceHours: "Calculated with {hours} hours in the mode “Recommend only”.",
+    adviceWaiting: "From now on the planner writes its recommendations down. The result appears as soon as there are enough readings, usually after one to two hours.",
     balanceRuleAhead: "Compared with the simple timer the planning was {gain} cheaper.",
     balanceRuleBehind: "The simple timer would have been {gain} cheaper than the planning.",
     balanceActual: "With planning (actual)",
     balanceResult: "The battery saved {saved}, of which {gain} came from the planning.",
     balanceBehind: "The battery saved {saved}. Without planning it would have saved {gain} more so far. This can happen while consumption and efficiency are still being learned; see “Diagnosis” for hints.",
-    balanceNote: "Only “With planning” really happened. The other variants are recalculated with your measured consumption, your solar power and the same prices. The simple timer charges from the grid in the roughly two and a half cheapest hours of each day, as far as the sun does not fill the battery, and supplies nothing in the roughly seven cheapest hours. For the wear of the battery a small amount per kWh is deducted in all variants (setting “Minimum price advantage”). What is still in the battery at the end of the month counts at the month's average price. Times without readings are left out.",
+    balanceNote: "Only “With planning” really happened. The other variants are recalculated with your measured consumption, your solar power and the same prices. The simple timer charges from the grid in the roughly two and a half cheapest hours of each day, as far as the sun does not fill the battery, and supplies nothing in the roughly seven cheapest hours. With fixed charging the battery charges up to the given level in the cheapest hours of every night between 10 pm and 6 am and keeps it until 6 am. For the wear of the battery a small amount per kWh is deducted in all variants (setting “Minimum price advantage”). What is still in the battery at the end of the month counts at the month's average price. Times without readings are left out.",
     balanceHours: "Compared: {hours} of {total} hours.",
     balanceOffline: "{hours} hours are missing because your battery was not reachable.",
     balanceGaps: "{hours} hours are missing because a reading was missing or stood still.",
@@ -850,6 +874,7 @@ const kw = (value) => (value === null ? "–" : `${decimals(value, 2)} kW`);
 // Per-viewer display choices (browser storage may be unavailable).
 const POWER_FLAG = "smart-battery-planner-history-power";
 const FORUM_URL = "https://community.home-assistant.io/t/1037372";
+const FIXED_TARGETS = [70, 100]; // % every night, as calculated by balance.py
 const BALANCE_FLAG = "smart-battery-planner-balance-open";
 const loadFlag = (key, fallback) => {
   try {
@@ -1675,7 +1700,7 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       main.innerHTML = `<div class="hint"><span>${esc(t.balanceEmpty)}</span></div>`;
       return;
     }
-    main.innerHTML = this._balanceSummary(months, comparable) + `<div class="table-wrap">${this._balanceTable(months)}</div>`
+    main.innerHTML = this._balanceSummary(months, comparable) + this._balanceAdvice() + `<div class="table-wrap">${this._balanceTable(months)}</div>`
       + `<div class="bal-actions">${this._resetButton("balance")}</div>`;
     main.querySelectorAll(".reset").forEach((b) => b.addEventListener("click", () => this._reset(b, main)));
     main.querySelectorAll("tr.year button").forEach((b) => b.addEventListener("click", () => this._toggleYear(b, main)));
@@ -1697,15 +1722,21 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     const rows = [["none", t.balanceNone, sum("cost_none")], ["simple", t.balanceSimple, sum("cost_simple")]];
     const withRule = compared.some((m) => m.cost_rule !== undefined);
     if (withRule) rows.push(["rule", t.balanceRule, sum("cost_rule")]);
+    const fixed = FIXED_TARGETS.map((level) => ({ level, cost: sum(`cost_fixed_${level}`) }));
+    const withFixed = compared.every((m) => m[`cost_fixed_${FIXED_TARGETS[0]}`] !== undefined);
+    if (withFixed) fixed.forEach(({ level, cost }) => rows.push(["fixed", fill(t.balanceFixed, { level }), cost]));
     rows.push(["actual", t.balanceActual, sum("cost_actual")]);
-    const top = Math.max(...rows.map((r) => Math.abs(r[2])), 0.01);
-    const bars = rows.map(([cls, label, value]) => `<div class="bal-row ${cls}"><span>${esc(label)}</span>
-      <div class="bar" style="width:${Math.max(2, (Math.abs(value) / top) * 100)}%"></div><span class="sum">${money(value, cur)}</span></div>`).join("");
+    const bars = this._costBars(rows);
     const gain = sum("planning_gain");
     let result = fill(gain >= 0 ? t.balanceResult : t.balanceBehind, { saved: money(sum("saved_battery"), cur), gain: money(Math.abs(gain), cur) });
     if (withRule) {
       const ruleGain = sum("rule_gain");
       result += " " + fill(ruleGain >= 0 ? t.balanceRuleAhead : t.balanceRuleBehind, { gain: money(Math.abs(ruleGain), cur) });
+    }
+    if (withFixed) {
+      const best = fixed.reduce((a, b) => (b.cost < a.cost ? b : a));
+      const fixedGain = best.cost - sum("cost_actual");
+      result += " " + fill(fixedGain >= 0 ? t.balanceFixedAhead : t.balanceFixedBehind, { level: best.level, gain: money(Math.abs(fixedGain), cur) });
     }
     const [hours, total, offline] = ["hours", "total_hours", "offline_hours"].map((k) => Math.round(sum(k)));
     const gaps = total - hours - offline;
@@ -1717,6 +1748,28 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return `<details class="section balance" ${loadFlag(BALANCE_FLAG, false) ? "open" : ""}>
       <summary><h2>${esc(t.balanceTitle)}</h2><div class="desc">${esc(fill(t.balanceSince, { since }))}</div><div class="bal-result">${esc(result)}</div></summary>
       <div class="body">${bars}<div class="bal-hours">${esc(coverage.join(" "))}</div>${holding ? `<div class="bal-hours">${esc(holding)}</div>` : ""}<div class="muted">${esc(t.balanceNote)}</div></div></details>`;
+  }
+
+  _costBars(rows) {
+    const cur = this._currency();
+    const top = Math.max(...rows.map((r) => Math.abs(r[2])), 0.01);
+    return rows.map(([cls, label, value]) => `<div class="bal-row ${cls}"><span>${esc(label)}</span>
+      <div class="bar" style="width:${Math.max(2, (Math.abs(value) / top) * 100)}%"></div><span class="sum">${money(value, cur)}</span></div>`).join("");
+  }
+
+  // What the recommendations would have saved, only for times in the mode "Recommend only".
+  _balanceAdvice() {
+    const t = this._t;
+    const { months, comparable, recommending } = this._balance;
+    const found = months.map((m) => m.advice).filter(Boolean);
+    if (!comparable || (!found.length && !recommending)) return "";
+    const box = (body) => `<div class="section"><h2>${esc(t.adviceTitle)}</h2><div class="desc">${esc(t.adviceText)}</div>${body}</div>`;
+    if (!found.length) return box(`<div class="bal-hours">${esc(t.adviceWaiting)}</div>`);
+    const sum = (k) => found.reduce((a, m) => a + (Number(m[k]) || 0), 0);
+    const gain = sum("actual") - sum("cost");
+    const result = fill(gain >= 0 ? t.adviceAhead : t.adviceBehind, { gain: money(Math.abs(gain), this._currency()) });
+    const rows = [["none", t.adviceNone, sum("none")], ["simple", t.adviceActual, sum("actual")], ["actual", t.adviceCost, sum("cost")]];
+    return box(`<div class="bal-result">${esc(result)}</div>${this._costBars(rows)}<div class="bal-hours">${esc(fill(t.adviceHours, { hours: Math.round(sum("hours")) }))}</div>`);
   }
 
   // What holding cost in all months together; empty as long as the backend does not tell.
