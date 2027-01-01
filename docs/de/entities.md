@@ -139,18 +139,43 @@ actions:
 
 ### Auto mit der freien Leistung laden
 
-Passt den Ladestrom der Wallbox alle 30 Sekunden an die [freie Leistung](devices.md#freie-leistung-für-das-auto) an: nach
-oben in Schritten von 1 Ampere, nach unten in einem Schritt so weit wie nötig. Fehlt der Messwert, lädt das Auto mit dem
+Du brauchst dafür eine eingetragene [Grenze für den Netzbezug](devices.md#freie-leistung-für-das-auto) und eine Wallbox, deren
+Ladestrom du in Home Assistant einstellen kannst.
+
+Die Automation passt den Ladestrom der Wallbox alle 30 Sekunden an die [freie Leistung](devices.md#freie-leistung-für-das-auto) an: nach
+oben in Schritten von 1 Ampere, nach unten in einem Schritt so weit wie nötig. Fehlt ein Messwert, lädt das Auto mit dem
 kleinsten Strom (6 Ampere). Weniger lässt die Technik nicht zu.
 
-**Wichtig:** Diese Automation stoppt das Laden nicht. Verbraucht dein Haus sehr viel, kann die Grenze auch mit 6 Ampere
-überschritten werden. Der Sensor zeigt dann dauerhaft eine negative Zahl.
+**Wichtig:**
 
-Vor dem Einfügen anpassen: `number.wallbox_ladestrom` ist die Einstellung für den Ladestrom deiner Wallbox in Ampere,
-`phasen` ist 1 oder 3, je nachdem, über wie viele Phasen dein Auto lädt, und `hoechstens` der größte erlaubte Strom. Lädt
-dein Auto über eine Phase und hast du eine Grenze je Phase eingetragen, nimm den Sensor dieser Phase, z. B. mit `_l1` am
-Ende. Soll die Batterie Vorrang haben, ersetze in der Zeile `mehr:` den Teil `states(sensor)` durch
-`state_attr(sensor, 'battery_first')`.
+- Diese Automation stoppt das Laden nicht. Verbraucht dein Haus sehr viel, kann die Grenze auch mit 6 Ampere überschritten
+  werden. Der Sensor zeigt dann dauerhaft eine negative Zahl. Halte das Laden in diesem Fall selbst an.
+- Solange kein Auto lädt, steigt der eingestellte Strom mit der freien Leistung. Steckst du es dann an, lädt es sofort so
+  schnell, und die Grenze kann kurz überschritten werden. Hat deine Wallbox einen Sensor, der anzeigt, ob das Auto lädt,
+  ergänze ihn unter *Und wenn* als Bedingung und stelle den Ladestrom nach dem Laden auf 6 Ampere zurück.
+
+Wie du ein Beispiel einfügst, steht [oben](#beispiel-automationen). Ändere dann nur, was in den Zeilen unter `variables`
+hinter dem Doppelpunkt steht:
+
+| Zeile | Was hineingehört |
+|---|---|
+| `ladestrom` | Der Name des Reglers für den Ladestrom deiner Wallbox, keine Zahl. Er beginnt mit `number.`. Du findest ihn unter *Einstellungen → Geräte & Dienste* bei deiner Wallbox: Regler anklicken, dann das Zahnrad |
+| `phasen` | `1` oder `3`, je nachdem, über wie viele Phasen dein Auto lädt |
+| `hoechstens` | Der größte erlaubte Ladestrom in Ampere. Er steht in der Anleitung der Wallbox, oder frag den Elektriker, der sie angeschlossen hat |
+| `reserve` | So viel Watt bleiben frei, weil Messwerte und Wallbox etwas verzögert reagieren |
+| `gesamt` | Der Sensor für das ganze Haus. Meist bleibt die Zeile unverändert. Hast du nur eine Grenze je Phase eingetragen, schreibe `""` |
+| `je_phase` | Die Sensoren der Phasen, über die dein Auto lädt, falls du eine Grenze je Phase eingetragen hast. Wie das aussieht, steht unter der Tabelle. Sonst bleibt `[]` stehen |
+| `batterie_zuerst` | `true`, wenn die Batterie Vorrang vor dem Auto haben soll |
+
+Lädt dein Auto über Phase L1, lautet die Zeile `je_phase` so, bei drei Phasen wie in der zweiten Zeile:
+
+```text
+je_phase: [sensor.smart_battery_planner_freie_leistung_fur_das_auto_l1]
+je_phase: [sensor.smart_battery_planner_freie_leistung_fur_das_auto_l1, sensor.smart_battery_planner_freie_leistung_fur_das_auto_l2, sensor.smart_battery_planner_freie_leistung_fur_das_auto_l3]
+```
+
+Die Automation richtet sich immer nach der knappsten Grenze. Sind auf der Phase noch 2.000 W frei, im ganzen Haus aber nur
+100 W, lädt das Auto nicht schneller.
 
 ```yaml
 alias: Auto mit der freien Leistung laden
@@ -158,15 +183,25 @@ triggers:
   - trigger: time_pattern
     seconds: "/30"
 variables:
-  sensor: sensor.smart_battery_planner_freie_leistung_fur_das_auto
   ladestrom: number.wallbox_ladestrom
   phasen: 1
   hoechstens: 16
+  reserve: 300
+  gesamt: sensor.smart_battery_planner_freie_leistung_fur_das_auto
+  je_phase: []
+  batterie_zuerst: false
+  # Ab hier nichts ändern.
   jetzt: "{{ states(ladestrom) | float(6) }}"
-  mehr: "{{ (states(sensor) | float(0) / 230 / phasen) | round(0, 'floor') }}"
-  neu: >-
-    {{ [6, [hoechstens, jetzt + [1, mehr] | min] | min] | max | int
-       if has_value(sensor) else 6 }}
+  frei: >-
+    {% set werte = namespace(liste=[]) %}
+    {% for s in [gesamt] + je_phase if s %}
+      {% set watt = state_attr(s, 'battery_first') if batterie_zuerst else states(s) %}
+      {% set teiler = phasen if s == gesamt else 1 %}
+      {% set werte.liste = werte.liste + [(watt | float(-99999) - reserve) / teiler] %}
+    {% endfor %}
+    {{ werte.liste | min if werte.liste else -99999 }}
+  mehr: "{{ (frei / 230) | round(0, 'floor') }}"
+  neu: "{{ [6, [hoechstens, jetzt + [1, mehr] | min] | min] | max | int }}"
 conditions:
   - condition: template
     value_template: "{{ has_value(ladestrom) and neu != jetzt }}"

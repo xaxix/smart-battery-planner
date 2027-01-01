@@ -421,28 +421,62 @@ def test_form_checks(hass: HomeAssistant) -> None:
         assert set(texts["selector"]["battery_phase"]["options"]) == set(BatteryPhase)
 
 
+# Limits used (phases, sensors per phase, battery first) -> free watts, amperes now, next.
+ONE = (1, 0, False)
+WITH_PHASE = (1, 1, False)
+THREE = (3, 3, False)
+CAR_CASES = [
+    (ONE, ["2000"], "8", 9),  # much room: one ampere more
+    (ONE, ["500"], "8", None),  # less than one ampere above the reserve: stays
+    (ONE, ["100"], "8", 7),  # the reserve is used up
+    (ONE, ["-500"], "12", 8),
+    (ONE, ["-5000"], "12", 6),
+    (ONE, ["3000"], "16", None),
+    (ONE, ["unavailable"], "12", 6),
+    (WITH_PHASE, ["100", "4000"], "6", None),  # tight for the whole home only
+    (WITH_PHASE, ["4000", "100"], "6", None),  # tight on the phase only
+    (WITH_PHASE, ["4000", "4000"], "6", 7),
+    (WITH_PHASE, ["4000", "unknown"], "12", 6),
+    (THREE, ["9000", "100", "4000", "4000"], "6", None),
+    (THREE, ["900", "4000", "4000", "4000"], "6", None),  # 200 W for each phase
+    (THREE, ["1000", "4000", "4000", "4000"], "6", 7),
+    ((3, 3, None), ["", "4000", "4000", "4000"], "6", 7),  # only limits per phase
+    ((1, 0, True), ["5000"], "6", None),  # the battery needs it
+]
+
+
 @pytest.mark.parametrize("language", ["de", "en"])
 async def test_example_automation_charges_the_car(hass: HomeAssistant, language: str) -> None:
-    """The example of the guide: slowly up, at once down, 6 A without a reading."""
+    """The example of the guide: slowly up, at once down, never beyond the tightest limit."""
     guide = (Path(__file__).parent.parent / "docs" / language / "entities.md").read_text("utf-8")
     (example,) = [b for b in re.findall(r"```yaml\n(.*?)```", guide, re.S) if "230" in b]
-    config = yaml.safe_load(example)
-    sensor, current = list(config["variables"].values())[:2]
+    names = list(yaml.safe_load(example)["variables"])[:7]
+    current, phases, _highest, _reserve, total, per_phase, battery_first = names
     calls = async_mock_service(hass, "number", "set_value")
-    config["triggers"] = []  # started below; its own clock would now and then add a run
-    assert await async_setup_component(hass, "automation", {"automation": config})
-    for free, now, expected in (
-        ("2000", "8", 9),  # much room: one ampere more
-        ("100", "8", None),  # less than one ampere: stays
-        ("-500", "12", 9),
-        ("-5000", "12", 6),
-        ("3000", "16", None),
-        ("unavailable", "12", 6),
-    ):
-        calls.clear()
-        hass.states.async_set(sensor, free)
-        hass.states.async_set(current, now)
-        target = {"entity_id": "all", "skip_condition": False}
-        await hass.services.async_call("automation", "trigger", target, blocking=True)
-        await hass.async_block_till_done()
-        assert [c.data["value"] for c in calls] == ([] if expected is None else [expected])
+    configs = []
+    for index, ((count, extra, first), free, now, _expected) in enumerate(CAR_CASES):
+        config = yaml.safe_load(example)
+        config["id"] = config["alias"] = f"case_{index}"
+        config["triggers"] = []  # started below; its own clock would now and then add a run
+        sensors = [f"sensor.free_{index}_{i}" for i in range(extra + 1)]
+        config["variables"] |= {
+            current: f"number.car_{index}",
+            phases: count,
+            total: "" if first is None else sensors[0],
+            per_phase: sensors[1:],
+            battery_first: bool(first),
+        }
+        for sensor, value in zip(sensors, free, strict=True):
+            hass.states.async_set(sensor, value, {"battery_first": 0})
+        hass.states.async_set(f"number.car_{index}", now)
+        configs.append(config)
+    assert await async_setup_component(hass, "automation", {"automation": configs})
+    target = {"entity_id": "all", "skip_condition": False}
+    await hass.services.async_call("automation", "trigger", target, blocking=True)
+    await hass.async_block_till_done()
+    result = {c.data["entity_id"][0]: c.data["value"] for c in calls}
+    assert result == {
+        f"number.car_{index}": case[3]
+        for index, case in enumerate(CAR_CASES)
+        if case[3] is not None
+    }

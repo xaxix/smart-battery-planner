@@ -138,18 +138,43 @@ actions:
 
 ### Charge the car with the free power
 
-Adjusts the charging current of the wallbox to the [free power](devices.md#free-power-for-the-car) every 30 seconds: up in
-steps of 1 ampere, down in one step as far as necessary. If the reading is missing, the car charges with the smallest
+You need a [limit for the grid import](devices.md#free-power-for-the-car) and a wallbox whose charging current you can set in
+Home Assistant.
+
+The automation adjusts the charging current of the wallbox to the [free power](devices.md#free-power-for-the-car) every 30 seconds: up in
+steps of 1 ampere, down in one step as far as necessary. If a reading is missing, the car charges with the smallest
 current (6 amperes). The technology does not allow less.
 
-**Important:** this automation does not stop charging. If your home uses a lot of power, the limit can be exceeded even
-with 6 amperes. The sensor then permanently shows a negative number.
+**Important:**
 
-Adjust before pasting: `number.wallbox_charging_current` is the setting for the charging current of your wallbox in
-amperes, `phases` is 1 or 3, depending on how many phases your car charges with, and `highest` is the largest allowed
-current. If your car charges with one phase and you have entered a limit per phase, use the sensor of that phase, e.g.
-with `_l1` at the end. If the battery should come first, replace `states(sensor)` in the line `more:` with
-`state_attr(sensor, 'battery_first')`.
+- This automation does not stop charging. If your home uses a lot of power, the limit can be exceeded even with 6 amperes.
+  The sensor then permanently shows a negative number. In this case stop charging yourself.
+- While no car is charging, the current that is set rises with the free power. If you plug in the car then, it charges that
+  fast at once, and the limit can be exceeded for a short time. If your wallbox has a sensor that shows whether the car is
+  charging, add it under *And if* as a condition and set the charging current back to 6 amperes after charging.
+
+How to paste an example is described [above](#example-automations). Then only change what is after the colon in the lines
+under `variables`:
+
+| Line | What goes there |
+|---|---|
+| `charging_current` | The name of the control for the charging current of your wallbox, not a number. It begins with `number.`. You find it under *Settings → Devices & services* at your wallbox: click the control, then the cogwheel |
+| `phases` | `1` or `3`, depending on how many phases your car charges with |
+| `highest` | The largest allowed charging current in amperes. It is in the manual of the wallbox, or ask the electrician who installed it |
+| `reserve` | This many watts stay free, because meter and wallbox react with a short delay |
+| `whole_home` | The sensor for the whole home. Usually you leave the line as it is. If you only entered a limit per phase, write `""` |
+| `per_phase` | The sensors of the phases your car charges with, if you entered a limit per phase. What that looks like is shown below the table. Otherwise leave `[]` |
+| `battery_first` | `true` if the battery should come before the car |
+
+If your car charges with phase L1, the line `per_phase` reads like this, with three phases like the second line:
+
+```text
+per_phase: [sensor.smart_battery_planner_free_power_for_the_car_l1]
+per_phase: [sensor.smart_battery_planner_free_power_for_the_car_l1, sensor.smart_battery_planner_free_power_for_the_car_l2, sensor.smart_battery_planner_free_power_for_the_car_l3]
+```
+
+The automation always follows the tightest limit. If 2,000 W are still free on the phase but only 100 W in the whole home,
+the car does not charge faster.
 
 ```yaml
 alias: Charge the car with the free power
@@ -157,22 +182,32 @@ triggers:
   - trigger: time_pattern
     seconds: "/30"
 variables:
-  sensor: sensor.smart_battery_planner_free_power_for_the_car
-  current_setting: number.wallbox_charging_current
+  charging_current: number.wallbox_charging_current
   phases: 1
   highest: 16
-  now_a: "{{ states(current_setting) | float(6) }}"
-  more: "{{ (states(sensor) | float(0) / 230 / phases) | round(0, 'floor') }}"
-  new: >-
-    {{ [6, [highest, now_a + [1, more] | min] | min] | max | int
-       if has_value(sensor) else 6 }}
+  reserve: 300
+  whole_home: sensor.smart_battery_planner_free_power_for_the_car
+  per_phase: []
+  battery_first: false
+  # Do not change anything below.
+  now_a: "{{ states(charging_current) | float(6) }}"
+  free: >-
+    {% set values = namespace(all=[]) %}
+    {% for s in [whole_home] + per_phase if s %}
+      {% set watts = state_attr(s, 'battery_first') if battery_first else states(s) %}
+      {% set share = phases if s == whole_home else 1 %}
+      {% set values.all = values.all + [(watts | float(-99999) - reserve) / share] %}
+    {% endfor %}
+    {{ values.all | min if values.all else -99999 }}
+  more: "{{ (free / 230) | round(0, 'floor') }}"
+  new: "{{ [6, [highest, now_a + [1, more] | min] | min] | max | int }}"
 conditions:
   - condition: template
-    value_template: "{{ has_value(current_setting) and new != now_a }}"
+    value_template: "{{ has_value(charging_current) and new != now_a }}"
 actions:
   - action: number.set_value
     target:
-      entity_id: "{{ current_setting }}"
+      entity_id: "{{ charging_current }}"
     data:
       value: "{{ new }}"
 ```
