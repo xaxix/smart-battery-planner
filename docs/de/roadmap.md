@@ -45,6 +45,33 @@ du auch mitreden.
   willst. Ganz unten steht die Summe aller Jahre.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/7)
 
+## Version 2.2 – geplant
+
+- **Auf einen Blick sehen, welche Geräte gerade Strom ziehen:** Die Karte [Energiefluss](cards.md#karte-energiefluss)
+  zeigt im Dashboard, wie der Strom zwischen Solarmodulen, Batterie, Netz und Haus fließt. Künftig kannst du dort auch
+  Wärmepumpe, Wallbox (Ladestation fürs Auto) und Haushaltsgeräte als eigene kleine Kreise einblenden. Beim Haus steht
+  dann nur noch, was alle anderen Geräte zusammen verbrauchen. Beispiel: Dein Haus verbraucht 2.500 W, davon die
+  Wärmepumpe 2.000 W. Dann zeigt die Karte 2.000 W bei der Wärmepumpe und 500 W beim Haus. Voraussetzung: Home
+  Assistant kennt den aktuellen Verbrauch des Geräts, zum Beispiel über eine Steckdose mit Strommessung. Du wählst, ob
+  sie immer zu sehen sind oder nur, solange sie Strom brauchen. Außerdem kannst du anzeigen lassen, wie viel
+  Solarstrom heute und morgen erwartet wird. Alles davon ist zuerst ausgeschaltet, deine Karte bleibt also, wie sie
+  ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
+
+- **Aussehen der Karte „Energiefluss“ wählen:** Die Karte zeigt, woher dein Strom gerade kommt und wohin er fließt.
+  Künftig wirst du in den Einstellungen der Karte zwischen fünf Designs wählen können: die Karte wie heute, große Zahlen
+  mit wenig Text für ein Tablet an der Wand, eine dunkle Ansicht mit leuchtenden Linien, einfache Kacheln und eine
+  fotorealistische *Hausansicht*. Die Werte sind in allen Designs gleich, nur die Darstellung ändert sich. Wenn du
+  nichts umstellst, bleibt die Karte, wie sie ist.
+
+  Für die *Hausansicht* wählst du ein Haus oder eine Wohnung mit Balkon. Im Bild stehen die aktuellen Werte von Netz,
+  Solarmodulen, Haus und Batterie, darunter Geräte wie Wallbox oder Wärmepumpe. Das Bild wechselt von selbst mit
+  Jahreszeit und Tageszeit, auf Wunsch auch mit dem Wetter, zum Beispiel bei Schnee, Regen oder Nebel. Dafür nutzt die
+  Karte die Wettervorhersage aus Home Assistant. Ohne sie richtet sich das Bild nur nach Jahreszeit und Tageszeit.
+
+  Hast du eine Idee für ein eigenes Design? Du wirst es auf GitHub, der Projektseite im Internet, einreichen können. Dafür
+  füllst du eine Vorlage aus, zum Beispiel mit Farben und Anordnung, und musst nicht programmieren. Die Anleitung folgt,
+  wenn es so weit ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
+
 ## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung

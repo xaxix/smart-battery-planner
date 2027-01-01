@@ -42,6 +42,33 @@ the exact description on GitHub, where you can also join the discussion.
   you only see their total. Click a year to see its individual months. The total of all years is at the bottom.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/7)
 
+## Version 2.2 – planned
+
+- **See at a glance which devices are using electricity:** the [energy flow](cards.md#energy-flow-card) card shows on
+  the dashboard how electricity flows between solar panels, battery, grid and house. In the future you will also be
+  able to show the heat pump, the wallbox (charging station for the car) and household appliances there as small
+  circles of their own. The house then only shows what all other devices use together. Example: your house uses 2,500
+  W, 2,000 W of it for the heat pump. The card then shows 2,000 W at the heat pump and 500 W at the house.
+  Requirement: Home Assistant knows the current consumption of the device, for example from a smart plug that measures
+  power. You choose whether they are always visible or only while they use electricity. You will also be able to show
+  how much solar power is expected today and tomorrow. All of this is switched off at first, so your card stays as it
+  is. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
+
+- **Choose the look of the energy flow card:** the card shows where your electricity is coming from and where it is
+  going right now. In the future you will be able to choose between five designs in the settings of the card: the card
+  as it is today, large numbers with little text for a tablet on the wall, a dark view with glowing lines, simple tiles
+  and a photorealistic *House view*. The values are the same in every design, only the presentation changes. If you do
+  not change anything, your card stays as it is.
+
+  For the *House view* you choose a house or a flat with a balcony. The picture shows the current values of grid, solar
+  panels, home and battery, with devices such as a wallbox or heat pump below it. The picture changes by itself with the
+  season and time of day and, if you like, with the weather, for example snow, rain or fog. For this the card uses the
+  weather forecast from Home Assistant. Without it, the picture only follows the season and time of day.
+
+  Do you have an idea for a design of your own? You will be able to submit it on GitHub, the project page on the
+  internet. You fill in a template, for example with colors and layout, and do not need any programming. The instructions
+  will follow when it is ready. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
+
 ## After that – planned
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to
