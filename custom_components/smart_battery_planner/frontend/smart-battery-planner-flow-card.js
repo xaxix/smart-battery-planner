@@ -45,135 +45,19 @@ const WEATHER = {
   "snowy-rainy": "snow", lightning: "storm", "lightning-rainy": "storm", hail: "storm",
 };
 
-const TEXT = {
-  de: {
-    name: "Energiefluss",
-    description: "Was der Batterieplaner gerade macht und woher der Strom im Haus kommt.",
-    actions: { charge: "Lädt aus dem Netz", hold: "Hält die Ladung", discharge: "Versorgt das Haus", feed_in: "Speist Sonnenstrom ein" },
-    modes: { recommend_only: "Nur empfehlen", self_consumption: "Eigenverbrauch", force_charge: "Jetzt laden", hold: "Ladung halten", charge_once: "Einmal günstig voll laden" },
-    mode: "Modus",
-    away: "lange Abwesenheit",
-    grid: "Netz",
-    pv: "PV",
-    battery: "Batterie",
-    house: "Haus",
-    importing: "Bezug",
-    exporting: "Einspeisung",
-    charging: "lädt",
-    holding: "hält",
-    idle: "ruht",
-    discharging: "liefert",
-    share: "Haus versorgt aus",
-    price: "Preis jetzt",
-    levels: { low: "günstig", mid: "mittel", high: "teuer" },
-    soc: "Ladestand",
-    savings: "Ersparnis heute",
-    next: "Als Nächstes",
-    nextAction: "{action} ab {time}",
-    window: "Günstigstes Zeitfenster ({hours} h)",
-    windowNow: "jetzt bis {end}",
-    windowPrice: "rund {price}",
-    window_hours: "Laufzeit für das günstigste Zeitfenster (Stunden)",
-    noEntity: "Entität nicht gefunden",
-    wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ des Batterieplaners wählen.",
-    noPower: "Für den Energiefluss braucht die Integration die Netzleistung (Geräte → Stromzähler).",
-    entity: "Batterieplaner (Sensor „Aktion“)",
-    title: "Titel",
-    monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
-    font_size: "Schriftgröße (%)",
-    hide_background: "Himmel im Hintergrund ausblenden",
-    hide_share: "Anteile „Haus versorgt aus“ ausblenden",
-    hide_details: "Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden",
-    show_devices: "Geräte (Wärmepumpe, Wallbox, weitere Großverbraucher, Haushaltsgeräte)",
-    deviceModes: { off: "Nicht anzeigen", active: "Einzeln, solange sie Strom brauchen", always: "Immer einzeln", list: "Nur als Textzeile darunter" },
-    show_pv_forecast: "Erwarteten Solarstrom für heute und morgen anzeigen",
-    pvToday: "Solarstrom heute (Prognose)",
-    pvTomorrow: "Solarstrom morgen (Prognose)",
-    design: "Design",
-    designs: { standard: "Standard", tablet: "Tablet (große Zahlen, wenig Text)", dark: "Dunkel", simple: "Schlicht (Kacheln)", house: "Hausansicht" },
-    building: "Gebäude in der Hausansicht",
-    buildings: { house: "Haus", flat: "Wohnung mit Balkon" },
-    weather: "Wetterdienst für die Hausansicht (ohne Auswahl immer klarer Himmel)",
-    rest: { house: "Übriges Haus", flat: "Übrige Wohnung" },
-    homes: { house: "Haus", flat: "Wohnung" },
-    gridLong: { in: "Netzbezug", out: "Einspeisung" },
-    modules: "Solarmodule",
-    off: "aus",
-    more: "Weitere ({count})",
-    producing: "Erzeugung",
-    inverters: "Wechselrichter",
-    consuming: "Verbraucher",
-    until: "bis {time}",
-  },
-  en: {
-    name: "Energy flow",
-    description: "What the battery planner is doing right now and where the house gets its power from.",
-    actions: { charge: "Charging from the grid", hold: "Holding the charge", discharge: "Supplying the house", feed_in: "Feeding in solar power" },
-    modes: { recommend_only: "Recommend only", self_consumption: "Self-consumption", force_charge: "Charge now", hold: "Hold charge", charge_once: "Charge full once" },
-    mode: "Mode",
-    away: "long absence",
-    grid: "Grid",
-    pv: "PV",
-    battery: "Battery",
-    house: "House",
-    importing: "import",
-    exporting: "export",
-    charging: "charging",
-    holding: "holding",
-    idle: "idle",
-    discharging: "supplying",
-    share: "House supplied by",
-    price: "Price now",
-    levels: { low: "cheap", mid: "medium", high: "expensive" },
-    soc: "State of charge",
-    savings: "Savings today",
-    next: "Next",
-    nextAction: "{action} from {time}",
-    window: "Cheapest time window ({hours} h)",
-    windowNow: "now until {end}",
-    windowPrice: "about {price}",
-    window_hours: "Run time for the cheapest time window (hours)",
-    noEntity: "Entity not found",
-    wrongEntity: "provides no plan data. Please select the battery planner's \"Action\" sensor in the card settings.",
-    noPower: "The energy flow needs the grid power sensor (Devices → grid meter).",
-    entity: "Battery planner (“Action” sensor)",
-    title: "Title",
-    monochrome: "Black and white (for e-ink displays)",
-    font_size: "Font size (%)",
-    hide_background: "Hide the sky background",
-    hide_share: "Hide the \"House supplied by\" shares",
-    hide_details: "Hide price, state of charge, next step and time window",
-    show_devices: "Devices (heat pump, wallbox, other large consumers, appliances)",
-    deviceModes: { off: "Do not show", active: "Separately while they use electricity", always: "Always separately", list: "Only as a line of text below" },
-    show_pv_forecast: "Show the expected solar power for today and tomorrow",
-    pvToday: "Solar power today (forecast)",
-    pvTomorrow: "Solar power tomorrow (forecast)",
-    design: "Design",
-    designs: { standard: "Standard", tablet: "Tablet (large numbers, little text)", dark: "Dark", simple: "Simple (tiles)", house: "House view" },
-    building: "Building in the house view",
-    buildings: { house: "House", flat: "Flat with a balcony" },
-    weather: "Weather service for the house view (always a clear sky if empty)",
-    rest: { house: "Rest of the house", flat: "Rest of the flat" },
-    homes: { house: "House", flat: "Flat" },
-    gridLong: { in: "Grid import", out: "Grid export" },
-    modules: "Solar panels",
-    off: "off",
-    more: "Others ({count})",
-    producing: "Production",
-    inverters: "Inverters",
-    consuming: "Consumers",
-    until: "until {time}",
-  },
+// Texts of all languages: frontend/texts/<language>.json, see smart-battery-planner-texts.js.
+let Texts = null; // loaded before the first element is shown
+const loadTexts = async function loadTexts() {
+  const here = new URL(import.meta.url);
+  const url = new URL("./smart-battery-planner-texts.js", here);
+  url.search = here.search; // the version: browsers load the new file after an update
+  const module = await import(url.href);
+  await module.ready;
+  Texts = module;
 };
-const NEXT_LABELS = {
-  de: { c: "Laden", h: "Halten", d: "Entladen", f: "Einspeisen" },
-  en: { c: "Charging", h: "Holding", d: "Discharging", f: "Feeding in" },
-};
+const lang = (hass) => Texts.language(hass);
+const texts = (hass) => Texts.texts(hass).flow_card;
 
-const lang = function lang(hass) {
-  const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
-  return l.toLowerCase().startsWith("de") ? "de" : "en";
-};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
@@ -489,7 +373,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   _render() {
     if (!this._hass || !this._config || !this.shadowRoot) return;
     const state = resolvePlanState(this._hass, this._config.entity);
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     const parts = this._parts(state, t);
     const frame = this._frame(parts);
     if (frame !== this._key) {
@@ -895,7 +779,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     // What comes next, side by side: the next step and the cheapest window.
     const later = [];
     const next = nextChange(fc);
-    if (next) later.push([t.next, NEXT_LABELS[lang(this._hass)][next.code] || next.code, this._time(next.t)]);
+    if (next) later.push([t.next, t.next_actions[next.code] || next.code, this._time(next.t)]);
     const cheap = this._window(fc, t);
     if (cheap) later.push(cheap);
     const cell = ([label, value, extra]) => `<div>${esc(label)}<strong>${esc(value)}</strong>${extra ? esc(extra) : ""}</div>`;
@@ -922,7 +806,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   }
 
   _decimal() {
-    return lang(this._hass) === "de" ? "," : ".";
+    return new Intl.NumberFormat(lang(this._hass)).format(1.5).charAt(1);
   }
 
   _kw(kw) {
@@ -983,7 +867,7 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => t[s.name] || s.name;
@@ -1015,27 +899,19 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
   }
 }
 
-// Card picker names follow the browser's Home Assistant language (no hass yet at load).
-const pickerLang = function pickerLang() {
-  let l = "";
-  try {
-    l = document.querySelector("home-assistant")?.hass?.language || JSON.parse(window.localStorage.getItem("selectedLanguage") || "null") || "";
-  } catch (err) {
-    l = "";
-  }
-  return String(l || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-};
-
-if (!customElements.get(CARD_TYPE)) {
+// The card is known to Home Assistant as soon as its texts are there.
+loadTexts().then(() => {
+  if (customElements.get(CARD_TYPE)) return;
   customElements.define(CARD_TYPE, SmartBatteryPlannerFlowCard);
   customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerFlowCardEditor);
   window.customCards = window.customCards || [];
+  const t = texts(null); // no hass yet: the language of the browser's Home Assistant
   window.customCards.push({
     type: CARD_TYPE,
-    name: `${TEXT[pickerLang()].name} (Smart Battery Planner)`,
-    description: TEXT[pickerLang()].description,
+    name: `${t.name} (Smart Battery Planner)`,
+    description: t.description,
     preview: true,
     documentationURL: "https://github.com/xaxix/smart-battery-planner",
   });
-}
+}).catch((err) => console.error("Smart Battery Planner: texts could not be loaded", err));
 }

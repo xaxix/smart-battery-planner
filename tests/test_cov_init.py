@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.diagnostics import (
     get_diagnostics_for_config_entry,
@@ -14,7 +15,7 @@ from custom_components.smart_battery_planner import (
     PANEL_PATH,
     PANEL_URL,
     PRICE_CARD_URL,
-    _sidebar_title,
+    languages,
 )
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.components.frontend import (
@@ -164,9 +165,22 @@ async def test_diagnostics(hass: HomeAssistant, hass_client) -> None:
     assert isinstance(diag["tracker"], dict)
 
 
-def test_sidebar_title_follows_language(hass: HomeAssistant) -> None:
-    """German servers get a German sidebar entry, all others the English one."""
+async def test_names_follow_the_server_language(
+    hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sidebar and new devices use the texts of the language, else English."""
+    assert languages.names(hass) == languages.Names()
     hass.config.language = "de"
-    assert _sidebar_title(hass) == "Batterieplaner"
-    hass.config.language = "fr"
-    assert _sidebar_title(hass) == "Battery planner"
+    await languages.async_load(hass)
+    german = languages.names(hass)
+    assert german.sidebar == "Batterieplaner" and german.devices["pv"] == "PV-Anlage"
+    assert languages.read_names("en") == languages.read_names("fr-CA") == languages.Names()
+
+    # A new language is its file, even if not everything is translated yet.
+    monkeypatch.setattr(languages, "TEXTS_DIR", tmp_path)
+    (tmp_path / "nl.json").write_text('{"panel": {"system": {"kinds": {"battery": "Accu"}}}}')
+    names = languages.read_names("nl-BE")
+    assert names.devices["battery"] == "Accu" and names.devices["pv"] == "PV system"
+    assert names.sidebar == "Battery planner"
+    (tmp_path / "xx.json").write_text("[]")
+    assert languages.read_names("xx") == languages.read_names("../nl") == languages.Names()

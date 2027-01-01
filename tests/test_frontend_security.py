@@ -26,7 +26,11 @@ def test_frontend_files_found() -> None:
     assert len(FILES) >= 4
 
 
-@pytest.mark.parametrize("path", FILES, ids=lambda p: p.name)
+# The loader of the texts only fetches them; it writes nothing into the page.
+WRITES_HTML = [path for path in FILES if "innerHTML" in path.read_text(encoding="utf-8")]
+
+
+@pytest.mark.parametrize("path", WRITES_HTML, ids=lambda p: p.name)
 def test_defines_escape_helper(path: Path) -> None:
     assert re.search(r"\bconst esc\s*=", path.read_text(encoding="utf-8"))
 

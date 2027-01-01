@@ -6,110 +6,18 @@
  */
 const CARD_TYPE = "smart-battery-planner-card";
 
-const TEXT = {
-  de: {
-    name: "Batterieplan",
-    description: "Strompreise, geplante Aktionen, PV und Ladestand in einem Diagramm.",
-    price: "Preis",
-    soc: "Ladestand",
-    socPlan: "Ladestand (Plan)",
-    pvForecast: "PV-Prognose",
-    pvActual: "PV (Ist)",
-    load: "Verbrauch",
-    now: "Jetzt",
-    noPlan: "Noch kein Plan vorhanden (keine Preise oder kein Ladestand?).",
-    noEntity: "Entität nicht gefunden",
-    wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ des Batterieplaners wählen.",
-    current: "Aktuell",
-    nextCharge: "Nächstes Netzladen",
-    chargingUntil: "Lädt aus dem Netz bis",
-    avgChargePrice: "Ø Ladepreis",
-    currentPrice: "Preis jetzt",
-    none: "–",
-    noValue: "Wert fehlt",
-    actions: { c: "Aus Netz laden", h: "Halten", d: "Entladen", f: "PV einspeisen" },
-    entity: "Batterieplaner (Sensor „Aktion“)",
-    title: "Titel",
-    hours: "Stunden ab jetzt (leer = alle)",
-    show_history: "Heutigen Verlauf zeigen",
-    show_load: "Verbrauch zeigen",
-    display: "Anzeige",
-    colors: "Farben",
-    show_charge: "„Aus Netz laden“ zeigen",
-    show_discharge: "„Entladen“ zeigen",
-    show_feed_in: "„PV einspeisen“ zeigen",
-    show_pv_forecast: "PV-Prognose zeigen",
-    show_pv_actual: "PV (Ist) zeigen",
-    show_soc: "Ladestand zeigen",
-    show_kpis: "Kennzahlen zeigen",
-    show_soc_axis: "Achse für Ladestand (%) zeigen",
-    show_stored_cost: "Kosten gespeicherte Energie zeigen",
-    show_past_actions: "Vergangene Aktionen zeigen (schraffiert)",
-    monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
-    storedCost: "Kosten gespeicherte Energie",
-    color_stored_cost: "Kosten gespeicherte Energie",
-    color_price: "Preis",
-    color_charge: "Aus Netz laden",
-    color_discharge: "Entladen",
-    color_feed_in: "PV einspeisen",
-    color_past: "Vergangene Preise",
-    color_pv_forecast: "PV-Prognose",
-    color_pv_actual: "PV (Ist)",
-    color_soc: "Ladestand",
-    color_load: "Verbrauch",
-  },
-  en: {
-    name: "Battery plan",
-    description: "Electricity prices, planned actions, PV and state of charge in one chart.",
-    price: "Price",
-    soc: "State of charge",
-    socPlan: "State of charge (plan)",
-    pvForecast: "PV forecast",
-    pvActual: "PV (actual)",
-    load: "Consumption",
-    now: "Now",
-    noPlan: "No plan yet (no prices or no state of charge?).",
-    noEntity: "Entity not found",
-    wrongEntity: "provides no plan data. Please select the battery planner's \"Action\" sensor in the card settings.",
-    current: "Now",
-    nextCharge: "Next grid charging",
-    chargingUntil: "Charging from grid until",
-    avgChargePrice: "Avg. charge price",
-    currentPrice: "Price now",
-    none: "–",
-    noValue: "no value",
-    actions: { c: "Charge from grid", h: "Hold", d: "Discharge", f: "Feed in PV" },
-    entity: "Battery planner (“Action” sensor)",
-    title: "Title",
-    hours: "Hours from now (empty = all)",
-    show_history: "Show today's history",
-    show_load: "Show consumption",
-    display: "Display",
-    colors: "Colors",
-    show_charge: "Show \"Charge from grid\"",
-    show_discharge: "Show \"Discharge\"",
-    show_feed_in: "Show \"Feed in PV\"",
-    show_pv_forecast: "Show PV forecast",
-    show_pv_actual: "Show PV (actual)",
-    show_soc: "Show state of charge",
-    show_kpis: "Show key figures",
-    show_soc_axis: "Show state of charge axis (%)",
-    show_stored_cost: "Show cost of stored energy",
-    show_past_actions: "Show past actions (hatched)",
-    monochrome: "Black and white (for e-ink displays)",
-    storedCost: "Cost of stored energy",
-    color_stored_cost: "Cost of stored energy",
-    color_price: "Price",
-    color_charge: "Charge from grid",
-    color_discharge: "Discharge",
-    color_feed_in: "Feed in PV",
-    color_past: "Past prices",
-    color_pv_forecast: "PV forecast",
-    color_pv_actual: "PV (actual)",
-    color_soc: "State of charge",
-    color_load: "Consumption",
-  },
+// Texts of all languages: frontend/texts/<language>.json, see smart-battery-planner-texts.js.
+let Texts = null; // loaded before the first element is shown
+const loadTexts = async function loadTexts() {
+  const here = new URL(import.meta.url);
+  const url = new URL("./smart-battery-planner-texts.js", here);
+  url.search = here.search; // the version: browsers load the new file after an update
+  const module = await import(url.href);
+  await module.ready;
+  Texts = module;
 };
+const lang = (hass) => Texts.language(hass);
+const texts = (hass) => Texts.texts(hass).plan_card;
 
 // Default colors: neutral price = light blue; planned actions stand out.
 // Every color can be overridden with the card option "colors".
@@ -191,10 +99,6 @@ function resolveColors(custom) {
 }
 const HISTORY_REFRESH_MS = 5 * 60 * 1000;
 
-function lang(hass) {
-  const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
-  return l.toLowerCase().startsWith("de") ? "de" : "en";
-}
 
 function findPlannerEntity(hass) {
   return Object.keys(hass.states).find(
@@ -353,8 +257,10 @@ class SmartBatteryPlannerCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     const state = resolvePlanState(hass, this._config.entity);
-    if (state !== this._state) {
+    const language = lang(hass);
+    if (state !== this._state || language !== this._language) {
       this._state = state;
+      this._language = language;
       this._render();
     }
     this._maybeLoadHistory();
@@ -391,7 +297,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
   }
 
   _t() {
-    return TEXT[lang(this._hass)];
+    return texts(this._hass);
   }
 
   _fmt(options) {
@@ -563,7 +469,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
       kpis.appendChild(this._kpi(t.avgChargePrice, `${fmtNum(avg * 100, 1)} ct`, null, true, true));
     } else {
-      kpis.appendChild(this._kpi(t.nextCharge, t.none, null, false, false, true));
+      kpis.appendChild(this._kpi(t.nextCharge, "–", null, false, false, true));
       kpis.appendChild(this._kpi(t.currentPrice, `${fmtNum(fc.p[0] * 100, 1)} ct`, null, true, false));
     }
   }
@@ -572,11 +478,11 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const cfg = this._config;
     const col = this._colors;
     const items = [this._mono
-      ? `<span><i class="sw" style="background:#fff"></i>${t.price}</span>`
-      : `<span><i class="sw" style="background:${col.price};opacity:.8"></i>${t.price}</span>`];
+      ? `<span><i class="sw" style="background:#fff"></i>${esc(t.price)}</span>`
+      : `<span><i class="sw" style="background:${col.price};opacity:.8"></i>${esc(t.price)}</span>`];
     for (const code of ["c", "d", "f"]) {
       if (this._showsAction(code)) {
-        items.push(`<span><i class="sw" style="background:${this._fill[code]}"></i>${t.actions[code]}</span>`);
+        items.push(`<span><i class="sw" style="background:${this._fill[code]}"></i>${esc(t.actions[code])}</span>`);
       }
     }
     if (this._mono) {
@@ -585,22 +491,22 @@ class SmartBatteryPlannerCard extends HTMLElement {
       return;
     }
     if (cfg.show_pv_forecast) {
-      items.push(`<span><i class="ln" style="border-color:${col.pv_forecast}"></i>${t.pvForecast}</span>`);
+      items.push(`<span><i class="ln" style="border-color:${col.pv_forecast}"></i>${esc(t.pvForecast)}</span>`);
     }
     if (hasHistoryPv) {
-      items.push(`<span><i class="sw" style="background:${col.pv_actual};opacity:.6"></i>${t.pvActual}</span>`);
+      items.push(`<span><i class="sw" style="background:${col.pv_actual};opacity:.6"></i>${esc(t.pvActual)}</span>`);
     }
     if (cfg.show_soc) {
-      items.push(`<span><i class="ln" style="border-color:${col.soc};border-top-style:dashed"></i>${t.socPlan}</span>`);
+      items.push(`<span><i class="ln" style="border-color:${col.soc};border-top-style:dashed"></i>${esc(t.socPlan)}</span>`);
     }
     if (hasHistorySoc) {
-      items.push(`<span><i class="ln" style="border-color:${col.soc}"></i>${t.soc}</span>`);
+      items.push(`<span><i class="ln" style="border-color:${col.soc}"></i>${esc(t.soc)}</span>`);
     }
     if (cfg.show_load) {
-      items.push(`<span><i class="ln" style="border-color:${col.load};border-top-style:dotted"></i>${t.load}</span>`);
+      items.push(`<span><i class="ln" style="border-color:${col.load};border-top-style:dotted"></i>${esc(t.load)}</span>`);
     }
     if (cfg.show_stored_cost) {
-      items.push(`<span><i class="ln" style="border-color:${col.stored_cost}"></i>${t.storedCost}</span>`);
+      items.push(`<span><i class="ln" style="border-color:${col.stored_cost}"></i>${esc(t.storedCost)}</span>`);
     }
     this.shadowRoot.querySelector(".legend").innerHTML = items.join("");
   }
@@ -996,7 +902,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     return [
       `<line x1="${nx}" x2="${nx}" y1="${g.m.t}" y2="${g.bottom}" stroke="${color}" stroke-width="1.5"/>`,
       `<rect x="${nx - 8}" y="${g.m.t}" width="16" height="40" rx="3" fill="${color}"/>`,
-      `<text transform="translate(${nx + 4},${g.m.t + 20}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${t.now}</text>`,
+      `<text transform="translate(${nx + 4},${g.m.t + 20}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${esc(t.now)}</text>`,
     ];
   }
 
@@ -1007,19 +913,19 @@ class SmartBatteryPlannerCard extends HTMLElement {
     const sw = (color) => `<i style="background:${color}"></i>`;
     const lines = [
       `<b>${ctx.hourFmt.format(new Date(s.start))}–${ctx.hourFmt.format(new Date(s.end))}</b>`,
-      `${sw(this._swatch(s.code))}${t.price}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
+      `${sw(this._swatch(s.code))}${esc(t.price)}: ${fmtNum(s.price * 100, 1)} ct/kWh`,
     ];
-    if (s.code.startsWith("past_")) lines.push(`${sw(this._swatch(s.code))}${t.actions[s.code.slice(5)]}`);
+    if (s.code.startsWith("past_")) lines.push(`${sw(this._swatch(s.code))}${esc(t.actions[s.code.slice(5)])}`);
     if (s.plan === undefined) return lines.concat(this._tipHistory(ctx, s));
-    lines.push(`${sw(this._fill[s.code])}${t.actions[s.action]}`);
+    lines.push(`${sw(this._fill[s.code])}${esc(t.actions[s.action])}`);
     if (cfg.show_soc) {
-      lines.push(`${sw(col.soc)}${t.socPlan}: ${Math.round(fc.s[s.plan])} → ${Math.round(fc.s[s.plan + 1])} %`);
+      lines.push(`${sw(col.soc)}${esc(t.socPlan)}: ${Math.round(fc.s[s.plan])} → ${Math.round(fc.s[s.plan + 1])} %`);
     }
-    if (cfg.show_pv_forecast) lines.push(`${sw(col.pv_forecast)}${t.pvForecast}: ${fmtNum(fc.pv[s.plan] || 0, 2)} kW`);
-    if (cfg.show_load) lines.push(`${sw(col.load)}${t.load}: ${fmtNum(fc.l[s.plan] || 0, 2)} kW`);
+    if (cfg.show_pv_forecast) lines.push(`${sw(col.pv_forecast)}${esc(t.pvForecast)}: ${fmtNum(fc.pv[s.plan] || 0, 2)} kW`);
+    if (cfg.show_load) lines.push(`${sw(col.load)}${esc(t.load)}: ${fmtNum(fc.l[s.plan] || 0, 2)} kW`);
     const sc = fc.sc && fc.sc[s.plan];
     if (cfg.show_stored_cost && sc !== null && sc !== undefined) {
-      lines.push(`${sw(col.stored_cost)}${t.storedCost}: ${fmtNum(sc * 100, 1)} ct/kWh`);
+      lines.push(`${sw(col.stored_cost)}${esc(t.storedCost)}: ${fmtNum(sc * 100, 1)} ct/kWh`);
     }
     return lines;
   }
@@ -1140,7 +1046,7 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => t[s.name] || t[`color_${s.name}`] || s.title || s.name;
@@ -1157,26 +1063,18 @@ class SmartBatteryPlannerCardEditor extends HTMLElement {
   }
 }
 
-// Card picker names follow the browser's Home Assistant language (no hass yet at load).
-const pickerLang = function pickerLang() {
-  let l = "";
-  try {
-    l = document.querySelector("home-assistant")?.hass?.language || JSON.parse(window.localStorage.getItem("selectedLanguage") || "null") || "";
-  } catch (err) {
-    l = "";
-  }
-  return String(l || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-};
-
-if (!customElements.get(CARD_TYPE)) {
+// The card is known to Home Assistant as soon as its texts are there.
+loadTexts().then(() => {
+  if (customElements.get(CARD_TYPE)) return;
   customElements.define(CARD_TYPE, SmartBatteryPlannerCard);
   customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerCardEditor);
   window.customCards = window.customCards || [];
+  const t = texts(null); // no hass yet: the language of the browser's Home Assistant
   window.customCards.push({
     type: CARD_TYPE,
-    name: `${TEXT[pickerLang()].name} (Smart Battery Planner)`,
-    description: TEXT[pickerLang()].description,
+    name: `${t.name} (Smart Battery Planner)`,
+    description: t.description,
     preview: true,
     documentationURL: "https://github.com/xaxix/smart-battery-planner",
   });
-}
+}).catch((err) => console.error("Smart Battery Planner: texts could not be loaded", err));

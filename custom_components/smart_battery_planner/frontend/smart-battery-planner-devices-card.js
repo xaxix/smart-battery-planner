@@ -10,81 +10,19 @@ const MIN_MS = 60000;
 const DEFAULTS = { monochrome: false, font_size: 100, hide_timeline: false, hide_empty: false };
 const BUSY = ["running", "charging"];
 
-const TEXT = {
-  de: {
-    name: "Geplante Geräte",
-    description: "Wann Haushaltsgeräte laufen und das Auto lädt, und ob das in die günstige Zeit fällt.",
-    starts: "startet {start}",
-    latest: "startet spätestens {start}",
-    expected: "voraussichtlich {start}",
-    due: "Start war {start}",
-    running: "läuft",
-    charging: "lädt",
-    charges: "lädt ab {start}",
-    ends: "fertig {end}",
-    left: "noch {left} h",
-    idle: "nicht geplant",
-    about: "rund {value}",
-    soFar: "bisher {value}",
-    rest: "noch rund {value}",
-    nothing: "Gerade ist nichts geplant.",
-    noDevices: "Noch keine Haushaltsgeräte oder Wallbox angelegt. Das geht in der Seitenleiste unter Batterieplaner → Geräte.",
-    band: "Strompreis",
-    tomorrow: "morgen",
-    noPlan: "Noch kein Plan vorhanden (keine Preise?).",
-    noEntity: "Entität nicht gefunden",
-    wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ des Batterieplaners wählen.",
-    entity: "Batterieplaner (Sensor „Aktion“)",
-    title: "Titel",
-    devices: "Geräte",
-    devicesHint: "Ohne Haken zeigt die Karte alles, was läuft oder geplant ist, nach Uhrzeit sortiert. Mit Haken zeigt sie nur diese Geräte, in der Reihenfolge, die du mit den Pfeilen festlegst.",
-    up: "{name} nach oben",
-    down: "{name} nach unten",
-    monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
-    font_size: "Schriftgröße (%)",
-    hide_timeline: "Strompreis-Leiste und Balken ausblenden",
-    hide_empty: "Karte ausblenden, wenn nichts läuft oder geplant ist",
-  },
-  en: {
-    name: "Planned devices",
-    description: "When appliances run and the car charges, and whether that is in the cheap time.",
-    starts: "starts {start}",
-    latest: "starts {start} at the latest",
-    expected: "expected {start}",
-    due: "start was {start}",
-    running: "running",
-    charging: "charging",
-    charges: "charges from {start}",
-    ends: "done {end}",
-    left: "{left} h left",
-    idle: "not scheduled",
-    about: "about {value}",
-    soFar: "{value} so far",
-    rest: "about {value} to go",
-    nothing: "Nothing is scheduled right now.",
-    noDevices: "No appliances or wallbox added yet. Add them in the sidebar under Battery planner → Devices.",
-    band: "Electricity price",
-    tomorrow: "tomorrow",
-    noPlan: "No plan yet (no prices?).",
-    noEntity: "Entity not found",
-    wrongEntity: "provides no plan data. Please select the battery planner's \"Action\" sensor in the card settings.",
-    entity: "Battery planner (“Action” sensor)",
-    title: "Title",
-    devices: "Devices",
-    devicesHint: "With nothing ticked, the card shows everything that is running or scheduled, sorted by time. With ticks it shows only these devices, in the order you set with the arrows.",
-    up: "Move {name} up",
-    down: "Move {name} down",
-    monochrome: "Black and white (for e-ink displays)",
-    font_size: "Font size (%)",
-    hide_timeline: "Hide electricity price bar and device bars",
-    hide_empty: "Hide the card when nothing is running or scheduled",
-  },
+// Texts of all languages: frontend/texts/<language>.json, see smart-battery-planner-texts.js.
+let Texts = null; // loaded before the first element is shown
+const loadTexts = async function loadTexts() {
+  const here = new URL(import.meta.url);
+  const url = new URL("./smart-battery-planner-texts.js", here);
+  url.search = here.search; // the version: browsers load the new file after an update
+  const module = await import(url.href);
+  await module.ready;
+  Texts = module;
 };
+const lang = (hass) => Texts.language(hass);
+const texts = (hass) => Texts.texts(hass).devices_card;
 
-const lang = function lang(hass) {
-  const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
-  return l.toLowerCase().startsWith("de") ? "de" : "en";
-};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
@@ -267,7 +205,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
     const key = `${state ? state.last_updated : ""}|${Math.floor(Date.now() / MIN_MS)}|${lang(this._hass)}`;
     if (key === this._key) return;
     this._key = key;
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
     const mono = this._config.monochrome === true ? ' class="mono"' : "";
     const scale = Math.min(400, Math.max(50, Number(this._config.font_size) || 100)) / 100;
@@ -429,7 +367,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
   _when(ms, now) {
     const days = Math.round((Date.parse(this._day(ms)) - Date.parse(this._day(now))) / 86400000);
     if (days === 0) return this._time(ms);
-    if (days === 1) return `${TEXT[lang(this._hass)].tomorrow} ${this._time(ms)}`;
+    if (days === 1) return `${texts(this._hass).tomorrow} ${this._time(ms)}`;
     return new Date(ms).toLocaleString(this._locale(), { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: this._timeZone() });
   }
 
@@ -505,7 +443,7 @@ class SmartBatteryPlannerDevicesCardEditor extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     if (!this._forms) this._build(t);
     const schemas = [
       [
@@ -564,27 +502,19 @@ class SmartBatteryPlannerDevicesCardEditor extends HTMLElement {
   }
 }
 
-// Card picker names follow the browser's Home Assistant language (no hass yet at load).
-const pickerLang = function pickerLang() {
-  let l = "";
-  try {
-    l = document.querySelector("home-assistant")?.hass?.language || JSON.parse(window.localStorage.getItem("selectedLanguage") || "null") || "";
-  } catch (err) {
-    l = "";
-  }
-  return String(l || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-};
-
-if (!customElements.get(CARD_TYPE)) {
+// The card is known to Home Assistant as soon as its texts are there.
+loadTexts().then(() => {
+  if (customElements.get(CARD_TYPE)) return;
   customElements.define(CARD_TYPE, SmartBatteryPlannerDevicesCard);
   customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerDevicesCardEditor);
   window.customCards = window.customCards || [];
+  const t = texts(null); // no hass yet: the language of the browser's Home Assistant
   window.customCards.push({
     type: CARD_TYPE,
-    name: `${TEXT[pickerLang()].name} (Smart Battery Planner)`,
-    description: TEXT[pickerLang()].description,
+    name: `${t.name} (Smart Battery Planner)`,
+    description: t.description,
     preview: true,
     documentationURL: "https://github.com/xaxix/smart-battery-planner",
   });
-}
+}).catch((err) => console.error("Smart Battery Planner: texts could not be loaded", err));
 }

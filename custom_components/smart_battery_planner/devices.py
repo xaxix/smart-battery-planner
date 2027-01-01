@@ -21,6 +21,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
+from . import languages
 from .const import (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_BATTERY_CHARGING,
@@ -175,12 +176,6 @@ OWN_CHARGING: Final = (
     CONF_BATTERY_AC_CHARGE_POWER,
     CONF_WAKE_PULSE,
 )
-NAMES: Final[dict[str, tuple[str, str]]] = {
-    SUBENTRY_BATTERY: ("Batterie", "Battery"),
-    SUBENTRY_INVERTER: ("Wechselrichter", "Inverter"),
-    SUBENTRY_PV: ("PV-Anlage", "PV system"),
-    SUBENTRY_METER: ("Stromzähler", "Grid meter"),
-}
 DATA_SYNCED: Final = "synced"  # entry.data: both sides after the last sync
 
 
@@ -297,8 +292,7 @@ def _further_data(sub: ConfigSubentry, options: Mapping[str, Any]) -> dict[str, 
 
 def default_name(hass: HomeAssistant, kind: str) -> str:
     """Name of the type in the server language."""
-    german = str(hass.config.language or "en").lower().startswith("de")
-    return NAMES[kind][0 if german else 1]
+    return languages.names(hass).devices[kind]
 
 
 def new_name(hass: HomeAssistant, entry: ConfigEntry, kind: str) -> str:

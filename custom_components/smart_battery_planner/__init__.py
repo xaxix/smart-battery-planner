@@ -21,7 +21,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import actions, devices, settings
+from . import actions, devices, languages, settings
 from .const import DOMAIN, STORAGE_VERSION
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 
@@ -42,6 +42,10 @@ FLOW_DESIGNS_URL = f"/{DOMAIN}/smart-battery-planner-flow-designs.js"
 FLOW_DESIGNS_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-flow-designs.js"
 HOUSE_VIEW_URL = f"/{DOMAIN}/house-view"
 HOUSE_VIEW_DIR = Path(__file__).parent / "frontend" / "house-view"
+TEXTS_URL = f"/{DOMAIN}/smart-battery-planner-texts.js"
+TEXTS_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-texts.js"
+LANGUAGES_URL = f"/{DOMAIN}/texts"
+LANGUAGES_DIR = Path(__file__).parent / "frontend" / "texts"
 PANEL_URL = f"/{DOMAIN}/smart-battery-planner-panel.js"
 PANEL_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-panel.js"
 PANEL_PATH = "smart-battery-planner"
@@ -65,6 +69,7 @@ PLATFORMS: list[Platform] = [
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the action and the device listener, also while no instance is loaded."""
     actions.async_register(hass)
+    await languages.async_load(hass)
     hass.data[SUBENTRIES] = {}
     _async_reload_on_device_change(hass)
     return True
@@ -164,12 +169,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry
     async_remove_panel(hass, PANEL_PATH)
 
 
-def _sidebar_title(hass: HomeAssistant) -> str:
-    """Sidebar entry in the server language (custom panels have no translations)."""
-    language = str(hass.config.language or "en").lower()
-    return "Batterieplaner" if language.startswith("de") else "Battery planner"
-
-
 async def _async_register_panel(hass: HomeAssistant) -> None:
     """Sidebar page with overview and settings (admins only), plus its websocket API."""
     if not hass.data.get(f"{DOMAIN}_ws"):
@@ -194,7 +193,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
             frontend_url_path=PANEL_PATH,
             webcomponent_name="smart-battery-planner-panel",
             module_url=f"{PANEL_URL}?v={version}",
-            sidebar_title=_sidebar_title(hass),
+            sidebar_title=languages.names(hass).sidebar,
             sidebar_icon="mdi:home-battery",
             require_admin=True,
         )
@@ -222,6 +221,8 @@ async def _async_register_card(hass: HomeAssistant) -> None:
                 StaticPathConfig(FLOW_CARD_URL, str(FLOW_CARD_FILE), cache_headers=False),
                 StaticPathConfig(FLOW_DESIGNS_URL, str(FLOW_DESIGNS_FILE), cache_headers=False),
                 StaticPathConfig(HOUSE_VIEW_URL, str(HOUSE_VIEW_DIR), cache_headers=True),
+                StaticPathConfig(TEXTS_URL, str(TEXTS_FILE), cache_headers=False),
+                StaticPathConfig(LANGUAGES_URL, str(LANGUAGES_DIR), cache_headers=False),
                 StaticPathConfig(PANEL_URL, str(PANEL_FILE), cache_headers=False),
             ]
         )

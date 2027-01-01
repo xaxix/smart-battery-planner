@@ -17,79 +17,19 @@ const DEFAULTS = {
 // (color emoji turn into washed-out gray on e-ink displays).
 const CHARGE_MARK = { color: "🔋", mono: "↯" };
 
-const TEXT = {
-  de: {
-    name: "Günstige Zeiten",
-    description: "Strompreis jetzt und die günstigsten Zeitfenster, z. B. zum Waschen.",
-    priceNow: "Strompreis jetzt",
-    levels: { low: "günstig", mid: "mittel", high: "teuer" },
-    good: "Jetzt ist ein guter Zeitpunkt",
-    goodDetail: "Günstiger wird es bis {until} nicht nennenswert.",
-    wait: "Besser warten",
-    waitDetail: "Ab {start} rund {price} – spart etwa {money} bei {hours} h.",
-    windows: "Günstigste Zeiten für {hours} h",
-    today: "heute",
-    tomorrow: "morgen",
-    sun: "mit Sonnenstrom",
-    charging: "Batterie lädt dann auch aus dem Netz",
-    saves: "spart {money}",
-    legend: "☀ Sonnenstrom bleibt übrig – ideal zum Waschen · {charge} Batterie lädt aus dem Netz",
-    noPlan: "Noch kein Plan vorhanden (keine Preise?).",
-    noWindow: "Die bekannten Preise reichen nicht für {hours} h.",
-    noEntity: "Entität nicht gefunden",
-    wrongEntity: "liefert keine Plandaten. Bitte in den Karteneinstellungen den Sensor „Aktion“ des Batterieplaners wählen.",
-    entity: "Batterieplaner (Sensor „Aktion“)",
-    title: "Titel",
-    durations: "Laufzeiten zur Auswahl (Stunden, z. B. 1, 2, 3)",
-    default_hours: "Vorausgewählte Laufzeit (Stunden, leer = zuletzt gewählte)",
-    power: "Leistung des Geräts (kW)",
-    count: "Anzahl Zeitfenster",
-    monochrome: "Schwarz-Weiß (für E-Ink-Displays)",
-    font_size: "Schriftgröße (%)",
-    price_size: "Größe des aktuellen Preises (%)",
-    hide_durations: "Laufzeit-Auswahl ausblenden (z. B. ohne Touch)",
-    hide_timeline: "Zeitstrahl ausblenden",
-    hide_legend: "Erklärung der Symbole ausblenden",
-  },
-  en: {
-    name: "Cheapest times",
-    description: "Electricity price now and the cheapest time windows, e.g. for the laundry.",
-    priceNow: "Price now",
-    levels: { low: "cheap", mid: "medium", high: "expensive" },
-    good: "Now is a good time",
-    goodDetail: "It will not get noticeably cheaper until {until}.",
-    wait: "Better wait",
-    waitDetail: "From {start} about {price} – saves around {money} for {hours} h.",
-    windows: "Cheapest times for {hours} h",
-    today: "today",
-    tomorrow: "tomorrow",
-    sun: "with solar power",
-    charging: "the battery also charges from the grid then",
-    saves: "saves {money}",
-    legend: "☀ solar power left over – ideal for laundry · {charge} battery charges from the grid",
-    noPlan: "No plan yet (no prices?).",
-    noWindow: "The known prices do not cover {hours} h.",
-    noEntity: "Entity not found",
-    wrongEntity: "provides no plan data. Please select the battery planner's \"Action\" sensor in the card settings.",
-    entity: "Battery planner (“Action” sensor)",
-    title: "Title",
-    durations: "Run times to choose from (hours, e.g. 1, 2, 3)",
-    default_hours: "Preselected run time (hours, empty = last chosen)",
-    power: "Appliance power (kW)",
-    count: "Number of time windows",
-    monochrome: "Black and white (for e-ink displays)",
-    font_size: "Font size (%)",
-    price_size: "Size of the current price (%)",
-    hide_durations: "Hide run time buttons (e.g. without touch)",
-    hide_timeline: "Hide timeline",
-    hide_legend: "Hide symbol explanation",
-  },
+// Texts of all languages: frontend/texts/<language>.json, see smart-battery-planner-texts.js.
+let Texts = null; // loaded before the first element is shown
+const loadTexts = async function loadTexts() {
+  const here = new URL(import.meta.url);
+  const url = new URL("./smart-battery-planner-texts.js", here);
+  url.search = here.search; // the version: browsers load the new file after an update
+  const module = await import(url.href);
+  await module.ready;
+  Texts = module;
 };
+const lang = (hass) => Texts.language(hass);
+const texts = (hass) => Texts.texts(hass).price_card;
 
-const lang = function lang(hass) {
-  const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "en";
-  return l.toLowerCase().startsWith("de") ? "de" : "en";
-};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
@@ -311,7 +251,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
     const key = `${state ? state.last_updated : ""}|${Math.floor(Date.now() / 60000)}|${this._hours}|${lang(this._hass)}`;
     if (key === this._key) return;
     this._key = key;
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
     const mono = this._mono() ? ' class="mono"' : "";
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}${this._sizeStyle()}>${title}${this._body(state, t)}</ha-card>`;
@@ -445,12 +385,12 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
   _when(ms, now) {
     const days = this._days(ms, now);
     if (days <= 0) return this._time(ms);
-    if (days === 1) return `${TEXT[lang(this._hass)].tomorrow} ${this._time(ms)}`;
+    if (days === 1) return `${texts(this._hass).tomorrow} ${this._time(ms)}`;
     return new Date(ms).toLocaleString(this._locale(), { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: this._timeZone() });
   }
 
   _range(w, now) {
-    const today = this._days(w.start, now) <= 0 ? `${TEXT[lang(this._hass)].today} ` : "";
+    const today = this._days(w.start, now) <= 0 ? `${texts(this._hass).today} ` : "";
     return `${today}${this._when(w.start, now)}–${this._time(w.end)}`;
   }
 
@@ -493,7 +433,7 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config) return;
-    const t = TEXT[lang(this._hass)];
+    const t = texts(this._hass);
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (s) => t[s.name] || s.name;
@@ -521,27 +461,19 @@ class SmartBatteryPlannerPriceCardEditor extends HTMLElement {
   }
 }
 
-// Card picker names follow the browser's Home Assistant language (no hass yet at load).
-const pickerLang = function pickerLang() {
-  let l = "";
-  try {
-    l = document.querySelector("home-assistant")?.hass?.language || JSON.parse(window.localStorage.getItem("selectedLanguage") || "null") || "";
-  } catch (err) {
-    l = "";
-  }
-  return String(l || navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en";
-};
-
-if (!customElements.get(CARD_TYPE)) {
+// The card is known to Home Assistant as soon as its texts are there.
+loadTexts().then(() => {
+  if (customElements.get(CARD_TYPE)) return;
   customElements.define(CARD_TYPE, SmartBatteryPlannerPriceCard);
   customElements.define(`${CARD_TYPE}-editor`, SmartBatteryPlannerPriceCardEditor);
   window.customCards = window.customCards || [];
+  const t = texts(null); // no hass yet: the language of the browser's Home Assistant
   window.customCards.push({
     type: CARD_TYPE,
-    name: `${TEXT[pickerLang()].name} (Smart Battery Planner)`,
-    description: TEXT[pickerLang()].description,
+    name: `${t.name} (Smart Battery Planner)`,
+    description: t.description,
     preview: true,
     documentationURL: "https://github.com/xaxix/smart-battery-planner",
   });
-}
+}).catch((err) => console.error("Smart Battery Planner: texts could not be loaded", err));
 }

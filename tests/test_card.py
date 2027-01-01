@@ -12,7 +12,9 @@ from custom_components.smart_battery_planner import (
     FLOW_DESIGNS_URL,
     HOUSE_VIEW_DIR,
     HOUSE_VIEW_URL,
+    LANGUAGES_URL,
     PRICE_CARD_URL,
+    TEXTS_URL,
 )
 from custom_components.smart_battery_planner.const import DOMAIN
 from homeassistant.core import HomeAssistant
@@ -62,6 +64,12 @@ async def test_card_is_served(hass: HomeAssistant, hass_client) -> None:
     response = await client.get(FLOW_DESIGNS_URL)  # loaded by the flow card on demand
     assert response.status == 200
     assert "export const DESIGNS" in await response.text()
+
+    response = await client.get(TEXTS_URL)  # loaded by every card and the sidebar
+    assert response.status == 200 and "export const texts" in await response.text()
+    response = await client.get(f"{LANGUAGES_URL}/en.json")
+    assert (await response.json())["plan_card"]["name"]
+    assert (await client.get(f"{LANGUAGES_URL}/xx.json")).status == 404
 
     response = await client.get(f"{HOUSE_VIEW_URL}/house-summer-sun.webp")
     assert response.status == 200
