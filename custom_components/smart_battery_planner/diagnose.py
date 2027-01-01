@@ -81,6 +81,7 @@ LOW_LOAD_SHARE = 0.5  # learned average below half the base load looks wrong
 MIN_PROFILE_HOURS = 72
 COUNTER_STALE_S = 3 * 3600  # battery counter unchanged this long ...
 COUNTER_SOC_MOVE = 0.15  # ... while the state of charge moved this much
+ALMOST_FULL = 0.05  # less room than this part of the capacity: nothing worth charging
 LOW_EFFICIENCY = 0.7  # measured round trip below this: counters probably miss something
 POOL_MISMATCH = 0.25  # of capacity: computed content vs. state of charge
 
@@ -150,13 +151,16 @@ def _unplanned_check(
     base: dict[str, Any],
     params: BatteryParams,
 ) -> Check:
-    """Charging could pay off but is not planned: covered, eaten by standby, or too small."""
+    """Charging could pay off but is not planned: covered, full, eaten by standby, or too small."""
     need = sum(max(0.0, s.load_kwh - s.shielded_kwh - s.pv_kwh) for s in expensive)
     stored = max(0.0, cheapest.soc_start - params.min_soc) * params.capacity_kwh * params.eta
     hours = sum((s.end - s.start).total_seconds() for s in expensive) / 3600
     detail = {**base, "need": round(need, 2), "stored": round(stored, 2), "hours": round(hours, 1)}
     if need <= stored + 0.05:
         return _check("charge", "charge_covered", "info", **detail)
+    if cheapest.soc_start >= params.max_soc - ALMOST_FULL:
+        full = {"soc": round(cheapest.soc_start * 100), "max": round(params.max_soc * 100)}
+        return _check("charge", "charge_full", "info", **detail, **full)
     if standby := _standby_outweighs(cheapest, expensive, cost, params):
         return _check("charge", "charge_standby", "info", **detail, **standby)
     return _check("charge", "charge_small", "warn", **detail)

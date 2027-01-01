@@ -9,6 +9,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Diagnose → Kurzbericht erstellen → Kopieren*), erscheint jetzt am unteren Bildschirmrand kurz die Meldung „In
   Zwischenablage kopiert“. Bisher stand das nur klein unter dem Text und war am Handy leicht zu übersehen.
 
+### Behoben
+- **Keine falsche Warnung mehr, wenn die Batterie fast voll ist:** In der *Diagnose* stand manchmal „Laden könnte sich
+  lohnen, ist aber nicht geplant“, obwohl in die Batterie kaum noch Strom passte. Jetzt steht dort, dass Laden nicht
+  nötig ist, weil die Batterie fast voll ist. Geladen und entladen wird wie bisher.
+
 ## [2.2.0b1] – 2027-01-01
 
 Vorabversion zum Testen. Sie enthält auch alles aus 2.1.0b1 und 2.1.0b2.

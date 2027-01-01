@@ -63,6 +63,7 @@ CHARGING: Final[dict[str, str]] = {
     "charge_planned": "planned",
     "charge_spread": "not worthwhile, price difference too small",
     "charge_covered": "not necessary, energy or solar power is sufficient",
+    "charge_full": "not necessary, battery is almost full",
     "charge_standby": "not worthwhile, gain too small",
     "charge_small": "could pay off, but is not planned",
     "charge_no_plan": "no plan yet",

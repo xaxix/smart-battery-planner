@@ -78,6 +78,21 @@ def test_small_expected_need_is_flagged() -> None:
     assert check["params"]["hours"] == 2.0
 
 
+def test_almost_full_battery_is_no_warning() -> None:
+    """More is needed than the battery holds, but hardly anything fits in."""
+    prices = [0.17] + [0.30] * 6
+    check = charge_analysis(_slots(prices, load=0.9, soc=0.97), PARAMS)
+    assert (check["id"], check["level"]) == ("charge_full", "info")
+    assert check["params"]["soc"] == 97 and check["params"]["max"] == round(PARAMS.max_soc * 100)
+    assert check["params"]["need"] > check["params"]["stored"]
+    # With room to charge it is still worth a look.
+    room = charge_analysis(_slots(prices, load=0.9, soc=PARAMS.max_soc - 0.06), PARAMS)
+    assert (room["id"], room["level"]) == ("charge_small", "warn")
+    # A battery that may only be charged to 80 % is full at 80 %.
+    limited = BatteryParams(4.0, 0.0, 0.8, 1.0, 0.8, 0.85)
+    assert charge_analysis(_slots(prices, load=0.9, soc=0.78), limited)["id"] == "charge_full"
+
+
 def test_standby_eats_a_thin_price_advantage() -> None:
     """Cheap at night, slightly dearer in the evening: holding costs more than it saves."""
     prices = [0.345] + [0.38] * 14 + [0.43, 0.434]
