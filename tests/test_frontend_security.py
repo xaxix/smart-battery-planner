@@ -52,3 +52,11 @@ def test_card_colors_validated() -> None:
     body = source.split("function cssColor", 1)[1].split("\n}\n", 1)[0]
     assert "SAFE_COLOR.test" in body
     assert 'CSS.supports("color"' in body
+
+
+def test_cards_only_take_the_sensor_of_the_planner() -> None:
+    """Other integrations have a "forecast" attribute as well: only the shared lookup decides."""
+    for kind in ("card", "devices-card", "flow-card", "price-card"):
+        code = (FRONTEND / f"smart-battery-planner-{kind}.js").read_text(encoding="utf-8")
+        assert "Texts.findPlanner(hass)" in code and "Texts.hasPlan(state)" in code
+        assert "forecast !== undefined" not in code and "forecast === undefined" not in code

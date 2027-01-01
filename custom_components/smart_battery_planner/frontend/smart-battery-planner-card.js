@@ -100,12 +100,6 @@ function resolveColors(custom) {
 const HISTORY_REFRESH_MS = 5 * 60 * 1000;
 
 
-function findPlannerEntity(hass) {
-  return Object.keys(hass.states).find(
-    (id) => id.startsWith("sensor.") && hass.states[id].attributes.forecast !== undefined,
-  );
-}
-
 function fmtNum(v, digits) {
   return Number(v).toLocaleString(undefined, {
     minimumFractionDigits: digits,
@@ -211,26 +205,9 @@ function withHalo(part) {
   return [halo, part];
 }
 
-// The plan lives on the "Action" sensor. If another sensor of the same device
-// was selected, use the Action sensor of that device instead.
-function resolvePlanState(hass, entityId) {
-  const state = hass.states[entityId];
-  if (!state || state.attributes.forecast !== undefined) return state;
-  const entry = hass.entities && hass.entities[entityId];
-  const device = entry && entry.device_id;
-  if (!device) return state;
-  const sibling = Object.keys(hass.entities).find(
-    (id) =>
-      hass.entities[id].device_id === device &&
-      hass.states[id] &&
-      hass.states[id].attributes.forecast !== undefined,
-  );
-  return sibling ? hass.states[sibling] : state;
-}
-
 class SmartBatteryPlannerCard extends HTMLElement {
   static getStubConfig(hass) {
-    return { entity: findPlannerEntity(hass) || "" };
+    return { entity: Texts.findPlanner(hass) || "" };
   }
 
   static getConfigElement() {
@@ -256,7 +233,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const state = resolvePlanState(hass, this._config.entity);
+    const state = Texts.planState(hass, this._config.entity);
     const language = lang(hass);
     if (state !== this._state || language !== this._language) {
       this._state = state;
@@ -391,7 +368,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
     this._ensureDom();
     const t = this._t();
     const root = this.shadowRoot;
-    const state = resolvePlanState(this._hass, this._config.entity);
+    const state = Texts.planState(this._hass, this._config.entity);
     root.querySelector("ha-card").classList.toggle("mono", this._mono);
     const title = root.querySelector(".title");
     title.textContent = this._config.title || "";
@@ -405,7 +382,7 @@ class SmartBatteryPlannerCard extends HTMLElement {
       this._empty(chart, `${t.noEntity}: ${this._config.entity}`);
       return;
     }
-    if (state.attributes.forecast === undefined) {
+    if (!Texts.hasPlan(state)) {
       this._empty(chart, `${state.attributes.friendly_name || this._config.entity} ${t.wrongEntity}`);
       return;
     }

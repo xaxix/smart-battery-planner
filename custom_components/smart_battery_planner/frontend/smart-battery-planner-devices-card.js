@@ -27,24 +27,6 @@ const texts = (hass) => Texts.texts(hass).devices_card;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
 
-const findPlannerEntity = function findPlannerEntity(hass) {
-  return Object.keys(hass.states).find(
-    (id) => id.startsWith("sensor.") && hass.states[id].attributes.forecast !== undefined,
-  );
-};
-
-// The plan lives on the "Action" sensor; another sensor of the same device works too.
-const resolvePlanState = function resolvePlanState(hass, entityId) {
-  const state = hass.states[entityId];
-  if (!state || state.attributes.forecast !== undefined) return state;
-  const device = hass.entities && hass.entities[entityId] && hass.entities[entityId].device_id;
-  if (!device) return state;
-  const sibling = Object.keys(hass.entities).find(
-    (id) => hass.entities[id].device_id === device && hass.states[id] && hass.states[id].attributes.forecast !== undefined,
-  );
-  return sibling ? hass.states[sibling] : state;
-};
-
 // Configured devices (id or name) that the integration knows, in the configured order.
 const chosenDevices = function chosenDevices(wanted, known) {
   const list = Array.isArray(wanted) ? wanted : [wanted].filter(Boolean);
@@ -157,7 +139,7 @@ const STYLE = `
 
 class SmartBatteryPlannerDevicesCard extends HTMLElement {
   static getStubConfig(hass) {
-    return { entity: findPlannerEntity(hass) || "" };
+    return { entity: Texts.findPlanner(hass) || "" };
   }
 
   static getConfigElement() {
@@ -200,7 +182,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config || !this.shadowRoot) return;
-    const state = resolvePlanState(this._hass, this._config.entity);
+    const state = Texts.planState(this._hass, this._config.entity);
     // Re-render when the plan changes and every minute only.
     const key = `${state ? state.last_updated : ""}|${Math.floor(Date.now() / MIN_MS)}|${lang(this._hass)}`;
     if (key === this._key) return;
@@ -232,7 +214,7 @@ class SmartBatteryPlannerDevicesCard extends HTMLElement {
     const note = (html) => `<div class="empty">${html}</div>`;
     if (!state) return note(`${esc(t.noEntity)}: ${esc(this._config.entity)}`);
     const fc = state.attributes.forecast;
-    if (fc === undefined) return note(`${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}`);
+    if (!Texts.hasPlan(state)) return note(`${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}`);
     if (!fc || !fc.t || !fc.t.length) return note(esc(t.noPlan));
     if (!(fc.devices || []).length) return note(esc(t.noDevices));
     const now = Date.now();
@@ -467,7 +449,7 @@ class SmartBatteryPlannerDevicesCardEditor extends HTMLElement {
 
   // Ticked devices first, in their order, with arrows; works with a finger as well as with a mouse.
   _renderDevices(t) {
-    const state = resolvePlanState(this._hass, this._config.entity);
+    const state = Texts.planState(this._hass, this._config.entity);
     const known = ((state && state.attributes.forecast) || {}).devices || [];
     const chosen = chosenDevices(this._config.devices, known);
     const rows = [...chosen, ...known.filter((d) => !chosen.includes(d))];

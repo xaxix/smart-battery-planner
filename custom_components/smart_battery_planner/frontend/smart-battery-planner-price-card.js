@@ -34,24 +34,6 @@ const texts = (hass) => Texts.texts(hass).price_card;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
 
-const findPlannerEntity = function findPlannerEntity(hass) {
-  return Object.keys(hass.states).find(
-    (id) => id.startsWith("sensor.") && hass.states[id].attributes.forecast !== undefined,
-  );
-};
-
-// The plan lives on the "Action" sensor; another sensor of the same device works too.
-const resolvePlanState = function resolvePlanState(hass, entityId) {
-  const state = hass.states[entityId];
-  if (!state || state.attributes.forecast !== undefined) return state;
-  const device = hass.entities && hass.entities[entityId] && hass.entities[entityId].device_id;
-  if (!device) return state;
-  const sibling = Object.keys(hass.entities).find(
-    (id) => hass.entities[id].device_id === device && hass.states[id] && hass.states[id].attributes.forecast !== undefined,
-  );
-  return sibling ? hass.states[sibling] : state;
-};
-
 // Optional preselected run time ("2" or 2; empty -> none).
 const presetHours = function presetHours(value) {
   const hours = Number(String(value ?? "").replace(",", "."));
@@ -187,7 +169,7 @@ const STYLE = `
 
 class SmartBatteryPlannerPriceCard extends HTMLElement {
   static getStubConfig(hass) {
-    return { entity: findPlannerEntity(hass) || "" };
+    return { entity: Texts.findPlanner(hass) || "" };
   }
 
   static getConfigElement() {
@@ -246,7 +228,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config || !this.shadowRoot) return;
-    const state = resolvePlanState(this._hass, this._config.entity);
+    const state = Texts.planState(this._hass, this._config.entity);
     // Re-render when the plan changes, every minute and on a new choice only.
     const key = `${state ? state.last_updated : ""}|${Math.floor(Date.now() / 60000)}|${this._hours}|${lang(this._hass)}`;
     if (key === this._key) return;
@@ -261,7 +243,7 @@ class SmartBatteryPlannerPriceCard extends HTMLElement {
   _body(state, t) {
     if (!state) return `<div class="empty">${esc(t.noEntity)}: ${esc(this._config.entity)}</div>`;
     const fc = state.attributes.forecast;
-    if (fc === undefined) return `<div class="empty">${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}</div>`;
+    if (!Texts.hasPlan(state)) return `<div class="empty">${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}</div>`;
     if (!fc || !fc.t || !fc.t.length) return `<div class="empty">${esc(t.noPlan)}</div>`;
     const now = Math.max(Date.now(), fc.t[0] * 1000);
     const segs = segments(fc, Math.max(0.1, Number(this._config.power) || DEFAULTS.power));

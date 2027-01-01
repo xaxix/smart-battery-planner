@@ -62,24 +62,6 @@ const texts = (hass) => Texts.texts(hass).flow_card;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
 
-const findPlannerEntity = function findPlannerEntity(hass) {
-  return Object.keys(hass.states).find(
-    (id) => id.startsWith("sensor.") && hass.states[id].attributes.forecast !== undefined,
-  );
-};
-
-// The plan lives on the "Action" sensor; another sensor of the same device works too.
-const resolvePlanState = function resolvePlanState(hass, entityId) {
-  const state = hass.states[entityId];
-  if (!state || state.attributes.forecast !== undefined) return state;
-  const device = hass.entities && hass.entities[entityId] && hass.entities[entityId].device_id;
-  if (!device) return state;
-  const sibling = Object.keys(hass.entities).find(
-    (id) => hass.entities[id].device_id === device && hass.states[id] && hass.states[id].attributes.forecast !== undefined,
-  );
-  return sibling ? hass.states[sibling] : state;
-};
-
 // Power of one sensor in kW (W, kW or MW), null when unknown.
 const powerKw = function powerKw(state) {
   const value = state ? Number(state.state) : NaN;
@@ -342,7 +324,7 @@ const STYLE = `
 
 class SmartBatteryPlannerFlowCard extends HTMLElement {
   static getStubConfig(hass) {
-    return { entity: findPlannerEntity(hass) || "" };
+    return { entity: Texts.findPlanner(hass) || "" };
   }
 
   static getConfigElement() {
@@ -372,7 +354,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config || !this.shadowRoot) return;
-    const state = resolvePlanState(this._hass, this._config.entity);
+    const state = Texts.planState(this._hass, this._config.entity);
     const t = texts(this._hass);
     const parts = this._parts(state, t);
     const frame = this._frame(parts);
@@ -405,7 +387,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const note = (html) => [{ layer: "top", html: `<div class="empty">${html}</div>` }];
     if (!state) return note(`${esc(t.noEntity)}: ${esc(this._config.entity)}`);
     const fc = state.attributes.forecast;
-    if (fc === undefined) return note(`${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}`);
+    if (!Texts.hasPlan(state)) return note(`${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}`);
     const live = (fc && fc.live) || {};
     const flows = computeFlows(this._hass, live);
     this._action = state.state;

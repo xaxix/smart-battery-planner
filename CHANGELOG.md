@@ -10,6 +10,11 @@ Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](ht
   Zwischenablage kopiert“. Bisher stand das nur klein unter dem Text und war am Handy leicht zu übersehen.
 
 ### Behoben
+- **Neue Karten zeigen sofort deinen Batterieplaner:** Hast du im Dashboard eine Karte des Batterieplaners hinzugefügt,
+  war manchmal der falsche Sensor ausgewählt, zum Beispiel einer für die Solarvorhersage. Die Karte blieb dann leer oder
+  zeigte „0.0“. Jetzt ist gleich der richtige Sensor ausgewählt. Hast du so eine leere Karte schon im Dashboard,
+  klicke oben rechts auf den Stift und dann an der Karte auf *Bearbeiten*. Wähle ganz oben den Sensor *Aktion*, bei dem
+  dein Batterieplaner steht.
 - **Keine falsche Warnung mehr, wenn die Batterie fast voll ist:** In der *Diagnose* stand manchmal „Laden könnte sich
   lohnen, ist aber nicht geplant“, obwohl in die Batterie kaum noch Strom passte. Jetzt steht dort, dass Laden nicht
   nötig ist, weil die Batterie fast voll ist. Geladen und entladen wird wie bisher.
