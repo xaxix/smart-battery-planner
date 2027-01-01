@@ -12,25 +12,32 @@ things out helps. The card always calculates the values, you only decide what it
 
 ## How to try it out
 
+> **Did you already save a design of your own in the test version 2.2.0b2? Then save a copy before you update.** There the
+> folder was still in `custom_components` → `smart_battery_planner` → `frontend` → `designs`, and every update empties it.
+> Open your file in the *File editor*, copy the whole text and save it on your computer. After the update and the restart,
+> create the file again in the new folder with step 3.
+
 1. Copy the [example below](#a-complete-example): move the mouse over it and click the symbol with the two sheets on the
    right.
 2. Open an editor for files in Home Assistant, for example *File editor*. If you do not have it, go to *Settings → Apps*
    (formerly *Add-ons*), search the store for *File editor*, install and start it. If you do not have this menu item, you
    need access to the folder in which Home Assistant keeps its files. Ask the person who set it up, or ask in the
    [forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372).
-3. In the *File editor*, click the folder symbol at the top left and then, one after the other, `custom_components`,
-   `smart_battery_planner`, `frontend` and `designs`. Create a new file there, for example `my-list.json`. The name
+3. In the *File editor*, click the folder symbol at the top left and then, one after the other, `smart_battery_planner`
+   and `designs`. This is the folder in the first list, not the one with the same name in
+   `custom_components`. The battery planner creates it itself from version 2.2.0b3 on. If you do not see it after the update,
+   restart Home Assistant. Create a new file there, for example `my-list.json`. The name
    consists of lower case letters, digits and hyphens and ends with `.json`. Paste the example and save it with the disk
-   symbol at the top right. Do not change anything in the other folders.
+   symbol at the top right.
 4. Reload your dashboard in the browser. Select the pencil at the top right, then *Edit* on the energy flow card. Under
    **Design** you now find *My list*.
 5. Change something. For example, replace the value `#1f2937` in the line `background` with `#14532d`, save and reload the
    dashboard: the background is now dark green. You find such color codes on the internet under “color picker”: click a
    color and copy the code including the `#`.
 
-> **Keep a copy of your file**, for example on your computer. Every update of the battery planner replaces the folder, and
-> your file is gone from there. The card then shows the *Standard* design until you create the file again with step 3 and
-> reload the dashboard. Only designs that you [contribute](#contribute-your-design) stay.
+Your file stays with every update of the battery planner. It is also part of the backups of Home Assistant, as long as you
+include the settings there. If it has the same name as one of our designs, for example `tablet.json`, the card shows your
+version.
 
 ### If something is wrong
 

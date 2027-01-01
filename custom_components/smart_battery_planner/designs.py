@@ -1,6 +1,8 @@
 """Designs of the "energy flow" card that are described in a file.
 
-A design is a JSON file in ``frontend/designs``. It only says which shape or value goes
+A design is a JSON file: in ``frontend/designs`` those that come with the integration, in
+``smart_battery_planner/designs`` of the configuration folder those of the user, which no
+update touches. It only says which shape or value goes
 where; it contains no program code and loads nothing from elsewhere. Everything that is
 not expressly allowed here is rejected. The card only gets designs that passed, and the
 tests check the files that come with the integration in the same way.
@@ -9,6 +11,7 @@ tests check the files that come with the integration in the same way.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from contextlib import suppress
 import json
 import math
 from pathlib import Path
@@ -18,6 +21,7 @@ from typing import Any, Final
 import voluptuous as vol
 
 DESIGNS_DIR: Final = Path(__file__).parent / "frontend" / "designs"
+OWN_DIR: Final = ("smart_battery_planner", "designs")  # in the configuration folder
 BUILT_IN: Final = frozenset({"standard", "dark", "simple", "house"})
 MAX_BYTES: Final = 20_000
 FILE_NAME: Final = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
@@ -304,13 +308,32 @@ def read_design(path: Path) -> dict[str, Any]:
         raise DesignError("cannot be read") from err
 
 
-def read_designs(folder: Path = DESIGNS_DIR) -> dict[str, dict[str, Any]]:
-    """Return all designs of the folder, and the reason for each that is not allowed."""
+def read_designs(*folders: Path) -> dict[str, dict[str, Any]]:
+    """Return all designs of the folders, and the reason for each that is not allowed.
+
+    The same file name in a later folder replaces the earlier one, also with its mistake:
+    whoever changes an own design has to see why it is not shown.
+    """
     designs: dict[str, Any] = {}
     errors: dict[str, str] = {}
-    for path in sorted(folder.glob("*.json")):
+    for path in (path for folder in folders for path in sorted(folder.glob("*.json"))):
+        designs.pop(path.stem, None)
+        errors.pop(path.stem, None)
         try:
             designs[path.stem] = read_design(path)
         except DesignError as err:
             errors[path.stem] = str(err)
     return {"designs": designs, "errors": errors}
+
+
+def create_own_folder(folder: Path) -> None:
+    """Create the folder for the designs of the user, so nobody has to do it by hand."""
+    with suppress(OSError):  # read-only configuration: everything else still works
+        folder.mkdir(parents=True, exist_ok=True)
+
+
+def remove_own_folder(folder: Path) -> None:
+    """Remove the folder if it is empty; designs of the user stay."""
+    with suppress(OSError):
+        folder.rmdir()
+        folder.parent.rmdir()

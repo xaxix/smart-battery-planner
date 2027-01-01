@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
@@ -41,7 +42,7 @@ from .const import (
     PriceSource,
 )
 from .consumers import evcc_controls_battery
-from .designs import read_designs
+from .designs import DESIGNS_DIR, OWN_DIR, read_designs
 from .devices import DEVICE_KEYS, of_type
 from .diagnose import async_diagnose
 from .feed_in import uses_sensor
@@ -617,4 +618,6 @@ async def ws_designs(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Designs of the energy flow card; also for users who are not administrators."""
-    connection.send_result(msg["id"], await hass.async_add_executor_job(read_designs))
+    own = Path(hass.config.path(*OWN_DIR))
+    result = await hass.async_add_executor_job(read_designs, DESIGNS_DIR, own)
+    connection.send_result(msg["id"], result)

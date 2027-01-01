@@ -21,7 +21,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from . import actions, devices, languages, settings
+from . import actions, designs, devices, languages, settings
 from .const import DOMAIN, STORAGE_VERSION
 from .coordinator import SmartBatteryConfigEntry, SmartBatteryCoordinator
 
@@ -71,6 +71,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     actions.async_register(hass)
     await languages.async_load(hass)
     hass.data[SUBENTRIES] = {}
+    own_designs = Path(hass.config.path(*designs.OWN_DIR))
+    await hass.async_add_executor_job(designs.create_own_folder, own_designs)
     _async_reload_on_device_change(hass)
     return True
 
@@ -167,6 +169,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: SmartBatteryConfigEntry
     from homeassistant.components.frontend import async_remove_panel  # noqa: PLC0415
 
     async_remove_panel(hass, PANEL_PATH)
+    own_designs = Path(hass.config.path(*designs.OWN_DIR))
+    await hass.async_add_executor_job(designs.remove_own_folder, own_designs)
 
 
 async def _async_register_panel(hass: HomeAssistant) -> None:

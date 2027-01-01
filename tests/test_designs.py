@@ -12,9 +12,11 @@ from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.designs import (
     DESIGNS_DIR,
     DesignError,
+    create_own_folder,
     parse_design,
     read_design,
     read_designs,
+    remove_own_folder,
 )
 from homeassistant.core import HomeAssistant
 
@@ -130,6 +132,45 @@ def test_file_names_and_folder(tmp_path: Path) -> None:
     result = read_designs(tmp_path)
     assert list(result["designs"]) == ["my-tiles"]
     assert set(result["errors"]) == {"standard", "My Tiles", "large", "binary"}
+
+
+def test_own_design_replaces_the_one_of_the_integration(tmp_path: Path) -> None:
+    """The same file name: the own design counts, and its mistake is shown."""
+    assert set(read_designs(DESIGNS_DIR, tmp_path / "missing")["designs"]) >= {"tablet", "list"}
+    own = tmp_path / "tablet.json"
+    own.write_text(_change(lambda d: d.update(width=999)), encoding="utf-8")
+    result = read_designs(DESIGNS_DIR, tmp_path)
+    assert result["designs"]["tablet"]["width"] == 999
+    assert result["errors"] == {}
+    own.write_text("{", encoding="utf-8")
+    result = read_designs(DESIGNS_DIR, tmp_path)
+    assert "tablet" not in result["designs"]
+    assert list(result["errors"]) == ["tablet"]
+
+
+async def test_folder_for_own_designs(hass: HomeAssistant, hass_ws_client, tmp_path: Path) -> None:
+    """Created at the start, outside the folder that updates replace; only removed if empty."""
+    hass.config.config_dir = str(tmp_path)
+    entry = await _setup(hass)
+    folder = tmp_path / "smart_battery_planner" / "designs"
+    assert folder.is_dir()
+    (folder / "my-tiles.json").write_text(json.dumps(TEMPLATE), encoding="utf-8")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/designs"})
+    answer = await client.receive_json()
+    assert {"my-tiles", "tablet", "list"} <= set(answer["result"]["designs"])
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert (folder / "my-tiles.json").is_file()
+    (folder / "my-tiles.json").unlink()
+    remove_own_folder(folder)
+    assert not folder.parent.exists()
+
+
+def test_folder_that_cannot_be_created(tmp_path: Path) -> None:
+    """Nothing else may fail because of it."""
+    (tmp_path / "file").write_text("x", encoding="utf-8")
+    create_own_folder(tmp_path / "file" / "designs")
+    remove_own_folder(tmp_path / "file" / "designs")
 
 
 async def test_every_user_gets_the_designs(

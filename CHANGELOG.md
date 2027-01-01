@@ -2,6 +2,16 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.2.0b3] – unveröffentlicht
+
+### Geändert
+- **Eigene Designs bleiben bei Updates erhalten:** Hast du die Karte „Energiefluss“ selbst gestaltet, löschte bisher jedes
+  Update deine Datei. Jetzt gibt es dafür einen eigenen Ordner, den kein Update anfasst. Du findest ihn zum Beispiel mit der
+  App *File editor*: oben links auf das Ordnersymbol klicken, dann auf `smart_battery_planner` und `designs`. **Hast du in
+  2.2.0b2 schon ein eigenes Design gespeichert, sichere die Datei vor dem Update** und lege sie danach im neuen Ordner
+  wieder an. Die Schritte stehen in der
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/designs.md).
+
 ## [2.2.0b2] – 2027-01-01
 
 Vorabversion zum Testen. Sie enthält auch alles aus 2.2.0b1, 2.1.0b1 und 2.1.0b2.

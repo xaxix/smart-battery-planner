@@ -62,7 +62,8 @@ direkt aus dem Repo lesen.
   Änderung per Render-Vergleich prüfen – mit Standardkonfiguration pixelgleich zum vorherigen Stand.
 - Designs der Karte „Energiefluss“: *Standard* und *Dunkel* zeichnet die Karte selbst, *Schlicht* und *Hausansicht* stehen
   in `frontend/smart-battery-planner-flow-designs.js` (wird erst bei Bedarf geladen) und bekommen fertige Werte – dort
-  nichts berechnen. *Tablet*, *Liste* und alle beigesteuerten Designs sind JSON-Dateien in `frontend/designs/`, beschrieben in
+  nichts berechnen. *Tablet*, *Liste* und alle beigesteuerten Designs sind JSON-Dateien in `frontend/designs/` (eigene des Nutzers
+  in `<config>/smart_battery_planner/designs/`, von Updates unberührt), beschrieben in
   `docs/*/designs.md` und geprüft von `designs.py` (für die Karte und in `tests/test_designs.py`): kein Programmcode, keine
   Links. Neue Angaben in `designs.py`, der Zeichenroutine `drawFile` und der Anleitung ergänzen. Nachbauten der übrigen
   Designs zum Abwandeln: `docs/design-examples/` (Bild `assets/design-examples.png`).
