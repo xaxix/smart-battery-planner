@@ -38,7 +38,8 @@ nichts tun.
   und Haushaltsgeräte lassen sich einzeln anzeigen, jedes mit eigenem Symbol. Du stellst das in der Karte unter
   *Geräte* ein. Die Leistung der Großverbraucher wird dann vom Haus abgezogen.
 - **Erwarteter Solarstrom:** Auf Wunsch steht in der Karte, wie viel für heute und morgen vorhergesagt ist. Dafür muss
-  bei deiner PV-Anlage das Feld *PV-Prognose* ausgefüllt sein.
+  bei deiner PV-Anlage das Feld *PV-Prognose* ausgefüllt sein. Die Werte können von deinem Vorhersagedienst abweichen,
+  weil der Batterieplaner sie an deine gemessene Erzeugung anpasst.
 
 ### Neu: Kosten und Bilanz
 - **Sehen, ob sich die Planung lohnt:** Die *Bilanz* in der Seitenleiste zeigt jetzt auch, was der Strom gekostet

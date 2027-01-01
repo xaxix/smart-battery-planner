@@ -242,6 +242,23 @@ heutigen und den morgigen Tag vorhergesagt ist. Dafür brauchst du eine PV-Progn
 Solarstrom, zum Beispiel von Forecast.Solar. Du trägst sie in der Seitenleiste unter *Batterieplaner → Geräte →
 PV-Anlage* im Feld *PV-Prognose* ein. Ohne sie bleibt die Zeile weg.
 
+**Die Karte zeigt andere Werte als dein Vorhersagedienst?** Das ist meist gewollt. Die Karte zeigt die Werte, mit denen
+der Batterieplaner plant. Er vergleicht die Vorhersage jeden Tag mit dem Strom, den deine Module wirklich erzeugt haben.
+Nach etwa 7 Tagen hat er genug Messwerte und passt die Vorhersage ab dann laufend an. Wie weit beide auseinanderliegen,
+steht unter *Batterieplaner → Diagnose*.
+
+Ist der Wert viel zu niedrig oder viel zu hoch, prüfe unter *Batterieplaner → Geräte → PV-Anlage*:
+
+- Sind bei *PV-Erzeugung* die Sensoren aller Module ausgewählt, für die die Vorhersage gilt? Fehlt einer, hält der
+  Batterieplaner die Vorhersage für zu hoch und senkt sie zu stark.
+- Sind bei *PV-Prognose* alle Vorhersagen für deine Module ausgewählt, zum Beispiel eine je Dachseite?
+- Steht unter *Erweiterte Einstellungen* der *Faktor PV-Prognose* auf 1? Mit dieser Zahl wird die Vorhersage
+  malgenommen. Ein anderer Wert ist nur richtig, wenn die Vorhersage auch für Module gilt, die nicht an dieser Batterie
+  hängen: Gehört nur die Hälfte zur Batterie, trage 0,5 ein.
+
+Hast du bei *PV-Erzeugung* oder *PV-Prognose* etwas geändert, beginnt der Vergleich von selbst neu. Bis wieder genug
+Messwerte da sind, zeigt die Karte die Vorhersage ohne Anpassung.
+
 ### Was die Karte braucht
 
 Die Karte liest die Leistungssensoren aus den Einstellungen der Integration (Netzleistung,

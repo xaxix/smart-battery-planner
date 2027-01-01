@@ -608,6 +608,7 @@
       "list": "Only as a line of text below"
     },
     "show_pv_forecast": "Show the expected solar power for today and tomorrow",
+    "pvForecastHint": "The battery planner plans with these values. They can differ from your forecast service because the planner adjusts them to your measured production.",
     "pvToday": "Solar power today (forecast)",
     "pvTomorrow": "Solar power tomorrow (forecast)",
     "design": "Design",

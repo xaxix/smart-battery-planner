@@ -908,6 +908,7 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
       this._form = document.createElement("ha-form");
       loadDesignFiles(this._hass).then(() => this._render());
       this._form.computeLabel = (s) => t[s.name] || s.name;
+      this._form.computeHelper = (s) => (s.name === "show_pv_forecast" ? t.pvForecastHint : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: compactConfig(ev.detail.value) }, bubbles: true, composed: true }));
       });

@@ -232,6 +232,23 @@ forecast for the whole of today and for tomorrow. This needs a PV forecast, i.e.
 example from Forecast.Solar. You enter it in the sidebar under *Battery planner → Devices → PV system* in the field
 *PV forecast*. Without it the line is left out.
 
+**The card shows other values than your forecast service?** This is usually intended. The card shows the values the
+battery planner plans with. Every day it compares the forecast with the power your panels really produced. After
+about 7 days it has enough measurements and from then on keeps adjusting the forecast. How far the two are apart is
+shown under *Battery planner → Diagnosis*.
+
+If the value is much too low or much too high, check under *Battery planner → Devices → PV system*:
+
+- Are the sensors of all panels the forecast is made for selected in *PV production*? If one is missing, the battery
+  planner thinks the forecast is too high and lowers it too much.
+- Are all forecasts for your panels selected in *PV forecast*, for example one for each side of the roof?
+- Is the *PV forecast factor* under *Advanced settings* set to 1? The forecast is multiplied by this number.
+  Another value is only right if the forecast also covers panels that are not connected to this battery: if only half of
+  them belong to the battery, enter 0.5.
+
+If you changed something in *PV production* or *PV forecast*, the comparison starts again by itself. Until there are
+enough measurements, the card shows the forecast without the adjustment.
+
 ### What the card needs
 
 The card reads the power sensors live from the settings of the integration (grid power, inverter output power, battery

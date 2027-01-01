@@ -608,6 +608,7 @@
       "list": "Nur als Textzeile darunter"
     },
     "show_pv_forecast": "Erwarteten Solarstrom für heute und morgen anzeigen",
+    "pvForecastHint": "Mit diesen Werten plant der Batterieplaner. Er passt die Vorhersage an deine gemessene Erzeugung an, deshalb können sie von deinem Vorhersagedienst abweichen.",
     "pvToday": "Solarstrom heute (Prognose)",
     "pvTomorrow": "Solarstrom morgen (Prognose)",
     "design": "Design",
