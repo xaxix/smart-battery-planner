@@ -2,6 +2,98 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.2.0] – unveröffentlicht
+
+Eine Version 2.1 gab es nur zum Testen. Alles daraus ist hier enthalten.
+
+### Bitte nach dem Update prüfen
+
+Hält deine Batterie wie gewünscht und steht in der Seitenleiste unter *Batterieplaner → Diagnose* kein Hinweis, musst du
+nichts tun.
+
+- **Hat deine Batterie beim Halten Strom abgegeben, obwohl sie ihn für später aufsparen soll?** Das passierte bei
+  Sonne an manchen Anlagen, zum Beispiel mit Hybrid-Wechselrichter (ein fest eingebautes Gerät für Module und
+  Batterie, etwa von Huawei) oder wenn die Module einen eigenen Wechselrichter haben. Meist erkennt der Batterieplaner
+  jetzt selbst, wie dein Solarstrom ins Haus kommt. Ist er unsicher, steht in der *Diagnose* ein Hinweis. Beantworte
+  dann unter *Batterieplaner → Geräte → PV-Anlage* die Frage „Begrenzt die Entladeleistung auch diesen Solarstrom?“.
+  Haben die Module einen eigenen Wechselrichter, wähle *Nein*. Hängen sie am selben Gerät wie die Batterie, zum
+  Beispiel am EcoFlow PowerStream, wähle *Ja*.
+- **Du hast einen Hybrid-Wechselrichter, und beim Halten kommt kein Solarstrom mehr ins Haus?** Das kann bei wenigen
+  Geräten vorkommen. Öffne dann *Batterieplaner → Geräte → PV-Anlage → Erweiterte Einstellungen* und beantworte
+  dieselbe Frage mit *Ja*.
+- **Die Bilanz wird einmal neu berechnet,** sobald du sie öffnest. Das kann einen Moment dauern. Hattest du in
+  vergangenen Jahren andere Einstellungen, können sich die Zahlen für diese Jahre leicht ändern.
+
+### Neu: Karte „Energiefluss“
+- **Aussehen wählen:** Die Karte zeigt, woher dein Strom gerade kommt und wohin er fließt. Im neuen Feld *Design* hast
+  du sechs zur Auswahl: *Standard* (wie bisher), *Tablet* mit großen Zahlen, *Dunkel*, *Schlicht*, *Liste* und
+  *Hausansicht*. Du findest es im Dashboard: oben rechts auf den Stift, dann an der Karte auf *Bearbeiten*. Ohne
+  Änderung bleibt die Karte, wie sie ist.
+- **Dein Zuhause als Bild:** Die *Hausansicht* zeigt ein fotorealistisches Haus oder eine Wohnung mit Balkon und den
+  aktuellen Werten. Das Bild wechselt mit Jahreszeit und Tageszeit, auf Wunsch auch mit dem Wetter.
+- **Selbst gestalten:** Du kannst ein eigenes Design in einer Textdatei beschreiben, ohne zu programmieren. Es bleibt
+  bei Updates erhalten. Schritte und Vorlagen stehen in der
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/designs.md).
+- **Sehen, welche Geräte gerade Strom brauchen:** Wärmepumpe, Ladestation fürs Auto (Wallbox), weitere Großverbraucher
+  und Haushaltsgeräte lassen sich einzeln anzeigen, jedes mit eigenem Symbol. Du stellst das in der Karte unter
+  *Geräte* ein. Die Leistung der Großverbraucher wird dann vom Haus abgezogen.
+- **Erwarteter Solarstrom:** Auf Wunsch steht in der Karte, wie viel für heute und morgen vorhergesagt ist. Dafür muss
+  bei deiner PV-Anlage das Feld *PV-Prognose* ausgefüllt sein.
+
+### Neu: Kosten und Bilanz
+- **Sehen, ob sich die Planung lohnt:** Die *Bilanz* in der Seitenleiste zeigt jetzt auch, was der Strom gekostet
+  hätte, wenn deine Batterie einfach jede Nacht auf 70 % oder auf 100 % geladen worden wäre.
+- **Erst ansehen, dann steuern lassen:** Im Modus *Nur empfehlen* zeigt der Planer nur an, was er tun würde, und
+  steuert die Batterie nicht. Du wählst ihn unter *Batterieplaner → Übersicht* auf der Kachel *Modus*. Die *Bilanz*
+  zeigt dann, was du ungefähr gespart hättest, wenn die Batterie den Empfehlungen gefolgt wäre. Gezählt wird ab diesem
+  Update.
+- **Alle Jahre:** Bisher zeigte die *Bilanz* höchstens 12 Monate. Jetzt bleiben alle Monate erhalten, und jedes Jahr
+  hat eine eigene Summe. Änderst du eine Einstellung, rechnet sie nur das laufende Jahr neu.
+- **Sehen, was das Halten kostet:** Auch beim Halten verbrauchen Batterie und Wechselrichter ein paar Watt. Wie viel
+  dadurch ungefähr verloren geht, steht jetzt unter *Verlauf & Plan*, in der *Bilanz* und in der *Diagnose*.
+- **Wechselnde Vergütung fürs Einspeisen:** Ändert sich der Betrag für deinen eingespeisten Solarstrom im Laufe des
+  Tages, kannst du jetzt einen Sensor dafür auswählen. Ist der Betrag hoch und scheint später noch genug Sonne, geht
+  der Solarstrom zuerst ins Netz, und die Batterie lädt danach. Stelle dazu unter *Batterieplaner → Einstellungen →
+  Strompreis* die *Einspeisevergütung* um und speichere, dann erscheint das Feld für den Sensor.
+
+### Neu: Auto und Batterie gleichzeitig laden
+- **Netzbezug begrenzen:** Das brauchst du nur, wenn große Verbraucher wie ein Auto gleichzeitig mit der Batterie
+  laden. Sonst lass das Feld leer, dann ändert sich nichts. Gib an, wie viel dein Haus höchstens aus dem Netz ziehen
+  soll, zum Beispiel 7 kW. Wird es mehr, lädt die Batterie langsamer oder macht Pause. Den passenden Wert nennt dir
+  ein Elektriker. Das Feld heißt *Höchster Netzbezug (ganzes Haus)* und steht unter *Batterieplaner → Geräte →
+  Stromzähler → Erweiterte Einstellungen*. Gebremst wird nur die Batterie, nicht das Auto. Die Grenze ersetzt also
+  keine Sicherung. [Mehr
+  dazu](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/devices.md#netzbezug-begrenzen)
+- **Freie Leistung für das Auto:** Hast du diese Grenze eingetragen, zeigt ein neuer Sensor, wie viel Watt dein Auto
+  gerade zusätzlich laden darf. Damit kann eine eigene Automation die Ladestation steuern, siehe
+  [Beispiel](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/entities.md#auto-mit-der-freien-leistung-laden).
+
+### Neu: außerdem
+- **Schneller Hilfe im Forum:** Unter *Batterieplaner → Diagnose → Kurzbericht erstellen* kopierst du eine kurze
+  Übersicht für deinen Beitrag. Sie enthält keine Namen deiner Sensoren und Geräte.
+- **Sehen, wann der Planer auf Abwesenheit umgestellt hat:** Der Sensor *Lange Abwesenheit* ist an, solange der Planer
+  nur mit dem Strom rechnet, den dein Haus immer braucht, zum Beispiel für den Kühlschrank. Es gibt ihn, wenn du unter
+  *Batterieplaner → Einstellungen → Hausverbrauch* bei *Anwesenheit* etwas ausgewählt hast.
+- **Weitere Sprachen möglich:** Jeder kann eine Übersetzung beisteuern, ohne zu programmieren. So geht es:
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/translating.md).
+
+### Behoben
+- **Vorhersage für Solarstrom zu niedrig, wenn du einen Faktor eingetragen hast:** Der *Faktor PV-Prognose* konnte
+  doppelt zählen. Jetzt zählt er einmal. Du musst nichts tun.
+- **Neue Karten blieben leer oder zeigten „0.0“:** Beim Hinzufügen war manchmal der falsche Sensor ausgewählt. Hast du
+  noch so eine Karte, klicke an ihr auf *Bearbeiten* und wähle ganz oben den Sensor *Aktion* deines Batterieplaners.
+- **Texte liefen bei großer Schrift ineinander:** In der Karte „Energiefluss“ stehen sie jetzt untereinander.
+- **Falsche Warnung bei fast voller Batterie:** In der *Diagnose* steht nicht mehr, dass sich Laden lohnen könnte,
+  wenn kaum noch Strom in die Batterie passt.
+
+### Noch nicht an vielen Anlagen erprobt
+- Das betrifft dich nur, wenn du einen Hybrid-Wechselrichter hast, eine Grenze für den Netzbezug einträgst oder eine
+  wechselnde Vergütung nutzt. Diese drei Fälle sind bisher vor allem in Simulationen geprüft. Vergleiche in den ersten
+  Tagen unter *Batterieplaner → Verlauf & Plan*, ob deine Batterie wie geplant lädt und hält. Stimmt etwas nicht,
+  schreib ins
+  [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
+  und füge den Kurzbericht ein.
+
 ## [2.2.0b3] – 2027-01-01
 
 Vorabversion zum Testen. Sie enthält auch alles aus 2.2.0b1, 2.2.0b2, 2.1.0b1 und 2.1.0b2.
@@ -12,7 +104,7 @@ Vorabversion zum Testen. Sie enthält auch alles aus 2.2.0b1, 2.2.0b2, 2.1.0b1 u
   App *File editor*: oben links auf das Ordnersymbol klicken, dann auf `smart_battery_planner` und `designs`. **Hast du in
   2.2.0b2 schon ein eigenes Design gespeichert, sichere die Datei vor dem Update** und lege sie danach im neuen Ordner
   wieder an. Die Schritte stehen in der
-  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/designs.md).
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/designs.md).
 
 ## [2.2.0b2] – 2027-01-01
 
@@ -24,7 +116,7 @@ Vorabversion zum Testen. Sie enthält auch alles aus 2.2.0b1, 2.1.0b1 und 2.1.0b
 - **Die Karte „Energiefluss“ selbst gestalten:** Gefällt dir keines der fertigen Designs, kannst du ein eigenes
   entwerfen. Du legst in einer Textdatei fest, was wo zu sehen ist und in welcher Farbe, und wählst dein Design dann in der
   Karte aus. Programmieren musst du nicht. Die Schritte und unsere eigenen Designs als Vorlage stehen in der
-  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/designs.md). Wichtig: Jedes Update des
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/designs.md). Wichtig: Jedes Update des
   Batterieplaners löscht deine Datei, bewahre also eine Kopie auf. Du kannst uns dein Design auch schicken, dann gehört es
   ab einer späteren Version für alle dazu.
 
@@ -84,10 +176,10 @@ Vorabversion zum Testen. Sie enthält auch alles aus 2.1.0b1 und 2.1.0b2.
   eingetragen (Seitenleiste: *Batterieplaner → Geräte → Stromzähler → Erweiterte Einstellungen*), zeigt der neue
   Sensor *Freie Leistung für das Auto*, wie viel Watt dein Auto gerade zusätzlich laden darf. Damit kann
   eine eigene Automation die Ladestation (Wallbox) steuern. Ein Beispiel zum Kopieren steht in der
-  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/entities.md#auto-mit-der-freien-leistung-laden).
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/entities.md#auto-mit-der-freien-leistung-laden).
 - **Weitere Sprachen möglich:** Jeder kann jetzt eine Übersetzung beisteuern, ganz ohne Programmieren. Was noch nicht
   übersetzt ist, erscheint auf Englisch. So geht es:
-  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/beta/2.2/docs/de/translating.md).
+  [Anleitung](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/translating.md).
 
 ### Geändert
 - Die Bilanz wird nach dem Update einmal neu berechnet, damit die neuen Vergleiche auch für vergangene Monate da sind. Das
@@ -149,7 +241,7 @@ Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.1.0.
   (ganzes Haus)*. Gebremst wird nur das Laden der Batterie aus dem Netz, nicht das Auto oder andere Geräte. Die Grenze
   ersetzt also keine Sicherung. Lässt du das Feld leer, bleibt alles wie bisher. Auch eine Grenze für jede der drei
   Stromleitungen im Haus (Phasen) ist möglich, siehe [Netzbezug
-  begrenzen](https://github.com/xaxix/smart-battery-planner/blob/beta/2.1/docs/de/devices.md#netzbezug-begrenzen).
+  begrenzen](https://github.com/xaxix/smart-battery-planner/blob/main/docs/de/devices.md#netzbezug-begrenzen).
 - **Schneller Hilfe im Forum:** Klappt etwas nicht, klicke auf *Batterieplaner → Diagnose → Kurzbericht erstellen* und
   dann auf *Kopieren*. Den Text fügst du in deinen Beitrag im Forum ein. Darin stehen unter anderem Version, Art deiner
   Anlage und aktuelle Warnungen, aber keine Namen deiner Sensoren und Geräte. Er ist auf Englisch, damit ihn im Forum
