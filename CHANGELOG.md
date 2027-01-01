@@ -2,7 +2,9 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
-## [2.2.0b3] – unveröffentlicht
+## [2.2.0b3] – 2027-01-01
+
+Vorabversion zum Testen. Sie enthält auch alles aus 2.2.0b1, 2.2.0b2, 2.1.0b1 und 2.1.0b2.
 
 ### Geändert
 - **Eigene Designs bleiben bei Updates erhalten:** Hast du die Karte „Energiefluss“ selbst gestaltet, löschte bisher jedes
