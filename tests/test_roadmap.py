@@ -31,5 +31,7 @@ def test_languages_differ() -> None:
 
 def test_roadmap_of_the_repository() -> None:
     pages = {name: (ROOT / name).read_text(encoding="utf-8") for name in check_roadmap.PAGES}
-    assert check_roadmap.versions(pages[check_roadmap.PAGES[0]])
+    # There may be no planned version, but every heading of one has to be recognized.
+    for page in pages.values():
+        assert len(check_roadmap.versions(page)) == page.count("\n## Version")
     assert not check_roadmap.problems("0.0.1", pages)
