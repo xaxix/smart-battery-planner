@@ -53,7 +53,7 @@ du auch mitreden.
   dann nur noch, was alle anderen Geräte zusammen verbrauchen. Beispiel: Dein Haus verbraucht 2.500 W, davon die
   Wärmepumpe 2.000 W. Dann zeigt die Karte 2.000 W bei der Wärmepumpe und 500 W beim Haus. Voraussetzung: Home
   Assistant kennt den aktuellen Verbrauch des Geräts, zum Beispiel über eine Steckdose mit Strommessung. Du wählst, ob
-  sie immer zu sehen sind oder nur, solange sie Strom brauchen. Außerdem kannst du anzeigen lassen, wie viel
+  die Geräte immer zu sehen sind oder nur, solange sie Strom brauchen. Außerdem kannst du anzeigen lassen, wie viel
   Solarstrom heute und morgen erwartet wird. Alles davon ist zuerst ausgeschaltet, deine Karte bleibt also, wie sie
   ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
@@ -71,8 +71,6 @@ du auch mitreden.
   Hast du eine Idee für ein eigenes Design? Du wirst es auf GitHub, der Projektseite im Internet, einreichen können. Dafür
   füllst du eine Vorlage aus, zum Beispiel mit Farben und Anordnung, und musst nicht programmieren. Die Anleitung folgt,
   wenn es so weit ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
-
-## Danach – geplant
 
 - **Weitere Sprachen:** Bisher gibt es die Oberfläche auf Deutsch und Englisch. Später soll jeder eine Übersetzung
   beisteuern können, zum Beispiel für Niederländisch oder Französisch. Dafür wirst du nur die englischen Texte
@@ -98,6 +96,17 @@ du auch mitreden.
   er den Solarstrom besser in der Batterie speichert. Auch die Ersparnis und die Seite [Bilanz](sidebar.md#bilanz)
   rechnen damit. Bekommst du fürs Einspeisen einen festen Betrag, ändert sich für dich nichts, auch wenn du beim
   Stromkauf einen dynamischen Tarif hast. [Details](https://github.com/xaxix/smart-battery-planner/issues/8)
+
+- **Auto laden, ohne den Hausanschluss zu überlasten:** Mit Version 2.1 kannst du angeben, wie viel Leistung dein Haus
+  höchstens aus dem Netz ziehen soll (siehe oben, *Netzbezug begrenzen*). Diese Grenze bremst aber nur die Batterie, nicht
+  das Auto. Künftig zeigt dir ein Sensor, wie viel Leistung bis zur Grenze noch frei ist. Beispiel: Deine Grenze liegt bei
+  7 kW, dein Haus zieht gerade 4 kW, und die Batterie lädt nicht. Dann zeigt der Sensor 3 kW. Reicht die Leistung nicht
+  für beide, hat das Auto Vorrang: Der Planer lädt die Batterie langsamer oder macht eine Pause.
+
+  Der Planer steuert das Auto nicht selbst, er liefert nur den Wert dafür. Damit kannst du in Home Assistant eine eigene
+  Automation bauen, also einen Ablauf, der das Auto schneller oder langsamer lädt. Voraussetzung: Home Assistant kann die
+  Ladeleistung deiner Ladestation (Wallbox) verstellen.
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/12)
 
 ## In Prüfung
 

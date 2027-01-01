@@ -50,7 +50,7 @@ the exact description on GitHub, where you can also join the discussion.
   circles of their own. The house then only shows what all other devices use together. Example: your house uses 2,500
   W, 2,000 W of it for the heat pump. The card then shows 2,000 W at the heat pump and 500 W at the house.
   Requirement: Home Assistant knows the current consumption of the device, for example from a smart plug that measures
-  power. You choose whether they are always visible or only while they use electricity. You will also be able to show
+  power. You choose whether the devices are always visible or only while they use electricity. You will also be able to show
   how much solar power is expected today and tomorrow. All of this is switched off at first, so your card stays as it
   is. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
@@ -68,8 +68,6 @@ the exact description on GitHub, where you can also join the discussion.
   Do you have an idea for a design of your own? You will be able to submit it on GitHub, the project page on the
   internet. You fill in a template, for example with colors and layout, and do not need any programming. The instructions
   will follow when it is ready. [Details](https://github.com/xaxix/smart-battery-planner/issues/11)
-
-## After that – planned
 
 - **More languages:** so far the interface is available in German and English. In the future, anyone will be able to
   contribute a translation, for example Dutch or French. You will only have to translate the English texts and submit
@@ -94,6 +92,17 @@ the exact description on GitHub, where you can also join the discussion.
   power in the battery. The savings and the [Balance](sidebar.md#balance) page will use it, too. If you are paid a fixed
   amount for feeding in, nothing changes for you, even if you buy electricity at a dynamic price.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/8)
+
+- **Charge the car without overloading the grid connection:** from version 2.1 on, you can set how much power your home
+  should draw from the grid at most (see *Limit the grid import* above). However, this limit only slows down the battery,
+  not the car. In the future, a sensor will show how much power is still free below the limit. Example: your limit is
+  7 kW, your home is drawing 4 kW and the battery is not charging. The sensor then shows 3 kW. If there is not enough
+  power for both, the car comes first: the planner charges the battery more slowly or pauses it.
+
+  The planner does not control the car itself, it only provides the value for it. With it you can build an automation of
+  your own in Home Assistant, i.e. a routine that charges the car faster or more slowly. Requirement: Home Assistant can
+  adjust the charging power of your EV charger (wallbox).
+  [Details](https://github.com/xaxix/smart-battery-planner/issues/12)
 
 ## Under review
 
