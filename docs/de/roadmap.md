@@ -57,12 +57,16 @@ du auch mitreden.
   Solarstrom heute und morgen erwartet wird. Alles davon ist zuerst ausgeschaltet, deine Karte bleibt also, wie sie
   ist. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
-- **Aussehen der Karte „Energiefluss“ wählen:** Künftig wirst du in den Einstellungen der Karte zwischen fünf Designs
-  wählen können: die Karte wie heute, große Zahlen mit wenig Text für ein Tablet an der Wand, eine dunkle Ansicht mit
-  leuchtenden Linien, einfache Kacheln und eine gezeichnete *Hausansicht*. Dort wählst du, ob ein Haus oder eine Wohnung
-  mit Balkon zu sehen ist, und der Strom fließt im Bild zwischen Solarmodulen, Batterie und Netz. Die Umgebung passt zu
-  Jahreszeit, Tag und Nacht und auf Wunsch zum Wetter. Das Wetter kommt aus dem Wetterdienst, den du in Home Assistant
-  eingerichtet hast. Alle Designs zeigen dieselben Werte. Wenn du nichts umstellst, bleibt die Karte, wie sie ist.
+- **Aussehen der Karte „Energiefluss“ wählen:** Die Karte zeigt, woher dein Strom gerade kommt und wohin er fließt.
+  Künftig wirst du in den Einstellungen der Karte zwischen fünf Designs wählen können: die Karte wie heute, große Zahlen
+  mit wenig Text für ein Tablet an der Wand, eine dunkle Ansicht mit leuchtenden Linien, einfache Kacheln und eine
+  fotorealistische *Hausansicht*. Die Werte sind in allen Designs gleich, nur die Darstellung ändert sich. Wenn du
+  nichts umstellst, bleibt die Karte, wie sie ist.
+
+  Für die *Hausansicht* wählst du ein Haus oder eine Wohnung mit Balkon. Im Bild stehen die aktuellen Werte von Netz,
+  Solarmodulen, Haus und Batterie, darunter Geräte wie Wallbox oder Wärmepumpe. Das Bild wechselt von selbst mit
+  Jahreszeit und Tageszeit, auf Wunsch auch mit dem Wetter, zum Beispiel bei Schnee, Regen oder Nebel. Dafür nutzt die
+  Karte die Wettervorhersage aus Home Assistant. Ohne sie richtet sich das Bild nur nach Jahreszeit und Tageszeit.
 
   Hast du eine Idee für ein eigenes Design? Du wirst es auf GitHub, der Projektseite im Internet, einreichen können. Dafür
   füllst du eine Vorlage aus, zum Beispiel mit Farben und Anordnung, und musst nicht programmieren. Die Anleitung folgt,

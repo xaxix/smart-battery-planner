@@ -54,12 +54,16 @@ the exact description on GitHub, where you can also join the discussion.
   how much solar power is expected today and tomorrow. All of this is switched off at first, so your card stays as it
   is. [Details](https://github.com/xaxix/smart-battery-planner/issues/10)
 
-- **Choose the look of the energy flow card:** in the future you will be able to choose between five designs in the
-  settings of the card: the card as it is today, large numbers with little text for a tablet on the wall, a dark view
-  with glowing lines, simple tiles and a drawn *House view*. There you choose whether you see a house or a flat with a
-  balcony, and electricity flows in the picture between solar panels, battery and grid. The surroundings match the
-  season, day and night and, if you like, the weather. The weather comes from the weather service you have set up in Home
-  Assistant. All designs show the same values. If you do not change anything, your card stays as it is.
+- **Choose the look of the energy flow card:** the card shows where your electricity is coming from and where it is
+  going right now. In the future you will be able to choose between five designs in the settings of the card: the card
+  as it is today, large numbers with little text for a tablet on the wall, a dark view with glowing lines, simple tiles
+  and a photorealistic *House view*. The values are the same in every design, only the presentation changes. If you do
+  not change anything, your card stays as it is.
+
+  For the *House view* you choose a house or a flat with a balcony. The picture shows the current values of grid, solar
+  panels, home and battery, with devices such as a wallbox or heat pump below it. The picture changes by itself with the
+  season and time of day and, if you like, with the weather, for example snow, rain or fog. For this the card uses the
+  weather forecast from Home Assistant. Without it, the picture only follows the season and time of day.
 
   Do you have an idea for a design of your own? You will be able to submit it on GitHub, the project page on the
   internet. You fill in a template, for example with colors and layout, and do not need any programming. The instructions
