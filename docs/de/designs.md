@@ -136,7 +136,8 @@ mit Punkt (`0.5`). Zwischen zwei Einträgen steht ein Komma, nach dem letzten ke
 
 - **Farben:** Bei jedem Eintrag kannst du `color` angeben, als Farbcode wie `"#1f2937"` (im Internet unter „Color Picker“
   zu finden) oder als Namen: `text`, `pv`, `grid`, `battery`, `device` oder `card` (Farbe der Karte).
-- **Durchscheinend:** `opacity` von `0` (unsichtbar) bis `1` (deckend).
+- **Durchscheinend:** `opacity` ist eine Zahl zwischen `0` (unsichtbar) und `1` (deckend). Alle Werte dazwischen gehen auch,
+  zum Beispiel `0.5` für halb durchscheinend. Schreibe sie mit Punkt statt Komma.
 - **Schrift:** `size` ist die Größe, `weight` ist `normal` oder `bold` (fett). Mit `align` legst du fest, ob der Text bei
   `x` beginnt (`left`), endet (`right`) oder dort seine Mitte hat (`center`).
 - **Nur zeigen, wenn vorhanden:** Nicht jeder hat Solarmodule oder eine Batterie. Ihre Werte und Symbole lässt die Karte

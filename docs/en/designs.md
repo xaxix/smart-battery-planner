@@ -136,7 +136,8 @@ point (`0.5`). There is a comma between two entries, but none after the last one
 
 - **Colors:** every entry can have a `color`, as a color code such as `"#1f2937"` (search the internet for “color picker”)
   or as a name: `text`, `pv`, `grid`, `battery`, `device` or `card` (color of the card).
-- **Transparency:** `opacity` from `0` (invisible) to `1` (solid).
+- **Transparency:** `opacity` is a number between `0` (invisible) and `1` (solid). Any value in between works too, for
+  example `0.5` for half transparent.
 - **Text:** `size` is the font size, `weight` is `normal` or `bold`. With `align` you decide whether the text begins at `x`
   (`left`), ends there (`right`) or has its center there (`center`).
 - **Only show what is there:** not everyone has solar panels or a battery. The card then leaves out their values and
