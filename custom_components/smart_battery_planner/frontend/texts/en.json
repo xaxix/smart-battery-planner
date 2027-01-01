@@ -266,6 +266,7 @@
     "reportButton": "Create short report",
     "reportCopy": "Copy",
     "reportForum": "Open the forum",
+    "reportToast": "Copied to clipboard",
     "reportCopied": "Copied. Now paste the text into your post.",
     "reportSelect": "Copying did not work. The text is selected: copy it yourself, for example with Ctrl+C or with a long press on a phone.",
     "reportError": "The short report could not be created. Please try again later.",

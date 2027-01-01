@@ -696,6 +696,11 @@ class SmartBatteryPlannerPanel extends HTMLElement {
     return `<div class="version">${esc(t.version.replace("{v}", version))}</div>${hint}`;
   }
 
+  // Home Assistant's own short message at the bottom of the screen.
+  _toast(message) {
+    this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }));
+  }
+
   // Shown before it is copied: everybody sees what is going to be public.
   async _makeReport(button) {
     const t = this._t;
@@ -707,7 +712,9 @@ class SmartBatteryPlannerPanel extends HTMLElement {
       const area = holder.querySelector("textarea");
       area.value = text;
       holder.querySelector(".copy").addEventListener("click", async () => {
-        holder.querySelector(".muted").textContent = (await copyText(area)) ? t.reportCopied : t.reportSelect;
+        const copied = await copyText(area);
+        holder.querySelector(".muted").textContent = copied ? t.reportCopied : t.reportSelect;
+        if (copied) this._toast(t.reportToast);
       });
     } catch (err) {
       button.disabled = false;

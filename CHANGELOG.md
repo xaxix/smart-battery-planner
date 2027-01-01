@@ -2,6 +2,13 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.2.0b2] – unveröffentlicht
+
+### Geändert
+- **Sehen, dass das Kopieren geklappt hat:** Kopierst du den Kurzbericht fürs Forum (Seitenleiste: *Batterieplaner →
+  Diagnose → Kurzbericht erstellen → Kopieren*), erscheint jetzt am unteren Bildschirmrand kurz die Meldung „In
+  Zwischenablage kopiert“. Bisher stand das nur klein unter dem Text und war am Handy leicht zu übersehen.
+
 ## [2.2.0b1] – 2027-01-01
 
 Vorabversion zum Testen. Sie enthält auch alles aus 2.1.0b1 und 2.1.0b2.

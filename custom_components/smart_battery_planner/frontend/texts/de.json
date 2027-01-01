@@ -266,6 +266,7 @@
     "reportButton": "Kurzbericht erstellen",
     "reportCopy": "Kopieren",
     "reportForum": "Zum Forum",
+    "reportToast": "In Zwischenablage kopiert",
     "reportCopied": "Kopiert. Füge den Text jetzt in deinen Beitrag ein.",
     "reportSelect": "Kopieren hat nicht geklappt. Der Text ist markiert: Kopiere ihn selbst, zum Beispiel mit Strg+C oder am Handy über langes Drücken.",
     "reportError": "Der Kurzbericht konnte nicht erstellt werden. Versuche es später noch einmal.",
