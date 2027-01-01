@@ -6,7 +6,9 @@
 [Seitenleiste](docs/de/sidebar.md) · [Karten](docs/de/cards.md) · [Strategie](docs/de/strategy.md) ·
 [Haushaltsgeräte und Großverbraucher](docs/de/appliances.md) · [Mehrere Batterien](docs/de/multiple-batteries.md) ·
 [Modi, Entitäten und Automationen](docs/de/entities.md) · [So wird gerechnet](docs/de/calculation.md) ·
-[Roadmap](docs/de/roadmap.md)
+[Roadmap](docs/de/roadmap.md) ·
+[Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372) ·
+[Diagnose-Datei](docs/de/sidebar.md#diagnose) · [FAQ](FAQ.md) · [CHANGELOG](CHANGELOG.md)
 
 [![hassfest](https://github.com/xaxix/smart-battery-planner/actions/workflows/hassfest.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/hassfest.yml)
 [![HACS](https://github.com/xaxix/smart-battery-planner/actions/workflows/hacs.yml/badge.svg)](https://github.com/xaxix/smart-battery-planner/actions/workflows/hacs.yml)
