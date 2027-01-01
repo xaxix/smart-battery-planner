@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import partial
+from itertools import pairwise
 import logging
 from typing import Any
 
@@ -145,6 +146,7 @@ from .sources import (
     async_fetch_pv_forecast,
     async_learn_load_profile,
     current_price,
+    energy_between,
     parse_price_attributes,
     pv_learning_shifted,
 )
@@ -866,6 +868,17 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     def prices_between(self, start: datetime, end: datetime) -> PriceSeries:
         """Known prices overlapping [start, end) - e.g. the past part of today."""
         return [p for p in self._prices if p[1] > start and p[0] < end]
+
+    def pv_expected_days(self) -> list[float | None]:
+        """Expected PV production of today and tomorrow (kWh), None without a forecast."""
+        today = dt_util.start_of_local_day()
+        bounds = [dt_util.start_of_local_day(today.date() + timedelta(days=d)) for d in range(3)]
+        return [
+            round(energy_between(self._pv, start, end), 2)
+            if any(s < end and e > start for s, e, _ in self._pv)
+            else None
+            for start, end in pairwise(bounds)
+        ]
 
     @property
     def load_share(self) -> float:

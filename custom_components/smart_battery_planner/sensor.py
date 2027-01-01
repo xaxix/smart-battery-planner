@@ -218,11 +218,12 @@ def _live_entities(c: SmartBatteryCoordinator) -> dict[str, Any]:
         "price": _own_entity_id(c, "current_price"),
         "savings": _own_entity_id(c, "savings_today"),
         "devices": _live_devices(c),
+        "pv_days": c.pv_expected_days(),
     }
 
 
 def _live_devices(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
-    """The single devices behind the sums, large consumers and running appliances."""
+    """The single devices behind the sums, large consumers and appliances."""
     rows: list[dict[str, Any]] = []
     for kind, key in ((SUBENTRY_PV, CONF_PV_PRODUCTION), (SUBENTRY_INVERTER, CONF_PV_POWER)):
         devices = [(sub.title, sub.data.get(key)) for sub in of_type(c.config_entry, kind)]
@@ -242,10 +243,9 @@ def _live_devices(c: SmartBatteryCoordinator) -> list[dict[str, Any]]:
     ]
     now = dt_util.utcnow()
     for appliance in c.appliances.appliances.values():
-        if appliance.current is not None and (run := appliance.run(now)) is not None:
-            rows.append(
-                {"kind": SUBENTRY_APPLIANCE, "name": appliance.name, "end": run.end.timestamp()}
-            )
+        run = appliance.run(now) if appliance.current is not None else None
+        end = run.end.timestamp() if run is not None else None  # None: not running
+        rows.append({"kind": SUBENTRY_APPLIANCE, "name": appliance.name, "end": end})
     return rows
 
 

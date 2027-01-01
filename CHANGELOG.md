@@ -2,6 +2,29 @@
 
 Alle wichtigen Änderungen je Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.2.0b1] – 2027-01-01
+
+Vorabversion zum Testen. Sie enthält auch alles aus 2.1.0b1 und 2.1.0b2.
+
+### Neu
+- **Aussehen der Karte „Energiefluss“ wählen:** Die Karte zeigt, woher dein Strom gerade kommt und wohin er fließt. Sie
+  hat jetzt das Feld *Design*: *Standard* (wie bisher), *Tablet* mit großen Zahlen, *Dunkel*, *Schlicht* mit einfachen
+  Kacheln und die *Hausansicht*. Du findest es im Dashboard: oben rechts auf den Stift, dann an der Karte auf
+  *Bearbeiten*. Wenn du nichts umstellst, bleibt die Karte, wie sie ist.
+- **Dein Zuhause als Bild:** Die *Hausansicht* zeigt ein fotorealistisches Haus oder eine Wohnung mit Balkon, mit den
+  aktuellen Werten an der passenden Stelle. Das Bild wechselt von selbst mit Jahreszeit und Tageszeit. Wählst du dort
+  deinen Wetterdienst aus, regnet oder gewittert es auch im Bild.
+- **Sehen, welche Geräte gerade Strom brauchen:** Die Karte kann Wärmepumpe, Wallbox, weitere Großverbraucher und
+  Haushaltsgeräte einzeln zeigen, immer oder nur, solange sie Strom brauchen. Du stellst das in der Karte unter *Geräte*
+  ein. Die Leistung von Wärmepumpe, Wallbox und weiteren Großverbrauchern wird dann vom Haus abgezogen: Braucht das Haus
+  3 kW und die Wallbox davon 2 kW, steht am Haus 1 kW. Bei Haushaltsgeräten steht, bis wann sie laufen.
+- **Erwarteten Solarstrom anzeigen:** Auf Wunsch steht in der Karte, wie viel Solarstrom für heute und morgen
+  vorhergesagt ist. Dafür muss bei deiner PV-Anlage das Feld *PV-Prognose* ausgefüllt sein (Seitenleiste:
+  *Batterieplaner → Geräte → PV-Anlage*).
+
+### Bitte testen
+- Passt die Karte auf deinem Handy und Tablet, und stimmen die Werte? Welches Design nutzt du, und was fehlt dir?
+
 ## [2.1.0b2] – 2026-12-30
 
 Vorabversion zum Testen. Läuft sie ruhig, folgt die fertige Version 2.1.0.

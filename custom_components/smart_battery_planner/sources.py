@@ -347,13 +347,14 @@ def merge_series(series: list[PriceSeries]) -> PriceSeries:
     bounds = sorted({t for s in series for start, end, _ in s for t in (start, end)})
     merged: PriceSeries = []
     for start, end in zip(bounds, bounds[1:], strict=False):
-        kwh = sum(_energy_between(s, start, end) for s in series)
+        kwh = sum(energy_between(s, start, end) for s in series)
         if kwh > 0:
             merged.append((start, end, kwh))
     return merged
 
 
-def _energy_between(series: PriceSeries, start: datetime, end: datetime) -> float:
+def energy_between(series: PriceSeries, start: datetime, end: datetime) -> float:
+    """Energy of the series that falls between two times (kWh)."""
     total = 0.0
     for s_start, s_end, value in series:
         overlap = (min(end, s_end) - max(start, s_start)).total_seconds()

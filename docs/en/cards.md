@@ -168,21 +168,81 @@ Instead of separate displays for state of charge, grid power and price, this car
   mode if it is not *Automatic*.
 - **In the middle** the house with its consumption, surrounded by PV, grid and battery with their power and state.
   Glowing dots move in the direction of the flow, the faster the more power flows – also directly, without a detour
-  through the house: PV or grid charge the battery, PV or battery feed into the grid.
+  through the house: PV or grid charge the battery, PV or battery feed into the grid. The battery shows whether it is
+  charging, supplying or *holding* (it gives off nothing and saves its energy for later).
 - **House supplied by:** the ring around the house is colored by origin; below it you see which share of the consumption
   currently comes from PV, battery and grid.
 - **Sky in the background:** bright during the day, dark with moon and stars at night; it can be hidden.
 - **At the bottom** price now, state of charge, savings today, the next planned step and the **cheapest time window** for
   an appliance (run time adjustable, default 2 h).
 
+### Choose a design
+
+If you already have the card, open its editor: in the dashboard select the pencil at the top right, then *Edit* on the
+card. Under **Design** you choose what it looks like. The values are the same in every design.
+
+![The five designs of the energy flow card: house view as a house and as a flat in the rain, dark, standard, tablet and simple](../../assets/flow-designs-en.png)
+
+The text below the pictures (origin of the electricity, price, next step) is left out here.
+
+- **Standard:** as described above.
+- **Tablet:** large numbers, for example for a tablet on the wall. The origin of the electricity, price, savings, next
+  step and cheapest time window are left out. Devices and the expected solar power can still be shown.
+- **Dark:** glowing lines on a dark background.
+- **Simple:** plain tiles without motion.
+- **House view:** a photorealistic picture that changes by itself with the season and the time of day.
+
+The **house view** has two more fields:
+
+- **Building in the house view:** *House* or *Flat with a balcony*. Battery, heat pump and wallbox with a car appear in
+  the picture as soon as you have set them up in the battery planner. The car is also there while it is on the road. The
+  flat shows solar panels and the battery on the balcony, but no heat pump and no wallbox.
+- **Weather service for the house view:** choose your weather service from Home Assistant, and the picture shows the
+  current weather. Without one the sky is always clear. The winter picture always has snow, whatever the real weather.
+
+With *Black and white* the card always shows the *Standard* design.
+
+### Show devices separately
+
+Under **Devices** you choose whether the card shows your heat pump, wallbox, other large consumers (for example a heating
+rod) and household appliances. They have to be set up in the sidebar under *Battery planner → Devices*.
+
+- **Do not show:** this is the setting at first.
+- **Separately while they use electricity** or **Always separately:** every device gets its own circle or tile.
+- **Only as a line of text below:** the devices appear as text below the picture. The house still shows the whole
+  consumption.
+
+If the card shows heat pump, wallbox and other large consumers separately, it subtracts their power from the house. If,
+for example, the house needs 3 kW and the wallbox uses 2 kW of that, the house shows 1 kW. For household appliances such
+as the dishwasher it only shows until when they run. Their consumption stays with the house.
+
+With more than four devices, the card shows the three that use the most and adds up the others.
+
+### Expected solar power
+
+With **Show the expected solar power for today and tomorrow**, the card shows below the picture how much solar power is
+forecast for the whole of today and for tomorrow. This needs a PV forecast, i.e. a prediction of your solar power, for
+example from Forecast.Solar. You enter it in the sidebar under *Battery planner → Devices → PV system* in the field
+*PV forecast*. Without it the line is left out.
+
+### What the card needs
+
 The card reads the power sensors live from the settings of the integration (grid power, inverter output power, battery
 AC charging power, PV production) – without any setup of its own. If a sensor is missing, it leaves out that part. Here
 too there is *Black and white* for e-ink displays (arrows instead of colors, no motion or background) and a *Font size*.
+
+Everything can be set in the card editor. You only need the following lines if you prefer to set up the card as text
+(YAML):
 
 ```yaml
 type: custom:smart-battery-planner-flow-card
 entity: sensor.smart_battery_planner_action   # Action sensor of your instance
 title: Power now            # optional
+design: standard            # standard, tablet, dark, simple or house (house view)
+building: house             # house view: house or flat
+weather: weather.home       # house view: your weather service, optional
+show_devices: active        # active (while they use electricity), always or list
+show_pv_forecast: true      # show the expected solar power
 monochrome: false           # black and white for e-ink displays
 font_size: 100              # font size in %
 hide_background: false      # hide the sky in the background

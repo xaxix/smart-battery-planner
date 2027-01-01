@@ -37,6 +37,11 @@ DEVICES_CARD_URL = f"/{DOMAIN}/smart-battery-planner-devices-card.js"
 DEVICES_CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-devices-card.js"
 FLOW_CARD_URL = f"/{DOMAIN}/smart-battery-planner-flow-card.js"
 FLOW_CARD_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-flow-card.js"
+# Loaded by the flow card only if another design than "Standard" is chosen.
+FLOW_DESIGNS_URL = f"/{DOMAIN}/smart-battery-planner-flow-designs.js"
+FLOW_DESIGNS_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-flow-designs.js"
+HOUSE_VIEW_URL = f"/{DOMAIN}/house-view"
+HOUSE_VIEW_DIR = Path(__file__).parent / "frontend" / "house-view"
 PANEL_URL = f"/{DOMAIN}/smart-battery-planner-panel.js"
 PANEL_FILE = Path(__file__).parent / "frontend" / "smart-battery-planner-panel.js"
 PANEL_PATH = "smart-battery-planner"
@@ -215,6 +220,8 @@ async def _async_register_card(hass: HomeAssistant) -> None:
                 StaticPathConfig(PRICE_CARD_URL, str(PRICE_CARD_FILE), cache_headers=False),
                 StaticPathConfig(DEVICES_CARD_URL, str(DEVICES_CARD_FILE), cache_headers=False),
                 StaticPathConfig(FLOW_CARD_URL, str(FLOW_CARD_FILE), cache_headers=False),
+                StaticPathConfig(FLOW_DESIGNS_URL, str(FLOW_DESIGNS_FILE), cache_headers=False),
+                StaticPathConfig(HOUSE_VIEW_URL, str(HOUSE_VIEW_DIR), cache_headers=True),
                 StaticPathConfig(PANEL_URL, str(PANEL_FILE), cache_headers=False),
             ]
         )

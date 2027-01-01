@@ -11,6 +11,7 @@ from custom_components.smart_battery_planner.appliances import CurrentRun, Learn
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.devices import of_type
 from custom_components.smart_battery_planner.planner import ApplianceRun
+from custom_components.smart_battery_planner.sensor import _live_devices
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     SOURCE_USER,
@@ -284,6 +285,19 @@ async def test_run_that_ended_during_a_restart_counts(hass: HomeAssistant, freez
     assert washer.finished() == now - timedelta(minutes=2)
     (expected,) = entry.runtime_data.appliances.expected(now)
     assert (expected.appliance, expected.after) == (dryer, washer)
+
+
+async def test_flow_card_knows_idle_and_running_appliances(hass: HomeAssistant, freezer) -> None:
+    """The energy flow card can show every appliance, with its end only while it runs."""
+    freezer.move_to("2026-03-02 12:00:00+00:00")
+    _set(hass, "off")
+    entry = await _setup(hass, {**WASHER})
+    idle = _live_devices(entry.runtime_data)
+    assert [(d["kind"], d["end"]) for d in idle] == [("appliance", None)]
+    _set(hass, "in_use", 0, 60)
+    await hass.async_block_till_done()
+    (running,) = _live_devices(entry.runtime_data)
+    assert running["end"] == dt_util.utcnow().timestamp() + 3600
 
 
 async def test_running_without_meter_or_remaining_time(hass: HomeAssistant, freezer) -> None:

@@ -62,6 +62,21 @@ async def tibber(hass: HomeAssistant):
     return calls
 
 
+async def test_expected_solar_power_per_day(hass: HomeAssistant, tibber) -> None:
+    """The energy flow card shows the forecast of today and tomorrow, whole days."""
+    hass.states.async_set("sensor.battery_soc", "20", {"unit_of_measurement": "%"})
+    entry = MockConfigEntry(domain=DOMAIN, title="Battery", options=OPTIONS, unique_id="x")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    day = dt_util.start_of_local_day()
+    noon, late = day + timedelta(hours=12), day + timedelta(hours=23)
+    series = [(noon, noon + timedelta(hours=1), 1.5), (late, late + timedelta(hours=2), 1.0)]
+    entry.runtime_data._pv = series[:1]
+    assert entry.runtime_data.pv_expected_days() == [1.5, None]
+    entry.runtime_data._pv = series  # the second one reaches into tomorrow
+    assert entry.runtime_data.pv_expected_days() == [2.0, 0.5]
+
+
 async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     """Cheap now + expensive later -> charge from grid, battery output 0."""
     hass.states.async_set("sensor.battery_soc", "20", {"unit_of_measurement": "%"})
@@ -95,6 +110,7 @@ async def test_setup_plans_and_controls(hass: HomeAssistant, tibber) -> None:
     live = fc["live"]  # power sensors for the energy flow card
     assert live["grid"] == [] and live["out"] == [] and live["charge"] == [] and live["pv"] == []
     assert live["battery"] == [] and live["battery_sign"] == 1
+    assert live["pv_days"] == [None, None]  # no solar forecast configured
     assert live["price"].startswith("sensor.") and live["savings"].startswith("sensor.")
     assert hasattr(hass.states.get(fc["sc_entity"]), "state")  # its history for the card
     assert fc["a"][0] == "c" and set(fc["a"]) <= set("chdf")

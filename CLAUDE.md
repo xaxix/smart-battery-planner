@@ -57,6 +57,10 @@ direkt aus dem Repo lesen.
   Startwert nehmen und die gespeicherten Werte darin ignorieren (Test in `tests/test_sections.py`).
 - Karte (`frontend/smart-battery-planner-card.js`): neue Anzeigeoptionen standardmäßig aus; jede
   Änderung per Render-Vergleich prüfen – mit Standardkonfiguration pixelgleich zum vorherigen Stand.
+- Designs der Karte „Energiefluss“: *Standard* und *Dunkel* zeichnet die Karte selbst, alle anderen stehen in
+  `frontend/smart-battery-planner-flow-designs.js` (wird erst bei Bedarf geladen) und bekommen fertige Werte – dort nichts
+  berechnen. Bilder der *Hausansicht* in `frontend/house-view/`, erzeugt aus den Blender-Modellen auf dem Branch
+  `feature/flow-designs` (`design-drafts/flow-card/`); Blender-Dateien gehören nicht in `main`.
 - Seitenleiste (`frontend/smart-battery-planner-panel.js`, Websocket-API in `settings.py`): nutzt die
   Schemas, Prüfungen und Übersetzungen der Optionen – neue Felder dort erscheinen automatisch;
   Änderungen der Seite im Browser rendern (Übersicht und Einstellungen, Handy und Desktop).
@@ -94,7 +98,7 @@ direkt aus dem Repo lesen.
   `assets/make_overview_diagram.py` (Überblick, de + en), Icons über `assets/make_icons.py`;
   Kartenvorschau `assets/card-preview.png`, Karte „Günstige Zeiten“ `assets/price-card-preview.png`,
   Karte „Geplante Geräte“ `assets/devices-card-preview.png`,
-  Karte „Energiefluss“ `assets/flow-card-preview.png`.
+  Karte „Energiefluss“ `assets/flow-card-preview.png`, ihre Designs `assets/flow-designs.png`.
 - CHANGELOG = Release-Text: nur, was Nutzer bemerken (Neues, geändertes Verhalten, behobene Probleme
   mit dem Symptom, nötige Schritte) – keine Tests, CI/Workflows, Refactorings oder Umsetzungsdetails.
   In Alltagssprache für Nutzer: zuerst fett der Nutzen bzw. das behobene Problem, dann in ein bis zwei

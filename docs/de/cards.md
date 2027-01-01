@@ -177,7 +177,8 @@ passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und
 - **In der Mitte** das Haus mit seinem Verbrauch, darum PV, Netz und Batterie als farbige Kreise mit Leistung und
   Zustand – z. B. „1,80 kW · Bezug“ oder „330 W · 52 % · lädt“. Leuchtende Punkte wandern in Flussrichtung, umso
   schneller, je mehr Strom fließt – auch auf direktem Weg, ohne Umweg über das Haus: PV oder Netz laden die
-  Batterie, PV oder Batterie speisen ins Netz ein. An der Batterie steht, ob sie lädt, liefert oder *hält*.
+  Batterie, PV oder Batterie speisen ins Netz ein. An der Batterie steht, ob sie lädt, liefert oder *hält*
+  (sie gibt nichts ab und spart ihren Strom für später auf).
 - **Haus versorgt aus:** Der Ring um das Haus ist nach Herkunft eingefärbt; darunter steht, welcher Anteil des
   Verbrauchs gerade von PV, Batterie und Netz kommt.
 - **Himmel im Hintergrund:** tagsüber hell, nachts dunkel mit Mond und Sternen (nach der Sonne in Home Assistant);
@@ -186,15 +187,74 @@ passiert: *Karte hinzufügen →* „Energiefluss (Smart Battery Planner)“ und
   das **günstigste Zeitfenster** für ein Gerät – gerechnet wie in der Karte „Günstige Zeiten“, z. B. „Sa.,
   05:15–07:15 · rund 18,3 ct“ (Laufzeit einstellbar, Standard 2 h).
 
+### Design wählen
+
+Hast du die Karte schon, öffne ihren Editor: im Dashboard oben rechts auf den Stift, dann an der Karte auf *Bearbeiten*.
+Unter **Design** wählst du, wie sie aussieht. Die Werte sind in jedem Design gleich.
+
+![Die fünf Designs der Karte Energiefluss: Hausansicht als Haus und als Wohnung im Regen, Dunkel, Standard, Tablet und Schlicht](../../assets/flow-designs.png)
+
+Der Text unter den Bildern (Herkunft des Stroms, Preis, nächster Schritt) ist hier weggelassen.
+
+- **Standard:** wie oben beschrieben.
+- **Tablet:** große Zahlen, zum Beispiel für ein Tablet an der Wand. Herkunft des Stroms, Preis, Ersparnis, nächster
+  Schritt und günstigstes Zeitfenster entfallen. Geräte und erwarteter Solarstrom lassen sich trotzdem anzeigen.
+- **Dunkel:** leuchtende Linien auf dunklem Grund.
+- **Schlicht:** einfache Kacheln ohne Bewegung.
+- **Hausansicht:** ein fotorealistisches Bild, das mit Jahreszeit und Tageszeit von selbst wechselt.
+
+Für die **Hausansicht** gibt es zwei weitere Felder:
+
+- **Gebäude in der Hausansicht:** *Haus* oder *Wohnung mit Balkon*. Batterie, Wärmepumpe und Wallbox mit Auto stehen im
+  Bild, sobald du sie im Batterieplaner angelegt hast. Das Auto ist auch zu sehen, wenn es gerade unterwegs ist. Die
+  Wohnung zeigt Solarmodule und Batterie auf dem Balkon, aber keine Wärmepumpe und keine Wallbox.
+- **Wetterdienst für die Hausansicht:** Wähle deinen Wetterdienst aus Home Assistant, dann zeigt das Bild das aktuelle
+  Wetter. Ohne Auswahl ist der Himmel immer klar. Auf dem Winterbild liegt immer Schnee, unabhängig vom echten Wetter.
+
+Mit *Schwarz-Weiß* zeigt die Karte immer das Design *Standard*.
+
+### Geräte einzeln anzeigen
+
+Unter **Geräte** legst du fest, ob die Karte deine Wärmepumpe, Wallbox, weitere Großverbraucher (zum Beispiel einen
+Heizstab) und Haushaltsgeräte zeigt. Sie müssen dafür in der Seitenleiste unter *Batterieplaner → Geräte* angelegt sein.
+
+- **Nicht anzeigen:** So ist es zuerst eingestellt.
+- **Einzeln, solange sie Strom brauchen** oder **Immer einzeln:** Jedes Gerät bekommt einen eigenen Kreis oder eine
+  eigene Kachel.
+- **Nur als Textzeile darunter:** Die Geräte stehen als Text unter dem Bild. Am Haus steht weiter der ganze Verbrauch.
+
+Zeigt die Karte Wärmepumpe, Wallbox und weitere Großverbraucher einzeln, zieht sie deren Leistung vom Haus ab. Braucht
+das Haus zum Beispiel 3 kW und die Wallbox davon 2 kW, steht am Haus 1 kW. Bei Haushaltsgeräten wie der Spülmaschine
+steht nur, bis wann sie laufen. Ihr Verbrauch bleibt beim Haus.
+
+Bei mehr als vier Geräten zeigt die Karte die drei mit dem höchsten Verbrauch und fasst die übrigen zusammen.
+
+### Erwarteter Solarstrom
+
+Mit **Erwarteten Solarstrom für heute und morgen anzeigen** steht unter dem Bild, wie viel Solarstrom für den ganzen
+heutigen und den morgigen Tag vorhergesagt ist. Dafür brauchst du eine PV-Prognose, also eine Vorhersage für deinen
+Solarstrom, zum Beispiel von Forecast.Solar. Du trägst sie in der Seitenleiste unter *Batterieplaner → Geräte →
+PV-Anlage* im Feld *PV-Prognose* ein. Ohne sie bleibt die Zeile weg.
+
+### Was die Karte braucht
+
 Die Karte liest die Leistungssensoren aus den Einstellungen der Integration (Netzleistung,
 Wechselrichter-Ausgangsleistung, AC-Ladeleistung der Batterie, PV-Erzeugung) live – ohne eigene Einrichtung. Fehlt
 ein Sensor, lässt sie den passenden Teil weg. Auch hier gibt es *Schwarz-Weiß* für E-Ink-Displays (Pfeile statt
 Farben, ohne Bewegung und Hintergrund) und eine *Schriftgröße*.
 
+Alles lässt sich im Karteneditor einstellen. Die folgenden Zeilen brauchst du nur, wenn du die Karte lieber als Text
+(YAML) einrichtest:
+
 ```yaml
 type: custom:smart-battery-planner-flow-card
-entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deiner Instanz
+entity: sensor.smart_battery_planner_aktion   # Aktions-Sensor deines Batterieplaners
 title: Strom jetzt          # optional
+design: standard            # standard, tablet, dark, simple oder house (Hausansicht)
+building: house             # Hausansicht: house oder flat (Wohnung)
+weather: weather.home       # Hausansicht: dein Wetterdienst, optional
+show_devices: active        # active (solange sie Strom brauchen), always (immer) oder list (Textzeile)
+show_pv_forecast: true      # erwarteten Solarstrom anzeigen
 monochrome: false           # Schwarz-Weiß für E-Ink-Displays
 font_size: 100              # Schriftgröße in %
 hide_background: false      # Himmel im Hintergrund ausblenden

@@ -11,7 +11,11 @@
 { // block scope: nothing leaks into the page (the other cards use their own names)
 const CARD_TYPE = "smart-battery-planner-flow-card";
 const IDLE_KW = 0.02; // below this a line counts as idle (20 W)
-const DEFAULTS = { monochrome: false, font_size: 100, hide_background: false, hide_share: false, hide_details: false, show_devices: false, window_hours: 2 };
+const DEFAULTS = { monochrome: false, font_size: 100, hide_background: false, hide_share: false, hide_details: false, show_devices: false, window_hours: 2,
+  design: "standard", building: "house", weather: "", show_pv_forecast: false };
+const DESIGN_KEYS = ["standard", "tablet", "dark", "simple", "house"];
+const DRAWN_HERE = ["standard", "dark"]; // the others live in a file of their own, loaded on demand
+const MAX_DEVICES = 4; // more of them are added up in the last one
 const HOUR_MS = 3600000;
 const WAIT_COST = 0.001; // per hour of waiting, ranking only: of two equal windows the earlier wins
 // Layout: the house in the middle, PV above, grid left, battery right; the direct
@@ -32,6 +36,14 @@ const EDGES = [
   { key: "gridBattery", a: "grid", b: "battery", c: [180, 255] },
 ];
 const COLORS = { pv: "#f4b400", grid: "#5c7cfa", battery: "#2fb36b" };
+const DARK_COLORS = { pv: "#ffd23f", grid: "#5da8ff", battery: "#2dffa8" };
+const DEVICE_COLORS = { standard: "#e0709a", dark: "#ff6fb5" };
+const DEVICE_ROW = { y: 272, r: 26, x: { 1: [180], 2: [120, 240], 3: [80, 180, 280], 4: [48, 136, 224, 312] } };
+// States of a weather entity as the house view draws them; anything else counts as clear.
+const WEATHER = {
+  cloudy: "clouds", windy: "clouds", "windy-variant": "clouds", fog: "fog", rainy: "rain", pouring: "rain", snowy: "snow",
+  "snowy-rainy": "snow", lightning: "storm", "lightning-rainy": "storm", hail: "storm",
+};
 
 const TEXT = {
   de: {
@@ -72,7 +84,22 @@ const TEXT = {
     hide_background: "Himmel im Hintergrund ausblenden",
     hide_share: "Anteile „Haus versorgt aus“ ausblenden",
     hide_details: "Preis, Ladestand, nächsten Schritt und Zeitfenster ausblenden",
-    show_devices: "Einzelne Geräte anzeigen (PV-Anlagen, Wärmepumpe, Wallbox, laufende Haushaltsgeräte)",
+    show_devices: "Geräte (Wärmepumpe, Wallbox, weitere Großverbraucher, Haushaltsgeräte)",
+    deviceModes: { off: "Nicht anzeigen", active: "Einzeln, solange sie Strom brauchen", always: "Immer einzeln", list: "Nur als Textzeile darunter" },
+    show_pv_forecast: "Erwarteten Solarstrom für heute und morgen anzeigen",
+    pvToday: "Solarstrom heute (Prognose)",
+    pvTomorrow: "Solarstrom morgen (Prognose)",
+    design: "Design",
+    designs: { standard: "Standard", tablet: "Tablet (große Zahlen, wenig Text)", dark: "Dunkel", simple: "Schlicht (Kacheln)", house: "Hausansicht" },
+    building: "Gebäude in der Hausansicht",
+    buildings: { house: "Haus", flat: "Wohnung mit Balkon" },
+    weather: "Wetterdienst für die Hausansicht (ohne Auswahl immer klarer Himmel)",
+    rest: { house: "Übriges Haus", flat: "Übrige Wohnung" },
+    homes: { house: "Haus", flat: "Wohnung" },
+    gridLong: { in: "Netzbezug", out: "Einspeisung" },
+    modules: "Solarmodule",
+    off: "aus",
+    more: "Weitere ({count})",
     producing: "Erzeugung",
     inverters: "Wechselrichter",
     consuming: "Verbraucher",
@@ -116,7 +143,22 @@ const TEXT = {
     hide_background: "Hide the sky background",
     hide_share: "Hide the \"House supplied by\" shares",
     hide_details: "Hide price, state of charge, next step and time window",
-    show_devices: "Show single devices (PV systems, heat pump, wallbox, running appliances)",
+    show_devices: "Devices (heat pump, wallbox, other large consumers, appliances)",
+    deviceModes: { off: "Do not show", active: "Separately while they use electricity", always: "Always separately", list: "Only as a line of text below" },
+    show_pv_forecast: "Show the expected solar power for today and tomorrow",
+    pvToday: "Solar power today (forecast)",
+    pvTomorrow: "Solar power tomorrow (forecast)",
+    design: "Design",
+    designs: { standard: "Standard", tablet: "Tablet (large numbers, little text)", dark: "Dark", simple: "Simple (tiles)", house: "House view" },
+    building: "Building in the house view",
+    buildings: { house: "House", flat: "Flat with a balcony" },
+    weather: "Weather service for the house view (always a clear sky if empty)",
+    rest: { house: "Rest of the house", flat: "Rest of the flat" },
+    homes: { house: "House", flat: "Flat" },
+    gridLong: { in: "Grid import", out: "Grid export" },
+    modules: "Solar panels",
+    off: "off",
+    more: "Others ({count})",
     producing: "Production",
     inverters: "Inverters",
     consuming: "Consumers",
@@ -323,6 +365,43 @@ const nextChange = function nextChange(fc) {
   return null;
 };
 
+// Tablet, Simple and House view come from a second file, loaded once when needed.
+let designs = null;
+let designsLoading = null;
+const loadDesigns = function loadDesigns() {
+  const here = new URL(import.meta.url);
+  const url = new URL("./smart-battery-planner-flow-designs.js", here);
+  url.search = here.search; // the version: browsers load the new file after an update
+  designsLoading = designsLoading || import(url.href).then((module) => { designs = module; });
+  return designsLoading;
+};
+
+// Season of the date, the other way round south of the equator.
+const seasonOf = function seasonOf(date, latitude) {
+  const index = Math.floor(((date.getMonth() + 1) % 12) / 3);
+  return ["winter", "spring", "summer", "autumn"][(index + (Number(latitude) < 0 ? 2 : 0)) % 4];
+};
+
+// Day, night and the time around sunrise and sunset, from the sun entity.
+const phaseOf = function phaseOf(sun, night) {
+  const elevation = sun ? Number(sun.attributes.elevation) : NaN;
+  if (!Number.isFinite(elevation)) return night ? "night" : "day";
+  if (elevation < -4) return "night";
+  if (elevation > 6) return "day";
+  return sun.attributes.rising === true ? "dawn" : "dusk";
+};
+
+// At most MAX_DEVICES: the largest consumers, the others added up.
+const combineDevices = function combineDevices(devices, t) {
+  if (devices.length <= MAX_DEVICES) return devices;
+  const rank = (d) => (d.kw === null ? (d.on ? IDLE_KW : -1) : d.kw);
+  const sorted = [...devices].sort((a, b) => rank(b) - rank(a));
+  const rest = sorted.slice(MAX_DEVICES - 1);
+  const known = rest.filter((d) => d.kw !== null);
+  const kw = known.length ? known.reduce((sum, d) => sum + d.kw, 0) : null;
+  return [...sorted.slice(0, MAX_DEVICES - 1), { kind: "more", name: fill(t.more, { count: rest.length }), kw, on: rest.some((d) => d.on), until: null }];
+};
+
 const STYLE = `
   ha-card { display: block; padding: 16px; }
   .title { font-size: 1.2em; font-weight: 500; margin-bottom: 6px; }
@@ -348,6 +427,16 @@ const STYLE = `
   .flow .dot { filter: drop-shadow(0 0 3px currentColor); }
   .flow .edge { font-size: 10.5px; font-weight: 600; paint-order: stroke; stroke: var(--card-background-color, #fff); stroke-width: 4px; stroke-linejoin: round; }
   .flow.night .edge { stroke: #1a2a52; }
+  .flow.dark { color: #eef2ff; }
+  .flow.dark .node { fill: #121a30; fill-opacity: 1; filter: drop-shadow(0 0 5px currentColor); }
+  .flow.dark .house { fill: #121a30; }
+  .flow.dark .ring { stroke: rgba(255,255,255,.18); }
+  .flow.dark .edge { stroke: #0b1020; }
+  .flow .device { font-size: 11px; font-weight: 600; }
+  .flow .device.long { font-size: 9px; }
+  .flow .name { font-size: 9.5px; opacity: .85; }
+  .part { display: contents; }
+  .loading { aspect-ratio: 360 / 300; }
   .share { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .85em; margin-top: 2px; }
   .share .cap { color: var(--secondary-text-color); }
   .share b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
@@ -401,28 +490,164 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     if (!this._hass || !this._config || !this.shadowRoot) return;
     const state = resolvePlanState(this._hass, this._config.entity);
     const t = TEXT[lang(this._hass)];
-    const body = this._body(state, t);
-    if (body === this._key) return; // nothing visible changed
-    this._key = body;
-    const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
-    const mono = this._mono() ? ' class="mono"' : "";
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card${mono}${this._sizeStyle()}>${title}${body}</ha-card>`;
+    const parts = this._parts(state, t);
+    const frame = this._frame(parts);
+    if (frame !== this._key) {
+      this._key = frame;
+      this._shown = [];
+      this.shadowRoot.innerHTML = frame;
+    }
+    // Only what changed is drawn again: running animations and pictures stay.
+    const slots = this.shadowRoot.querySelectorAll(".part");
+    parts.forEach((part, i) => {
+      if (this._shown[i] === part.html) return;
+      this._shown[i] = part.html;
+      slots[i].innerHTML = part.html;
+    });
   }
 
-  _body(state, t) {
-    if (!state) return `<div class="empty">${esc(t.noEntity)}: ${esc(this._config.entity)}</div>`;
+  // The card around the parts; layers of a picture lie on top of each other.
+  _frame(parts) {
+    const title = this._config.title ? `<div class="title">${esc(this._config.title)}</div>` : "";
+    const mono = this._mono() ? ' class="mono"' : "";
+    const slot = (layer) => parts.filter((p) => p.layer === layer).map(() => '<div class="part"></div>').join("");
+    const layers = slot("stage");
+    const style = designs ? STYLE + designs.STYLE : STYLE;
+    return `<style>${style}</style><ha-card${mono}${this._sizeStyle()}>${title}${slot("top")}${layers ? `<div class="stage">${layers}</div>` : ""}${slot("bottom")}</ha-card>`;
+  }
+
+  // The parts from top to bottom: "top", "stage" (layers) and "bottom".
+  _parts(state, t) {
+    const note = (html) => [{ layer: "top", html: `<div class="empty">${html}</div>` }];
+    if (!state) return note(`${esc(t.noEntity)}: ${esc(this._config.entity)}`);
     const fc = state.attributes.forecast;
-    if (fc === undefined) return `<div class="empty">${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}</div>`;
+    if (fc === undefined) return note(`${esc(state.attributes.friendly_name || this._config.entity)} ${esc(t.wrongEntity)}`);
     const live = (fc && fc.live) || {};
     const flows = computeFlows(this._hass, live);
     this._action = state.state;
     const soc = this._number(fc && fc.soc_entity);
-    let html = this._head(state, t);
-    html += flows ? this._diagram(flows, soc, t) : `<div class="empty">${esc(t.noPower)}</div>`;
-    if (flows && this._config.hide_share !== true) html += this._share(flows, t);
-    if (this._config.show_devices === true) html += this._devices(live, t);
-    if (this._config.hide_details !== true) html += this._details(fc, live, soc, t);
-    return html;
+    const top = [this._head(state, t)];
+    const stage = flows ? this._picture(flows, live, soc, t, top) : [];
+    if (!flows) top.push(`<div class="empty">${esc(t.noPower)}</div>`);
+    const as = (layer, list) => list.map((html) => ({ layer, html }));
+    return [...as("top", top), ...as("stage", stage), ...as("bottom", this._below(flows, fc, live, soc, t))];
+  }
+
+  // The lines below the picture, each only if wanted.
+  _below(flows, fc, live, soc, t) {
+    const wordy = this._design() !== "tablet"; // the tablet design gets by with less text
+    return [
+      flows && wordy && this._config.hide_share !== true ? this._share(flows, t) : "",
+      this._config.show_pv_forecast === true ? this._expected(live, t) : "",
+      this._deviceMode() === "list" ? this._devices(live, t) : "",
+      wordy && this._config.hide_details !== true ? this._details(fc, live, soc, t) : "",
+    ];
+  }
+
+  // Black and white always uses the standard drawing.
+  _design() {
+    const design = this._config.design;
+    return this._mono() || !DESIGN_KEYS.includes(design) || this._failed ? "standard" : design;
+  }
+
+  // The drawing of the chosen design: added to "top", or returned as layers.
+  _picture(flows, live, soc, t, top) {
+    const design = this._design();
+    const devices = this._pictureDevices(live, t);
+    const used = devices.reduce((sum, d) => sum + (d.kw || 0), 0);
+    const rest = Math.max(0, flows.house - used);
+    if (DRAWN_HERE.includes(design)) {
+      top.push(this._diagram(flows, soc, t, devices, rest));
+      return [];
+    }
+    if (!designs) {
+      loadDesigns().catch(() => { this._failed = true; }).then(() => this._render());
+      top.push('<div class="loading"></div>');
+      return [];
+    }
+    const layers = designs.DESIGNS[design](this._view(flows, live, soc, t, devices, rest));
+    if (layers.length > 1) return layers;
+    top.push(layers[0]);
+    return [];
+  }
+
+  // Finished values and texts for the designs of the second file.
+  _view(f, live, soc, t, devices, rest) {
+    const building = this._config.building === "flat" ? "flat" : "house";
+    const hasBattery = f.hasBattery || soc !== null;
+    const gridOn = Math.abs(f.net) >= IDLE_KW;
+    const home = t[devices.some((d) => d.kw !== null) ? "rest" : "homes"][building];
+    const power = this._kw(Math.abs(f.battery));
+    const icons = { pv: () => this._sun(0, 0), grid: () => this._pylon(0, 0), battery: () => this._battery(0, 0, soc), house: () => this._house(0, 0) };
+    return {
+      label: t.share,
+      colors: COLORS,
+      edges: f.edges,
+      still: this._still(),
+      icon: (kind, x, y) => (icons[kind] ? icons[kind]() : this._deviceIcon(kind, x, y)),
+      pv: { show: f.hasPv, on: f.pv >= IDLE_KW, text: this._kw(f.pv), name: t.pv, long: t.modules },
+      grid: { on: gridOn, text: this._kw(Math.abs(f.net)), name: t.grid, state: gridOn ? this._gridState(f.net, t) : "", long: gridOn ? t.gridLong[f.net > 0 ? "in" : "out"] : t.grid },
+      battery: {
+        show: hasBattery,
+        on: Math.abs(f.battery) >= IDLE_KW,
+        text: f.hasBattery ? power : "–",
+        soc: soc === null ? "" : `${Math.round(soc)} %`,
+        name: t.battery,
+        state: this._batteryState(f, soc, t),
+        short: f.hasBattery ? `${this._batteryWord(f, t)}${Math.abs(f.battery) >= IDLE_KW ? ` ${power}` : ""}` : "",
+      },
+      house: { text: this._kw(rest), name: home },
+      devices: devices.map((d) => ({ kind: d.kind, name: d.name, text: this._deviceText(d, t) })),
+      scene: {
+        building,
+        season: seasonOf(new Date(), this._hass.config && this._hass.config.latitude),
+        weather: WEATHER[(this._hass.states[this._config.weather] || {}).state] || "sun",
+        phase: phaseOf(this._hass.states["sun.sun"], this._night(f)),
+        present: this._present(live, hasBattery),
+      },
+    };
+  }
+
+  // What the house view shows in the picture; the car comes with the wallbox.
+  _present(live, hasBattery) {
+    const has = (kind) => (live.devices || []).some((d) => d.kind === kind);
+    return [hasBattery && "battery", has("heat_pump") && "heatpump", has("wallbox") && "wallbox", has("wallbox") && "car"].filter(Boolean);
+  }
+
+  // false, "active", "always" or true (the list below, as in earlier versions).
+  _deviceMode() {
+    const mode = this._config.show_devices;
+    if (mode === true) return "list";
+    return ["active", "always", "list"].includes(mode) ? mode : "off";
+  }
+
+  // Large consumers and appliances for the picture, at most four.
+  _pictureDevices(live, t) {
+    const mode = this._deviceMode();
+    if (mode !== "active" && mode !== "always") return [];
+    const devices = (live.devices || []).filter((d) => !["pv", "inverter"].includes(d.kind)).map((d) => {
+      if (d.kind === "appliance") {
+        const on = Number(d.end) * 1000 > Date.now();
+        return { kind: d.kind, name: d.name, kw: null, on, until: on ? Number(d.end) : null };
+      }
+      const kw = sumKw(this._hass, d.power);
+      return { kind: d.kind, name: d.name, kw: kw === null ? null : Math.max(0, kw), on: kw !== null && kw >= IDLE_KW, until: null };
+    });
+    return combineDevices(devices.filter((d) => mode === "always" || d.on), t);
+  }
+
+  _deviceText(d, t) {
+    if (d.kw !== null) return this._kw(d.kw);
+    if (d.until) return fill(t.until, { time: this._clock(d.until) });
+    return d.kind === "appliance" || d.kind === "more" ? t.off : "–";
+  }
+
+  // Expected production of today and tomorrow.
+  _expected(live, t) {
+    const days = live.pv_days || [];
+    const cell = (label, kwh) => (Number.isFinite(kwh) ? `<div>${esc(label)}<strong>${esc(kwh.toFixed(1).replace(".", this._decimal()))} kWh</strong></div>` : "");
+    const cells = cell(t.pvToday, days[0]) + cell(t.pvTomorrow, days[1]);
+    return cells ? `<div class="details">${cells}</div>` : "";
   }
 
   _head(state, t) {
@@ -432,11 +657,15 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     return `<div class="head"><span class="action">${esc(t.actions[state.state] || state.state)}</span>${modeText}${awayText}</div>`;
   }
 
-  _diagram(f, soc, t) {
+  _diagram(f, soc, t, devices, rest) {
     const mono = this._mono();
-    const night = !mono && this._night(f);
-    const scene = !mono && this._config.hide_background !== true;
-    const color = (key) => (mono ? "#000" : COLORS[key]);
+    const dark = this._design() === "dark";
+    const night = !mono && !dark && this._night(f);
+    const scene = !mono && !dark && this._config.hide_background !== true;
+    const height = devices.length ? 320 : 236;
+    const palette = dark ? DARK_COLORS : COLORS;
+    const color = (key) => (mono ? "#000" : palette[key]);
+    this._crowded = devices.length > 0;
     const show = (key) => (key !== "pv" || f.hasPv) && (key !== "battery" || f.hasBattery || soc !== null);
     const edges = EDGES.filter((e) => show(e.a) && show(e.b) && Math.abs(f.edges[e.key]) >= IDLE_KW)
       .map((e) => this._edge(e, f.edges[e.key], color(e.a === "house" ? e.b : e.a)));
@@ -447,10 +676,30 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     if (show("battery")) {
       nodes.push(this._node(n.battery, color("battery"), this._battery(n.battery.x, n.battery.y - 9, soc), f.hasBattery ? this._kw(Math.abs(f.battery)) : "–", this._batteryState(f, soc, t)));
     }
-    nodes.push(this._houseNode(f, mono));
-    const cls = `flow${night ? " night" : ""}`;
-    return `<svg class="${cls}" viewBox="0 0 360 236" role="img" aria-label="${esc(t.share)}">${this._defs(mono)}
-      ${scene ? this._scene(night) : ""}${edges.map((e) => e.line).join("")}${nodes.join("")}${edges.map((e) => e.label).join("")}</svg>`;
+    nodes.push(this._houseNode(f, mono, rest, palette));
+    const row = this._deviceRow(devices, mono ? "#000" : DEVICE_COLORS[this._design()], t);
+    const cls = `flow${night ? " night" : ""}${dark ? " dark" : ""}`;
+    const back = dark ? `<rect x="0" y="0" width="360" height="${height}" rx="14" fill="#0b1020"/>` : "";
+    return `<svg class="${cls}" viewBox="0 0 360 ${height}" role="img" aria-label="${esc(t.share)}">${this._defs(mono)}
+      ${back}${scene ? this._scene(night, height) : ""}${row.lines}${edges.map((e) => e.line).join("")}${row.nodes}${nodes.join("")}${edges.map((e) => e.label).join("")}</svg>`;
+  }
+
+  // The devices below the house, each connected to it while it runs.
+  _deviceRow(devices, color, t) {
+    const { y, r } = DEVICE_ROW;
+    const xs = DEVICE_ROW.x[devices.length] || [];
+    const fill = this._mono() ? "#fff" : color;
+    const lines = devices.filter((d) => d.on).map((d) => {
+      const x = xs[devices.indexOf(d)];
+      const length = Math.hypot(x - NODES.house.x, y - NODES.house.y);
+      const point = (from, distance) => [from.x + ((x - NODES.house.x) * distance) / length, from.y + ((y - NODES.house.y) * distance) / length].map((v) => v.toFixed(1)).join(" ");
+      const path = `M${point(NODES.house, NODES.house.r + 9)} L${point({ x, y }, -(r + 2))}`;
+      return this._track(path, color, d.kw || 0.1);
+    }).join("");
+    const nodes = devices.map((d, i) => `<g class="node-g"><circle class="node" cx="${xs[i]}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}" style="color:${color}"/>${this._deviceIcon(d.kind, xs[i], y - 7)}
+      <text class="device${this._deviceText(d, t).length > 7 ? " long" : ""}" x="${xs[i]}" y="${y + 15}" text-anchor="middle">${esc(this._deviceText(d, t))}</text>
+      <text class="name" x="${xs[i]}" y="${y + r + 13}" text-anchor="middle">${esc(d.name.length > 16 ? `${d.name.slice(0, 15).trim()}…` : d.name)}</text></g>`).join("");
+    return { lines, nodes };
   }
 
   // Day or night for the background: the sun entity, else whether PV produces.
@@ -470,13 +719,13 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   }
 
   // Soft sky behind the diagram: light by day with a warm glow, dark blue with moon and stars by night.
-  _scene(night) {
+  _scene(night, height) {
     if (!night) {
-      return `<rect x="0" y="0" width="360" height="236" rx="14" fill="url(#sbp-day)"/><circle cx="40" cy="34" r="46" fill="url(#sbp-glow)"/>`;
+      return `<rect x="0" y="0" width="360" height="${height}" rx="14" fill="url(#sbp-day)"/><circle cx="40" cy="34" r="46" fill="url(#sbp-glow)"/>`;
     }
     const stars = [[34, 30], [70, 18], [112, 40], [252, 22], [292, 52], [96, 210], [270, 206]]
       .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity=".7"/>`).join("");
-    return `<rect x="0" y="0" width="360" height="236" rx="14" fill="url(#sbp-night)"/>${stars}
+    return `<rect x="0" y="0" width="360" height="${height}" rx="14" fill="url(#sbp-night)"/>${stars}
       <path d="M330 18 a14 14 0 1 0 10 24 a11 11 0 1 1 -10 -24 z" fill="#f4f1de" opacity=".9"/>`;
   }
 
@@ -494,7 +743,9 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     const q = towards(b, c || a);
     const fmt = (pt) => `${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
     const d = c ? `M${fmt(p)} Q${c.x} ${c.y} ${fmt(q)}` : `M${fmt(p)} L${fmt(q)}`;
-    const mid = c ? { x: 0.25 * p.x + 0.5 * c.x + 0.25 * q.x, y: 0.25 * p.y + 0.5 * c.y + 0.25 * q.y } : { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    const at = (v) => ({ x: (1 - v) ** 2 * p.x + 2 * v * (1 - v) * c.x + v * v * q.x, y: (1 - v) ** 2 * p.y + 2 * v * (1 - v) * c.y + v * v * q.y });
+    let mid = c ? { x: 0.25 * p.x + 0.5 * c.x + 0.25 * q.x, y: 0.25 * p.y + 0.5 * c.y + 0.25 * q.y } : { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    if (edge.key === "gridBattery" && this._crowded) mid = at(a === NODES.grid ? 0.15 : 0.85); // clear of the devices
     // Values sit on curves; next to the short straight lines (clear of dots and arrows).
     let lx = mid.x;
     let ly = mid.y + 4;
@@ -502,13 +753,16 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     if (!c && Math.abs(q.x - p.x) > Math.abs(q.y - p.y)) ly = mid.y - 8;
     else if (!c) [lx, anchor] = [mid.x + 9, "start"];
     const label = `<text class="edge" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${esc(this._kw(Math.abs(kw)))}</text>`;
-    if (this._mono() || this._still()) {
-      return { line: `<path class="track solid" d="${d}" stroke="${color}" marker-end="url(#sbp-arrow)"/>`, label };
-    }
+    return { line: this._track(d, color, kw), label };
+  }
+
+  // A running line: a faint track with travelling dots, or an arrow without motion.
+  _track(d, color, kw) {
+    if (this._mono() || this._still()) return `<path class="track solid" d="${d}" stroke="${color}" marker-end="url(#sbp-arrow)"/>`;
     const dur = Math.max(0.8, Math.min(5, 2.2 / Math.sqrt(Math.abs(kw) + 0.05)));
     const dots = [0, 1, 2].map((k) => `<circle class="dot" r="3.6" fill="${color}" style="color:${color}">
       <animateMotion dur="${dur.toFixed(2)}s" begin="-${((k * dur) / 3).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`).join("");
-    return { line: `<path class="track" d="${d}" stroke="${color}"/>${dots}`, label };
+    return `<path class="track" d="${d}" stroke="${color}"/>${dots}`;
   }
 
   _still() {
@@ -523,13 +777,13 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   _node(node, color, icon, value, state) {
     const { x, y, r } = node;
     const fill = this._mono() ? "#fff" : color;
-    return `<g class="node-g"><circle class="node" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}"/>${icon}
+    return `<g class="node-g"><circle class="node" cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${color}" style="color:${color}"/>${icon}
       <text class="value" x="${x}" y="${y + 13}" text-anchor="middle">${esc(value)}</text>
       <text class="state" x="${x}" y="${y + 25}" text-anchor="middle">${esc(state)}</text></g>`;
   }
 
   // The house: consumption inside, its ring colored by where the power comes from.
-  _houseNode(f, mono) {
+  _houseNode(f, mono, rest, palette) {
     const h = NODES.house;
     const ringR = h.r + 4;
     const circumference = 2 * Math.PI * ringR;
@@ -537,14 +791,14 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
     let offset = 0;
     const segments = !shares || mono ? "" : ["pv", "battery", "grid"].filter((k) => shares[k] > 0.005).map((k) => {
       const len = shares[k] * circumference;
-      const seg = `<circle cx="${h.x}" cy="${h.y}" r="${ringR}" fill="none" stroke="${COLORS[k]}" stroke-width="6"
+      const seg = `<circle cx="${h.x}" cy="${h.y}" r="${ringR}" fill="none" stroke="${palette[k]}" stroke-width="6"
         stroke-dasharray="${len.toFixed(1)} ${circumference.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 ${h.x} ${h.y})"/>`;
       offset += len;
       return seg;
     }).join("");
     return `<circle class="ring" cx="${h.x}" cy="${h.y}" r="${ringR}" fill="none" stroke-width="6"/>${segments}
       <circle class="house" cx="${h.x}" cy="${h.y}" r="${h.r}"/>${this._house(h.x, h.y - 12)}
-      <text class="big" x="${h.x}" y="${h.y + 20}" text-anchor="middle">${esc(this._kw(f.house))}</text>`;
+      <text class="big" x="${h.x}" y="${h.y + 20}" text-anchor="middle">${esc(this._kw(rest))}</text>`;
   }
 
   // Simple drawn icons (no icon font inside SVG); they take the text color.
@@ -574,6 +828,17 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
       fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
 
+  _deviceIcon(kind, x, y) {
+    const shapes = {
+      heat_pump: `<rect x="-10" y="-8" width="20" height="16" rx="2"/><circle cx="-2" cy="0" r="5"/><path d="M-2 -5v10M-7 0h10M6 -4v8"/>`,
+      wallbox: `<path d="M-10 5v-5l3 -1l3 -5h7l4 5l3 1v5zM-6 -1h10"/><circle cx="-5" cy="5" r="2"/><circle cx="5" cy="5" r="2"/>`,
+      appliance: `<rect x="-8" y="-9" width="16" height="18" rx="2"/><circle cx="0" cy="2" r="4.6"/><path d="M-5 -6h3"/>`,
+      more: `<circle cx="-7" cy="0" r="1.5"/><circle cx="0" cy="0" r="1.5"/><circle cx="7" cy="0" r="1.5"/>`,
+    };
+    const plug = `<path d="M-4 -9v5M4 -9v5M-7 -4h14v3a7 7 0 0 1 -14 0zM0 6v4"/>`;
+    return `<g class="icon" transform="translate(${x} ${y})" fill="none" stroke-linecap="round" stroke-linejoin="round">${shapes[kind] || plug}</g>`;
+  }
+
   _gridState(net, t) {
     if (Math.abs(net) < IDLE_KW) return t.grid;
     return net > 0 ? t.importing : t.exporting;
@@ -582,8 +847,12 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
   _batteryState(f, soc, t) {
     const pct = soc === null ? "" : `${Math.round(soc)} % · `;
     if (!f.hasBattery) return soc === null ? t.battery : `${Math.round(soc)} %`;
-    if (Math.abs(f.battery) < IDLE_KW) return `${pct}${this._action === "hold" ? t.holding : t.idle}`;
-    return `${pct}${f.battery > 0 ? t.discharging : t.charging}`;
+    return `${pct}${this._batteryWord(f, t)}`;
+  }
+
+  _batteryWord(f, t) {
+    if (Math.abs(f.battery) < IDLE_KW) return this._action === "hold" ? t.holding : t.idle;
+    return f.battery > 0 ? t.discharging : t.charging;
   }
 
   // Where the house gets its power from, as a legend to the colored ring.
@@ -695,6 +964,7 @@ class SmartBatteryPlannerFlowCard extends HTMLElement {
 const compactConfig = function compactConfig(value) {
   const config = { ...value };
   for (const [key, def] of Object.entries(DEFAULTS)) {
+    if (key === "show_devices" && config[key] === "off") config[key] = false;
     if (config[key] === def || config[key] === "" || config[key] === undefined) delete config[key];
   }
   return config;
@@ -723,17 +993,24 @@ class SmartBatteryPlannerFlowCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.data = { ...DEFAULTS, ...this._config };
+    const data = { ...DEFAULTS, ...this._config };
+    this._form.data = { ...data, show_devices: { true: "list", false: "off" }[String(data.show_devices)] || data.show_devices };
+    const design = data.monochrome === true ? "standard" : data.design;
+    const choice = (name, labels) => ({ name, selector: { select: { mode: "dropdown", options: Object.entries(labels).map(([value, label]) => ({ value, label })) } } });
+    const house = [choice("building", t.buildings), { name: "weather", selector: { entity: { filter: { domain: "weather" } } } }];
+    const wordy = [{ name: "hide_share", selector: { boolean: {} } }, { name: "hide_details", selector: { boolean: {} } }];
     this._form.schema = [
       { name: "entity", required: true, selector: { entity: { filter: { domain: "sensor", integration: "smart_battery_planner", device_class: "enum" } } } },
       { name: "title", selector: { text: {} } },
+      choice("design", t.designs),
+      ...(design === "house" ? house : []),
+      choice("show_devices", t.deviceModes),
+      { name: "show_pv_forecast", selector: { boolean: {} } },
       { name: "monochrome", selector: { boolean: {} } },
       { name: "font_size", selector: { number: { min: 50, max: 400, step: 10, mode: "box", unit_of_measurement: "%" } } },
       { name: "window_hours", selector: { number: { min: 0.25, max: 12, step: 0.25, mode: "box", unit_of_measurement: "h" } } },
-      { name: "hide_background", selector: { boolean: {} } },
-      { name: "hide_share", selector: { boolean: {} } },
-      { name: "hide_details", selector: { boolean: {} } },
-      { name: "show_devices", selector: { boolean: {} } },
+      ...(design === "standard" ? [{ name: "hide_background", selector: { boolean: {} } }] : []),
+      ...(design === "tablet" ? [] : wordy),
     ];
   }
 }
