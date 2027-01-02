@@ -20,6 +20,7 @@ from custom_components.smart_battery_planner.const import (
 from custom_components.smart_battery_planner.coordinator import SmartBatteryCoordinator as C
 from custom_components.smart_battery_planner.planner import BatteryParams, Slot
 from custom_components.smart_battery_planner.pv_learning import PvLearning
+from custom_components.smart_battery_planner.sources import IncompleteForecast
 from custom_components.smart_battery_planner.tracker import CounterWatch
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.helpers import issue_registry as ir
@@ -95,6 +96,43 @@ async def test_power_events_feed_the_soc_estimate(hass: HomeAssistant, freezer) 
     # 1 kW for half an hour into 2 kWh: +0.5 kWh * sqrt(0.85) -> about 73 %
     assert data.soc == pytest.approx(0.5 + 0.5 * 0.85**0.5 / 2, abs=0.01)
     assert _action(hass).attributes["status"] == "soc_estimated"
+
+
+async def test_pv_forecast_complete_after_start(hass: HomeAssistant, freezer) -> None:
+    """A forecast without all of its parts is asked for again soon and never learned from."""
+    freezer.move_to("2026-06-15T16:02:00+00:00")  # 09:02 local
+    _flat_tibber(hass, lambda i: 0.30)
+    hass.states.async_set("sensor.battery_soc", "50", {"unit_of_measurement": "%"})
+    hass.states.async_set("sensor.pv1", "600", {"unit_of_measurement": "W"})
+    noon = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(hours=12))
+    part = [(noon, noon + timedelta(hours=1), 0.5)]
+    full = [(noon, noon + timedelta(hours=1), 2.0)]
+    starting = IncompleteForecast(["b"], part)
+    with patch(f"{COORDINATOR}.async_fetch_pv_forecast", side_effect=starting) as fetch:
+        entry = await _setup(
+            hass, {"pv_production_entity": "sensor.pv1", "pv_forecast_entry": "dummy"}
+        )
+        coordinator = entry.runtime_data
+
+        async def refresh(minutes: int) -> float | None:
+            freezer.tick(timedelta(minutes=minutes))
+            await coordinator.async_refresh()
+            return coordinator.pv_expected_days()[0]
+
+        assert coordinator.pv_expected_days()[0] == 0.5
+        assert not coordinator.pv_correction.learning.forecast
+
+        fetch.side_effect, fetch.return_value = None, full
+        assert await refresh(5) == 2.0
+        assert list(coordinator.pv_correction.learning.forecast.values()) == [{"12": 2.0}]
+
+        calls = fetch.call_count
+        assert await refresh(5) == 2.0
+        assert fetch.call_count == calls  # complete: asked again after half an hour
+
+        fetch.side_effect = starting  # one of them is reloaded: keep the complete one
+        assert await refresh(30) == 2.0
+        assert await refresh(6 * 60) == 0.5  # gone for long: what is left of it
 
 
 async def test_pv_listener_with_single_entity_and_recommend_mode(

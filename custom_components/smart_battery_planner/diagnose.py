@@ -30,9 +30,11 @@ from .const import (
     CONF_GRID_EXPORT_POWER,
     CONF_GRID_POWER,
     CONF_LEARNING_DAYS,
+    CONF_MODE_SELECT,
     CONF_PV_HINT_KWH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
+    CONF_SELECT_CHARGE,
     CONF_SOC_ENTITY,
     CONF_SOC_FALLBACK,
     CONF_USE_MEASURED_EFFICIENCY,
@@ -189,7 +191,8 @@ def _standby_outweighs(
 def _charge_checks(coordinator: SmartBatteryCoordinator) -> list[Check]:
     options = coordinator.options
     checks: list[Check] = []
-    if not (options.get(CONF_CHARGE_SWITCH) or options.get(CONF_CHARGE_POWER_NUMBER)):
+    by_mode = options.get(CONF_MODE_SELECT) and options.get(CONF_SELECT_CHARGE)
+    if not (options.get(CONF_CHARGE_SWITCH) or options.get(CONF_CHARGE_POWER_NUMBER) or by_mode):
         checks.append(_check("charge", "charge_not_configured", "info"))
     if coordinator.mode is Mode.RECOMMEND:
         checks.append(_check("charge", "mode_recommend", "info"))

@@ -76,6 +76,15 @@ class SourceError(HomeAssistantError):
     """Raised when a data source can not deliver data."""
 
 
+class IncompleteForecast(SourceError):
+    """Some PV forecasts are not there yet, e.g. while Home Assistant starts."""
+
+    def __init__(self, missing: list[str], series: PriceSeries) -> None:
+        """``series``: the sum of the others."""
+        super().__init__(f"no data yet from {len(missing)} PV forecast(s)")
+        self.series = series
+
+
 def _to_datetime(value: Any) -> datetime | None:
     result: datetime | None
     if isinstance(value, datetime):
@@ -302,24 +311,33 @@ async def async_fetch_pv_forecast(hass: HomeAssistant, options: dict[str, Any]) 
 
     The coordinator applies the manual factor and the learned correction.
     Only the factors of several PV systems have to be applied before the sum.
+    Raises ``IncompleteForecast`` while an entry has no data: its share is missing in the sum.
     """
     if systems := options.get(CONF_PV_SYSTEMS):
         # Several PV systems: each forecast with the factor of its own system.
-        series = [
-            [(start, end, kwh * float(system[CONF_PV_FORECAST_FACTOR])) for start, end, kwh in part]
+        entries = [
+            (entry_id, float(system[CONF_PV_FORECAST_FACTOR]))
             for system in systems
             for entry_id in system[CONF_PV_FORECAST_ENTRY]
-            for part in [await _async_fetch_entry(hass, entry_id)]
         ]
     else:
-        series = [await _async_fetch_entry(hass, e) for e in pv_forecast_entries(options)]
-    series = [s for s in series if s]
-    if len(series) <= 1:
-        return series[0] if series else []
-    return merge_series(series)
+        entries = [(entry_id, 1.0) for entry_id in pv_forecast_entries(options)]
+    series: list[PriceSeries] = []
+    missing: list[str] = []
+    for entry_id, factor in entries:
+        part = await _async_fetch_entry(hass, entry_id)
+        if part is None:
+            missing.append(entry_id)
+        elif part:
+            series.append([(start, end, kwh * factor) for start, end, kwh in part])
+    total = merge_series(series) if len(series) > 1 else series[0] if series else []
+    if missing:
+        raise IncompleteForecast(missing, total)
+    return total
 
 
-async def _async_fetch_entry(hass: HomeAssistant, entry_id: str) -> PriceSeries:
+async def _async_fetch_entry(hass: HomeAssistant, entry_id: str) -> PriceSeries | None:
+    """Forecast of one entry, None while it has no data (not loaded yet)."""
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None:
         raise SourceError("PV forecast config entry not found")
@@ -332,7 +350,9 @@ async def _async_fetch_entry(hass: HomeAssistant, entry_id: str) -> PriceSeries:
     if getter is None:
         raise SourceError(f"{entry.domain} provides no solar forecast")
     data = await getter(hass, entry_id)
-    if not data or not data.get("wh_hours"):
+    if not data:
+        return None
+    if not data.get("wh_hours"):
         return []
     points: list[tuple[datetime, float]] = []
     for timestamp, wh in data["wh_hours"].items():
