@@ -19,6 +19,13 @@ du auch mitreden.
   zeigt beide Geräte im Bild, ihr Verbrauch steht aber darunter. Künftig steht er direkt am Gerät, so wie bei Netz,
   Solarmodulen, Haus und Batterie. [Details](https://github.com/xaxix/smart-battery-planner/issues/15)
 
+- **Fairer Vergleich mit der Zeitschaltung:** Die [Bilanz](sidebar.md#bilanz) vergleicht die Planung mit einer einfachen
+  Zeitschaltung, die immer in den günstigsten Stunden des Tages lädt. Sie kennt dabei schon den Solarstrom der nächsten
+  24 Stunden, weil sie im Nachhinein berechnet wird. Der Batterieplaner musste ihn vorher schätzen.
+  Deshalb kann die Zeitschaltung bisher etwas zu gut abschneiden. Künftig rechnen beide mit derselben Solarvorhersage.
+  Das gilt für die Zeit ab dem Update auf 2.2, denn erst ab da hebt der Batterieplaner seine
+  Vorhersagen dafür auf. [Details](https://github.com/xaxix/smart-battery-planner/issues/13)
+
 ## In Prüfung
 
 Neue Rechenwege für Vorhersage und Planung laufen erst still mit: Der Planer rechnet sie nebenbei aus und vergleicht

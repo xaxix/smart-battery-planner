@@ -116,6 +116,7 @@ from .health import (
     charge_without_power,
     holding_but_discharging,
 )
+from .outlook import SurplusLog
 from .planner import (
     ApplianceRun,
     BatteryParams,
@@ -284,6 +285,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.last_wake: datetime | None = None
         self.balance_cache: tuple[datetime, dict[str, Any]] | None = None  # panel: monthly balance
         self.advice = AdviceLog()  # recommendations of the mode "Recommend only"
+        self.surplus_log = SurplusLog()  # for the comparison with a timer in the balance
         self.balance_months: dict[str, Any] = {}  # closed months of the balance (persisted)
         self.last_full: datetime | None = None  # last time the battery was full (calibration)
         # Charge power the battery really takes while its power setting cannot be changed
@@ -356,6 +358,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self.appliances.restore(stored.get("appliances"))
         self.consumers.restore(stored.get("consumers"))
         self.advice.load(stored.get("advice"))
+        self.surplus_log.load(stored.get("surplus_log"))
         balance_months = stored.get("balance_months")
         self.balance_months = dict(balance_months) if isinstance(balance_months, dict) else {}
         try:
@@ -543,6 +546,8 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             data["last_full"] = self.last_full.isoformat()
         if (advice := self.advice.as_dict()) is not None:
             data["advice"] = advice
+        if self.surplus_log.hours:
+            data["surplus_log"] = self.surplus_log.as_dict()
         if self.balance_months:
             data["balance_months"] = self.balance_months
         if (silent := self.silent_test.test.as_dict()) is not None:
@@ -1201,6 +1206,19 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             sum(self._load_kwh_per_hour(now + timedelta(hours=h)) for h in range(24)) + runs, 2
         )
 
+    def _note_surplus(self, now: datetime) -> None:
+        """Write down the solar surplus expected for the next 24 hours, once per hour."""
+        if not self._pv or self._pv_complete is None or not self.surplus_log.due(now.timestamp()):
+            return
+        surplus = 0.0
+        full_hour = now.replace(minute=0, second=0, microsecond=0)
+        for hour in range(24):
+            start = full_hour + timedelta(hours=hour)
+            pv = energy_in_window(self._pv, start, start + timedelta(hours=1))
+            surplus += max(0.0, pv - self._load_kwh_per_hour(start))
+        self.surplus_log.note(now.timestamp(), surplus)
+        self._schedule_save()
+
     async def _async_plan(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
         if data.soc is None or not self._prices:
             return
@@ -1436,6 +1454,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._observe_pv(data, params, now)
         self._observe_consumers(now)
         self._fill_forecasts(data, now)
+        self._note_surplus(now)
         await self._async_plan(data, params, now)
         self._finish_charge_once(data, params)
         data.action, data.status = self._decide(data)

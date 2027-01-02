@@ -121,13 +121,19 @@ async def test_pv_forecast_complete_after_start(hass: HomeAssistant, freezer) ->
 
         assert coordinator.pv_expected_days()[0] == 0.5
         assert not coordinator.pv_correction.learning.forecast
+        assert not coordinator.surplus_log.hours
 
         fetch.side_effect, fetch.return_value = None, full
         assert await refresh(5) == 2.0
         assert list(coordinator.pv_correction.learning.forecast.values()) == [{"12": 2.0}]
 
+        # Noon delivers 2 kWh, of which the house needs its base load.
+        expected = 2.0 - coordinator._load_kwh_per_hour(noon)
+        assert list(coordinator.surplus_log.hours.values()) == [pytest.approx(expected, abs=0.01)]
+
         calls = fetch.call_count
         assert await refresh(5) == 2.0
+        assert len(coordinator.surplus_log.hours) == 1  # once per hour
         assert fetch.call_count == calls  # complete: asked again after half an hour
 
         fetch.side_effect = starting  # one of them is reloaded: keep the complete one

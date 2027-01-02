@@ -91,6 +91,7 @@ async def async_get_config_entry_diagnostics(
         },
         "statistics": await _statistics(hass, entry),
         "silent_test": coordinator.silent_test.diagnostics(),
+        "surplus_log": coordinator.surplus_log.diagnostics(),
         "load_profile": coordinator.profile.as_dict(),
         "tracker": coordinator.tracker.as_dict(),
         # Without the times of the finished runs: they tell when somebody was at home.

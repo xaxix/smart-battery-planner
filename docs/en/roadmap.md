@@ -18,6 +18,13 @@ the exact description on GitHub, where you can also join the discussion.
   card shows both devices in the picture, but their consumption is shown below it. In the future it is shown right at the
   device, as with grid, solar panels, home and battery. [Details](https://github.com/xaxix/smart-battery-planner/issues/15)
 
+- **Fair comparison with the timer:** the [balance](sidebar.md#balance) compares the planning with a simple timer that
+  always charges in the cheapest hours of the day. The timer already knows the solar power of the next 24 hours, because
+  it is calculated afterwards. The battery planner had to estimate it beforehand. So
+  far the timer can therefore look a little too good. In the future both use the same solar forecast.
+  This applies from the update to 2.2 on, because only then does the battery planner start to keep its
+  forecasts for this. [Details](https://github.com/xaxix/smart-battery-planner/issues/13)
+
 ## Under review
 
 New ways of forecasting and planning first run silently: the planner calculates them on the side
