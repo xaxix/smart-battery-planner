@@ -88,6 +88,7 @@ from .const import (
     PRICE_REFRESH_INTERVAL,
     PRICE_RETRY_INTERVAL,
     PROFILE_REFRESH_INTERVAL,
+    PV_FORECAST_KEEP,
     PV_FORECAST_REFRESH_INTERVAL,
     SOC_ESTIMATE_MAX,
     SOC_SENSOR_STALE,
@@ -141,6 +142,7 @@ from .pv_path import limits_battery_only, pv_route
 from .silent_test import SilentTestRunner
 from .soc_estimator import SocEstimator
 from .sources import (
+    IncompleteForecast,
     LoadProfile,
     PriceSeries,
     SourceError,
@@ -270,6 +272,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         self._pv_raw: PriceSeries = []
         self.pv_correction = PvForecastCorrector(hass, self.options)
         self._pv_fetched: datetime | None = None
+        self._pv_complete: datetime | None = None  # last time every PV forecast had data
         self._profile_fetched: datetime | None = None
         self._unsubs: list[CALLBACK_TYPE] = []
         self._last_soc: tuple[float, datetime] | None = None
@@ -1048,13 +1051,7 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
     async def _async_refresh_sources(self, now: datetime) -> None:
         await self._async_refresh_prices(now)
         if self._pv_fetched is None or now - self._pv_fetched >= PV_FORECAST_REFRESH_INTERVAL:
-            self._pv_fetched = now
-            try:
-                self._pv_raw = await async_fetch_pv_forecast(self.hass, self.options)
-            except SourceError as err:
-                self._availability("PV forecast", False, f"({err})")
-            else:
-                self._availability("PV forecast", True)
+            await self._async_refresh_pv(now)
         await self._async_refresh_pv_correction(now)
         if self._profile_fetched is None or now - self._profile_fetched >= PROFILE_REFRESH_INTERVAL:
             self._profile_fetched = now
@@ -1069,6 +1066,27 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
         weather = await self.consumers.async_refresh_weather(now)
         if weather is not None:
             self._availability("weather forecast", weather)
+
+    async def _async_refresh_pv(self, now: datetime) -> None:
+        """Fetch the PV forecast; without all of its parts try again with the next refresh.
+
+        While Home Assistant starts, the forecast integrations may load after the planner.
+        A complete forecast of the last hours is better than the sum of a few parts.
+        """
+        try:
+            self._pv_raw = await async_fetch_pv_forecast(self.hass, self.options)
+        except SourceError as err:
+            self._availability("PV forecast", False, f"({err})")
+            if isinstance(err, IncompleteForecast) and not self._pv_usable(now):
+                self._pv_raw = err.series
+                self._pv_complete = None
+            return
+        self._pv_fetched = self._pv_complete = now
+        self._availability("PV forecast", True)
+
+    def _pv_usable(self, now: datetime) -> bool:
+        """The forecast in use contains all parts and is recent."""
+        return self._pv_complete is not None and now - self._pv_complete < PV_FORECAST_KEEP
 
     async def _async_refresh_pv_correction(self, now: datetime) -> None:
         try:
@@ -1103,7 +1121,9 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
 
     def _observe_pv(self, data: PlannerData, params: BatteryParams, now: datetime) -> None:
         full = data.soc is not None and data.soc >= params.max_soc - FULL_MARGIN
-        self.pv_correction.observe(self._pv_raw, now, full, self._pv_production() is not None)
+        # Nothing is learned from a forecast that lacks a part.
+        raw = self._pv_raw if self._pv_complete is not None else []
+        self.pv_correction.observe(raw, now, full, self._pv_production() is not None)
 
     def _price_interval(self, now: datetime) -> timedelta:
         """Retry more often in the afternoon while tomorrow's prices are missing."""

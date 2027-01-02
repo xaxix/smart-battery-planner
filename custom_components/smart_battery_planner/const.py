@@ -261,6 +261,7 @@ PRICE_REFRESH_INTERVAL: Final = timedelta(hours=1)
 PRICE_RETRY_INTERVAL: Final = timedelta(minutes=15)
 PROFILE_REFRESH_INTERVAL: Final = timedelta(hours=24)
 PV_FORECAST_REFRESH_INTERVAL: Final = timedelta(minutes=30)
+PV_FORECAST_KEEP: Final = timedelta(hours=6)  # a complete forecast while a part has no data
 # A briefly unavailable state of charge (cloud devices, restart) is bridged
 # with the last valid value for this long; grid charging waits for a real one.
 SOC_STALE_MAX: Final = timedelta(minutes=30)

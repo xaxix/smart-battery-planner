@@ -84,6 +84,11 @@ nichts tun.
 - **Neue Karten blieben leer oder zeigten „0.0“:** Beim Hinzufügen war manchmal der falsche Sensor ausgewählt. Hast du
   noch so eine Karte, klicke an ihr auf *Bearbeiten* und wähle ganz oben den Sensor *Aktion* deines Batterieplaners.
 - **Texte liefen bei großer Schrift ineinander:** In der Karte „Energiefluss“ stehen sie jetzt untereinander.
+- **Zu wenig Solarstrom erwartet, nachdem Home Assistant neu gestartet wurde:** Hast du mehrere Vorhersagen ausgewählt,
+  zum Beispiel eine je Dachseite, zählte der Batterieplaner bis zu 30 Minuten lang nur einen Teil davon zusammen und
+  konnte deshalb unnötig aus dem Netz laden. Jetzt fragt er alle 5 Minuten nach, bis alle da sind.
+- **Falscher Hinweis „Laden aus dem Netz ist nicht eingerichtet“:** Er stand in der *Diagnose*, obwohl alles eingerichtet
+  war. Betroffen waren Anlagen, bei denen der Batterieplaner zum Laden den Betriebsmodus des Wechselrichters umschaltet.
 - **Falsche Warnung bei fast voller Batterie:** In der *Diagnose* steht nicht mehr, dass sich Laden lohnen könnte,
   wenn kaum noch Strom in die Batterie passt.
 
@@ -94,6 +99,25 @@ nichts tun.
   schreib ins
   [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
   und füge den Kurzbericht ein.
+
+## [2.2.0b4] – unveröffentlicht
+
+Vorabversion zum Testen. Sie enthält auch alles aus den früheren Vorabversionen 2.1 und 2.2.
+
+### Geändert
+- **Bilanz erklärt den Vergleich mit der Zeitschaltung besser:** Manchmal steht dort, dass eine einfache Zeitschaltung
+  günstiger gewesen wäre als die Planung. Sie hat aber einen Vorteil: Sie wird im Nachhinein berechnet und weiß deshalb
+  schon, wie viel Solarstrom in den nächsten 24 Stunden kommt. Der Batterieplaner musste das vorher schätzen. Das steht
+  jetzt in der Seitenleiste unter *Batterieplaner → Bilanz* im Text unter den Balken.
+
+### Behoben
+- **Zu wenig Solarstrom erwartet, nachdem Home Assistant neu gestartet wurde:** Hast du mehrere Vorhersagen ausgewählt,
+  zum Beispiel eine je Dachseite, sind sie nach einem Neustart nicht alle gleichzeitig bereit. Der Batterieplaner zählte
+  dann bis zu 30 Minuten lang nur einen Teil zusammen und konnte deshalb unnötig aus dem Netz laden. Jetzt fragt er alle
+  5 Minuten nach, bis alle da sind.
+- **Falscher Hinweis „Laden aus dem Netz ist nicht eingerichtet“:** Er stand in der *Diagnose* und im Kurzbericht,
+  obwohl alles eingerichtet war. Betroffen waren Anlagen, bei denen der Batterieplaner zum Laden den Betriebsmodus des
+  Wechselrichters umschaltet. Geladen wurde trotzdem richtig, du musst nichts ändern.
 
 ## [2.2.0b3] – 2027-01-01
 

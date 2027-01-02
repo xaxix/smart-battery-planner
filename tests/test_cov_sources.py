@@ -15,6 +15,7 @@ from custom_components.smart_battery_planner.const import (
 )
 from custom_components.smart_battery_planner.sources import (
     KNOWN_SOLAR_FORECAST_DOMAINS,
+    IncompleteForecast,
     LoadProfile,
     SourceError,
     _to_datetime,
@@ -291,9 +292,24 @@ async def test_pv_forecast_platform_without_solar_getter(hass: HomeAssistant) ->
 
 async def test_pv_forecast_empty_data(hass: HomeAssistant) -> None:
     entry_id = _entry(hass, "forecast_solar")
-    for data in (None, {}):
-        with _integration(platform=_platform(data)):
-            assert await async_fetch_pv_forecast(hass, {CONF_PV_FORECAST_ENTRY: entry_id}) == []
+    with _integration(platform=_platform({})):
+        assert await async_fetch_pv_forecast(hass, {CONF_PV_FORECAST_ENTRY: entry_id}) == []
+
+
+async def test_pv_forecast_not_loaded_yet(hass: HomeAssistant) -> None:
+    """While Home Assistant starts, one of two forecasts has no data: the sum is no total."""
+    ready, loading = _entry(hass, "solcast_solar"), _entry(hass, "solcast_solar")
+    hours = {DAY.isoformat(): 400}
+
+    async def getter(hass_, entry_id):
+        return {"wh_hours": hours} if entry_id == ready else None
+
+    with (
+        _integration(platform=SimpleNamespace(async_get_solar_forecast=getter)),
+        pytest.raises(IncompleteForecast) as err,
+    ):
+        await async_fetch_pv_forecast(hass, {CONF_PV_FORECAST_ENTRY: [ready, loading]})
+    assert sum(kwh for _, _, kwh in err.value.series) == pytest.approx(0.4)
 
 
 @pytest.mark.parametrize(

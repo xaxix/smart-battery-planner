@@ -120,6 +120,12 @@ def test_charge_checks_without_control_and_soc() -> None:
     checks = _charge_checks(_coordinator(mode=Mode.RECOMMEND))
     assert _ids(checks) == ["charge_not_configured", "mode_recommend", "charge_no_soc"]
     assert checks[-1]["level"] == "error"
+
+
+def test_charging_by_operating_mode_is_set_up() -> None:
+    """A hybrid inverter charges by its operating mode, without a switch or a power."""
+    mode = {"mode_select": "select.inverter", "select_option_charge": "Forced charge"}
+    assert _ids(_charge_checks(_coordinator(options=mode))) == ["charge_no_soc"]
     no_soc = _charge_checks(
         _coordinator(options={CONF_CHARGE_SWITCH: "switch.c"}, data=PlannerData())
     )
