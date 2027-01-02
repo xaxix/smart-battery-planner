@@ -108,6 +108,18 @@ du auch mitreden.
   Ladeleistung deiner Ladestation (Wallbox) verstellen.
   [Details](https://github.com/xaxix/smart-battery-planner/issues/12)
 
+## Version 2.3 – geplant
+
+- **Andere beliebte Karten ohne Mühe einrichten:** Viele nutzen im Dashboard die Karten *Power Flow Card Plus* (Leistung
+  jetzt) oder *Energy Flow Card Plus* (Energie eines Zeitraums, zum Beispiel heute). Bisher musst du dafür jeden Sensor
+  selbst heraussuchen. Künftig kopierst du in der Seitenleiste einen fertigen Text, in dem deine Sensoren schon stehen,
+  und fügst ihn im Dashboard ein. Die Karten stammen vom Entwickler flixlix und gehören nicht zum Batterieplaner, du
+  installierst sie vorher selbst über HACS. [Details](https://github.com/xaxix/smart-battery-planner/issues/14)
+
+- **Werte direkt an Wärmepumpe und Wallbox:** Das Design *Hausansicht* der Karte [Energiefluss](cards.md#karte-energiefluss)
+  zeigt beide Geräte im Bild, ihr Verbrauch steht aber darunter. Künftig steht er direkt am Gerät, so wie bei Netz,
+  Solarmodulen, Haus und Batterie. [Details](https://github.com/xaxix/smart-battery-planner/issues/15)
+
 ## In Prüfung
 
 Neue Rechenwege für Vorhersage und Planung laufen künftig erst still mit: Der Planer rechnet sie nebenbei aus und vergleicht

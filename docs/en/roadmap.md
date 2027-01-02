@@ -104,6 +104,18 @@ the exact description on GitHub, where you can also join the discussion.
   adjust the charging power of your EV charger (wallbox).
   [Details](https://github.com/xaxix/smart-battery-planner/issues/12)
 
+## Version 2.3 – planned
+
+- **Set up other popular cards with ease:** many people use the cards *Power Flow Card Plus* (power right now) or
+  *Energy Flow Card Plus* (energy of a period, for example today) in their dashboard. So far you have to find every
+  sensor for them yourself. In the future you copy a ready-made text from the sidebar that already contains your sensors
+  and paste it into the dashboard. The cards are made by the developer flixlix and are not part of the battery planner;
+  you install them yourself through HACS first. [Details](https://github.com/xaxix/smart-battery-planner/issues/14)
+
+- **Values right at the heat pump and wallbox:** the design *House view* of the [energy flow](cards.md#energy-flow-card)
+  card shows both devices in the picture, but their consumption is shown below it. In the future it is shown right at the
+  device, as with grid, solar panels, home and battery. [Details](https://github.com/xaxix/smart-battery-planner/issues/15)
+
 ## Under review
 
 In the future, new ways of forecasting and planning will first run silently: the planner calculates them on the side
