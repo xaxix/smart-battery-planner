@@ -100,7 +100,7 @@ nichts tun.
   [Forum](https://community.home-assistant.io/t/smart-battery-planner-price-pv-consumption-aware-home-battery-planning-that-copes-with-cloud-outages-ecoflow-and-any-other-brand/1037372)
   und füge den Kurzbericht ein.
 
-## [2.2.0b4] – unveröffentlicht
+## [2.2.0b4] – 2027-01-02
 
 Vorabversion zum Testen. Sie enthält auch alles aus den früheren Vorabversionen 2.1 und 2.2.
 
