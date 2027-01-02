@@ -25,6 +25,13 @@ the exact description on GitHub, where you can also join the discussion.
   This applies from the update to 2.2 on, because only then does the battery planner start to keep its
   forecasts for this. [Details](https://github.com/xaxix/smart-battery-planner/issues/13)
 
+- **See where the measurements come from:** the overview in the [sidebar](sidebar.md) shows the *Measured efficiency*
+  (how much of the charged energy comes back out of the battery) and how well the *PV forecast* matches reality. In the
+  future you tap on them and see the single measurements with date and kWh: for the efficiency, how much
+  energy went into the battery and came back out. For the PV forecast, forecast and production
+  are shown side by side for every day. With several batteries or PV systems you switch between *Total* and a single
+  device. [Details](https://github.com/xaxix/smart-battery-planner/issues/16)
+
 ## Under review
 
 New ways of forecasting and planning first run silently: the planner calculates them on the side

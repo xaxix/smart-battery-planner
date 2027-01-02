@@ -64,6 +64,7 @@ from .const import (
     CONF_PV_HINT_KWH,
     CONF_PV_POWER,
     CONF_PV_PRODUCTION,
+    CONF_PV_SYSTEMS,
     CONF_RETURN_ENTITY,
     CONF_SOC_ENTITY,
     CONF_SOC_ESTIMATE,
@@ -96,6 +97,7 @@ from .const import (
     SOC_STALE_MAX,
     STORAGE_SAVE_DELAY,
     STORAGE_VERSION,
+    SUBENTRY_PV,
     UPDATE_INTERVAL,
     Action,
     CheapFill,
@@ -105,7 +107,7 @@ from .const import (
 )
 from .consumers import CarCharging, ConsumerManager
 from .controller import BatteryController
-from .devices import as_list
+from .devices import as_list, of_type, pv_part
 from .grid_limit import GridLimiter, Reading, allowed_w, free_w, limits_from
 from .health import (
     DEVICE_GRACE,
@@ -1088,6 +1090,33 @@ class SmartBatteryCoordinator(DataUpdateCoordinator[PlannerData]):
             return
         self._pv_fetched = self._pv_complete = now
         self._availability("PV forecast", True)
+        await self._async_note_pv_systems()
+
+    async def _async_note_pv_systems(self) -> None:
+        """Keep today's forecast of every PV system, if there are several."""
+        systems = of_type(self.config_entry, SUBENTRY_PV)
+        today = dt_util.start_of_local_day()
+        kept = self.pv_correction.learning.systems
+        if len(systems) < 2 or today.date().isoformat() in kept:
+            return
+        end = dt_util.start_of_local_day(today.date() + timedelta(days=1))
+        try:
+            kept[today.date().isoformat()] = {
+                sub.subentry_id: round(
+                    energy_between(
+                        await async_fetch_pv_forecast(
+                            self.hass, {CONF_PV_SYSTEMS: [pv_part(sub.data)]}
+                        ),
+                        today,
+                        end,
+                    ),
+                    3,
+                )
+                for sub in systems
+                if sub.data.get(CONF_PV_FORECAST_ENTRY)
+            }
+        except SourceError as err:
+            _LOGGER.debug("The forecast per PV system is not available: %s", err)
 
     def _pv_usable(self, now: datetime) -> bool:
         """The forecast in use contains all parts and is recent."""

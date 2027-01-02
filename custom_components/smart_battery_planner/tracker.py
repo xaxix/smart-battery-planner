@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, fields
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from statistics import median
 from typing import Any, Protocol
 
@@ -87,6 +87,9 @@ class EfficiencyEstimator:
 
     anchors: dict[str, list[float]] = field(default_factory=dict)
     samples: list[float] = field(default_factory=list)
+    # End (UTC timestamp), kWh charged and supplied of the latest samples. Samples from
+    # before 2.2 have none, so this list can be shorter; both end with the same sample.
+    details: list[list[float]] = field(default_factory=list)
     # How far the running cycle got towards the next sample (0..1).
     progress: float = 0.0
 
@@ -149,6 +152,9 @@ class EfficiencyEstimator:
             return None
         self.samples.append(round(sample, 4))
         del self.samples[:-MAX_SAMPLES]
+        end = int(datetime.now(UTC).timestamp())
+        self.details.append([end, round(energy_in, 3), round(energy_out, 3)])
+        del self.details[:-MAX_SAMPLES]
         return sample
 
     def _progress(self, current: list[float], threshold: float) -> float:
@@ -569,6 +575,7 @@ class SavingsTracker:
             # Anchors of older versions may hold counter values of hours ago.
             anchors=dict(eff_data.get("anchors", {})) if fresh_anchors else {},
             samples=list(eff_data.get("samples", [])),
+            details=list(eff_data.get("details", [])),
             progress=float(eff_data.get("progress", 0.0)) if fresh_anchors else 0.0,
         )
         known["anchors_version"] = 1

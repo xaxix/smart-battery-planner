@@ -46,6 +46,18 @@ def test_sample_only_without_much_pv() -> None:
     assert _cycle(0.5) is None
 
 
+def test_details_of_a_sample_survive_a_restart(freezer) -> None:
+    """Date and energy of a measurement are kept; older ones have none."""
+    freezer.move_to("2027-01-02T12:00:00+00:00")
+    tracker = SavingsTracker()
+    tracker.efficiency = EfficiencyEstimator(samples=[0.8])
+    tracker.efficiency.update(30, 0.0, 0.0, 4.0)
+    tracker.efficiency.update(30, 2.5, 2.1, 4.0)
+    restored = SavingsTracker.from_dict(tracker.as_dict()).efficiency
+    assert restored.samples == [0.8, 0.84]
+    assert restored.details == [[1798891200, 2.5, 2.1]]
+
+
 def test_anchor_of_other_kind_is_replaced() -> None:
     """Anchors from the battery counters are not compared with AC totals."""
     estimator = EfficiencyEstimator(anchors={"30": [100.0, 90.0]})

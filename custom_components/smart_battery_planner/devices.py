@@ -191,6 +191,16 @@ def of_type(entry: ConfigEntry, kind: str) -> list[ConfigSubentry]:
     return [sub for sub in entry.subentries.values() if sub.subentry_type == kind]
 
 
+def pv_part(data: Mapping[str, Any]) -> dict[str, Any]:
+    """What the planning needs to know about one of several PV systems."""
+    return {
+        CONF_PV_PRODUCTION: as_list(data.get(CONF_PV_PRODUCTION)),
+        CONF_PV_PATH: data.get(CONF_PV_PATH, PvPath.AUTO.value),
+        CONF_PV_FORECAST_ENTRY: as_list(data.get(CONF_PV_FORECAST_ENTRY)),
+        CONF_PV_FORECAST_FACTOR: data.get(CONF_PV_FORECAST_FACTOR, DEFAULT_PV_FORECAST_FACTOR),
+    }
+
+
 def _charged_by_inverter(options: Mapping[str, Any]) -> bool:
     """A hybrid inverter; settings from before 2.0 often do not name the installation."""
     layout = options.get(CONF_LAYOUT)
@@ -234,17 +244,7 @@ def flatten(devices: Iterable[tuple[str, Mapping[str, Any]]]) -> dict[str, Any]:
                 flat[key] = joined
     if len(systems := grouped.get(SUBENTRY_PV, [])) > 1:
         # Every PV system has its own factor and path, which the flat options cannot express.
-        flat[CONF_PV_SYSTEMS] = [
-            {
-                CONF_PV_PRODUCTION: as_list(data.get(CONF_PV_PRODUCTION)),
-                CONF_PV_PATH: data.get(CONF_PV_PATH, PvPath.AUTO.value),
-                CONF_PV_FORECAST_ENTRY: as_list(data.get(CONF_PV_FORECAST_ENTRY)),
-                CONF_PV_FORECAST_FACTOR: data.get(
-                    CONF_PV_FORECAST_FACTOR, DEFAULT_PV_FORECAST_FACTOR
-                ),
-            }
-            for data in systems
-        ]
+        flat[CONF_PV_SYSTEMS] = [pv_part(data) for data in systems]
     return flat
 
 

@@ -10,6 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.smart_battery_planner import SUBENTRIES, devices, sources
 from custom_components.smart_battery_planner.const import DOMAIN
 from custom_components.smart_battery_planner.devices import flatten, of_type
+from custom_components.smart_battery_planner.pv_learning import PvLearning
 from custom_components.smart_battery_planner.sensor import _live_devices
 from custom_components.smart_battery_planner.settings import serialize
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
@@ -303,6 +304,41 @@ async def test_forecast_with_a_factor_per_pv_system(
     ]
     series = await sources.async_fetch_pv_forecast(hass, {"pv_systems": systems})
     assert series == [(start, end, 3.0)]
+
+
+async def test_forecast_of_every_pv_system_is_kept(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Once per day and with the factor of the system; one without a forecast has none."""
+    noon = dt_util.as_utc(dt_util.start_of_local_day() + timedelta(hours=12))
+
+    async def fetch(_hass: HomeAssistant, entry_id: str):
+        if entry_id == "broken":
+            raise sources.SourceError("gone")
+        return [(noon, noon + timedelta(hours=1), 2.0)]
+
+    monkeypatch.setattr(sources, "_async_fetch_entry", fetch)
+    entry = await _setup(hass, PLUG)
+    assert entry.runtime_data.pv_correction.learning.systems == {}  # one system is the total
+
+    bare = _add(hass, entry, "pv", {"pv_production_entity": ["sensor.pv3"]})
+    west = _add(hass, entry, "pv", {"pv_forecast_entry": ["west"], "pv_forecast_factor": 0.5})
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    coordinator.pv_correction.reset()
+    await coordinator._async_note_pv_systems()
+    learning = coordinator.pv_correction.learning
+    kept = learning.systems[dt_util.now().date().isoformat()]
+    assert kept[west] == 1.0
+    assert bare not in kept
+    assert PvLearning.from_dict(learning.as_dict()).systems == learning.systems
+
+    _add(hass, entry, "pv", {"pv_forecast_entry": ["broken"]})
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    coordinator.pv_correction.reset()
+    await coordinator._async_note_pv_systems()
+    assert coordinator.pv_correction.learning.systems == {}
 
 
 # --- dialogs ------------------------------------------------------------------------------

@@ -26,6 +26,13 @@ du auch mitreden.
   Das gilt für die Zeit ab dem Update auf 2.2, denn erst ab da hebt der Batterieplaner seine
   Vorhersagen dafür auf. [Details](https://github.com/xaxix/smart-battery-planner/issues/13)
 
+- **Sehen, woher die Messwerte kommen:** Die Übersicht in der [Seitenleiste](sidebar.md) zeigt den *Gemessenen
+  Wirkungsgrad* (wie viel vom geladenen Strom wieder aus der Batterie herauskommt) und wie gut die *PV-Prognose* zur
+  Wirklichkeit passt. Künftig tippst du darauf und siehst die einzelnen Messungen mit Datum und kWh, beim Wirkungsgrad also,
+  wie viel Strom in die Batterie hinein- und wieder herausgeflossen ist. Bei der PV-Prognose
+  stehen Vorhersage und Erzeugung für jeden Tag nebeneinander. Hast du mehrere Batterien oder PV-Anlagen, wechselst du
+  zwischen *Gesamt* und einem einzelnen Gerät. [Details](https://github.com/xaxix/smart-battery-planner/issues/16)
+
 ## In Prüfung
 
 Neue Rechenwege für Vorhersage und Planung laufen erst still mit: Der Planer rechnet sie nebenbei aus und vergleicht

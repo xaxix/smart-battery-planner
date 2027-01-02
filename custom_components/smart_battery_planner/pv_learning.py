@@ -37,6 +37,8 @@ class PvLearning:
     forecast: dict[str, dict[str, float]] = field(default_factory=dict)
     actual: dict[str, dict[str, float]] = field(default_factory=dict)
     excluded: dict[str, list[int]] = field(default_factory=dict)
+    # Forecast (kWh) per day and PV system, if there are several. For display only.
+    systems: dict[str, dict[str, float]] = field(default_factory=dict)
 
     # --- recording ------------------------------------------------------------------
 
@@ -68,7 +70,7 @@ class PvLearning:
 
     def prune(self, keep: set[str]) -> None:
         """Forget days that are not in ``keep``."""
-        for store in (self.forecast, self.actual, self.excluded):
+        for store in (self.forecast, self.actual, self.excluded, self.systems):
             for day in [d for d in store if d not in keep]:
                 del store[day]
 
@@ -132,7 +134,12 @@ class PvLearning:
 
     def as_dict(self) -> dict[str, Any]:
         """Serialize."""
-        return {"forecast": self.forecast, "actual": self.actual, "excluded": self.excluded}
+        return {
+            "forecast": self.forecast,
+            "actual": self.actual,
+            "excluded": self.excluded,
+            "systems": self.systems,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> PvLearning:
@@ -142,6 +149,7 @@ class PvLearning:
             forecast={k: dict(v) for k, v in (data.get("forecast") or {}).items()},
             actual={k: dict(v) for k, v in (data.get("actual") or {}).items()},
             excluded={k: list(v) for k, v in (data.get("excluded") or {}).items()},
+            systems={k: dict(v) for k, v in (data.get("systems") or {}).items()},
         )
 
 
